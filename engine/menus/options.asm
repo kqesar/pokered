@@ -91,13 +91,13 @@ DisplayOptionMenu:
 	call JoypadLowSensitivity
 	ldh a, [hJoy5]
 	ld b, a
-	and A_BUTTON | B_BUTTON | START | D_RIGHT | D_LEFT | D_UP | D_DOWN ; any key besides select pressed?
+	and PAD_A | PAD_B | PAD_START | PAD_RIGHT | PAD_LEFT | PAD_UP | PAD_DOWN ; any key besides select pressed?
 	jr z, .getJoypadStateLoop
-	bit BIT_B_BUTTON, b
+	bit B_PAD_B, b
 	jr nz, .exitMenu
-	bit BIT_START, b
+	bit B_PAD_START, b
 	jr nz, .exitMenu
-	bit BIT_A_BUTTON, b
+	bit B_PAD_A, b
 	jr z, .checkDirectionKeys
 	ld a, [wTopMenuItemY]
 	cp OPTIONS_BOTTOM_Y ; is the cursor on the bottom row?
@@ -118,9 +118,9 @@ DisplayOptionMenu:
 	ret
 .checkDirectionKeys
 	ld a, [wTopMenuItemY]
-	bit BIT_D_DOWN, b
+	bit B_PAD_DOWN, b
 	jr nz, .downPressed
-	bit BIT_D_UP, b
+	bit B_PAD_UP, b
 	jr nz, .upPressed
 ; left or right was pressed
 	cp OPTIONS_BOTTOM_Y
@@ -149,7 +149,7 @@ DisplayOptionMenu:
 	jr .updateCursorX
 .threeWayRow
 	ld a, [hl]
-	bit BIT_D_LEFT, b
+	bit B_PAD_LEFT, b
 	jr nz, .threeWayLeft
 ; right: left -> mid -> right (stays on right)
 	cp OPTIONS_RIGHT_X

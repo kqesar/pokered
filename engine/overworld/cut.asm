@@ -100,13 +100,13 @@ InitCutAnimOAM:
 	call LoadCutGrassAnimationTilePattern
 	call WriteCutAnimationOAMBlock
 	ld hl, wShadowOAMSprite36Attributes
-	ld de, 4
-	ld a, $36 ; Overwrite attributes (use palette 6, green)
+	ld de, OBJ_SIZE
+	ld a, OAM_XFLIP | OAM_PAL1 | 6 ; Overwrite attributes (use palette 6, green)
 	ld c, e
 .loop
 	ld [hl], a
 	add hl, de
-	xor $60
+	xor OAM_YFLIP | OAM_XFLIP
 	dec c
 	jr nz, .loop
 	ret
@@ -121,12 +121,15 @@ LoadCutGrassAnimationTilePattern:
 WriteCutAnimationOAMBlock:
 	call GetCutAnimationOffsets
 	ld a, $9
-	ld de, CutAnimationTilesAndAttributes
+	ld de, .OAMBlock
 	jp WriteOAMBlock
 
-CutAnimationTilesAndAttributes:
-	dbsprite  2, -1,  6,  4, $fd, OAM_OBP1 | 6
-	dbsprite  2, -1,  6,  6, $ff, OAM_OBP1 | 6 ; Uses palette 6 (green, specifically for cut trees)
+.OAMBlock:
+; tile ID, attributes
+	db $fc, OAM_PAL1 | 6
+	db $fd, OAM_PAL1 | 6
+	db $fe, OAM_PAL1 | 6
+	db $ff, OAM_PAL1 | 6 ; Uses palette 6 (green, specifically for cut trees)
 
 GetCutAnimationOffsets:
 	ld hl, wSpritePlayerStateData1YPixels

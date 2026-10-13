@@ -5,7 +5,7 @@
 ; LCD is disabled, so we have free reign over vram.
 LoadMapVramAndColors::
 	ld a, $02
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 	hlcoord 0, 0
 	ld de, vBGMap0
@@ -30,7 +30,7 @@ LoadMapVramAndColors::
 
 	dec c
 	jr nz, .vramCopyInnerLoop
-	ld a, BG_MAP_WIDTH - SCREEN_WIDTH
+	ld a, TILEMAP_WIDTH - SCREEN_WIDTH
 	add e
 	ld e, a
 	jr nc, .noCarry
@@ -40,7 +40,7 @@ LoadMapVramAndColors::
 	jr nz, .vramCopyLoop
 
 	xor a
-	ldh [rSVBK], a
+	ldh [rWBK], a
 	ret
 
 
@@ -52,7 +52,7 @@ RefreshWindow::
 	ret z
 
 	ld a, 2
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 	; Check that the pre-vblank functions have run already (if not, let it catch up)
 	ld hl, W2_UpdatedWindowPortion
@@ -72,13 +72,13 @@ RefreshWindow::
 	dec a
 	jr z, .transferMiddleThird
 .transferBottomThird
-	hlcoord 0, 12
+	hlcoord 0, 2 * SCREEN_HEIGHT / 3
 	ld sp, hl
 	ldh a, [hAutoBGTransferDest + 1]
 	ld h, a
 	ldh a, [hAutoBGTransferDest]
 	ld l, a
-	ld de, (12 * 32)
+	ld de, 12 * TILEMAP_WIDTH
 	add hl, de
 	xor a ; TRANSFERTOP
 	jr .doTransfer
@@ -92,20 +92,20 @@ RefreshWindow::
 	ld a, TRANSFERMIDDLE
 	jr .doTransfer
 .transferMiddleThird
-	hlcoord 0, 6
+	hlcoord 0, SCREEN_HEIGHT / 3
 	ld sp, hl
 	ldh a, [hAutoBGTransferDest + 1]
 	ld h, a
 	ldh a, [hAutoBGTransferDest]
 	ld l, a
-	ld de, (6 * 32)
+	ld de, 6 * TILEMAP_WIDTH
 	add hl, de
 	ld a, TRANSFERBOTTOM
 
 ; sp now points to map data in wram, hl points to vram destination.
 .doTransfer
 	ldh [hAutoBGTransferPortion], a ; store next portion
-	ld b, 6
+	ld b, SCREEN_HEIGHT / 3
 
 .drawRow:
 ; unrolled loop and using pop for speed
@@ -189,7 +189,7 @@ ENDR
 .palettesDone
 	xor a
 	ldh [rVBK], a
-	ldh [rSVBK], a
+	ldh [rWBK], a
 	ret
 
 
@@ -199,13 +199,13 @@ ENDR
 ; hl = destination
 ; sp = source (need to restore sp after this)
 WindowTransferBgRowsAndColors::
-	; Store # of rows to ocpy
+	; Store # of rows to copy
 	ld a, $02
-	ldh [rSVBK], a
+	ldh [rWBK], a
 	ld a, b
 	ld [W2_VBCOPYBGNUMROWS], a
 	xor a
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 .nextRow
 	ld c, l
@@ -228,7 +228,7 @@ ENDR
 	ld a, $01
 	ldh [rVBK], a
 	ld a, $02
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 	ld d, W2_TilesetPaletteMap >> 8
 REPT SCREEN_WIDTH / 2
@@ -254,7 +254,7 @@ ENDR
 
 	ld a, $00 ; Don't xor so we don't change the flags
 	ldh [rVBK], a
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 	; Jump if W2_VBCOPYBGNUMROWS is nonzero
 	jp nz, .nextRow
@@ -273,7 +273,7 @@ ENDR
 ; Called when scrolling the screen vertically (at vblank)
 DrawMapRow::
 	ld a, 2
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 	ld a, 1
 	ld [W2_DrewRowOrColumn], a
@@ -286,7 +286,7 @@ DrawMapRow::
 	push de
 	call .drawHalf ; draw upper half
 	pop de
-	ld a, BG_MAP_WIDTH ; width of VRAM background map
+	ld a, TILEMAP_WIDTH
 	add e
 	ld e, a
 	call .drawHalf ; draw lower half
@@ -303,13 +303,13 @@ DrawMapRow::
 	push de
 	call .drawHalfPalette ; draw upper half
 	pop de
-	ld a, BG_MAP_WIDTH ; width of VRAM background map
+	ld a, TILEMAP_WIDTH
 	add e
 	ld e, a
 	call .drawHalfPalette ; draw lower half
 
 	xor a
-	ldh [rSVBK], a
+	ldh [rWBK], a
 	ldh [rVBK], a
 	ret
 
@@ -324,10 +324,10 @@ DrawMapRow::
 	ld a, e
 	inc a
 ; the following 6 lines wrap us from the right edge to the left edge if necessary
-	and $1f
+	and %11111
 	ld b, a
 	ld a, e
-	and $e0
+	and %11100000
 	or b
 	ld e, a
 	dec c
@@ -349,10 +349,10 @@ REPT 10
 	ld a, e
 	inc a
 ; the following 6 lines wrap us from the right edge to the left edge if necessary
-	and $1f
+	and %11111
 	ld c, a
 	ld a, e
-	and $e0
+	and %11100000
 	or c
 	ld e, a
 ENDR
@@ -362,7 +362,7 @@ ENDR
 ; Called when scrolling the screen horizontally (at vblank)
 DrawMapColumn::
 	ld a, 2
-	ldh [rSVBK], a
+	ldh [rWBK], a
 
 	ld a, 1
 	ld [W2_DrewRowOrColumn], a
@@ -380,7 +380,7 @@ DrawMapColumn::
 	inc de
 	ld a, [hli]
 	ld [de], a
-	ld a, BG_MAP_WIDTH - 1
+	ld a, TILEMAP_WIDTH - 1
 	add e
 	ld e, a
 	jr nc, .noCarry
@@ -388,7 +388,7 @@ DrawMapColumn::
 .noCarry
 ; the following 4 lines wrap us from bottom to top if necessary
 	ld a, d
-	and $3
+	and HIGH(TILEMAP_AREA - 1)
 	or $98
 	ld d, a
 	dec c
@@ -415,7 +415,7 @@ REPT SCREEN_HEIGHT
 	ld c, a
 	ld a, [bc]
 	ld [de], a
-	ld a, BG_MAP_WIDTH - 1
+	ld a, TILEMAP_WIDTH - 1
 	add e
 	ld e, a
 	jr nc, .noCarry\@
@@ -423,13 +423,13 @@ REPT SCREEN_HEIGHT
 .noCarry\@
 ; the following 4 lines wrap us from bottom to top if necessary
 	ld a, d
-	and $03
-	or $98
+	and HIGH(TILEMAP_AREA - 1)
+	or HIGH(vBGMap0)
 	ld d, a
 ENDR
 
 	xor a
 	ldh [hRedrawRowOrColumnMode], a
 	ldh [rVBK], a
-	ldh [rSVBK], a
+	ldh [rWBK], a
 	ret
