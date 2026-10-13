@@ -8,7 +8,7 @@ Route3WildMons:
 	db  8, MANKEY
 	db  8, VULPIX
 	db  3, JIGGLYPUFF
-	db  5, JIGGLYPUFF
+	db  4, IGGLYBUFF ; GX (was  5, JIGGLYPUFF)
 	db  7, JIGGLYPUFF
 	end_grass_wildmons
 

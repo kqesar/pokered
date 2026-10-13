@@ -6,7 +6,7 @@ The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has t
 |------|------|---------|
 | 1 | TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE | `wOptions` (original game) |
 | 2 | BIKE MUSIC / SURF MUSIC / POKéMON SPRITES | `wOptions2` |
-| 3 | COLOR PALETTE (single row) | `wOptions2` |
+| 3 | COLOR PALETTE / SPECIAL SPLIT (two rows; down from SPECIAL SPLIT goes to the bottom row) | `wOptions2` |
 
 NEXT moves forward one page. BACK on page 3 returns to page 1.
 
@@ -16,7 +16,8 @@ NEXT moves forward one page. BACK on page 3 returns to page 1.
 |------|----------|--------|
 | 0-1 | `SPRITE_STYLE_MASK` | `SPRITE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
 | 2-3 | `PALETTE_STYLE_MASK` | `PALETTE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
-| 4-5 | — | free |
+| 4 | `BIT_NO_SPECIAL_SPLIT` | set = single Gen 1 Special (see [special-split.md](special-split.md)); 0, the default, = split ON |
+| 5 | — | free |
 | 6 | `BIT_BIKE_MUSIC` | set = play the bike music |
 | 7 | `BIT_SURF_MUSIC` | set = play the surf music |
 

@@ -5,19 +5,19 @@
 
 	db FIGHTING, FIGHTING ; type
 	db 45 ; catch rate
-	db 138 ; base exp
+	db 159 ; base exp
 
 	INCBIN "gfx/pokemon/gsfront/hitmontop.pic", 0, 1 ; sprite dimensions
 	dw HitmontopPicFront, HitmontopPicBack
 
-	db ROLLING_KICK, NO_MOVE, NO_MOVE, NO_MOVE ; level 1 learnset
+	db FOCUS_ENERGY, TACKLE, NO_MOVE, NO_MOVE ; level 1 learnset
 	db GROWTH_MEDIUM_FAST ; growth rate
 
 	; tm/hm learnset
-	tmhm MEGA_PUNCH,   MEGA_KICK,    TOXIC,        BODY_SLAM,    TAKE_DOWN,    \
-	     DOUBLE_EDGE,  SUBMISSION,   COUNTER,      SEISMIC_TOSS, RAGE,         \
-	     DIG,          MIMIC,        DOUBLE_TEAM,  BIDE,         METRONOME,    \
-	     SWIFT,        SKULL_BASH,   REST,         SUBSTITUTE,   STRENGTH
+	tmhm STRENGTH, MEGA_PUNCH, MEGA_KICK, TOXIC, BODY_SLAM, \
+	     TAKE_DOWN, DOUBLE_EDGE, COUNTER, SEISMIC_TOSS, EARTHQUAKE, \
+	     DIG, MIMIC, DOUBLE_TEAM, SWIFT, REST, \
+	     ROCK_SLIDE, SUBSTITUTE
 	; end
 
 	db BANK(HitmontopPicFront)

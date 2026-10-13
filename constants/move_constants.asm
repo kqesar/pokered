@@ -171,6 +171,30 @@
 	const SLASH        ; a3
 	const SUBSTITUTE   ; a4
 	const STRUGGLE     ; a5
+	const CRUNCH       ; a6
+	const DARK_PULSE   ; a7
+	const NIGHT_SLASH  ; a8
+	const FEINT_ATTACK ; a9
+	const IRON_TAIL    ; aa
+	const METAL_CLAW   ; ab
+	const IRON_HEAD    ; ac
+	const FLASH_CANNON ; ad
+	const METEOR_MASH  ; ae
+	const MOONBLAST    ; af
+	const DAZZLING_GLEAM ; b0
+	const PLAY_ROUGH   ; b1
+	const DRAINING_KISS ; b2
+	const CHARM        ; b3
+	const SWEET_KISS   ; b4
+	const FAIRY_WIND   ; b5
+	const DRAGON_CLAW  ; b6
+	const OUTRAGE      ; b7
+	const DRAGON_PULSE ; b8
+	const DRAGONBREATH ; b9
+	const SHADOW_BALL  ; ba
+	const SHADOW_CLAW  ; bb
+	const X_SCISSOR    ; bc
+	const ZEN_HEADBUTT ; bd
 DEF NUM_ATTACKS EQU const_value - 1
 
 DEF CANNOT_MOVE EQU $ff

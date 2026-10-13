@@ -8,7 +8,7 @@ Route12WildMons:
 	db 26, FARFETCHD
 	db 26, EXEGGUTOR
 	db 27, EXEGGUTOR
-	db 30, EXEGGUTOR
+	db 28, MUNCHLAX ; GX (was 30, EXEGGUTOR)
 	db 35, EXEGGUTOR
 	end_grass_wildmons
 

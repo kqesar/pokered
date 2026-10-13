@@ -82,6 +82,8 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld a, b
 	cp EVOLVE_LEVEL
 	jr z, .checkLevel
+	cp EVOLVE_STAT
+	jp z, .checkStatEvo
 .checkTradeEvo
 	ld a, [wLinkState]
 	cp LINK_STATE_TRADING
@@ -166,7 +168,8 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld bc, BASE_DATA_SIZE
 	call AddNTimes
 	ld de, wMonHeader
-	call CopyData
+	ld a, BANK(BaseStats)
+	call FarCopyData
 	ld a, [wCurSpecies]
 	ld [wMonHIndex], a
 	pop af
@@ -234,6 +237,35 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld l, e
 	ld h, d
 	jr .nextEvoEntry2
+
+; EVOLVE_STAT (Tyrogue): level, then how Attack compares to Defense
+.checkStatEvo
+	ld a, [hli] ; level requirement
+	ld b, a
+	ld a, [wLoadedMonLevel]
+	cp b
+	jp c, .nextEvoEntry1 ; skip the comparison and the species
+	push hl
+	ld hl, wLoadedMonDefense + 1
+	ld a, [wLoadedMonAttack + 1]
+	sub [hl]
+	ld c, a
+	dec hl
+	ld a, [wLoadedMonAttack]
+	sbc [hl]
+	ld b, ATK_LT_DEF
+	jr c, .gotStatComparison
+	or c
+	ld b, ATK_EQ_DEF
+	jr z, .gotStatComparison
+	ld b, ATK_GT_DEF
+.gotStatComparison
+	pop hl
+	ld a, [hli] ; required comparison
+	cp b
+	jp nz, .nextEvoEntry2 ; skip the species
+	ld a, [wLoadedMonLevel]
+	jp .doEvolution
 
 .nextEvoEntry1
 	inc hl

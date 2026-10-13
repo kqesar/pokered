@@ -1511,9 +1511,9 @@ _VictreebelDexEntry::
 _SteelixDexEntry::
 	text "The many small"
 	next "metal particles"
-    next "that cover this"
+	next "that cover this"
 
-    page "#MON's body"
-    next "reflect bright"
-    next "light well.@"
+	page "#MON's body"
+	next "reflect bright"
+	next "light well"
 	dex

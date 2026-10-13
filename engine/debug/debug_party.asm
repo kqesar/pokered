@@ -170,6 +170,8 @@ IF DEF(_DEBUG)
 	inc hl
 	ld a, STARTER1
 	ld [hl], a
+	ret ; was lost in a merge: execution fell into DebugSetPokedexEntries and
+	    ; wrote NUM_POKEMON / 8 bytes of $ff over the variables after wPlayerStarter
 
 DebugSetPokedexEntries:
 IF NUM_POKEMON / 8 != 0

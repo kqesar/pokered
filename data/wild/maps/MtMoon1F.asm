@@ -8,7 +8,7 @@ MtMoon1FWildMons:
 	db 10, PARAS
 	db 10, GEODUDE
 	db  8, PARAS
-	db 11, CLEFAIRY
+	db  8, CLEFFA ; GX (was 11, CLEFAIRY)
 	db  8, CLEFAIRY
 	end_grass_wildmons
 

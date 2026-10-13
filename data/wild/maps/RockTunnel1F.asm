@@ -8,7 +8,7 @@ RockTunnel1FWildMons:
 	db 20, ONIX
 	db 19, MACHOP
 	db 21, ONIX
-	db 24, GRAVELER
+	db 20, ARON ; GX (was 24, GRAVELER)
 	db 25, GRAVELER
 	end_grass_wildmons
 

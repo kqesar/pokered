@@ -129,29 +129,32 @@ RedrawPartyMenu_::
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
+; GX: read the evolution entries one at a time (Eevee has more than fit in
+; wEvoDataBuffer): hl = entry in ROM, wEvoDataBuffer = copy of that entry
+.checkEvolutionsLoop
+	push hl
 	ld de, wEvoDataBuffer
 	ld a, BANK(EvosMovesPointerTable)
-	ld bc, wEvoDataBufferEnd - wEvoDataBuffer
+	ld bc, 4
 	call FarCopyData
-	ld hl, wEvoDataBuffer
+	pop hl
 	ld de, .notAbleToEvolveText
-; loop through the pokemon's evolution entries
-.checkEvolutionsLoop
-	ld a, [hli]
+	ld a, [wEvoDataBuffer]
 	and a ; reached terminator?
 	jr z, .placeEvolutionStoneString ; if so, place the "NOT ABLE" string
 	inc hl
 	inc hl
+	inc hl ; 3-byte entries (level, trade)
+	cp EVOLVE_LEVEL
+	jr z, .checkEvolutionsLoop
+	cp EVOLVE_TRADE
+	jr z, .checkEvolutionsLoop
+	inc hl ; 4-byte entries (item, stat)
 	cp EVOLVE_ITEM
 	jr nz, .checkEvolutionsLoop
-; if it's a stone evolution entry
-	dec hl
-	dec hl
-	ld b, [hl]
+	ld a, [wEvoDataBuffer + 1] ; evolution item
+	ld b, a
 	ld a, [wEvoStoneItemID] ; the stone the player used
-	inc hl
-	inc hl
-	inc hl
 	cp b ; does the player's stone match this evolution entry's stone?
 	jr nz, .checkEvolutionsLoop
 ; if it does match

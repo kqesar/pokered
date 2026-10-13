@@ -8,7 +8,7 @@ SeafoamIslandsB4FWildMons:
 	db 31, DEWGONG
 	db 31, VAPOREON
 	db 29, VAPOREON
-	db 39, VAPOREON
+	db 29, BAGON ; GX (was 39, VAPOREON)
 	db 32, VAPOREON
 	end_grass_wildmons
 

@@ -273,6 +273,11 @@ SECTION "Pokédex Text", ROMX
 INCLUDE "data/pokemon/dex_text.asm"
 
 
+SECTION "Pokédex Text GX", ROMX
+
+INCLUDE "data/pokemon/dex_text_gx.asm"
+
+
 SECTION "Move Names", ROMX
 
 INCLUDE "data/moves/names.asm"

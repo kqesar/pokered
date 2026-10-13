@@ -8,8 +8,8 @@ CeruleanCave1FWildMons:
 	db 65, ELECTABUZZ
 	db 55, ELECTABUZZ
 	db 65, KINGLER
-	db 58, KINGLER
-	db 59, KINGLER
+	db 54, PUPITAR ; GX (was 58, KINGLER)
+	db 49, SHELGON ; GX (was 59, KINGLER)
 	end_grass_wildmons
 
 	def_water_wildmons 7 ; encounter rate

@@ -8,7 +8,7 @@ PokemonMansion1FWildMons:
 	db 42, WEEZING
 	db 60, DITTO
 	db 55, DITTO
-	db 61, DITTO
+	db 29, MAGBY ; GX (was 61, DITTO)
 	db 62, DITTO
 	end_grass_wildmons
 

@@ -1,0 +1,79 @@
+; Per-species party menu icons (GX). Each party slot (0-5) owns 4 tiles at
+; vSprites tile slot*4 (frame 1) and 4 tiles at ICONOFFSET + slot*4 (frame 2),
+; the same VRAM the Gen 1 icon families used. See docs/new-pokemon.md.
+
+; d = species, e = party slot (0-5)
+LoadMonIconIntoSlot::
+	ld a, [wPokedexNum]
+	push af
+	push de
+	ld a, d
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	dec a
+	ld c, a
+	ld b, 0
+	ld hl, MonIconPointers
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	pop de
+	ld a, [hli]
+	ld b, a ; icon bank
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a ; icon gfx
+	pop af
+	ld [wPokedexNum], a
+	ld a, e ; slot
+	ld d, h
+	ld e, l ; de = icon gfx
+	ld l, a
+	ld h, 0
+REPT 6 ; slot * 4 tiles * TILE_SIZE
+	add hl, hl
+ENDR
+	push bc
+	ld bc, vSprites
+	add hl, bc
+	pop bc
+; frame 1
+	push hl
+	push de
+	push bc
+	ld c, 4
+	call .copy
+	pop bc
+	pop de
+	pop hl
+; frame 2
+	ld a, e
+	add 4 * TILE_SIZE
+	ld e, a
+	jr nc, .noCarry
+	inc d
+.noCarry
+	push bc
+	ld bc, ICONOFFSET * TILE_SIZE
+	add hl, bc
+	pop bc
+	ld c, 4
+
+; copy c tiles from b:de to hl, during VBlank if the LCD is on
+.copy
+	ldh a, [rLCDC]
+	bit B_LCDC_ENABLE, a
+	jp nz, CopyVideoData
+	ld a, c
+	swap a ; tiles * TILE_SIZE
+	ld c, a
+	ld a, b
+	ld b, 0
+	push hl
+	ld h, d
+	ld l, e
+	pop de
+	jp FarCopyData
+
+INCLUDE "data/pokemon/mon_icon_pointers.asm"

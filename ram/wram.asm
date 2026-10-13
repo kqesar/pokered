@@ -535,7 +535,16 @@ wLowHealthAlarmDisabled:: db
 
 wPlayerMonMinimized:: db
 
-	ds 13
+; Sp. Def of both battle mons (special split, see engine/battle/special_split.asm).
+; Not stored in the party structs: always derived from the Special DV / stat exp.
+wBattleMonSpDef:: dw
+wEnemyMonSpDef:: dw
+wPlayerMonUnmodifiedSpDef:: dw
+wEnemyMonUnmodifiedSpDef:: dw
+; Sp. Def of wLoadedMon, for the status screen and the level-up stats box
+wLoadedMonSpDef:: dw
+
+	ds 3
 
 UNION
 ; the amount of damage accumulated by the enemy while biding
@@ -577,7 +586,8 @@ wPlayerMonSpeedMod:: db
 wPlayerMonSpecialMod:: db
 wPlayerMonAccuracyMod:: db
 wPlayerMonEvasionMod:: db
-	ds 2
+wPlayerMonSpDefMod:: db
+	ds 1
 wPlayerMonStatModsEnd::
 
 	ds 1
@@ -599,7 +609,8 @@ wEnemyMonSpeedMod:: db
 wEnemyMonSpecialMod:: db
 wEnemyMonAccuracyMod:: db
 wEnemyMonEvasionMod:: db
-	ds 2
+wEnemyMonSpDefMod:: db
+	ds 1
 wEnemyMonStatModsEnd::
 
 NEXTU
@@ -827,6 +838,7 @@ wOptionsSpriteStyleCursorX:: db
 NEXTU
 ; and so does page 3
 wOptionsPaletteStyleCursorX:: db
+wOptionsSpecialSplitCursorX:: db
 
 NEXTU
 ; tile ID of the badge number being drawn

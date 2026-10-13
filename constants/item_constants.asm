@@ -94,6 +94,17 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const ELIXER        ; $52
 	const MAX_ELIXER    ; $53
 	const METAL_COAT    ; $54
+	const SUN_STONE     ; $55
+	const ICE_STONE     ; $56
+	const SHINY_STONE   ; $57
+	const OVAL_STONE    ; $58
+	const KINGS_ROCK    ; $59
+	const DRAGON_SCALE  ; $5A
+	const UP_GRADE      ; $5B
+	const DUBIOUS_DISC  ; $5C
+	const PROTECTOR     ; $5D
+	const ELECTIRIZER   ; $5E
+	const MAGMARIZER    ; $5F
 DEF NUM_ITEMS EQU const_value - 1
 
 ; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm)

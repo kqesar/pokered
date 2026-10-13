@@ -363,6 +363,7 @@ StatModifierUpEffect:
 	jr c, .incrementStatMod
 	sub ATTACK_UP2_EFFECT - ATTACK_UP1_EFFECT ; map +2 effects to equivalent +1 effect
 .incrementStatMod
+	call RemapSpecialStatMod
 	ld c, a
 	ld b, $0
 	add hl, bc
@@ -382,6 +383,8 @@ StatModifierUpEffect:
 .ok
 	ld [hl], b
 	ld a, c
+	cp MOD_SP_DEF
+	jr z, StatUpSpDef
 	cp $4
 	jr nc, UpdateStatDone ; jump if mod affected is evasion/accuracy
 	push hl
@@ -454,6 +457,15 @@ UpdateStat:
 	ldh a, [hProduct + 3]
 	ld [hl], a
 	pop hl
+	jr UpdateStatDone
+
+StatUpSpDef: ; recalculate the user's Sp. Def
+	ldh a, [hWhoseTurn]
+	ld [wCalculateWhoseStats], a
+	push bc
+	callfar ApplySpDefMod
+	pop bc
+
 UpdateStatDone:
 	ld b, c
 	inc b
@@ -578,6 +590,7 @@ StatModifierDownEffect:
 	jr c, .decrementStatMod
 	sub ATTACK_DOWN2_EFFECT - ATTACK_DOWN1_EFFECT ; map -2 effects to corresponding -1 effect
 .decrementStatMod
+	call RemapSpecialStatMod
 	ld c, a
 	ld b, $0
 	add hl, bc
@@ -595,6 +608,8 @@ StatModifierDownEffect:
 .ok
 	ld [hl], b ; save modified mod
 	ld a, c
+	cp MOD_SP_DEF
+	jr z, StatDownSpDef
 	cp $4
 	jr nc, UpdateLoweredStatDone ; jump for evasion/accuracy
 	push hl
@@ -667,6 +682,18 @@ UpdateLoweredStat:
 	ld [hl], a
 	pop de
 	pop hl
+	jr UpdateLoweredStatDone
+
+StatDownSpDef: ; recalculate the target's Sp. Def
+	ldh a, [hWhoseTurn]
+	xor 1
+	ld [wCalculateWhoseStats], a
+	push bc
+	push de
+	callfar ApplySpDefMod
+	pop de
+	pop bc
+
 UpdateLoweredStatDone:
 	ld b, c
 	inc b
@@ -736,6 +763,14 @@ FellText:
 	text_end
 
 PrintStatText:
+; with the special split, the Special stat is called Sp. Atk
+	ld a, b
+	cp MOD_SPECIAL + 1
+	jr nz, .gotStatName
+	call SpecialSplitActive
+	jr z, .gotStatName
+	ld b, NUM_STAT_MODS ; "SPCL.ATK"
+.gotStatName
 	ld hl, StatModTextStrings
 	ld c, '@'
 .findStatName_outer
@@ -752,6 +787,44 @@ PrintStatText:
 	jp CopyData
 
 INCLUDE "data/battle/stat_mod_names.asm"
+
+; a: stat mod index (MOD_*), de: pointer to the move effect.
+; With the special split, Amnesia and Special-lowering effects (e.g. Psychic)
+; target Sp. Def instead of Special. Returns the (possibly remapped) index in a.
+RemapSpecialStatMod:
+	cp MOD_SPECIAL
+	ret nz
+	ld a, [de]
+	cp SPECIAL_UP2_EFFECT ; Amnesia
+	jr z, .spDef
+	cp SPECIAL_DOWN1_EFFECT
+	jr z, .spDef
+	cp SPECIAL_DOWN2_EFFECT
+	jr z, .spDef
+	cp SPECIAL_DOWN_SIDE_EFFECT
+	jr z, .spDef
+	ld a, MOD_SPECIAL
+	ret
+.spDef
+	call SpecialSplitActive
+	ld a, MOD_SPECIAL
+	ret z
+	ld a, MOD_SP_DEF
+	ret
+
+; Returns nz if the special split is active. Always off in link battles, so both
+; Game Boys compute the same damage whatever their options.
+SpecialSplitActive::
+	ld a, [wLinkState]
+	cp LINK_STATE_BATTLING
+	jr z, .off
+	ld a, [wOptions2]
+	cpl
+	and 1 << BIT_NO_SPECIAL_SPLIT
+	ret
+.off
+	xor a
+	ret
 
 INCLUDE "data/battle/stat_modifiers.asm"
 

@@ -55,19 +55,7 @@ GetAnimationSpeed:
 	ld bc, OBJ_SIZE * 4
 	ld a, [wCurrentMenuItem]
 	call AddNTimes
-	ld c, ICONOFFSET
-	ld a, [hl]
-	cp ICON_BALL << 2
-	jr z, .editCoords
-	cp ICON_HELIX << 2
-	jr nz, .editTileIDS
-; ICON_BALL and ICON_HELIX only shake up and down
-.editCoords
-	dec hl
-	dec hl ; dec hl to the OAM y coord
-	ld c, $1 ; amount to increase the y coord by
-; otherwise, load a second sprite frame
-.editTileIDS
+	ld c, ICONOFFSET ; GX: every species icon has a second frame
 	ld b, 4
 	ld de, OBJ_SIZE
 .loop
@@ -174,8 +162,11 @@ WriteMonPartySpriteOAMByPartyIndex:
 	ld e, a
 	ld d, 0
 	add hl, de
-	ld a, [hl]
-	call GetPartyMonSpriteID
+	ld d, [hl] ; species
+	farcall LoadMonIconIntoSlot ; GX: per-species icon in this party slot
+	ldh a, [hPartyMonIndex]
+	add a
+	add a
 	ld [wOAMBaseTile], a
 	call WriteMonPartySpriteOAM
 	pop bc
@@ -189,7 +180,10 @@ WriteMonPartySpriteOAMBySpecies:
 	xor a
 	ldh [hPartyMonIndex], a
 	ld a, [wMonPartySpriteSpecies]
-	call GetPartyMonSpriteID
+	ld d, a
+	ld e, 0
+	farcall LoadMonIconIntoSlot ; GX: per-species icon in slot 0
+	xor a
 	ld [wOAMBaseTile], a
 	jr WriteMonPartySpriteOAM
 
@@ -234,7 +228,8 @@ UnusedPartyMonSpriteFunction:
 WriteMonPartySpriteOAM:
 ; Write the OAM blocks for the first animation frame into the OAM buffer and
 ; make a copy at wMonPartySpritesSavedOAM.
-	push af
+; GX: species icons are drawn tile by tile (no mirroring), and use the GBC
+; object palette of their party slot (loaded by SetPal_PartyMenu).
 	ld c, $10
 	ld h, HIGH(wShadowOAM)
 	ldh a, [hPartyMonIndex]
@@ -242,13 +237,18 @@ WriteMonPartySpriteOAM:
 	ld l, a
 	add $10
 	ld b, a
-	pop af
-	cp ICON_HELIX << 2
-	jr z, .helix
-	call WriteSymmetricMonPartySpriteOAM
-	jr .makeCopy
-.helix
+	push hl
 	call WriteAsymmetricMonPartySpriteOAM
+	pop hl
+	ld b, 4
+.setPalette
+	inc hl
+	inc hl
+	inc hl
+	ldh a, [hPartyMonIndex]
+	ld [hli], a ; OAM attributes: palette = party slot
+	dec b
+	jr nz, .setPalette
 ; Make a copy of the OAM buffer with the first animation frame written so that
 ; we can flip back to it from the second frame by copying it back.
 .makeCopy

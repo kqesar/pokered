@@ -8,7 +8,7 @@ SeafoamIslands1FWildMons:
 	db 26, KRABBY
 	db 29, SLOWPOKE
 	db 28, SLOWPOKE
-	db 28, SLOWBRO
+	db 27, SMOOCHUM ; GX (was 28, SLOWBRO)
 	db 38, SLOWBRO
 	end_grass_wildmons
 

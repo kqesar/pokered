@@ -8,7 +8,7 @@ ViridianForestWildMons:
 	db  6, PIKACHU
 	db  5, VENONAT
 	db  3, PIKACHU
-	db  3, PIKACHU
+	db  3, PICHU ; GX (was  3, PIKACHU)
 	db  5, PIKACHU
 	end_grass_wildmons
 

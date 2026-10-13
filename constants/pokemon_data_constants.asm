@@ -78,6 +78,13 @@ DEF HOF_TEAM_CAPACITY EQU 50
 	const EVOLVE_LEVEL ; 1
 	const EVOLVE_ITEM  ; 2
 	const EVOLVE_TRADE ; 3
+	const EVOLVE_STAT  ; 4 (Tyrogue: level, ATK_*_DEF, species)
+
+; EVOLVE_STAT comparisons of Attack and Defense
+	const_def 1
+	const ATK_GT_DEF ; 1
+	const ATK_LT_DEF ; 2
+	const ATK_EQ_DEF ; 3
 
 ; evolution data (see data/pokemon/evos_moves.asm)
 DEF NUM_EVOS_IN_BUFFER EQU 3

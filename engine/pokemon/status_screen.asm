@@ -241,6 +241,9 @@ DrawLineBox:
 PTile: INCBIN "gfx/font/P.1bpp"
 
 PrintStatsBox:
+	ld a, [wOptions2]
+	bit BIT_NO_SPECIAL_SPLIT, a
+	jr z, PrintStatsBoxSplit
 	ld a, d
 	ASSERT STATUS_SCREEN_STATS_BOX == 0
 	and a
@@ -290,6 +293,62 @@ PrintStatsBox:
 	next "DEFENSE"
 	next "SPEED"
 	next "SPECIAL@"
+
+; Special split: five stats, one per line, value on the same line as its name.
+PrintStatsBoxSplit:
+	push de
+	callfar CalcLoadedMonSpDef
+	pop de
+	ld a, d
+	and a
+	jr nz, .levelUpStatsBox ; battle or Rare Candy
+	hlcoord 0, 8
+	lb bc, 8, 8
+	call TextBoxBorder
+	hlcoord 1, 10
+	jr .printStats
+.levelUpStatsBox
+	hlcoord 9, 2
+	lb bc, 8, 9
+	call TextBoxBorder
+	hlcoord 11, 4
+.printStats
+	push hl
+	ldh a, [hUILayoutFlags]
+	push af
+	set BIT_SINGLE_SPACED_LINES, a
+	ldh [hUILayoutFlags], a
+	ld de, .StatsText
+	call PlaceString
+	pop af
+	ldh [hUILayoutFlags], a
+	pop hl
+	ld bc, 5 ; values right-aligned in the box
+	add hl, bc
+	ld de, wLoadedMonAttack
+	call .printStat
+	ld de, wLoadedMonDefense
+	call .printStat
+	ld de, wLoadedMonSpeed
+	call .printStat
+	ld de, wLoadedMonSpecial
+	call .printStat
+	ld de, wLoadedMonSpDef
+.printStat
+	push hl
+	lb bc, 2, 3
+	call PrintNumber
+	pop hl
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	ret
+
+.StatsText:
+	db   "ATK"
+	next "DEF"
+	next "SPE"
+	next "SPA"
+	next "SPD@"
 
 StatusScreen2:
 	ldh a, [hTileAnimations]

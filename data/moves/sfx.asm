@@ -166,5 +166,29 @@ MoveSoundTable:
 	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; SLASH
 	db SFX_BATTLE_2C,          $d8, $04 ; SUBSTITUTE
 	db SFX_BATTLE_0B,          $00, $80 ; STRUGGLE
+	db SFX_BATTLE_1E,          $00, $80 ; CRUNCH
+	db SFX_NOT_VERY_EFFECTIVE, $f0, $e0 ; DARK_PULSE
+	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; NIGHT_SLASH
+	db SFX_BATTLE_25,          $00, $10 ; FEINT_ATTACK
+	db SFX_BATTLE_22,          $00, $80 ; IRON_TAIL
+	db SFX_DAMAGE,             $00, $80 ; METAL_CLAW
+	db SFX_BATTLE_18,          $00, $80 ; IRON_HEAD
+	db SFX_BATTLE_28,          $00, $80 ; FLASH_CANNON
+	db SFX_BATTLE_0D,          $00, $40 ; METEOR_MASH
+	db SFX_BATTLE_13,          $f8, $ff ; MOONBLAST
+	db SFX_BATTLE_2B,          $1f, $60 ; DAZZLING_GLEAM
+	db SFX_BATTLE_22,          $11, $c0 ; PLAY_ROUGH
+	db SFX_BATTLE_24,          $00, $80 ; DRAINING_KISS
+	db SFX_BATTLE_09,          $88, $10 ; CHARM
+	db SFX_BATTLE_09,          $88, $10 ; SWEET_KISS
+	db SFX_BATTLE_12,          $00, $c0 ; FAIRY_WIND
+	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; DRAGON_CLAW
+	db SFX_BATTLE_22,          $11, $c0 ; OUTRAGE
+	db SFX_BATTLE_29,          $f0, $80 ; DRAGON_PULSE
+	db SFX_BATTLE_29,          $f0, $80 ; DRAGONBREATH
+	db SFX_NOT_VERY_EFFECTIVE, $f0, $e0 ; SHADOW_BALL
+	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; SHADOW_CLAW
+	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; X_SCISSOR
+	db SFX_BATTLE_18,          $00, $80 ; ZEN_HEADBUTT
 	assert_table_length NUM_ATTACKS
 	db SFX_BATTLE_0B,          $00, $80

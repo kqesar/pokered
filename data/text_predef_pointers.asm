@@ -70,3 +70,7 @@ TextPredefs::
 	add_tx_pre BookOrSculptureText                  ; 40
 	add_tx_pre ElevatorText                         ; 41
 	add_tx_pre PokemonStuffText                     ; 42
+	add_tx_pre CutTreeInfoText                      ; 43
+	add_tx_pre CutTreePromptScript                  ; 44
+	add_tx_pre SurfPromptScript                     ; 45
+	add_tx_pre FlashPromptScript                    ; 46

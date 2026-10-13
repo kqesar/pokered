@@ -201,7 +201,6 @@ INCLUDE "engine/slots/game_corner_slots.asm"
 SECTION "Battle Engine 7", ROMX
 
 INCLUDE "data/moves/moves.asm"
-INCLUDE "data/pokemon/base_stats.asm"
 INCLUDE "data/pokemon/cries.asm"
 INCLUDE "engine/battle/unused_stats_functions.asm"
 INCLUDE "engine/battle/scroll_draw_trainer_pic.asm"
@@ -389,7 +388,6 @@ INCLUDE "gfx/fishing.asm"
 INCLUDE "data/moves/animations.asm"
 INCLUDE "data/battle_anims/subanimations.asm"
 INCLUDE "data/battle_anims/frame_blocks.asm"
-INCLUDE "engine/movie/evolution.asm"
 INCLUDE "engine/overworld/elevator.asm"
 INCLUDE "engine/items/tm_prices.asm"
 
@@ -404,3 +402,34 @@ INCLUDE "engine/menus/options.asm"
 SECTION "Gen 1 Mon Pics", ROMX
 
 INCLUDE "engine/gfx/gen1_mon_pics.asm"
+
+
+SECTION "Overworld Extras", ROMX
+
+INCLUDE "engine/overworld/bike_shortcut.asm"
+INCLUDE "engine/overworld/field_move_prompt.asm"
+INCLUDE "data/text/field_move_prompts.asm"
+
+
+SECTION "Battle Engine 12", ROMX
+
+INCLUDE "engine/battle/intro_slide.asm"
+INCLUDE "engine/battle/special_split.asm"
+
+
+SECTION "Evolution Movie", ROMX
+
+; moved out of bank1E (full)
+INCLUDE "engine/movie/evolution.asm"
+
+
+SECTION "Base Stats", ROMX
+
+; moved out of Battle Engine 7 (full) for the GX species
+INCLUDE "data/pokemon/base_stats.asm"
+
+
+SECTION "Mon Icons Engine", ROMX
+
+INCLUDE "engine/gfx/mon_icons_gx.asm"
+INCLUDE "gfx/mon_icons_gx.asm"

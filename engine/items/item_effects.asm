@@ -101,6 +101,17 @@ ItemUsePtrTable:
 	dw ItemUsePPRestore  ; ELIXER
 	dw ItemUsePPRestore  ; MAX_ELIXER
 	dw ItemUseEvoStone  ; METAL_COAT
+	dw ItemUseEvoStone  ; SUN_STONE
+	dw ItemUseEvoStone  ; ICE_STONE
+	dw ItemUseEvoStone  ; SHINY_STONE
+	dw ItemUseEvoStone  ; OVAL_STONE
+	dw ItemUseEvoStone  ; KINGS_ROCK
+	dw ItemUseEvoStone  ; DRAGON_SCALE
+	dw ItemUseEvoStone  ; UP_GRADE
+	dw ItemUseEvoStone  ; DUBIOUS_DISC
+	dw ItemUseEvoStone  ; PROTECTOR
+	dw ItemUseEvoStone  ; ELECTIRIZER
+	dw ItemUseEvoStone  ; MAGMARIZER
 
 ItemUseBall:
 

@@ -3,6 +3,7 @@
 ;    * db EVOLVE_LEVEL, level, species
 ;    * db EVOLVE_ITEM, used item, min level (1), species
 ;    * db EVOLVE_TRADE, min level (1), species
+;    * db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF / ATK_EQ_DEF, species
 ; - db 0 ; no more evolutions
 ; - Learnset (in increasing level order):
 ;    * db level, move
@@ -41,7 +42,7 @@ EvosMovesPointerTable:
 	dw PinsirEvosMoves
 	dw TangelaEvosMoves
 	dw SteelixEvosMoves
-	dw MissingNo20EvosMoves
+	dw PichuEvosMoves
 	dw GrowlitheEvosMoves
 	dw OnixEvosMoves
 	dw FearowEvosMoves
@@ -59,26 +60,26 @@ EvosMovesPointerTable:
 	dw PsyduckEvosMoves
 	dw DrowzeeEvosMoves
 	dw GolemEvosMoves
-	dw MissingNo32EvosMoves
+	dw CleffaEvosMoves
 	dw MagmarEvosMoves
-	dw MissingNo34EvosMoves
+	dw IgglybuffEvosMoves
 	dw ElectabuzzEvosMoves
 	dw MagnetonEvosMoves
 	dw KoffingEvosMoves
-	dw MissingNo38EvosMoves
+	dw CrobatEvosMoves
 	dw MankeyEvosMoves
 	dw SeelEvosMoves
 	dw DiglettEvosMoves
 	dw TaurosEvosMoves
-	dw MissingNo3DEvosMoves
-	dw MissingNo3EEvosMoves
-	dw MissingNo3FEvosMoves
+	dw BellossomEvosMoves
+	dw PolitoedEvosMoves
+	dw EspeonEvosMoves
 	dw FarfetchdEvosMoves
 	dw VenonatEvosMoves
 	dw DragoniteEvosMoves
-	dw MissingNo43EvosMoves
-	dw MissingNo44EvosMoves
-	dw MissingNo45EvosMoves
+	dw UmbreonEvosMoves
+	dw SlowkingEvosMoves
+	dw ScizorEvosMoves
 	dw DoduoEvosMoves
 	dw PoliwagEvosMoves
 	dw JynxEvosMoves
@@ -88,23 +89,23 @@ EvosMovesPointerTable:
 	dw DittoEvosMoves
 	dw MeowthEvosMoves
 	dw KrabbyEvosMoves
-	dw MissingNo4FEvosMoves
-	dw MissingNo50EvosMoves
-	dw MissingNo51EvosMoves
+	dw KingdraEvosMoves
+	dw Porygon2EvosMoves
+	dw TyrogueEvosMoves
 	dw VulpixEvosMoves
 	dw NinetalesEvosMoves
 	dw PikachuEvosMoves
 	dw RaichuEvosMoves
-	dw MissingNo56EvosMoves
-	dw MissingNo57EvosMoves
+	dw HitmontopEvosMoves
+	dw SmoochumEvosMoves
 	dw DratiniEvosMoves
 	dw DragonairEvosMoves
 	dw KabutoEvosMoves
 	dw KabutopsEvosMoves
 	dw HorseaEvosMoves
 	dw SeadraEvosMoves
-	dw MissingNo5EEvosMoves
-	dw MissingNo5FEvosMoves
+	dw ElekidEvosMoves
+	dw MagbyEvosMoves
 	dw SandshrewEvosMoves
 	dw SandslashEvosMoves
 	dw OmanyteEvosMoves
@@ -124,38 +125,38 @@ EvosMovesPointerTable:
 	dw WeedleEvosMoves
 	dw KakunaEvosMoves
 	dw BeedrillEvosMoves
-	dw MissingNo73EvosMoves
+	dw BlisseyEvosMoves
 	dw DodrioEvosMoves
 	dw PrimeapeEvosMoves
 	dw DugtrioEvosMoves
 	dw VenomothEvosMoves
 	dw DewgongEvosMoves
-	dw MissingNo79EvosMoves
-	dw MissingNo7AEvosMoves
+	dw LarvitarEvosMoves
+	dw PupitarEvosMoves
 	dw CaterpieEvosMoves
 	dw MetapodEvosMoves
 	dw ButterfreeEvosMoves
 	dw MachampEvosMoves
-	dw MissingNo7FEvosMoves
+	dw TyranitarEvosMoves
 	dw GolduckEvosMoves
 	dw HypnoEvosMoves
 	dw GolbatEvosMoves
 	dw MewtwoEvosMoves
 	dw SnorlaxEvosMoves
 	dw MagikarpEvosMoves
-	dw MissingNo86EvosMoves
-	dw MissingNo87EvosMoves
+	dw AronEvosMoves
+	dw LaironEvosMoves
 	dw MukEvosMoves
-	dw MissingNo8AEvosMoves
+	dw AggronEvosMoves
 	dw KinglerEvosMoves
 	dw CloysterEvosMoves
-	dw MissingNo8CEvosMoves
+	dw BagonEvosMoves
 	dw ElectrodeEvosMoves
 	dw ClefableEvosMoves
 	dw WeezingEvosMoves
 	dw PersianEvosMoves
 	dw MarowakEvosMoves
-	dw MissingNo92EvosMoves
+	dw ShelgonEvosMoves
 	dw HaunterEvosMoves
 	dw AbraEvosMoves
 	dw AlakazamEvosMoves
@@ -165,13 +166,13 @@ EvosMovesPointerTable:
 	dw BulbasaurEvosMoves
 	dw VenusaurEvosMoves
 	dw TentacruelEvosMoves
-	dw MissingNo9CEvosMoves
+	dw SalamenceEvosMoves
 	dw GoldeenEvosMoves
 	dw SeakingEvosMoves
-	dw MissingNo9FEvosMoves
-	dw MissingNoA0EvosMoves
-	dw MissingNoA1EvosMoves
-	dw MissingNoA2EvosMoves
+	dw MimeJrEvosMoves
+	dw HappinyEvosMoves
+	dw MunchlaxEvosMoves
+	dw MagnezoneEvosMoves
 	dw PonytaEvosMoves
 	dw RapidashEvosMoves
 	dw RattataEvosMoves
@@ -181,16 +182,16 @@ EvosMovesPointerTable:
 	dw GeodudeEvosMoves
 	dw PorygonEvosMoves
 	dw AerodactylEvosMoves
-	dw MissingNoACEvosMoves
+	dw LickilickyEvosMoves
 	dw MagnemiteEvosMoves
-	dw MissingNoAEEvosMoves
-	dw MissingNoAFEvosMoves
+	dw RhyperiorEvosMoves
+	dw TangrowthEvosMoves
 	dw CharmanderEvosMoves
 	dw SquirtleEvosMoves
 	dw CharmeleonEvosMoves
 	dw WartortleEvosMoves
 	dw CharizardEvosMoves
-	dw MissingNoB5EvosMoves
+	dw ElectivireEvosMoves
 	dw FossilKabutopsEvosMoves
 	dw FossilAerodactylEvosMoves
 	dw MonGhostEvosMoves
@@ -200,10 +201,17 @@ EvosMovesPointerTable:
 	dw BellsproutEvosMoves
 	dw WeepinbellEvosMoves
 	dw VictreebelEvosMoves
+	dw MagmortarEvosMoves
+	dw LeafeonEvosMoves
+	dw GlaceonEvosMoves
+	dw PorygonZEvosMoves
+	dw SylveonEvosMoves
+	dw AnnihilapeEvosMoves
 	assert_table_length NUM_POKEMON_INDEXES
 
 RhydonEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, PROTECTOR, 1, RHYPERIOR
 	db 0
 ; Learnset
 	db 30, STOMP
@@ -220,9 +228,11 @@ KangaskhanEvosMoves:
 ; Learnset
 	db 26, BITE
 	db 31, TAIL_WHIP
+	db 36, CRUNCH
 	db 36, MEGA_PUNCH
 	db 41, LEER
 	db 46, DIZZY_PUNCH
+	db 48, OUTRAGE
 	db 0
 
 NidoranMEvosMoves:
@@ -247,7 +257,9 @@ ClefairyEvosMoves:
 	db 18, DOUBLESLAP
 	db 24, MINIMIZE
 	db 31, METRONOME
+	db 32, METEOR_MASH
 	db 39, DEFENSE_CURL
+	db 44, MOONBLAST
 	db 48, LIGHT_SCREEN
 	db 0
 
@@ -290,6 +302,7 @@ SlowbroEvosMoves:
 ; Learnset
 	db 18, DISABLE
 	db 22, HEADBUTT
+	db 24, ZEN_HEADBUTT
 	db 27, GROWL
 	db 33, WATER_GUN
 	db 37, WITHDRAW
@@ -320,6 +333,7 @@ ExeggutorEvosMoves:
 
 LickitungEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 33, LICKILICKY
 	db 0
 ; Learnset
 	db 7, STOMP
@@ -361,6 +375,8 @@ GengarEvosMoves:
 ; Learnset
 	db 29, HYPNOSIS
 	db 38, DREAM_EATER
+	db 42, DARK_PULSE
+	db 48, SHADOW_BALL
 	db 0
 
 NidoranFEvosMoves:
@@ -374,6 +390,7 @@ NidoranFEvosMoves:
 	db 29, BITE
 	db 36, FURY_SWIPES
 	db 43, DOUBLE_KICK
+	db 50, CRUNCH
 	db 0
 
 NidoqueenEvosMoves:
@@ -443,6 +460,7 @@ GyaradosEvosMoves:
 	db 0
 ; Learnset
 	db 20, BITE
+	db 24, CRUNCH
 	db 25, DRAGON_RAGE
 	db 32, LEER
 	db 41, HYDRO_PUMP
@@ -483,10 +501,13 @@ GastlyEvosMoves:
 ; Learnset
 	db 27, HYPNOSIS
 	db 35, DREAM_EATER
+	db 36, DARK_PULSE
+	db 40, SHADOW_BALL
 	db 0
 
 ScytherEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, METAL_COAT, 1, SCIZOR
 	db 0
 ; Learnset
 	db 17, LEER
@@ -494,6 +515,7 @@ ScytherEvosMoves:
 	db 24, DOUBLE_TEAM
 	db 29, SLASH
 	db 35, SWORDS_DANCE
+	db 40, X_SCISSOR
 	db 42, AGILITY
 	db 0
 
@@ -529,6 +551,7 @@ PinsirEvosMoves:
 ; Learnset
 	db 25, SEISMIC_TOSS
 	db 30, GUILLOTINE
+	db 32, X_SCISSOR
 	db 36, FOCUS_ENERGY
 	db 43, HARDEN
 	db 49, SLASH
@@ -537,6 +560,7 @@ PinsirEvosMoves:
 
 TangelaEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 33, TANGROWTH
 	db 0
 ; Learnset
 	db 29, ABSORB
@@ -551,17 +575,22 @@ SteelixEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
-    db 15, BIND
-    db 19, ROCK_THROW
-    db 25, RAGE
-    db 33, SLAM
-    db 43, HARDEN
+	db 12, DRAGONBREATH
+	db 15, BIND
+	db 19, ROCK_THROW
+	db 25, RAGE
+	db 33, SLAM
+	db 43, HARDEN
+	db 48, IRON_TAIL
     db 0
 
-MissingNo20EvosMoves:
+PichuEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 15, PIKACHU
 	db 0
 ; Learnset
+	db 8, SWEET_KISS
+	db 20, CHARM
 	db 0
 
 GrowlitheEvosMoves:
@@ -572,7 +601,9 @@ GrowlitheEvosMoves:
 	db 18, EMBER
 	db 23, LEER
 	db 30, TAKE_DOWN
+	db 32, CRUNCH
 	db 39, AGILITY
+	db 48, PLAY_ROUGH
 	db 50, FLAMETHROWER
 	db 0
 
@@ -581,11 +612,13 @@ OnixEvosMoves:
 	db EVOLVE_ITEM, METAL_COAT, 1, STEELIX
 	db 0
 ; Learnset
+	db 12, DRAGONBREATH
 	db 15, BIND
 	db 19, ROCK_THROW
 	db 25, RAGE
 	db 33, SLAM
 	db 43, HARDEN
+	db 48, IRON_TAIL
 	db 0
 
 FearowEvosMoves:
@@ -615,10 +648,12 @@ PidgeyEvosMoves:
 SlowpokeEvosMoves:
 ; Evolutions
 	db EVOLVE_LEVEL, 37, SLOWBRO
+	db EVOLVE_ITEM, KINGS_ROCK, 1, SLOWKING
 	db 0
 ; Learnset
 	db 18, DISABLE
 	db 22, HEADBUTT
+	db 24, ZEN_HEADBUTT
 	db 27, GROWL
 	db 33, WATER_GUN
 	db 40, AMNESIA
@@ -653,6 +688,7 @@ GravelerEvosMoves:
 
 ChanseyEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 40, BLISSEY
 	db 0
 ; Learnset
 	db 24, SING
@@ -683,6 +719,7 @@ MrMimeEvosMoves:
 	db 23, LIGHT_SCREEN
 	db 31, DOUBLESLAP
 	db 39, MEDITATE
+	db 44, DAZZLING_GLEAM
 	db 47, SUBSTITUTE
 	db 0
 
@@ -728,6 +765,7 @@ ParasectEvosMoves:
 	db 30, SPORE
 	db 39, SLASH
 	db 48, GROWTH
+	db 66, X_SCISSOR
 	db 0
 
 PsyduckEvosMoves:
@@ -735,6 +773,7 @@ PsyduckEvosMoves:
 	db EVOLVE_LEVEL, 33, GOLDUCK
 	db 0
 ; Learnset
+	db 18, ZEN_HEADBUTT
 	db 28, TAIL_WHIP
 	db 31, DISABLE
 	db 36, CONFUSION
@@ -751,6 +790,7 @@ DrowzeeEvosMoves:
 	db 17, CONFUSION
 	db 24, HEADBUTT
 	db 29, POISON_GAS
+	db 29, ZEN_HEADBUTT
 	db 32, PSYCHIC_M
 	db 37, MEDITATE
 	db 0
@@ -767,14 +807,19 @@ GolemEvosMoves:
 	db 43, EXPLOSION
 	db 0
 
-MissingNo32EvosMoves:
+CleffaEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 15, CLEFAIRY
 	db 0
 ; Learnset
+	db 4, SING
+	db 8, SWEET_KISS
+	db 20, CHARM
 	db 0
 
 MagmarEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, MAGMARIZER, 1, MAGMORTAR
 	db 0
 ; Learnset
 	db 36, LEER
@@ -785,14 +830,20 @@ MagmarEvosMoves:
 	db 55, FLAMETHROWER
 	db 0
 
-MissingNo34EvosMoves:
+IgglybuffEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 15, JIGGLYPUFF
 	db 0
 ; Learnset
+	db 4, DEFENSE_CURL
+	db 8, SWEET_KISS
+	db 16, DISABLE
+	db 20, CHARM
 	db 0
 
 ElectabuzzEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, ELECTIRIZER, 1, ELECTIVIRE
 	db 0
 ; Learnset
 	db 34, THUNDERSHOCK
@@ -804,11 +855,13 @@ ElectabuzzEvosMoves:
 
 MagnetonEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, THUNDER_STONE, 1, MAGNEZONE
 	db 0
 ; Learnset
 	db 21, SONICBOOM
 	db 25, THUNDERSHOCK
 	db 29, SUPERSONIC
+	db 34, FLASH_CANNON
 	db 38, THUNDER_WAVE
 	db 46, SWIFT
 	db 54, SCREECH
@@ -826,10 +879,14 @@ KoffingEvosMoves:
 	db 48, EXPLOSION
 	db 0
 
-MissingNo38EvosMoves:
+CrobatEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 34, BITE
+	db 41, HAZE
+	db 55, CONFUSE_RAY
+	db 69, LEECH_LIFE
 	db 0
 
 MankeyEvosMoves:
@@ -842,6 +899,7 @@ MankeyEvosMoves:
 	db 27, FOCUS_ENERGY
 	db 33, SEISMIC_TOSS
 	db 39, THRASH
+	db 44, OUTRAGE
 	db 0
 
 SeelEvosMoves:
@@ -849,6 +907,7 @@ SeelEvosMoves:
 	db EVOLVE_LEVEL, 34, DEWGONG
 	db 0
 ; Learnset
+	db 7, CHARM
 	db 30, GROWL
 	db 35, AURORA_BEAM
 	db 40, REST
@@ -874,27 +933,33 @@ TaurosEvosMoves:
 ; Learnset
 	db 21, STOMP
 	db 28, TAIL_WHIP
+	db 30, ZEN_HEADBUTT
 	db 35, LEER
 	db 44, RAGE
 	db 51, TAKE_DOWN
 	db 0
 
-MissingNo3DEvosMoves:
+BellossomEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
 	db 0
 
-MissingNo3EEvosMoves:
+PolitoedEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
 	db 0
 
-MissingNo3FEvosMoves:
+EspeonEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 5, SAND_ATTACK
+	db 10, QUICK_ATTACK
+	db 20, SWIFT
+	db 25, PSYBEAM
+	db 40, PSYCHIC_M
 	db 0
 
 FarfetchdEvosMoves:
@@ -917,6 +982,7 @@ VenonatEvosMoves:
 	db 27, LEECH_LIFE
 	db 30, STUN_SPORE
 	db 35, PSYBEAM
+	db 37, ZEN_HEADBUTT
 	db 38, SLEEP_POWDER
 	db 43, PSYCHIC_M
 	db 0
@@ -928,26 +994,45 @@ DragoniteEvosMoves:
 	db 10, THUNDER_WAVE
 	db 20, AGILITY
 	db 35, SLAM
+	db 41, OUTRAGE
 	db 45, DRAGON_RAGE
 	db 60, HYPER_BEAM
 	db 0
 
-MissingNo43EvosMoves:
+UmbreonEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 5, SAND_ATTACK
+	db 10, QUICK_ATTACK
+	db 20, CONFUSE_RAY
+	db 40, DARK_PULSE
+	db 45, SCREECH
 	db 0
 
-MissingNo44EvosMoves:
+SlowkingEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 12, CONFUSION
+	db 15, DISABLE
+	db 21, HEADBUTT
+	db 27, AMNESIA
+	db 30, SURF
+	db 36, PSYCHIC_M
 	db 0
 
-MissingNo45EvosMoves:
+ScizorEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 12, METAL_CLAW
+	db 16, DOUBLE_TEAM
+	db 24, SLASH
+	db 28, FOCUS_ENERGY
+	db 36, IRON_HEAD
+	db 40, X_SCISSOR
+	db 44, SWORDS_DANCE
 	db 0
 
 DoduoEvosMoves:
@@ -1030,6 +1115,7 @@ MeowthEvosMoves:
 	db 17, PAY_DAY
 	db 24, SCREECH
 	db 33, FURY_SWIPES
+	db 44, PLAY_ROUGH
 	db 44, SLASH
 	db 0
 
@@ -1038,6 +1124,7 @@ KrabbyEvosMoves:
 	db EVOLVE_LEVEL, 28, KINGLER
 	db 0
 ; Learnset
+	db 8, METAL_CLAW
 	db 20, VICEGRIP
 	db 25, GUILLOTINE
 	db 30, STOMP
@@ -1045,20 +1132,36 @@ KrabbyEvosMoves:
 	db 40, HARDEN
 	db 0
 
-MissingNo4FEvosMoves:
+KingdraEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 15, FOCUS_ENERGY
+	db 20, DRAGONBREATH
+	db 25, BUBBLEBEAM
+	db 30, AGILITY
+	db 44, DRAGON_PULSE
+	db 51, HYDRO_PUMP
 	db 0
 
-MissingNo50EvosMoves:
+Porygon2EvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, DUBIOUS_DISC, 1, PORYGON_Z
 	db 0
 ; Learnset
+	db 15, THUNDERSHOCK
+	db 20, PSYBEAM
+	db 30, AGILITY
+	db 35, RECOVER
+	db 45, TRI_ATTACK
+	db 60, HYPER_BEAM
 	db 0
 
-MissingNo51EvosMoves:
+TyrogueEvosMoves:
 ; Evolutions
+	db EVOLVE_STAT, 20, ATK_GT_DEF, HITMONLEE
+	db EVOLVE_STAT, 20, ATK_LT_DEF, HITMONCHAN
+	db EVOLVE_STAT, 20, ATK_EQ_DEF, HITMONTOP
 	db 0
 ; Learnset
 	db 0
@@ -1089,6 +1192,7 @@ PikachuEvosMoves:
 	db 9, THUNDER_WAVE
 	db 16, QUICK_ATTACK
 	db 26, SWIFT
+	db 28, IRON_TAIL
 	db 33, AGILITY
 	db 43, THUNDER
 	db 0
@@ -1099,16 +1203,27 @@ RaichuEvosMoves:
 ; Learnset
 	db 0
 
-MissingNo56EvosMoves:
+HitmontopEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 4, QUICK_ATTACK
+	db 28, AGILITY
+	db 32, DIG
+	db 40, COUNTER
 	db 0
 
-MissingNo57EvosMoves:
+SmoochumEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 30, JYNX
 	db 0
 ; Learnset
+	db 12, CONFUSION
+	db 20, SING
+	db 28, ICE_PUNCH
+	db 32, PSYCHIC_M
+	db 36, SWEET_KISS
+	db 48, BLIZZARD
 	db 0
 
 DratiniEvosMoves:
@@ -1121,6 +1236,7 @@ DratiniEvosMoves:
 	db 30, SLAM
 	db 40, DRAGON_RAGE
 	db 50, HYPER_BEAM
+	db 55, OUTRAGE
 	db 0
 
 DragonairEvosMoves:
@@ -1133,6 +1249,7 @@ DragonairEvosMoves:
 	db 35, SLAM
 	db 45, DRAGON_RAGE
 	db 55, HYPER_BEAM
+	db 67, OUTRAGE
 	db 0
 
 KabutoEvosMoves:
@@ -1162,33 +1279,56 @@ HorseaEvosMoves:
 	db 0
 ; Learnset
 	db 19, SMOKESCREEN
+	db 20, DRAGONBREATH
 	db 24, LEER
 	db 30, WATER_GUN
 	db 37, AGILITY
+	db 40, DRAGON_PULSE
 	db 45, HYDRO_PUMP
 	db 0
 
 SeadraEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, DRAGON_SCALE, 1, KINGDRA
 	db 0
 ; Learnset
 	db 19, SMOKESCREEN
+	db 20, DRAGONBREATH
 	db 24, LEER
 	db 30, WATER_GUN
 	db 41, AGILITY
+	db 44, DRAGON_PULSE
 	db 52, HYDRO_PUMP
 	db 0
 
-MissingNo5EEvosMoves:
+ElekidEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 30, ELECTABUZZ
 	db 0
 ; Learnset
+	db 4, THUNDERSHOCK
+	db 12, SWIFT
+	db 20, THUNDER_WAVE
+	db 24, SCREECH
+	db 28, THUNDERPUNCH
+	db 36, LOW_KICK
+	db 40, THUNDERBOLT
+	db 44, LIGHT_SCREEN
+	db 48, THUNDER
 	db 0
 
-MissingNo5FEvosMoves:
+MagbyEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 30, MAGMAR
 	db 0
 ; Learnset
+	db 4, EMBER
+	db 8, SMOKESCREEN
+	db 20, CONFUSE_RAY
+	db 28, FIRE_PUNCH
+	db 36, LOW_KICK
+	db 40, FLAMETHROWER
+	db 48, FIRE_BLAST
 	db 0
 
 SandshrewEvosMoves:
@@ -1253,6 +1393,7 @@ WigglytuffEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 5, PLAY_ROUGH
 	db 0
 
 EeveeEvosMoves:
@@ -1260,11 +1401,17 @@ EeveeEvosMoves:
 	db EVOLVE_ITEM, FIRE_STONE, 1, FLAREON
 	db EVOLVE_ITEM, THUNDER_STONE, 1, JOLTEON
 	db EVOLVE_ITEM, WATER_STONE, 1, VAPOREON
+	db EVOLVE_ITEM, SUN_STONE, 1, ESPEON
+	db EVOLVE_ITEM, MOON_STONE, 1, UMBREON
+	db EVOLVE_ITEM, LEAF_STONE, 1, LEAFEON
+	db EVOLVE_ITEM, ICE_STONE, 1, GLACEON
+	db EVOLVE_ITEM, SHINY_STONE, 1, SYLVEON
 	db 0
 ; Learnset
 	db 27, QUICK_ATTACK
 	db 31, TAIL_WHIP
 	db 37, BITE
+	db 45, CHARM
 	db 45, TAKE_DOWN
 	db 0
 
@@ -1356,11 +1503,13 @@ ParasEvosMoves:
 	db 27, SPORE
 	db 34, SLASH
 	db 41, GROWTH
+	db 54, X_SCISSOR
 	db 0
 
 PoliwhirlEvosMoves:
 ; Evolutions
 	db EVOLVE_ITEM, WATER_STONE, 1, POLIWRATH
+	db EVOLVE_ITEM, KINGS_ROCK, 1, POLITOED
 	db 0
 ; Learnset
 	db 16, HYPNOSIS
@@ -1405,10 +1554,16 @@ BeedrillEvosMoves:
 	db 35, AGILITY
 	db 0
 
-MissingNo73EvosMoves:
+BlisseyEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 4, TAIL_WHIP
+	db 16, SING
+	db 24, TAKE_DOWN
+	db 36, LIGHT_SCREEN
+	db 40, DOUBLE_EDGE
+	db 44, SOFTBOILED
 	db 0
 
 DodrioEvosMoves:
@@ -1425,6 +1580,7 @@ DodrioEvosMoves:
 
 PrimeapeEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 35, ANNIHILAPE
 	db 0
 ; Learnset
 	db 15, KARATE_CHOP
@@ -1432,6 +1588,7 @@ PrimeapeEvosMoves:
 	db 27, FOCUS_ENERGY
 	db 37, SEISMIC_TOSS
 	db 46, THRASH
+	db 53, OUTRAGE
 	db 0
 
 DugtrioEvosMoves:
@@ -1453,6 +1610,7 @@ VenomothEvosMoves:
 	db 27, LEECH_LIFE
 	db 30, STUN_SPORE
 	db 38, PSYBEAM
+	db 41, ZEN_HEADBUTT
 	db 43, SLEEP_POWDER
 	db 50, PSYCHIC_M
 	db 0
@@ -1468,16 +1626,33 @@ DewgongEvosMoves:
 	db 56, ICE_BEAM
 	db 0
 
-MissingNo79EvosMoves:
+LarvitarEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 30, PUPITAR
 	db 0
 ; Learnset
+	db 3, ROCK_THROW
+	db 9, BITE
+	db 15, ROCK_SLIDE
+	db 21, SCREECH
+	db 27, CRUNCH
+	db 31, EARTHQUAKE
+	db 36, THRASH
+	db 42, HYPER_BEAM
 	db 0
 
-MissingNo7AEvosMoves:
+PupitarEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 55, TYRANITAR
 	db 0
 ; Learnset
+	db 9, BITE
+	db 15, ROCK_SLIDE
+	db 21, SCREECH
+	db 27, CRUNCH
+	db 33, EARTHQUAKE
+	db 42, THRASH
+	db 52, HYPER_BEAM
 	db 0
 
 CaterpieEvosMoves:
@@ -1518,16 +1693,24 @@ MachampEvosMoves:
 	db 52, SUBMISSION
 	db 0
 
-MissingNo7FEvosMoves:
+TyranitarEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 9, BITE
+	db 15, ROCK_SLIDE
+	db 21, SCREECH
+	db 27, CRUNCH
+	db 33, EARTHQUAKE
+	db 42, THRASH
+	db 52, HYPER_BEAM
 	db 0
 
 GolduckEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 18, ZEN_HEADBUTT
 	db 28, TAIL_WHIP
 	db 31, DISABLE
 	db 39, CONFUSION
@@ -1542,6 +1725,7 @@ HypnoEvosMoves:
 	db 12, DISABLE
 	db 17, CONFUSION
 	db 24, HEADBUTT
+	db 32, ZEN_HEADBUTT
 	db 33, POISON_GAS
 	db 37, PSYCHIC_M
 	db 43, MEDITATE
@@ -1549,6 +1733,7 @@ HypnoEvosMoves:
 
 GolbatEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 35, CROBAT
 	db 0
 ; Learnset
 	db 10, SUPERSONIC
@@ -1573,6 +1758,7 @@ SnorlaxEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 24, CRUNCH
 	db 35, BODY_SLAM
 	db 41, HARDEN
 	db 48, DOUBLE_EDGE
@@ -1587,16 +1773,33 @@ MagikarpEvosMoves:
 	db 15, TACKLE
 	db 0
 
-MissingNo86EvosMoves:
+AronEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 32, LAIRON
 	db 0
 ; Learnset
+	db 4, METAL_CLAW
+	db 12, ROAR
+	db 16, HEADBUTT
+	db 24, ROCK_SLIDE
+	db 28, IRON_HEAD
+	db 36, TAKE_DOWN
+	db 44, IRON_TAIL
+	db 56, DOUBLE_EDGE
 	db 0
 
-MissingNo87EvosMoves:
+LaironEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 42, AGGRON
 	db 0
 ; Learnset
+	db 12, ROAR
+	db 16, HEADBUTT
+	db 24, ROCK_SLIDE
+	db 28, IRON_HEAD
+	db 40, TAKE_DOWN
+	db 52, IRON_TAIL
+	db 70, DOUBLE_EDGE
 	db 0
 
 MukEvosMoves:
@@ -1611,10 +1814,17 @@ MukEvosMoves:
 	db 60, ACID_ARMOR
 	db 0
 
-MissingNo8AEvosMoves:
+AggronEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 12, ROAR
+	db 16, HEADBUTT
+	db 24, ROCK_SLIDE
+	db 28, IRON_HEAD
+	db 40, TAKE_DOWN
+	db 56, IRON_TAIL
+	db 80, DOUBLE_EDGE
 	db 0
 
 KinglerEvosMoves:
@@ -1635,10 +1845,21 @@ CloysterEvosMoves:
 	db 50, SPIKE_CANNON
 	db 0
 
-MissingNo8CEvosMoves:
+BagonEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 30, SHELGON
 	db 0
 ; Learnset
+	db 5, BITE
+	db 10, DRAGONBREATH
+	db 15, HEADBUTT
+	db 25, CRUNCH
+	db 31, DRAGON_CLAW
+	db 35, ZEN_HEADBUTT
+	db 40, FOCUS_ENERGY
+	db 45, FLAMETHROWER
+	db 50, OUTRAGE
+	db 55, DOUBLE_EDGE
 	db 0
 
 ElectrodeEvosMoves:
@@ -1678,6 +1899,7 @@ PersianEvosMoves:
 	db 24, SCREECH
 	db 37, FURY_SWIPES
 	db 51, SLASH
+	db 54, PLAY_ROUGH
 	db 0
 
 MarowakEvosMoves:
@@ -1691,10 +1913,19 @@ MarowakEvosMoves:
 	db 55, RAGE
 	db 0
 
-MissingNo92EvosMoves:
+ShelgonEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 50, SALAMENCE
 	db 0
 ; Learnset
+	db 15, HEADBUTT
+	db 25, CRUNCH
+	db 33, DRAGON_CLAW
+	db 39, ZEN_HEADBUTT
+	db 46, FOCUS_ENERGY
+	db 53, FLAMETHROWER
+	db 60, OUTRAGE
+	db 67, DOUBLE_EDGE
 	db 0
 
 HaunterEvosMoves:
@@ -1704,6 +1935,8 @@ HaunterEvosMoves:
 ; Learnset
 	db 29, HYPNOSIS
 	db 38, DREAM_EATER
+	db 42, DARK_PULSE
+	db 48, SHADOW_BALL
 	db 0
 
 AbraEvosMoves:
@@ -1797,10 +2030,17 @@ TentacruelEvosMoves:
 	db 50, HYDRO_PUMP
 	db 0
 
-MissingNo9CEvosMoves:
+SalamenceEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 15, HEADBUTT
+	db 25, CRUNCH
+	db 33, DRAGON_CLAW
+	db 39, ZEN_HEADBUTT
+	db 46, FOCUS_ENERGY
+	db 55, FLAMETHROWER
+	db 73, DOUBLE_EDGE
 	db 0
 
 GoldeenEvosMoves:
@@ -1828,28 +2068,50 @@ SeakingEvosMoves:
 	db 54, AGILITY
 	db 0
 
-MissingNo9FEvosMoves:
+MimeJrEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 18, MR_MIME
 	db 0
 ; Learnset
+	db 12, CONFUSION
+	db 28, PSYBEAM
+	db 32, MIMIC
+	db 36, LIGHT_SCREEN
+	db 36, REFLECT
+	db 44, DAZZLING_GLEAM
+	db 48, PSYCHIC_M
 	db 0
 
-MissingNoA0EvosMoves:
+HappinyEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, OVAL_STONE, 1, CHANSEY
 	db 0
 ; Learnset
+	db 4, DEFENSE_CURL
+	db 8, SWEET_KISS
+	db 20, CHARM
 	db 0
 
-MissingNoA1EvosMoves:
+MunchlaxEvosMoves:
 ; Evolutions
+	db EVOLVE_LEVEL, 30, SNORLAX
 	db 0
 ; Learnset
+	db 4, DEFENSE_CURL
+	db 16, BITE
+	db 24, SCREECH
+	db 28, BODY_SLAM
+	db 36, AMNESIA
+	db 40, METRONOME
 	db 0
 
-MissingNoA2EvosMoves:
+MagnezoneEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 24, SCREECH
+	db 34, FLASH_CANNON
+	db 52, LIGHT_SCREEN
 	db 0
 
 PonytaEvosMoves:
@@ -1884,6 +2146,7 @@ RattataEvosMoves:
 ; Learnset
 	db 7, QUICK_ATTACK
 	db 14, HYPER_FANG
+	db 22, CRUNCH
 	db 23, FOCUS_ENERGY
 	db 34, SUPER_FANG
 	db 0
@@ -1894,6 +2157,7 @@ RaticateEvosMoves:
 ; Learnset
 	db 7, QUICK_ATTACK
 	db 14, HYPER_FANG
+	db 24, CRUNCH
 	db 27, FOCUS_ENERGY
 	db 41, SUPER_FANG
 	db 0
@@ -1922,6 +2186,7 @@ NidorinaEvosMoves:
 	db 32, BITE
 	db 41, FURY_SWIPES
 	db 50, DOUBLE_KICK
+	db 64, CRUNCH
 	db 0
 
 GeodudeEvosMoves:
@@ -1939,6 +2204,7 @@ GeodudeEvosMoves:
 
 PorygonEvosMoves:
 ; Evolutions
+	db EVOLVE_ITEM, UP_GRADE, 1, PORYGON2
 	db 0
 ; Learnset
 	db 23, PSYBEAM
@@ -1951,16 +2217,23 @@ AerodactylEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 30, CRUNCH
 	db 33, SUPERSONIC
+	db 35, IRON_HEAD
 	db 38, BITE
 	db 45, TAKE_DOWN
 	db 54, HYPER_BEAM
 	db 0
 
-MissingNoACEvosMoves:
+LickilickyEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 18, WRAP
+	db 24, DISABLE
+	db 30, STOMP
+	db 42, SCREECH
+	db 48, SLAM
 	db 0
 
 MagnemiteEvosMoves:
@@ -1971,21 +2244,32 @@ MagnemiteEvosMoves:
 	db 21, SONICBOOM
 	db 25, THUNDERSHOCK
 	db 29, SUPERSONIC
+	db 32, FLASH_CANNON
 	db 35, THUNDER_WAVE
 	db 41, SWIFT
 	db 47, SCREECH
 	db 0
 
-MissingNoAEEvosMoves:
+RhyperiorEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 15, HORN_ATTACK
+	db 25, STOMP
+	db 40, TAKE_DOWN
+	db 47, EARTHQUAKE
+	db 68, HORN_DRILL
 	db 0
 
-MissingNoAFEvosMoves:
+TangrowthEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 12, MEGA_DRAIN
+	db 16, VINE_WHIP
+	db 20, POISONPOWDER
+	db 36, SLEEP_POWDER
+	db 40, SLAM
 	db 0
 
 CharmanderEvosMoves:
@@ -1994,6 +2278,7 @@ CharmanderEvosMoves:
 	db 0
 ; Learnset
 	db 9, EMBER
+	db 12, DRAGONBREATH
 	db 15, LEER
 	db 22, RAGE
 	db 30, SLASH
@@ -2020,6 +2305,7 @@ CharmeleonEvosMoves:
 	db 0
 ; Learnset
 	db 9, EMBER
+	db 12, DRAGONBREATH
 	db 15, LEER
 	db 24, RAGE
 	db 33, SLASH
@@ -2045,6 +2331,7 @@ CharizardEvosMoves:
 	db 0
 ; Learnset
 	db 9, EMBER
+	db 12, DRAGONBREATH
 	db 15, LEER
 	db 24, RAGE
 	db 36, SLASH
@@ -2052,10 +2339,18 @@ CharizardEvosMoves:
 	db 55, FIRE_SPIN
 	db 0
 
-MissingNoB5EvosMoves:
+ElectivireEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 12, SWIFT
+	db 20, THUNDER_WAVE
+	db 24, SCREECH
+	db 28, THUNDERPUNCH
+	db 40, LOW_KICK
+	db 46, THUNDERBOLT
+	db 52, LIGHT_SCREEN
+	db 58, THUNDER
 	db 0
 
 FossilKabutopsEvosMoves:
@@ -2085,6 +2380,7 @@ OddishEvosMoves:
 	db 17, STUN_SPORE
 	db 19, SLEEP_POWDER
 	db 24, ACID
+	db 28, MOONBLAST
 	db 33, PETAL_DANCE
 	db 46, SOLARBEAM
 	db 0
@@ -2092,12 +2388,14 @@ OddishEvosMoves:
 GloomEvosMoves:
 ; Evolutions
 	db EVOLVE_ITEM, LEAF_STONE, 1, VILEPLUME
+	db EVOLVE_ITEM, SUN_STONE, 1, BELLOSSOM
 	db 0
 ; Learnset
 	db 15, POISONPOWDER
 	db 17, STUN_SPORE
 	db 19, SLEEP_POWDER
 	db 28, ACID
+	db 32, MOONBLAST
 	db 38, PETAL_DANCE
 	db 52, SOLARBEAM
 	db 0
@@ -2146,4 +2444,73 @@ VictreebelEvosMoves:
 	db 13, WRAP
 	db 15, POISONPOWDER
 	db 18, SLEEP_POWDER
+	db 0
+
+MagmortarEvosMoves:
+; Evolutions
+	db 0
+; Learnset
+	db 20, CONFUSE_RAY
+	db 28, FIRE_PUNCH
+	db 40, LOW_KICK
+	db 46, FLAMETHROWER
+	db 58, FIRE_BLAST
+	db 64, HYPER_BEAM
+	db 0
+
+LeafeonEvosMoves:
+; Evolutions
+	db 0
+; Learnset
+	db 5, SAND_ATTACK
+	db 10, QUICK_ATTACK
+	db 20, LEECH_SEED
+	db 45, SWORDS_DANCE
+	db 0
+
+GlaceonEvosMoves:
+; Evolutions
+	db 0
+; Learnset
+	db 5, SAND_ATTACK
+	db 10, QUICK_ATTACK
+	db 25, BITE
+	db 50, BLIZZARD
+	db 0
+
+PorygonZEvosMoves:
+; Evolutions
+	db 0
+; Learnset
+	db 15, THUNDERSHOCK
+	db 20, PSYBEAM
+	db 30, AGILITY
+	db 35, RECOVER
+	db 45, TRI_ATTACK
+	db 50, DOUBLE_EDGE
+	db 65, HYPER_BEAM
+	db 0
+
+SylveonEvosMoves:
+; Evolutions
+	db 0
+; Learnset
+	db 5, SAND_ATTACK
+	db 10, QUICK_ATTACK
+	db 20, SWIFT
+	db 25, LIGHT_SCREEN
+	db 30, DRAINING_KISS
+	db 50, MOONBLAST
+	db 0
+
+AnnihilapeEvosMoves:
+; Evolutions
+	db 0
+; Learnset
+	db 5, FURY_SWIPES
+	db 8, LOW_KICK
+	db 12, SEISMIC_TOSS
+	db 30, THRASH
+	db 44, SCREECH
+	db 53, OUTRAGE
 	db 0

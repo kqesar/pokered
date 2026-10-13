@@ -24,6 +24,7 @@ DEF BIT_TEXT_PREDEF EQU 0
 DEF BIT_FONT_LOADED EQU 0
 
 ; wCurrentMapScriptFlags
+DEF BIT_CUR_MAP_FLASH_OFFERED EQU 0 ; GX: FLASH was offered since entering the map
 	const_def 5
 	const BIT_CUR_MAP_LOADED_1 ; 5
 	const BIT_CUR_MAP_LOADED_2 ; 6
@@ -50,7 +51,9 @@ DEF PALETTE_STYLE_MASK EQU %1100
 	const PALETTE_STYLE_GBC    ; %0000 (default: pokered-gbc colors)
 	const PALETTE_STYLE_RED    ; %0100 (Red/Blue Super Game Boy colors)
 	const PALETTE_STYLE_YELLOW ; %1000 (Yellow Game Boy Color colors)
-	const_def 6
+	const_def 4
+	const BIT_NO_SPECIAL_SPLIT ; 4 (set = Gen 1 single Special stat)
+	const_skip                 ; 5
 	const BIT_BIKE_MUSIC      ; 6 (set = play the bike music)
 	const BIT_SURF_MUSIC      ; 7 (set = play the surf music)
 

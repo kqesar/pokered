@@ -24,7 +24,8 @@ DEF NUM_STATS EQU const_value - 1
 	const MOD_SPECIAL
 	const MOD_ACCURACY
 	const MOD_EVASION
-	const_skip 2
+	const MOD_SP_DEF ; only used when the special split is active
+	const_skip
 DEF NUM_STAT_MODS EQU const_value
 
 ; Moves struct fields (see data/moves/moves.asm)

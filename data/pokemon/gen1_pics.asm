@@ -308,6 +308,88 @@ RedMonPics:
 	gen1_mon_pics MewPicFrontRed, MewPicBackGen1
 	INCBIN "gfx/pokemon/front/steelix.pic", 0, 1 ; sprite dimensions
 	gen1_mon_pics SteelixPicFrontRed, SteelixPicBackGen1
+	INCBIN "gfx/pokemon/gsfront/pichu.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PichuPicFront, PichuPicBack
+	INCBIN "gfx/pokemon/gsfront/cleffa.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics CleffaPicFront, CleffaPicBack
+	INCBIN "gfx/pokemon/gsfront/igglybuff.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics IgglybuffPicFront, IgglybuffPicBack
+	INCBIN "gfx/pokemon/gsfront/crobat.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics CrobatPicFront, CrobatPicBack
+	INCBIN "gfx/pokemon/gsfront/bellossom.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics BellossomPicFront, BellossomPicBack
+	INCBIN "gfx/pokemon/gsfront/politoed.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PolitoedPicFront, PolitoedPicBack
+	INCBIN "gfx/pokemon/gsfront/espeon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics EspeonPicFront, EspeonPicBack
+	INCBIN "gfx/pokemon/gsfront/umbreon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics UmbreonPicFront, UmbreonPicBack
+	INCBIN "gfx/pokemon/gsfront/slowking.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SlowkingPicFront, SlowkingPicBack
+	INCBIN "gfx/pokemon/gsfront/scizor.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ScizorPicFront, ScizorPicBack
+	INCBIN "gfx/pokemon/gsfront/kingdra.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics KingdraPicFront, KingdraPicBack
+	INCBIN "gfx/pokemon/gsfront/porygon2.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics Porygon2PicFront, Porygon2PicBack
+	INCBIN "gfx/pokemon/gsfront/tyrogue.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics TyroguePicFront, TyroguePicBack
+	INCBIN "gfx/pokemon/gsfront/hitmontop.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics HitmontopPicFront, HitmontopPicBack
+	INCBIN "gfx/pokemon/gsfront/smoochum.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SmoochumPicFront, SmoochumPicBack
+	INCBIN "gfx/pokemon/gsfront/elekid.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ElekidPicFront, ElekidPicBack
+	INCBIN "gfx/pokemon/gsfront/magby.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MagbyPicFront, MagbyPicBack
+	INCBIN "gfx/pokemon/gsfront/blissey.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics BlisseyPicFront, BlisseyPicBack
+	INCBIN "gfx/pokemon/gsfront/larvitar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LarvitarPicFront, LarvitarPicBack
+	INCBIN "gfx/pokemon/gsfront/pupitar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PupitarPicFront, PupitarPicBack
+	INCBIN "gfx/pokemon/gsfront/tyranitar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics TyranitarPicFront, TyranitarPicBack
+	INCBIN "gfx/pokemon/gsfront/aron.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics AronPicFront, AronPicBack
+	INCBIN "gfx/pokemon/gsfront/lairon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LaironPicFront, LaironPicBack
+	INCBIN "gfx/pokemon/gsfront/aggron.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics AggronPicFront, AggronPicBack
+	INCBIN "gfx/pokemon/gsfront/bagon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics BagonPicFront, BagonPicBack
+	INCBIN "gfx/pokemon/gsfront/shelgon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ShelgonPicFront, ShelgonPicBack
+	INCBIN "gfx/pokemon/gsfront/salamence.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SalamencePicFront, SalamencePicBack
+	INCBIN "gfx/pokemon/gsfront/mime_jr.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MimeJrPicFront, MimeJrPicBack
+	INCBIN "gfx/pokemon/gsfront/happiny.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics HappinyPicFront, HappinyPicBack
+	INCBIN "gfx/pokemon/gsfront/munchlax.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MunchlaxPicFront, MunchlaxPicBack
+	INCBIN "gfx/pokemon/gsfront/magnezone.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MagnezonePicFront, MagnezonePicBack
+	INCBIN "gfx/pokemon/gsfront/lickilicky.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LickilickyPicFront, LickilickyPicBack
+	INCBIN "gfx/pokemon/gsfront/rhyperior.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics RhyperiorPicFront, RhyperiorPicBack
+	INCBIN "gfx/pokemon/gsfront/tangrowth.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics TangrowthPicFront, TangrowthPicBack
+	INCBIN "gfx/pokemon/gsfront/electivire.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ElectivirePicFront, ElectivirePicBack
+	INCBIN "gfx/pokemon/gsfront/magmortar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MagmortarPicFront, MagmortarPicBack
+	INCBIN "gfx/pokemon/gsfront/leafeon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LeafeonPicFront, LeafeonPicBack
+	INCBIN "gfx/pokemon/gsfront/glaceon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics GlaceonPicFront, GlaceonPicBack
+	INCBIN "gfx/pokemon/gsfront/porygon_z.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PorygonZPicFront, PorygonZPicBack
+	INCBIN "gfx/pokemon/gsfront/sylveon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SylveonPicFront, SylveonPicBack
+	INCBIN "gfx/pokemon/gsfront/annihilape.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics AnnihilapePicFront, AnnihilapePicBack
 	assert_table_length NUM_POKEMON
 
 YellowMonPics:
@@ -616,4 +698,86 @@ YellowMonPics:
 	gen1_mon_pics MewPicFrontYellow, MewPicBackGen1
 	INCBIN "gfx/pokemon/front/steelix.pic", 0, 1 ; sprite dimensions
 	gen1_mon_pics SteelixPicFrontYellow, SteelixPicBackGen1
+	INCBIN "gfx/pokemon/gsfront/pichu.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PichuPicFront, PichuPicBack
+	INCBIN "gfx/pokemon/gsfront/cleffa.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics CleffaPicFront, CleffaPicBack
+	INCBIN "gfx/pokemon/gsfront/igglybuff.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics IgglybuffPicFront, IgglybuffPicBack
+	INCBIN "gfx/pokemon/gsfront/crobat.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics CrobatPicFront, CrobatPicBack
+	INCBIN "gfx/pokemon/gsfront/bellossom.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics BellossomPicFront, BellossomPicBack
+	INCBIN "gfx/pokemon/gsfront/politoed.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PolitoedPicFront, PolitoedPicBack
+	INCBIN "gfx/pokemon/gsfront/espeon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics EspeonPicFront, EspeonPicBack
+	INCBIN "gfx/pokemon/gsfront/umbreon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics UmbreonPicFront, UmbreonPicBack
+	INCBIN "gfx/pokemon/gsfront/slowking.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SlowkingPicFront, SlowkingPicBack
+	INCBIN "gfx/pokemon/gsfront/scizor.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ScizorPicFront, ScizorPicBack
+	INCBIN "gfx/pokemon/gsfront/kingdra.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics KingdraPicFront, KingdraPicBack
+	INCBIN "gfx/pokemon/gsfront/porygon2.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics Porygon2PicFront, Porygon2PicBack
+	INCBIN "gfx/pokemon/gsfront/tyrogue.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics TyroguePicFront, TyroguePicBack
+	INCBIN "gfx/pokemon/gsfront/hitmontop.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics HitmontopPicFront, HitmontopPicBack
+	INCBIN "gfx/pokemon/gsfront/smoochum.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SmoochumPicFront, SmoochumPicBack
+	INCBIN "gfx/pokemon/gsfront/elekid.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ElekidPicFront, ElekidPicBack
+	INCBIN "gfx/pokemon/gsfront/magby.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MagbyPicFront, MagbyPicBack
+	INCBIN "gfx/pokemon/gsfront/blissey.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics BlisseyPicFront, BlisseyPicBack
+	INCBIN "gfx/pokemon/gsfront/larvitar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LarvitarPicFront, LarvitarPicBack
+	INCBIN "gfx/pokemon/gsfront/pupitar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PupitarPicFront, PupitarPicBack
+	INCBIN "gfx/pokemon/gsfront/tyranitar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics TyranitarPicFront, TyranitarPicBack
+	INCBIN "gfx/pokemon/gsfront/aron.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics AronPicFront, AronPicBack
+	INCBIN "gfx/pokemon/gsfront/lairon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LaironPicFront, LaironPicBack
+	INCBIN "gfx/pokemon/gsfront/aggron.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics AggronPicFront, AggronPicBack
+	INCBIN "gfx/pokemon/gsfront/bagon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics BagonPicFront, BagonPicBack
+	INCBIN "gfx/pokemon/gsfront/shelgon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ShelgonPicFront, ShelgonPicBack
+	INCBIN "gfx/pokemon/gsfront/salamence.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SalamencePicFront, SalamencePicBack
+	INCBIN "gfx/pokemon/gsfront/mime_jr.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MimeJrPicFront, MimeJrPicBack
+	INCBIN "gfx/pokemon/gsfront/happiny.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics HappinyPicFront, HappinyPicBack
+	INCBIN "gfx/pokemon/gsfront/munchlax.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MunchlaxPicFront, MunchlaxPicBack
+	INCBIN "gfx/pokemon/gsfront/magnezone.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MagnezonePicFront, MagnezonePicBack
+	INCBIN "gfx/pokemon/gsfront/lickilicky.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LickilickyPicFront, LickilickyPicBack
+	INCBIN "gfx/pokemon/gsfront/rhyperior.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics RhyperiorPicFront, RhyperiorPicBack
+	INCBIN "gfx/pokemon/gsfront/tangrowth.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics TangrowthPicFront, TangrowthPicBack
+	INCBIN "gfx/pokemon/gsfront/electivire.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics ElectivirePicFront, ElectivirePicBack
+	INCBIN "gfx/pokemon/gsfront/magmortar.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics MagmortarPicFront, MagmortarPicBack
+	INCBIN "gfx/pokemon/gsfront/leafeon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics LeafeonPicFront, LeafeonPicBack
+	INCBIN "gfx/pokemon/gsfront/glaceon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics GlaceonPicFront, GlaceonPicBack
+	INCBIN "gfx/pokemon/gsfront/porygon_z.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics PorygonZPicFront, PorygonZPicBack
+	INCBIN "gfx/pokemon/gsfront/sylveon.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics SylveonPicFront, SylveonPicBack
+	INCBIN "gfx/pokemon/gsfront/annihilape.pic", 0, 1 ; sprite dimensions
+	gen1_mon_pics AnnihilapePicFront, AnnihilapePicBack
 	assert_table_length NUM_POKEMON

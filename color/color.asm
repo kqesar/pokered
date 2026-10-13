@@ -761,6 +761,43 @@ SetPal_PartyMenu:
 
 	CALL_INDIRECT LoadOverworldSpritePalettes
 
+; GX: object palette N = colors of party mon N, for its menu icon. The party data
+; lives in wram bank 1 and the palettes in bank 2: the stack is only used while
+; the bank it was pushed in is mapped, and the loop counter stays in HRAM.
+	xor a
+	ldh [hColorHackTmp], a
+.iconPaletteLoop
+	xor a
+	ldh [rWBK], a
+	ldh a, [hColorHackTmp]
+	ld c, a
+	ld a, [wPartyCount]
+	cp c
+	jr z, .iconPalettesDone
+	ld b, 0
+	ld hl, wPartySpecies
+	add hl, bc
+	ld a, [hl]
+	call DeterminePaletteID
+	ld d, a
+	ldh a, [hColorHackTmp]
+	ld e, a
+	ld a, 2
+	ldh [rWBK], a
+	farcall LoadSGBPalette_Sprite
+	ldh a, [hColorHackTmp]
+	inc a
+	ldh [hColorHackTmp], a
+	cp PARTY_LENGTH
+	jr c, .iconPaletteLoop
+.iconPalettesDone
+	ld a, 2
+	ldh [rWBK], a
+	xor a
+	ld [W2_UseOBP1], a ; palettes 4-7 too follow OBP0 (the overworld sets it)
+	inc a
+	ld [W2_ForceOBPUpdate], a
+
 	ld d, PAL_GREENBAR ; Filler for palette 0 (technically, green)
 	ld e, 0
 	farcall LoadSGBPalette

@@ -264,4 +264,22 @@ DEF NUM_CLASSIC_PALS EQU const_value
     	const PAL_LANCE         ; $EA
     	const PAL_HERO          ; $EB
     	const PAL_STEELIX       ; $EC
+    	const PAL_CROBAT        ; $ED
+    	const PAL_BELLOSSOM     ; $EE
+    	const PAL_POLITOED      ; $EF
+    	const PAL_UMBREON       ; $F0
+    	const PAL_KINGDRA       ; $F1
+    	const PAL_SMOOCHUM      ; $F2
+    	const PAL_LARVITAR      ; $F3
+    	const PAL_PUPITAR       ; $F4
+    	const PAL_TYRANITAR     ; $F5
+    	const PAL_ARON          ; $F6
+    	const PAL_SHELGON       ; $F7
+    	const PAL_SALAMENCE     ; $F8
+    	const PAL_MIME_JR       ; $F9
+    	const PAL_TANGROWTH     ; $FA
+    	const PAL_LEAFEON       ; $FB
+    	const PAL_PORYGON_Z     ; $FC
+    	const PAL_SYLVEON       ; $FD
+    	const PAL_ANNIHILAPE    ; $FE
 DEF NUM_SGB_PALS EQU const_value

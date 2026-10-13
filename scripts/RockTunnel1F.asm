@@ -1,4 +1,5 @@
 RockTunnel1F_Script:
+	farcall FlashPromptIfDark ; GX
 	call EnableAutoTextBoxDrawing
 	ld hl, RockTunnel1TrainerHeaders
 	ld de, RockTunnel1F_ScriptPointers

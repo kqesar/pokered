@@ -238,6 +238,7 @@ ENDC
 	ld de, wPlayerMonUnmodifiedLevel
 	ld bc, 1 + NUM_STATS * 2
 	call CopyData
+	callfar LoadBattleMonSpDef
 .recalcStatChanges
 	xor a ; battle mon
 	ld [wCalculateWhoseStats], a

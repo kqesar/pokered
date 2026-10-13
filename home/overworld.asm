@@ -79,6 +79,11 @@ OverworldLoopLessDelay::
 	ldh [hTextID], a
 	jp .displayDialogue
 .startButtonNotPressed
+	bit B_PAD_SELECT, a
+	jr z, .selectButtonNotPressed
+	farcall BicycleShortcut
+	jp OverworldLoop
+.selectButtonNotPressed
 	bit B_PAD_A, a
 	jp z, .checkIfDownButtonIsPressed
 ; if A is pressed
@@ -94,7 +99,9 @@ OverworldLoopLessDelay::
 	call IsSpriteOrSignInFrontOfPlayer
 	ldh a, [hTextID]
 	and a
-	jp z, OverworldLoop
+	jr nz, .displayDialogue
+	farcall FieldMoveOnA ; tree / water in front: offer CUT / SURF
+	jp OverworldLoop
 .displayDialogue
 	predef GetTileAndCoordsInFrontOfPlayer
 	call UpdateSprites
@@ -276,9 +283,6 @@ OverworldLoopLessDelay::
 .moveAhead2
 	ld hl, wMiscFlags
 	res BIT_TURNING, [hl]
-	ld a, [wWalkBikeSurfState]
-	dec a ; riding a bike?
-	jr nz, .normalPlayerSpriteAdvancement
 	ld a, [wMovementFlags]
 	bit BIT_LEDGE_OR_FISHING, a
 	jr nz, .normalPlayerSpriteAdvancement
@@ -373,11 +377,19 @@ NewBattle::
 	and a
 	ret
 
-; function to make bikes twice as fast as walking
+; Extra player sprite advancements on top of the normal one, per frame:
+; - walking: +1 while B is held (running, 2x walking speed)
+; - biking: +1 (2x walking speed), +3 while B is held (2x biking speed)
+; Each call moves the player by 1/8 of a tile, and a step is 8 calls, so the
+; total calls per frame (2 or 4) must divide 8.
 DoBikeSpeedup::
-	ld a, [wNPCMovementScriptPointerTableNum]
-	and a
+	call IsPlayerCharacterBeingControlledByGame
 	ret nz
+	ld a, [wWalkBikeSurfState]
+	and a
+	jr z, .walking
+	dec a
+	ret nz ; surfing
 	ld a, [wCurMap]
 	cp ROUTE_17 ; Cycling Road
 	jr nz, .goFaster
@@ -385,6 +397,17 @@ DoBikeSpeedup::
 	and PAD_UP | PAD_LEFT | PAD_RIGHT
 	ret nz
 .goFaster
+	call AdvancePlayerSprite
+	ldh a, [hJoyHeld]
+	bit B_PAD_B, a
+	ret z
+	call AdvancePlayerSprite
+	jp AdvancePlayerSprite
+
+.walking
+	ldh a, [hJoyHeld]
+	bit B_PAD_B, a
+	ret z
 	jp AdvancePlayerSprite
 
 ; check if the player has stepped onto a warp after having not collided
@@ -2387,8 +2410,11 @@ IgnoreInputForHalfSecond:
 	ret
 
 ResetUsingStrengthOutOfBattleBit:
+; called when entering a map (not when coming back from a battle)
 	ld hl, wStatusFlags1
 	res BIT_STRENGTH_ACTIVE, [hl]
+	ld hl, wCurrentMapScriptFlags
+	res BIT_CUR_MAP_FLASH_OFFERED, [hl]
 	ret
 
 ForceBikeOrSurf::

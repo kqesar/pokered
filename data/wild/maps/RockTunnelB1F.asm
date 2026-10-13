@@ -8,7 +8,7 @@ RockTunnelB1FWildMons:
 	db 20, ONIX
 	db 19, MACHOP
 	db 20, HITMONLEE
-	db 20, HITMONCHAN
+	db 18, TYROGUE ; GX (was 20, HITMONCHAN)
 	db 22, HITMONCHAN
 	end_grass_wildmons
 

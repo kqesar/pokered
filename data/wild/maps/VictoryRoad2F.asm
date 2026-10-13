@@ -8,7 +8,7 @@ VictoryRoad2FWildMons:
 	db 50, GOLEM
 	db 41, GOLEM
 	db 40, DUGTRIO
-	db 40, DUGTRIO
+	db 29, LARVITAR ; GX (was 40, DUGTRIO)
 	db 43, DUGTRIO
 	end_grass_wildmons
 

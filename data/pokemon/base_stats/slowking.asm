@@ -5,23 +5,22 @@
 
 	db WATER, PSYCHIC_TYPE ; type
 	db 70 ; catch rate
-	db 164 ; base exp
+	db 172 ; base exp
 
 	INCBIN "gfx/pokemon/gsfront/slowking.pic", 0, 1 ; sprite dimensions
 	dw SlowkingPicFront, SlowkingPicBack
 
-	db CONFUSION, DISABLE, HEADBUTT, NO_MOVE ; level 1 learnset
+	db GROWL, TACKLE, WATER_GUN, NO_MOVE ; level 1 learnset
 	db GROWTH_MEDIUM_FAST ; growth rate
 
 	; tm/hm learnset
-	tmhm MEGA_PUNCH,   MEGA_KICK,    TOXIC,        BODY_SLAM,    TAKE_DOWN,    \
-	     DOUBLE_EDGE,  BUBBLEBEAM,   WATER_GUN,    ICE_BEAM,     BLIZZARD,     \
-	     HYPER_BEAM,   PAY_DAY,      SUBMISSION,   COUNTER,      SEISMIC_TOSS, \
-	     RAGE,         EARTHQUAKE,   FISSURE,      DIG,          PSYCHIC_M,    \
-	     TELEPORT,     MIMIC,        DOUBLE_TEAM,  REFLECT,      BIDE,         \
-	     FIRE_BLAST,   SWIFT,        SKULL_BASH,   REST,         THUNDER_WAVE, \
-	     PSYWAVE,      TRI_ATTACK,   SUBSTITUTE,   SURF,         STRENGTH,     \
-	     FLASH
+	tmhm SURF, STRENGTH, FLASH, MEGA_PUNCH, MEGA_KICK, \
+	     TOXIC, BODY_SLAM, TAKE_DOWN, DOUBLE_EDGE, WATER_GUN, \
+	     ICE_BEAM, BLIZZARD, HYPER_BEAM, PAY_DAY, COUNTER, \
+	     SEISMIC_TOSS, EARTHQUAKE, DIG, PSYCHIC_M, MIMIC, \
+	     DOUBLE_TEAM, REFLECT, METRONOME, FIRE_BLAST, SWIFT, \
+	     DREAM_EATER, REST, THUNDER_WAVE, ROCK_SLIDE, TRI_ATTACK, \
+	     SUBSTITUTE
 	; end
 
 	db BANK(SlowkingPicFront)

@@ -12,6 +12,14 @@ HazeEffect_:
 	ld hl, wEnemyMonUnmodifiedAttack
 	ld de, wEnemyMonAttack
 	call ResetStats
+	ld hl, wPlayerMonUnmodifiedSpDef
+	ld de, wBattleMonSpDef
+	ld b, 2
+	call ResetStats.loop
+	ld hl, wEnemyMonUnmodifiedSpDef
+	ld de, wEnemyMonSpDef
+	ld b, 2
+	call ResetStats.loop
 ; cure non-volatile status, but only for the target
 	ld hl, wEnemyMonStatus
 	ld de, wEnemySelectedMove

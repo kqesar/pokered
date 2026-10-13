@@ -1,0 +1,290 @@
+# Next batch — detailed plan
+
+Status: **validated by the user on 2026-10-14 — final plan, implementation not started**
+(A and D are already done). Follows the GX expansion
+([gx-expansion-progress.md](gx-expansion-progress.md)). Each step is independent, ends
+with a build of both ROMs and a PyBoy check (harness: scratchpad copy of the ROM,
+screenshots in `~/Images/pokemon-gx-tests/`), and is committed on its own.
+
+| Step | Topic | Effort | Risk |
+|------|-------|--------|------|
+| A | Trainer parties use the GX species — done 2026-10-14; **A2 rework planned**: League first-time teams back to Gen 1, GX species moved to new League rematch teams | S | none (data) |
+| A2 | Elite Four / Champion rematch teams | S | low (map scripts) |
+| D | Flash prompt in dark caves — **done 2026-10-14** (tested in Rock Tunnel 1F) | S | low |
+| B | Physical / special split per move | M | medium (battle engine) |
+| C | Move Tutor for the GX moves | M | medium (new NPC + menu) |
+| E | Gen 3 party icons | S | none (gfx) |
+| F+ | New ideas (see last section) | — | — |
+
+Implementation order: see **Final roadmap** at the end of this file.
+
+---
+
+## A. Trainer parties
+
+**Goal:** the new species appear in battles, not only in the wild.
+
+**Format** ([data/trainers/parties.asm](../data/trainers/parties.asm)): `db level, MON, MON, 0`
+or `db $FF, level, MON, level, MON, …, 0`. Movesets come from the learnsets
+(`WriteMonMoves`), so trainers get the GX moves for free.
+
+**Rules**
+- Keep each team size and level curve; replace at most 1-2 members per team.
+- A species only appears once it is obtainable at that point of the game
+  (evolution level ≤ trainer level, stones sold from Celadon).
+- Gym rematches (the hack already has post-League teams) and the Elite Four get the
+  strongest additions; early trainers get babies (Pichu, Cleffa, Igglybuff…).
+
+**Proposed changes**
+
+| Trainer | Team | Change |
+|---------|------|--------|
+| Lorelei | E4 | Slowbro → Slowking, Dewgong → Glaceon |
+| Bruno | E4 | Onix (53) → Steelix, Hitmonlee → Hitmontop |
+| Agatha | E4 | Golbat → Crobat |
+| Lance | E4 | one Dragonair → Kingdra, the other → Salamence |
+| Rival 3 | Champion | Rhydon → Rhyperior, Alakazam stays, Pidgeot stays |
+| Giovanni (gym / rematch) | | Rhydon → Rhyperior (rematch), Dugtrio → Tyranitar (rematch) |
+| Brock rematch | | Golem → Aggron, Rhydon → Rhyperior |
+| Misty rematch | | Seadra → Kingdra, Vaporeon → Politoed |
+| Lt. Surge rematch | | Electabuzz → Electivire, Magneton → Magnezone |
+| Erika rematch | | Tangela → Tangrowth, Vileplume → Bellossom, Scyther → Leafeon |
+| Koga rematch | | Venomoth → Crobat |
+| Blaine rematch | | Magmar → Magmortar (the rest unchanged) |
+| Sabrina rematch | | Kadabra → Espeon, Mr. Mime stays, Slowbro → Slowking |
+| Juggler / Psychic / Black Belt / Tamer classes | mid-game | a few Hitmontop, Mime Jr., Munchlax, Smoochum, Elekid, Magby at matching levels |
+| Cooltrainers (Victory Road) | | Larvitar/Pupitar, Lairon, Shelgon |
+
+Validated and applied (2026-10-14); the League part is reworked by A2.
+
+**Steps:** edit `parties.asm` → build → PyBoy: start each rematch with `wCurOpponent` =
+`OPP_*` and `wTrainerNo` set, check the enemy species list. **Doc:** a table in
+`docs/new-pokemon.md` ("Trainers").
+
+---
+
+## A2. Elite Four and Champion rematches (user request 2026-10-14)
+
+**Goal:** the first League run keeps the Gen 1 teams; the GX species of the League
+appear in a **rematch**, like the gym leaders already have after the League.
+
+**Changes**
+1. Restore the first-time teams of Lorelei, Bruno, Agatha, Lance and the Champion
+   (rival, 3 variants) to their Gen 1 versions (`git show cf31fc42:data/trainers/parties.asm`).
+   Gym leader rematches keep their GX changes (already post-League).
+2. Add a 2nd party to `LoreleiData`, `BrunoData`, `AgathaData`, `LanceData` and 3 more
+   variants to `Rival3Data` (one per starter), levels 76-85 to match the gym rematches
+   (64-84).
+3. Select it: the gyms use `RematchTeam` (home/trainers2.asm: `wTrainerNo += 1` when
+   `EVENT_BEAT_ELITE_FOUR` is set). The League rooms start their battle through trainer
+   headers, so call `RematchTeam` in each room's "start battle" script step
+   (`scripts/LoreleisRoom.asm`, `BrunosRoom`, `AgathasRoom`, `LancesRoom`). The Champion sets
+   `wTrainerNo` from the starter (`scripts/ChampionsRoom.asm`): add 3 when the event is set.
+4. Check when `EVENT_BEAT_ELITE_FOUR` is set (Hall of Fame) so the first run never gets
+   the rematch teams.
+
+**Proposed rematch teams**
+
+| Trainer | Team (level) |
+|---------|--------------|
+| Lorelei | Glaceon 76, Cloyster 76, Slowking 77, Jynx 78, Dewgong 78, Lapras 80 |
+| Bruno | Hitmontop 76, Steelix 77, Hitmonlee 77, Hitmonchan 78, Annihilape 79, Machamp 80 |
+| Agatha | Crobat 77, Arbok 77, Haunter 78, Gengar 79, Gengar 81 |
+| Lance | Kingdra 78, Gyarados 78, Salamence 79, Aerodactyl 80, Charizard 80, Dragonite 82 |
+| Champion (Squirtle rival) | Pidgeot 80, Alakazam 80, Rhyperior 81, Arcanine 81, Scizor 82, Blastoise 85 |
+| Champion (Bulbasaur rival) | Pidgeot 80, Alakazam 80, Rhyperior 81, Gyarados 81, Magmortar 82, Venusaur 85 |
+| Champion (Charmander rival) | Pidgeot 80, Alakazam 80, Rhyperior 81, Exeggutor 81, Kingdra 82, Charizard 85 |
+
+**Test:** debug sets `EVENT_BEAT_ELITE_FOUR`: start each League battle with
+`wCurOpponent`/`wTrainerNo` and through the room script; first-run check on a save
+without the event.
+
+---
+
+## D. Flash prompt
+
+**Goal:** like CUT/SURF/STRENGTH on A, offer FLASH when entering a dark cave.
+
+**Facts:** only Rock Tunnel is dark: `home/overworld.asm` sets `wMapPalOffset = 6` when
+warping into `ROCK_TUNNEL_1F`. Map scripts run every frame
+([scripts/RockTunnel1F.asm](../scripts/RockTunnel1F.asm), `RockTunnel1F_Script`).
+
+**Design**
+- In `RockTunnel1F_Script` and `RockTunnelB1F_Script` (both dark): if `wMapPalOffset != 0`,
+  BOULDERBADGE owned and `FindPartyMonWithMove FLASH` (from
+  [field_move_prompt.asm](../engine/overworld/field_move_prompt.asm)) succeeds, show
+  "It's dark. Want X to use FLASH?" once per entry.
+- "Once per entry": reuse `BIT_CUR_MAP_LOADED_1` of `wCurrentMapScriptFlags` (set on map
+  load) — check it and reset it.
+- YES: same code as the party menu `.flash` (`xor a; ld [wMapPalOffset], a` + text) then
+  `GBPalWhiteOutWithDelay3` / reload palette.
+
+**Test:** dungeon-warp is not available for Rock Tunnel → fly to Lavender, walk north
+on Route 10 to the entrance (`walk_to`), check `wMapPalOffset` after YES.
+
+---
+
+## B. Physical / special split per move
+
+**Goal:** Gen 4+ rule: each move is physical, special or status regardless of its type.
+
+**Design (no WRAM, no move struct change)**
+- New ROM table `MoveCategories`: 1 byte per move id (189 bytes) or a bit array (24 bytes),
+  generated from PokeAPI `moves.csv` `damage_class_id` (2 = physical, 3 = special) by
+  `tools/gx/update_moves.py` → `data/moves/categories.asm`.
+- In `GetDamageVarsForPlayerAttack` and `GetDamageVarsForEnemyAttack`
+  ([core.asm](../engine/battle/core.asm), the two `cp SPECIAL`), replace the type test by
+  `call IsSpecialMove` (reads `wPlayerMoveNum` / `wEnemyMoveNum`) **when the split option
+  is on**; with the option off keep the Gen 1 type test.
+- Option: driven by the "Modern rules" option (idea 12): one switch for the special split,
+  the move split and the rule fixes; no extra WRAM bit.
+- Counter (`HandleCounterMove`) keeps the Gen 1 rule (Normal/Fighting) unless the option
+  is on, then "physical moves".
+- Trainer AI type checks (`trainer_ai.asm`) only care about effects: no change.
+- Battle core bank: ~40 bytes more; there is room since the intro slide moved out.
+
+**Test:** with the option ON, Dark Pulse must use Sp. Atk vs Sp. Def and Fire Punch
+Attack vs Defense (compare damage with both options, as done for the special split).
+**Doc:** extend `docs/special-split.md`.
+
+---
+
+## C. Move Tutor
+
+**Goal:** the 24 GX moves can be taught to compatible species for money.
+
+**Place:** Saffron City, **Mr. Psychic's house** (`MrPsychicsHouse`, 1 NPC today):
+add a "MOVE TUTOR" NPC (sprite `SPRITE_GENTLEMAN` or `SPRITE_SUPER_NERD`, already
+loadable indoors). Available after the Silph Co. events like the city itself.
+
+**Compatibility data**
+- `TutorCompatibility`: for each GX move, a 25-byte bit array over the 193 Pokédex
+  numbers (24 × 25 = 600 bytes, new section), generated by a new
+  `tools/gx/gen_tutor.py`: a species is compatible if it can learn the move by any
+  method in any game (PokeAPI `pokemon_moves.csv`), same rule as the TM flags.
+
+**Flow** (reuse the TM code path as much as possible)
+1. NPC text → `text_asm` → list menu of the tutor moves with prices (reuse the
+   `PRICEDITEMLISTMENU` list engine with a custom list, or a simple 2-page text menu
+   if the list engine can't print move names → spike first, 1 h).
+2. Confirm price (YES/NO), check money (`HasEnoughMoney`).
+3. `DisplayPartyMenu` in `TMHM_PARTY_MENU` mode: it prints ABLE / NOT ABLE through
+   `CanLearnTM`.
+4. Extend `CanLearnTM` ([engine/items/tms.asm](../engine/items/tms.asm)): if
+   `[wMoveNum] >= CRUNCH` (GX moves), test `TutorCompatibility` instead of the TM bits.
+   The menu then works unchanged.
+5. `CheckIfMoveIsKnown`, `predef LearnMove`, take the money (`SubtractAmountOfMoney`).
+
+**Prices:** by power tier, e.g. 1500 ¥ (≤ 60), 3000 ¥ (≤ 85), 5000 ¥ (> 85 or Outrage).
+
+**Test:** teach Moonblast to Clefable (ABLE) and refuse it to Onix (NOT ABLE); money
+decreases; move appears in the moveset.
+**Doc:** `docs/new-pokemon.md` ("Move Tutor").
+
+---
+
+## E. Gen 3 party icons
+
+**Search result (2026-10-14):** no GSC-style icon set exists for the Gen 3 species.
+Available sources are the GBA 32×32 icons (FRLG/RSE, [Bulbagarden archives][bulba]),
+Gen 3/4/5-style packs for Gen 6+ only, and HOME 128×128 renders.
+
+**Plan**
+1. Generate 3 candidates per species with `tools/gx/convert_icons.py`: GBA icon
+   (current), Gen 4 DS icon (cleaner outlines), and a 4-color reduction of the HOME
+   render; preview sheet `icons_gen3_candidates.png`.
+2. User picks one per species; I then retouch by hand (pixel edits in the PNG with a
+   small script or an editor) to fix outlines, eyes and silhouette at 16×16, keeping
+   the Polished Crystal style (1-px black outline, 2 shades).
+3. Optional: ask on PokéCommunity / Polished Crystal Discord if someone has these icons.
+
+[bulba]: https://archives.bulbagarden.net/wiki/Category:Generation_III_menu_sprites
+
+---
+
+## F+. Ideas — selection (2026-10-14)
+
+The user kept **1, 2, 3, 4, 7, 8, 9, 11, 12** and dropped 5 (Alpha Pokémon),
+6 (field moves without HMs) and 10 (Mega Evolution).
+
+### Kept
+
+| # | Idea | Effort | Design notes |
+|---|------|--------|--------------|
+| 11 | **Modern type chart audit** | S | diff `data/types/type_matchups.asm` against the Gen 6+ chart (Steel no longer resists Ghost/Dark, Ghost hits Psychic 2×, Bug vs Poison 1×, Ice vs Fire 0.5×…); generate it from PokeAPI `type_efficacy.csv` for the 18 types |
+| 12 | **"Modern rules" option** grouping the battle-rule changes | S | page 3 row "BATTLE RULES: GEN 1 / MODERN" replaces SPECIAL SPLIT (same bit 4, inverted meaning kept: 0 = modern). Covers: special split, move split (B), and the fixes of the next table |
+| 2 | **Reusable TMs** | S | `ItemUseTMHM`: don't call `RemoveItemFromInventory` for TMs (HMs already stay); TM prices ×2 in `data/items/tm_prices.asm`; marts list TMs once |
+| 8 | **"Use another Repel?"** | S | `DisplayRepelWoreOffText` (home/text_script.asm): if the bag still has the same repel, YES/NO → reuse `ItemUseRepel` logic (set `wRepelRemainingSteps`) |
+| 9 | **Catch experience** | S | after a successful capture (`ItemUseBall` end), run the same exp routine as a KO (`GainExperience` with the caught mon as defeated enemy) |
+| 7 | **Box Link** | S | new key item "BOX LINK" (from Bill after the S.S. Anne ticket) opening `BillsPC_` from the bag; or a START-menu entry if room |
+| 3 | **Exp. Share for the whole party** (option) | S-M | option row on page 2 or 3; when ON, every non-fainted party mon gets 50 % (Gen 6+: 100 % active / 50 % others) by reusing the Exp. All split in `engine/battle/experience.asm` |
+| 4 | **Move info in battle** | M | in the move menu, the bottom-right box already shows TYPE / PP: add power, accuracy and a category letter (P/S/–); "super effective" arrow next to the move name computed with the type chart and the enemy types |
+| 1 | **Shiny Pokémon** | M | Gen 2 DV rule (Def/Spd/Spc = 10, Atk ∈ {2,3,6,7,10,11,14,15}); shiny colors from pokecrystal / Polished Crystal `shiny.pal` in a 2nd palette table (RGB pairs, not PAL IDs, so no ID limit); sparkle animation on send-out; star on the status screen |
+
+### Rules bundled in "Modern rules" (12) — validated
+
+| Rule | Gen 1 | Modern | Effort |
+|------|-------|--------|--------|
+| Critical hits | Speed-based (up to 25 %), Focus Energy bug divides by 4 | 1/24, Focus Energy ×2 stages | S |
+| 1/256 miss | 100 % moves can miss | never miss | S |
+| Sleep | 1-7 turns, can't attack on wake-up turn | 1-3 turns, acts on wake-up | S |
+| Freeze | permanent until hit by Fire | 20 % thaw per turn | S |
+| Paralysis | speed ×0.25 | speed ×0.5 (25 % full paralysis kept) | S |
+| Burn / poison damage | 1/16 | burn 1/16, poison 1/8 | S |
+| Catch formula | Gen 1 (status adds a flat bonus) | Gen 3+ (status ×1.5 / ×2.5, HP ratio) | M |
+
+### Extra proposals (validated 2026-10-14; 13 and 14 = G4, 16 = G6)
+
+| # | Idea | Effort | Why |
+|---|------|--------|-----|
+| 13 | **Move Relearner** next to the Move Tutor (Saffron) | S-M | re-teach level-up moves skipped or forgotten; reuses the tutor menu |
+| 14 | **Move Deleter** (forget HMs) | S | Gen 1 cannot forget HMs; same house |
+| 16 | **Pokédex: show evolution method / where to find it** on the data page (2nd page) | M | the GX evolutions use new items; players need the info in game |
+| 17 | **In-game GX guide NPC** (Celadon Dept. Store 4F) explaining the new items | S | discoverability without the docs |
+
+## G. Community-inspired features (validated 2026-10-14)
+
+Sources: [Shin Pokémon Red/Blue](https://github.com/jojobear13/shinpokered) (closest
+pokered fork: bug fixes, trainer AI, QoL), [Polished Crystal](https://github.com/Rangi42/polishedcrystal)
+(modernized Crystal), [Pokémon Yellow Legacy](https://github.com/cRz-Shadows/Pokemon_Yellow_Legacy).
+Already done or declined here: running shoes, quick HM use, quick bike, per-move split,
+Alpha, Mega, toggle run. "Value" = what it adds to *this* fork (Gen 1 brought up to date,
+193 species, GBC look).
+
+| # | Idea | Seen in | Value | Effort | Design notes |
+|---|------|---------|-------|--------|--------------|
+| G1 | **Complete the 193 Pokédex alone**: Blue/Yellow exclusives in the wild, one-of-two gifts (fossils, Hitmonlee/Hitmonchan, starters, Eevee) buyable after the League | Shin (post-game vendor), Yellow Legacy | high — the Diploma needs 192 species and there is no trade partner on an emulator | M | audit script from PokeAPI + the wild tables; a "collector" vendor in Celadon after `EVENT_BEAT_ELITE_FOUR` |
+| G2 | **Difficulty setting at New Game**: NORMAL / HARD (trainers +levels, AI switching, SET battle style, no items in battle) + optional **level cap** by badge | PC (new game setup), Shin (hard mode) | high | M | new-game menu page before Oak; stored in a free `wOptions2`-like byte in SRAM (WRAM is full: store in the save block padding) |
+| G3 | **Smarter trainer AI**: type-aware move choice, no status on statused targets, switch out of bad matchups | Shin | high (makes rematches and the GX movesets matter) | M-L | extend `engine/battle/trainer_ai.asm` layers; reuse the type chart (step 11) |
+| G4 | **Move Relearner + Move Deleter** (= proposals 13 / 14) in the Move Tutor house | Shin (Saffron), PC | high with the tutor | S-M | shares the tutor list menu; relearner reads the learnset up to the current level |
+| G5 | **PC storage QoL**: change box without saving, deposit / withdraw several | PC (storage redesign) | high (Gen 1's save-to-switch-box is the #1 annoyance) | M | keep box data in SRAM banks, swap on box change without the save prompt |
+| G6 | **HGSS-style Pokédex page**: base stats, evolution method, area for every method (grass / water / fishing / gift) (= proposal 16) | PC | high for 41 new species and new items | M | 3rd Pokédex page; data generated with the GX tools |
+| G7 | **Color correction option** for backlit screens (GBC colors are too saturated on emulator / Retroid) | Shin | medium-high (fits the palette options already done) | S-M | option row: apply a CGB→sRGB curve when writing palettes (`LoadSGBPaletteInto`) |
+| G8 | **Post-game trainers**: random-trainer generator NPC (GX species, scaled levels) and mirror match | Shin (underground paths) | high replay value after the League rematches | M | reuse trainer party loading with a generated party buffer |
+| G9 | **Daycare upgrades**: exp scaled to badges, evolve + learn missed moves on retrieval, choose moves to forget | Shin | medium | S-M | `engine/events/daycare` / retrieval script |
+| G10 | **DV / stat-exp viewer** on the status screen (hold SELECT) | Shin | medium (with Sp. Def now shown) | S | 2nd status page or overlay |
+| G11 | **Owned indicator in wild battles** (Poké Ball icon next to the enemy name) | Gen 3+, Shin (owned check) | medium | S | HUD tile + `wPokedexOwned` test |
+| G12 | **TM item names show the move** (e.g. "TM24 TBOLT") | Shin | medium | S | `GetMachineName` |
+| G13 | **Low HP alarm stops after 3 beeps** | Shin | medium (comfort) | S | low-health alarm counter |
+| G14 | **Fishing tables with the GX water species** (Horsea/Kingdra line, Politoed line) | Shin (expanded rod lists) | medium | S | `data/wild/` super rod / good rod tables |
+| G15 | **Running speed on Surf** (B while surfing) | Shin | low-medium | S | `DoBikeSpeedup`: allow the surf state |
+| G16 | **60 fps overworld** | PC, Shin (experimental) | medium | L, risky | long-term only |
+
+---
+
+## Final roadmap (validated 2026-10-14)
+
+Everything above is validated. Declined: 5 (Alpha), 6 (field moves without HMs),
+10 (Mega Evolution), 15 (toggle run). Done: A, D.
+
+| Phase | Steps | Notes |
+|-------|-------|-------|
+| 1. Content | **A2** League rematches → **C + G4** Move Tutor, Relearner, Deleter (Saffron) → **E** Gen 3 icons → **G1** complete Pokédex alone → **G14** fishing tables | A2 restores the first-run League teams first |
+| 2. Battle rules | **11** type chart Gen 6+ → **12 + B** "BATTLE RULES: GEN 1 / MODERN" option (special split, per-move split, crits, 1/256 miss, sleep, freeze, paralysis, poison, catch formula) → **G3** trainer AI → **G2** difficulty / level cap | 12 replaces the SPECIAL SPLIT row (same bit) |
+| 3. Quality of life | **2** reusable TMs → **8** Repel prompt → **9** catch exp → **G5** PC boxes without saving → **G13** low HP alarm → **G12** TM names → **G11** owned icon → **G15** run on Surf → **7** Box Link | small, independent |
+| 4. Bigger features | **3** party Exp. Share option → **4** move info in battle → **G6** HGSS Pokédex (+16) → **1** shiny Pokémon + **G7** color correction → **G8** post-game random trainers → **G9** daycare → **G10** DV viewer → **17** guide NPC | 1 and G7 share the palette work |
+| 5. Long-term | **G16** 60 fps overworld | risky, only if everything else is done |
+
+Working rules for every step: build both ROMs, PyBoy test on a scratchpad copy of the
+ROM (never next to the repo ROM), screenshots in `~/Images/pokemon-gx-tests/`, update the
+matching doc in `docs/`, one commit per step on a feature branch.

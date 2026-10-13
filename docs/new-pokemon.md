@@ -1,0 +1,181 @@
+# GX species, moves and items
+
+Pokémon GX adds every evolution and pre-evolution of a Gen 1 Pokémon (Gen 2 → Gen 9),
+except those that only come from a regional form (Sirfetch'd, Mr. Rime, Perrserker),
+plus the Larvitar, Aron and Bagon lines. The Pokédex goes from 151 (152 with Steelix)
+to **193** species.
+
+All data (stats, types, learnsets, Pokédex text, size) comes from the latest game the
+species appears in, through [PokeAPI](https://github.com/PokeAPI/pokeapi)'s CSV dump.
+Gen 1 has a single Special stat: the modern Sp. Atk is stored as Special and Sp. Def
+lives in a separate table (see [special-split.md](special-split.md)).
+
+## Species
+
+| Dex | Species | Types | How to get it |
+|-----|---------|-------|---------------|
+| 153 | Pichu | Electric | Viridian Forest, lv 3 (4 %) → Pikachu lv 15 |
+| 154 | Cleffa | Fairy | Mt. Moon 1F, lv 8 (4 %) → Clefairy lv 15 |
+| 155 | Igglybuff | Normal/Fairy | Route 3, lv 4 (4 %) → Jigglypuff lv 15 |
+| 156 | Crobat | Poison/Flying | Golbat lv 35 |
+| 157 | Bellossom | Grass | Gloom + Sun Stone |
+| 158 | Politoed | Water | Poliwhirl + King's Rock |
+| 159 | Espeon | Psychic | Eevee + Sun Stone |
+| 160 | Umbreon | Dark | Eevee + Moon Stone |
+| 161 | Slowking | Water/Psychic | Slowpoke + King's Rock |
+| 162 | Scizor | Bug/Steel | Scyther + Metal Coat |
+| 163 | Kingdra | Water/Dragon | Seadra + Dragon Scale |
+| 164 | Porygon2 | Normal | Porygon + Up-Grade |
+| 165 | Tyrogue | Fighting | Rock Tunnel B1F, lv 18 (4 %) → lv 20: Hitmonlee (Atk > Def), Hitmonchan (Atk < Def), Hitmontop (Atk = Def) |
+| 166 | Hitmontop | Fighting | Tyrogue |
+| 167 | Smoochum | Ice/Psychic | Seafoam Islands 1F, lv 27 (4 %) → Jynx lv 30 |
+| 168 | Elekid | Electric | Power Plant, lv 28 (4 %) → Electabuzz lv 30 |
+| 169 | Magby | Fire | Pokémon Mansion 1F, lv 29 (4 %) → Magmar lv 30 |
+| 170 | Blissey | Normal | Chansey lv 40 |
+| 171 | Larvitar | Rock/Ground | Victory Road 2F, lv 29 (4 %) → lv 30 |
+| 172 | Pupitar | Rock/Ground | Cerulean Cave 1F, lv 54 (4 %) → lv 55 |
+| 173 | Tyranitar | Rock/Dark | Pupitar |
+| 174 | Aron | Steel/Rock | Rock Tunnel 1F, lv 20 (4 %) → lv 32 |
+| 175 | Lairon | Steel/Rock | Victory Road 3F, lv 41 (4 %) → lv 42 |
+| 176 | Aggron | Steel/Rock | Lairon |
+| 177 | Bagon | Dragon | Seafoam Islands B4F, lv 29 (4 %) → lv 30 |
+| 178 | Shelgon | Dragon | Cerulean Cave 1F, lv 49 (1 %) → lv 50 |
+| 179 | Salamence | Dragon/Flying | Shelgon |
+| 180 | Mime Jr. | Psychic/Fairy | Route 11, lv 12 (4 %) → Mr. Mime lv 18 |
+| 181 | Happiny | Normal | Safari Zone center, lv 24 (4 %) → Chansey + Oval Stone |
+| 182 | Munchlax | Normal | Route 12, lv 28 (4 %) → Snorlax lv 30 |
+| 183 | Magnezone | Electric/Steel | Magneton + Thunder Stone |
+| 184 | Lickilicky | Normal | Lickitung lv 33 |
+| 185 | Rhyperior | Ground/Rock | Rhydon + Protector |
+| 186 | Tangrowth | Grass | Tangela lv 33 |
+| 187 | Electivire | Electric | Electabuzz + Electirizer |
+| 188 | Magmortar | Fire | Magmar + Magmarizer |
+| 189 | Leafeon | Grass | Eevee + Leaf Stone |
+| 190 | Glaceon | Ice | Eevee + Ice Stone |
+| 191 | Porygon-Z | Normal | Porygon2 + Dubious Disc |
+| 192 | Sylveon | Fairy | Eevee + Shiny Stone |
+| 193 | Annihilape | Fighting/Ghost | Primeape lv 35 |
+
+Gen 1 has neither friendship nor a day/night cycle: friendship evolutions became level
+evolutions (Crobat, Blissey, the babies), and time-of-day / move-based ones became
+stones or levels (Espeon, Umbreon, Lickilicky, Tangrowth, Annihilape, Mime Jr.).
+Each wild species replaces the 4 % slot of its area; the species it replaced still
+appears in another slot.
+
+## Items
+
+Celadon Dept. Store 4F, with the existing stones:
+
+| Clerk | Items |
+|-------|-------|
+| left (existing) | Poké Doll, Fire / Thunder / Water / Leaf Stone, **Sun, Ice, Shiny, Oval Stone** (2100 ¥) |
+| right (new, at (2,7)) | Cable Link, Metal Coat, **King's Rock, Dragon Scale, Up-Grade, Dubious Disc, Protector, Electirizer, Magmarizer** (10000 ¥) |
+
+The second clerk exists because `wItemList` holds at most 14 items per mart.
+All the new items use `ItemUseEvoStone`.
+
+## Moves
+
+Steel, Dark and Fairy had almost no move (Sylveon had none of its type), so 24 moves were
+added (IDs `$A6-$BD`), all with their latest power / accuracy / PP and an effect that
+already exists in the Gen 1 engine. Animations and sounds are borrowed from a Gen 1 move.
+
+| Type | Moves |
+|------|-------|
+| Dark | Crunch, Dark Pulse, Night Slash (high crit), Feint Attack (never misses) |
+| Steel | Iron Tail, Metal Claw, Iron Head, Flash Cannon, Meteor Mash |
+| Fairy | Moonblast, Dazzling Gleam, Play Rough, Draining Kiss, Charm, Sweet Kiss, Fairy Wind |
+| Dragon | Dragon Claw, Outrage, Dragon Pulse, DragonBreath |
+| Ghost | Shadow Ball, Shadow Claw (high crit) |
+| Other | X-Scissor, Zen Headbutt |
+
+Secondary effects use the Gen 1 probabilities (10 % / 30 %, 33 % for stat drops).
+The physical / special split is still by type, as in Gen 1: in this hack Dark and Steel
+are physical, Fairy and Dragon special. Gen 1 species learn these moves by level-up when
+their latest learnset does (e.g. Gengar: Shadow Ball 48, Dragonite: Outrage 41).
+
+All 165 original moves also take their latest PP / power / accuracy / type
+(`tools/gx/update_moves.py`); Selfdestruct and Explosion no longer halve Defense.
+
+## Party menu icons
+
+Every species has its own 16x16 two-frame icon, like the modern games, instead of
+the ten Gen 1 icon families.
+
+| Part | Where |
+|------|-------|
+| Graphics | `gfx/icons/mon/<species>.png` (Polished Crystal icons; Gen 3 from pokeemerald, cropped and shrunk by `tools/gx/convert_icons.py`) |
+| Pointers | `MonIconPointers` (bank + address, Pokédex order) in [data/pokemon/mon_icon_pointers.asm](../data/pokemon/mon_icon_pointers.asm) |
+| Loading | `LoadMonIconIntoSlot` ([engine/gfx/mon_icons_gx.asm](../engine/gfx/mon_icons_gx.asm)): party slot N gets VRAM tiles `N*4` (frame 1) and `ICONOFFSET + N*4` (frame 2), the VRAM the icon families used |
+| Drawing | `WriteMonPartySpriteOAM` always uses the 4-tile (asymmetric) layout; OAM palette = party slot |
+| Colors (GBC) | `SetPal_PartyMenu` loads object palette N with party mon N's palette, and turns `W2_UseOBP1` off so palettes 4-7 follow OBP0 |
+
+The icon is loaded when its OAM is written (`WriteMonPartySpriteOAMByPartyIndex` /
+`...BySpecies`), so swapping party members, the naming screen and trades always
+show the right species. With the LCD on, a load costs two frames per party member
+(`CopyVideoData`), about 0.2 s for a full party.
+
+## Trainers
+
+Trainers use the GX species once they are obtainable at their level. Their moves come
+from the learnsets, so they also use the GX moves.
+
+| Trainer | Changes |
+|---------|---------|
+| Lorelei | Dewgong → Glaceon, Slowbro → Slowking |
+| Bruno | first Onix → Steelix, Hitmonlee → Hitmontop |
+| Agatha | Golbat → Crobat |
+| Lance | Dragonair ×2 → Kingdra, Salamence |
+| Rival (Champion) | Rhydon → Rhyperior |
+| Giovanni (rematch) | Rhydon → Rhyperior, Dugtrio → Tyranitar |
+| Brock (rematch) | Golem → Aggron, Rhydon → Rhyperior |
+| Misty (rematch) | Seadra → Kingdra, Vaporeon → Politoed |
+| Lt. Surge (rematch) | Electabuzz → Electivire, Magneton → Magnezone |
+| Erika (rematch) | Scyther → Leafeon, Vileplume → Bellossom, Tangela → Tangrowth |
+| Koga (rematch) | Venomoth → Crobat |
+| Blaine (rematch) | Magmar → Magmortar |
+| Sabrina (rematch) | Slowbro → Slowking, Kadabra → Espeon |
+| Rocker (Route 12) | Voltorb → Elekid |
+| Black Belt (Fighting Dojo) | Primeape → Hitmontop |
+| Cooltrainers (Victory Road 3F) | Cloyster → Pupitar, Dewgong → Shelgon |
+
+## How the data is generated
+
+```mermaid
+flowchart LR
+    api[(PokeAPI CSV)] --> um[update_moves.py] --> moves[data/moves/*]
+    api --> am[add_moves.py] --> moves
+    sprites[(pokecrystal / Polished Crystal / pokeemerald sprites)] --> cs[convert_sprites.py]
+    cs --> pics[gfx/pokemon/gsfront, gsback]
+    cs --> pals[palettes.json]
+    api --> gm[gen_mons.py]
+    pals --> gm
+    gm --> tables[constants, names, base stats, evos & learnsets,<br>Pokédex, palettes, icons, cries, pics tables]
+    api --> sd[gen_spdef.py] --> spdef[base_special_defense.asm]
+```
+
+The scripts live in [tools/gx/](../tools/gx). `gx_dex.py` holds the GX Pokédex order.
+`add_moves.py` and `gen_mons.py` are **one-shot**: they edit existing tables and refuse
+to run twice. To change a species afterwards, edit the generated files directly.
+
+### Sprite sources
+
+| Species | Source | Notes |
+|---------|--------|-------|
+| Gen 2 | [pret/pokecrystal](https://github.com/pret/pokecrystal) | first frame of the animated front |
+| Gen 4+ | [Rangi42/polishedcrystal](https://github.com/Rangi42/polishedcrystal) | fan-made GBC-style sprites, credit to their artists |
+| Gen 3 (Aron, Bagon lines) | [pret/pokeemerald](https://github.com/pret/pokeemerald) | GBA sprites reduced to 4 shades with a hand-made per-index mapping, cropped (never scaled) to keep 1-px outlines; colors taken from the GBA palettes |
+
+## Constraints met on the way
+
+| Limit | Value | Consequence |
+|-------|-------|-------------|
+| Pokémon index | < `OPP_ID_OFFSET` (200) | 35 MissingNo slots + `$BF-$C4`; `GetName` fixed so indexes ≥ `HM01` work |
+| Palette IDs | 1 byte, `$FF` reserved | 18 new palettes (`$ED-$FE`), the other species reuse their family's or the closest one |
+| WRAM0 | ~14 bytes left | Pokédex flags grew by 12 bytes; old saves are not compatible |
+| ROM banks | most banks full | base stats, evolution movie, battle intro slide and GX dex texts moved to their own sections |
+| `wEvoDataBuffer` | 3 evolutions | the party menu ABLE / NOT ABLE check reads entries one at a time (Eevee has 8) |
+
+New evolution type `EVOLVE_STAT` (`db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF /
+ATK_EQ_DEF, species`) is handled in `engine/pokemon/evos_moves.asm` and skipped as a
+4-byte entry everywhere evolution data is parsed.

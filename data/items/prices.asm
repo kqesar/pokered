@@ -84,6 +84,17 @@ ItemPrices::
 	bcd3 0     ; ELIXER
 	bcd3 0     ; MAX_ELIXER
 	bcd3 10000     ; METAL_COAT
+	bcd3 2100      ; SUN_STONE
+	bcd3 2100      ; ICE_STONE
+	bcd3 2100      ; SHINY_STONE
+	bcd3 2100      ; OVAL_STONE
+	bcd3 10000     ; KINGS_ROCK
+	bcd3 10000     ; DRAGON_SCALE
+	bcd3 10000     ; UP_GRADE
+	bcd3 10000     ; DUBIOUS_DISC
+	bcd3 10000     ; PROTECTOR
+	bcd3 10000     ; ELECTIRIZER
+	bcd3 10000     ; MAGMARIZER
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

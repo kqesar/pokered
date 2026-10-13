@@ -165,6 +165,30 @@ AttackAnimationPointers:
 	dw SlashAnim
 	dw SubstituteAnim
 	dw StruggleAnim
+	dw BiteAnim ; CRUNCH
+	dw NightShadeAnim ; DARK_PULSE
+	dw SlashAnim ; NIGHT_SLASH
+	dw QuickAttackAnim ; FEINT_ATTACK
+	dw SlamAnim ; IRON_TAIL
+	dw ScratchAnim ; METAL_CLAW
+	dw HeadbuttAnim ; IRON_HEAD
+	dw AuroraBeamAnim ; FLASH_CANNON
+	dw MegaPunchAnim ; METEOR_MASH
+	dw FlashAnim ; MOONBLAST
+	dw SwiftAnim ; DAZZLING_GLEAM
+	dw ThrashAnim ; PLAY_ROUGH
+	dw AbsorbAnim ; DRAINING_KISS
+	dw LovelyKissAnim ; CHARM
+	dw LovelyKissAnim ; SWEET_KISS
+	dw GustAnim ; FAIRY_WIND
+	dw SlashAnim ; DRAGON_CLAW
+	dw ThrashAnim ; OUTRAGE
+	dw DragonRageAnim ; DRAGON_PULSE
+	dw DragonRageAnim ; DRAGONBREATH
+	dw NightShadeAnim ; SHADOW_BALL
+	dw SlashAnim ; SHADOW_CLAW
+	dw SlashAnim ; X_SCISSOR
+	dw HeadbuttAnim ; ZEN_HEADBUTT
 	assert_table_length NUM_ATTACKS
 	dw ShowPicAnim
 	dw EnemyFlashAnim

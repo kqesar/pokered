@@ -6,136 +6,6 @@ INCLUDE "data/battle/residual_effects_2.asm"
 INCLUDE "data/battle/always_happen_effects.asm"
 INCLUDE "data/battle/special_effects.asm"
 
-SlidePlayerAndEnemySilhouettesOnScreen:
-	call LoadPlayerBackPic
-	ld a, MESSAGE_BOX ; the usual text box at the bottom of the screen
-	ld [wTextBoxID], a
-	call DisplayTextBoxID
-	hlcoord 1, 5
-	lb bc, 3, 7
-	call ClearScreenArea
-	call DisableLCD
-	call LoadFontTilePatterns
-	call LoadHudAndHpBarAndStatusTilePatterns
-	ld hl, vBGMap0
-	ld bc, TILEMAP_AREA
-.clearBackgroundLoop
-	ld a, ' '
-	ld [hli], a
-	dec bc
-	ld a, b
-	or c
-	jr nz, .clearBackgroundLoop
-; copy the work RAM tile map to VRAM
-	hlcoord 0, 0
-	ld de, vBGMap0
-	ld b, SCREEN_HEIGHT
-.copyRowLoop
-	ld c, SCREEN_WIDTH
-.copyColumnLoop
-	ld a, [hli]
-	ld [de], a
-	inc e
-	dec c
-	jr nz, .copyColumnLoop
-	ld a, 12 ; number of off screen tiles to the right of screen in VRAM
-	add e ; skip the off screen tiles
-	ld e, a
-	jr nc, .noCarry
-	inc d
-.noCarry
-	dec b
-	jr nz, .copyRowLoop
-	ld a, $90
-	ldh [hWY], a
-	ldh [rWY], a
-	xor a
-	ldh [hTileAnimations], a
-	ldh [hSCY], a
-	dec a
-	ld [wUpdateSpritesEnabled], a
-	;call Delay3
-	nop
-	nop
-	ld a, 1 ; HAX: don't disable bg transfer. Makes the battle transition smoother.
-	ldh [hAutoBGTransferEnabled], a
-	ld b, $70
-	ld c, $90
-	ld a, c
-	ldh [hSCX], a
-	;call DelayFrame
-	nop
-	nop
-	nop
-	ld a, %11100100 ; inverted palette for silhouette effect
-	ldh [rBGP], a
-	ldh [rOBP0], a
-	ldh [rOBP1], a
-	; HAX: LCD is enabled far later than in vanilla game. This prevents flickering
-	; when entering battle. Also had to remove "delay" calls above.
-	call EnableLCD
-.slideSilhouettesLoop ; slide silhouettes of the player's pic and the enemy's pic onto the screen
-	ld h, b
-	ld l, $40
-	call SetScrollXForSlidingPlayerBodyLeft ; begin background scrolling on line $40
-	inc b
-	inc b
-	ld h, $0
-	ld l, $60
-	call SetScrollXForSlidingPlayerBodyLeft ; end background scrolling on line $60
-	call SlidePlayerHeadLeft
-	ld a, c
-	ldh [hSCX], a
-	dec c
-	dec c
-	jr nz, .slideSilhouettesLoop
-	ld a, $1
-	ldh [hAutoBGTransferEnabled], a
-	ld a, $31
-	ldh [hStartTileID], a
-	hlcoord 1, 5
-	predef CopyUncompressedPicToTilemap
-	xor a
-	ldh [hWY], a
-	ldh [rWY], a
-	inc a
-	ldh [hAutoBGTransferEnabled], a
-	call Delay3
-	call HideSprites
-	ld b, SET_PAL_BATTLE_AFTER_BLACK
-	call RunPaletteCommand
-	jpfar PrintBeginningBattleText
-
-; when a battle is starting, silhouettes of the player's pic and the enemy's pic are slid onto the screen
-; the lower of the player's pic (his body) is part of the background, but his head is a sprite
-; the reason for this is that it shares Y coordinates with the lower part of the enemy pic, so background scrolling wouldn't work for both pics
-; instead, the enemy pic is part of the background and uses the scroll register, while the player's head is a sprite and is slid by changing its X coordinates in a loop
-SlidePlayerHeadLeft:
-	push bc
-	ld hl, wShadowOAMSprite00XCoord
-	ld c, 7 * 3 ; number of OAM entries
-	ld de, OBJ_SIZE
-.loop
-	dec [hl] ; decrement X
-	dec [hl] ; decrement X
-	add hl, de ; next OAM entry
-	dec c
-	jr nz, .loop
-	pop bc
-	ret
-
-SetScrollXForSlidingPlayerBodyLeft:
-	ldh a, [rLY]
-	cp l
-	jr nz, SetScrollXForSlidingPlayerBodyLeft
-	ld a, h
-	ldh [rSCX], a
-.loop
-	ldh a, [rLY]
-	cp h
-	jr z, .loop
-	ret
-
 StartBattle:
 	xor a
 	ld [wPartyGainExpFlags], a
@@ -1672,6 +1542,7 @@ LoadBattleMonFromParty:
 	ld de, wPlayerMonUnmodifiedLevel ; block of memory used for unmodified stats
 	ld bc, 1 + NUM_STATS * 2
 	call CopyData
+	callfar LoadBattleMonSpDef
 	call ApplyBurnAndParalysisPenaltiesToPlayer
 	call ApplyBadgeStatBoosts
 	ld a, $7 ; default stat modifier
@@ -1716,6 +1587,7 @@ LoadEnemyMonFromParty:
 	ld de, wEnemyMonUnmodifiedLevel ; block of memory used for unmodified stats
 	ld bc, 1 + NUM_STATS * 2
 	call CopyData
+	callfar LoadEnemyMonSpDef
 	call ApplyBurnAndParalysisPenaltiesToEnemy
 	ld hl, wMonHBaseStats
 	ld de, wEnemyMonBaseStats
@@ -4132,10 +4004,14 @@ GetDamageVarsForPlayerAttack:
 	pop bc
 	jr .scaleStats
 .specialAttack
+	call SpecialSplitActive
 	ld hl, wEnemyMonSpecial
+	jr z, .gotEnemySpecialDefense
+	ld hl, wEnemyMonSpDef
+.gotEnemySpecialDefense
 	ld a, [hli]
 	ld b, a
-	ld c, [hl] ; bc = enemy special
+	ld c, [hl] ; bc = enemy special (or Sp. Def)
 	ld a, [wEnemyBattleStatus3]
 	bit HAS_LIGHT_SCREEN_UP, a ; check for Light Screen
 	jr z, .specialAttackCritCheck
@@ -4156,6 +4032,13 @@ GetDamageVarsForPlayerAttack:
 	ld b, a
 	ldh a, [hProduct + 3]
 	ld c, a
+	call SpecialSplitActive
+	jr z, .gotUnmodifiedEnemySpecialDefense
+	ld a, [wEnemyMonUnmodifiedSpDef]
+	ld b, a
+	ld a, [wEnemyMonUnmodifiedSpDef + 1]
+	ld c, a
+.gotUnmodifiedEnemySpecialDefense
 	push bc
 	ld hl, wPartyMon1Special
 	ld a, [wPlayerMonNumber]
@@ -4245,7 +4128,11 @@ GetDamageVarsForEnemyAttack:
 	pop bc
 	jr .scaleStats
 .specialAttack
+	call SpecialSplitActive
 	ld hl, wBattleMonSpecial
+	jr z, .gotPlayerSpecialDefense
+	ld hl, wBattleMonSpDef
+.gotPlayerSpecialDefense
 	ld a, [hli]
 	ld b, a
 	ld c, [hl]
@@ -4270,6 +4157,13 @@ GetDamageVarsForEnemyAttack:
 	ld a, [hli]
 	ld b, a
 	ld c, [hl]
+	call SpecialSplitActive
+	jr z, .gotUnmodifiedPlayerSpecialDefense
+	ld a, [wPlayerMonUnmodifiedSpDef]
+	ld b, a
+	ld a, [wPlayerMonUnmodifiedSpDef + 1]
+	ld c, a
+.gotUnmodifiedPlayerSpecialDefense
 	push bc
 	ld c, STAT_SPECIAL
 	call GetEnemyMonStat
@@ -4371,13 +4265,8 @@ CalculateDamage:
 	ld a, [wEnemyMoveEffect]
 .effect
 
-; EXPLODE_EFFECT halves defense.
-	cp EXPLODE_EFFECT
-	jr nz, .ok
-	srl c
-	jr nz, .ok
-	inc c ; ...with a minimum value of 1 (used as a divisor later on)
-.ok
+; EXPLODE_EFFECT no longer halves defense (Gen 5+): Selfdestruct and Explosion
+; use their modern base power (200 / 250) instead.
 
 ; Multi-hit attacks may or may not have 0 bp.
 	cp TWO_TO_FIVE_ATTACKS_EFFECT
@@ -5090,9 +4979,10 @@ MetronomePickMove:
 	call BattleRandom
 	and a
 	jr z, .pickMoveLoop
-	cp STRUGGLE
-	ASSERT NUM_ATTACKS == STRUGGLE ; random numbers greater than STRUGGLE are not moves
+	cp NUM_ATTACKS + 1 ; random numbers greater than NUM_ATTACKS are not moves
 	jr nc, .pickMoveLoop
+	cp STRUGGLE
+	jr z, .pickMoveLoop
 	cp METRONOME
 	jr z, .pickMoveLoop
 	ld [hl], a
@@ -6200,6 +6090,7 @@ LoadEnemyMonData:
 	ld de, wEnemyMonUnmodifiedLevel
 	ld bc, 1 + NUM_STATS * 2
 	call CopyData
+	callfar LoadEnemyMonSpDef
 	ld a, $7 ; default stat mod
 	ld b, NUM_STAT_MODS ; number of stat mods
 	ld hl, wEnemyMonStatMods
@@ -6447,7 +6338,7 @@ CalculateModifiedStats:
 	ld a, c
 	cp NUM_STATS - 1
 	jr nz, .loop
-	ret
+	farjp ApplySpDefMod ; uses wCalculateWhoseStats too
 
 ; calculate modified stat for stat c (0 = attack, 1 = defense, 2 = speed, 3 = special)
 CalculateModifiedStat:
@@ -6550,7 +6441,11 @@ ApplyBadgeStatBoosts:
 	srl b
 	dec c
 	jr nz, .loop
-	ret
+; Volcano also boosts Sp. Def
+	ld a, [wObtainedBadges]
+	bit BIT_VOLCANOBADGE, a
+	ret z
+	farjp ApplyBadgeBoostToSpDef
 
 ; multiply stat at hl by 1.125
 ; cap stat at MAX_STAT_VALUE
@@ -6803,7 +6698,7 @@ InitWildBattle:
 _InitBattleCommon:
 	ld b, SET_PAL_BATTLE_BLACK
 	call RunPaletteCommand
-	call SlidePlayerAndEnemySilhouettesOnScreen
+	callfar SlidePlayerAndEnemySilhouettesOnScreen
 	xor a
 	ldh [hAutoBGTransferEnabled], a
 	ld hl, .emptyString

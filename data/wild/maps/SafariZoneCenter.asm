@@ -8,7 +8,7 @@ SafariZoneCenterWildMons:
 	db 25, EXEGGCUTE ; alt palette
 	db 31, NIDORINO ; alt palette
 	db 30, PARASECT ; alt palette
-	db 28, SCYTHER ; alt palette
+	db 24, HAPPINY ; GX (was 28, SCYTHER ; alt palette)
 	db 27, SCYTHER ; alt palette
 	end_grass_wildmons
 

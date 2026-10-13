@@ -8,7 +8,7 @@ PowerPlantWildMons:
 	db 35, ELECTRODE
 	db 32, ELECTABUZZ
 	db 35, ELECTABUZZ
-	db 33, JOLTEON
+	db 28, ELEKID ; GX (was 33, JOLTEON)
 	db 36, JOLTEON
 	end_grass_wildmons
 

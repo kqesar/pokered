@@ -5,22 +5,20 @@
 
 	db NORMAL, NORMAL ; type
 	db 30 ; catch rate
-	db 193 ; base exp
+	db 180 ; base exp
 
 	INCBIN "gfx/pokemon/gsfront/lickilicky.pic", 0, 1 ; sprite dimensions
 	dw LickilickyPicFront, LickilickyPicBack
 
-	db WRAP, SUPERSONIC, NO_MOVE, NO_MOVE ; level 1 learnset
+	db DEFENSE_CURL, LICK, SUPERSONIC, NO_MOVE ; level 1 learnset
 	db GROWTH_MEDIUM_FAST ; growth rate
 
 	; tm/hm learnset
-	tmhm MEGA_PUNCH,   SWORDS_DANCE, MEGA_KICK,    TOXIC,        BODY_SLAM,    \
-	     TAKE_DOWN,    DOUBLE_EDGE,  BUBBLEBEAM,   WATER_GUN,    ICE_BEAM,     \
-	     BLIZZARD,     HYPER_BEAM,   SUBMISSION,   COUNTER,      SEISMIC_TOSS, \
-	     RAGE,         THUNDERBOLT,  THUNDER,      EARTHQUAKE,   FISSURE,      \
-	     MIMIC,        DOUBLE_TEAM,  BIDE,         SELFDESTRUCT, FIRE_BLAST,   \
-	     SKULL_BASH,   REST,         EXPLOSION,    SUBSTITUTE,   CUT,          \
-	     SURF,         STRENGTH
+	tmhm CUT, SURF, STRENGTH, MEGA_PUNCH, SWORDS_DANCE, \
+	     MEGA_KICK, TOXIC, BODY_SLAM, DOUBLE_EDGE, ICE_BEAM, \
+	     BLIZZARD, HYPER_BEAM, SOLARBEAM, THUNDERBOLT, THUNDER, \
+	     EARTHQUAKE, DIG, DOUBLE_TEAM, SELFDESTRUCT, FIRE_BLAST, \
+	     DREAM_EATER, REST, EXPLOSION, ROCK_SLIDE, SUBSTITUTE
 	; end
 
 	db BANK(LickilickyPicFront)

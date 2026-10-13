@@ -129,7 +129,13 @@ TransformEffect_:
 	call .copyBasedOnTurn ; original (unmodified) stats
 	ld hl, wEnemyMonStatMods
 	ld de, wPlayerMonStatMods
-	call .copyBasedOnTurn ; stat mods
+	call .copyBasedOnTurn ; stat mods (Sp. Def mod included)
+	ld hl, wEnemyMonSpDef
+	ld de, wBattleMonSpDef
+	call .copySpDefBasedOnTurn
+	ld hl, wEnemyMonUnmodifiedSpDef
+	ld de, wPlayerMonUnmodifiedSpDef
+	call .copySpDefBasedOnTurn
 	ld hl, TransformedText
 	jp PrintText
 
@@ -143,6 +149,18 @@ TransformEffect_:
 	pop de
 .gotStatsOrModsToCopy
 	ld bc, (NUM_STATS - 1) * 2
+	jp CopyData
+
+.copySpDefBasedOnTurn
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .gotSpDefToCopy
+	push hl
+	ld h, d
+	ld l, e
+	pop de
+.gotSpDefToCopy
+	ld bc, 2
 	jp CopyData
 
 .failed
