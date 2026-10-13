@@ -45,6 +45,11 @@ DEF SPRITE_STYLE_MASK EQU %11
 	const SPRITE_STYLE_GBC    ; 0 (default: Gen 2 pics and palettes)
 	const SPRITE_STYLE_RED    ; 1
 	const SPRITE_STYLE_YELLOW ; 2
+DEF PALETTE_STYLE_MASK EQU %1100
+	const_def 0, 1 << 2
+	const PALETTE_STYLE_GBC    ; %0000 (default: pokered-gbc colors)
+	const PALETTE_STYLE_RED    ; %0100 (Red/Blue Super Game Boy colors)
+	const PALETTE_STYLE_YELLOW ; %1000 (Yellow Game Boy Color colors)
 	const_def 6
 	const BIT_BIKE_MUSIC      ; 6 (set = play the bike music)
 	const BIT_SURF_MUSIC      ; 7 (set = play the surf music)

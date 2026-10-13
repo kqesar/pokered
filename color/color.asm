@@ -637,6 +637,10 @@ SetPal_Overworld:
 
 	CALL_INDIRECT LoadTilesetPalette
 
+	ld a, [wOptions2]
+	and PALETTE_STYLE_MASK ; PALETTE_STYLE_GBC keeps the tile-based palettes
+	call nz, LoadClassicOverworldPalettes
+
 	; Wait 2 frames before updating palettes (if LCD is on)
 	ldh a, [rLCDC]
 	and LCDC_ON
@@ -658,6 +662,57 @@ SetPal_Overworld:
 
 	ld a, SET_PAL_OVERWORLD
 	ld [wDefaultPaletteCommand], a
+	ret
+
+; COLOR PALETTE option RED or YELLOW: like on the Super Game Boy, the whole
+; overworld (map, sprites and text boxes) uses a single palette, picked from the
+; current town, route or dungeon. The tile-based palette map is left untouched:
+; all 8 BG and OBJ palettes get the same colors instead.
+LoadClassicOverworldPalettes:
+	call GetClassicOverworldPalette
+	ld e, 0
+.loop
+	push de
+	farcall LoadSGBPalette
+	pop de
+	push de
+	farcall LoadSGBPalette_Sprite
+	pop de
+	inc e
+	ld a, e
+	cp 8
+	jr nz, .loop
+	ret
+
+; d = PAL_* of the current map, as chosen by SetPal_Overworld in the original game
+GetClassicOverworldPalette:
+	ld a, [wCurMapTileset]
+	ld d, PAL_GRAYMON
+	cp CEMETERY ; Pokémon Tower or Agatha's room
+	ret z
+	ld d, PAL_CAVE
+	cp CAVERN
+	ret z
+	ld a, [wCurMap]
+	cp FIRST_INDOOR_MAP
+	jr c, .townOrRoute
+	cp CERULEAN_CAVE_2F
+	jr c, .normalDungeonOrBuilding
+	cp CERULEAN_CAVE_1F + 1
+	ret c ; PAL_CAVE
+	cp BRUNOS_ROOM
+	ret z ; PAL_CAVE
+	ld d, PAL_PALLET
+	cp LORELEIS_ROOM
+	ret z
+.normalDungeonOrBuilding
+	ld a, [wLastMap] ; town or route that current dungeon or building is located
+.townOrRoute
+	ld d, PAL_ROUTE
+	cp NUM_CITY_MAPS
+	ret nc
+	inc a ; a town's palette ID is its map ID + 1
+	ld d, a
 	ret
 
 ; Open pokemon menu

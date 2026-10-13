@@ -815,7 +815,7 @@ wOptionsTextSpeedCursorX:: db
 wOptionsBattleAnimCursorX:: db
 wOptionsBattleStyleCursorX:: db
 wOptionsCancelCursorX:: db
-; 0 = page 1, 1 = page 2
+; 0 = page 1, 1 = page 2, 2 = page 3
 wOptionsPage:: db
 
 NEXTU
@@ -823,6 +823,10 @@ NEXTU
 wOptionsBikeMusicCursorX:: db
 wOptionsSurfMusicCursorX:: db
 wOptionsSpriteStyleCursorX:: db
+
+NEXTU
+; and so does page 3
+wOptionsPaletteStyleCursorX:: db
 
 NEXTU
 ; tile ID of the badge number being drawn

@@ -1,7 +1,8 @@
 ; Options menu, split in two pages that share the same layout:
 ;   page 1: TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE (as in the original game)
 ;   page 2: BIKE MUSIC / SURF MUSIC / POKéMON SPRITES
-; The bottom row holds CANCEL and NEXT (page 1) or BACK (page 2).
+;   page 3: COLOR PALETTE (a single row)
+; The bottom row holds CANCEL and NEXT (pages 1 and 2) or BACK (page 3, back to page 1).
 ; Both pages reuse the same four cursor bytes (wOptionsTextSpeedCursorX...),
 ; so they are recomputed from the options every time a page is drawn.
 
@@ -16,6 +17,8 @@ DEF OPTIONS_MID_X   EQU 7  ; second choice of a 3-way row
 DEF OPTIONS_RIGHT_X EQU 14 ; third choice of a 3-way row
 DEF OPTIONS_ALT_X   EQU 10 ; second choice of a 2-way row
 DEF OPTIONS_NEXT_X  EQU 11 ; NEXT/BACK
+
+DEF NUM_OPTIONS_PAGES EQU 3
 
 DisplayOptionMenu:
 	xor a
@@ -39,7 +42,19 @@ DisplayOptionMenu:
 	call FillMemory
 	ld a, [wOptionsPage]
 	and a
-	jr nz, .page2Text
+	jr z, .page1Text
+	dec a
+	jr z, .page2Text
+; page 3: only the first box is used
+	hlcoord 0, 5
+	lb bc, 10, SCREEN_WIDTH
+	call ClearScreenArea
+	hlcoord 1, 1
+	ld de, ColorPaletteOptionText
+	call PlaceString
+	ld de, OptionMenuBackText
+	jr .bottomRowText
+.page1Text
 	hlcoord 1, 1
 	ld de, TextSpeedOptionText
 	call PlaceString
@@ -61,7 +76,7 @@ DisplayOptionMenu:
 	hlcoord 1, 11
 	ld de, SpriteStyleOptionText
 	call PlaceString
-	ld de, OptionMenuBackText
+	ld de, OptionMenuNextText
 .bottomRowText
 	hlcoord OPTIONS_NEXT_X + 1, OPTIONS_BOTTOM_Y
 	call PlaceString
@@ -105,11 +120,15 @@ DisplayOptionMenu:
 	ld a, [wTopMenuItemX]
 	cp OPTIONS_LEFT_X ; is the cursor on Cancel?
 	jr z, .exitMenu
-; the cursor is on Next/Back: show the other page
+; the cursor is on Next/Back: show the next page (the last one goes back to the first)
 	ld a, SFX_PRESS_AB
 	call PlaySound
 	ld a, [wOptionsPage]
-	xor 1
+	inc a
+	cp NUM_OPTIONS_PAGES
+	jr c, .gotPage
+	xor a
+.gotPage
 	ld [wOptionsPage], a
 	jp .drawPage
 .exitMenu
@@ -134,11 +153,11 @@ DisplayOptionMenu:
 	jr z, .gotRowCursor
 	inc hl ; third row
 .gotRowCursor
-; the 3-way row is the first one on page 1 and the third one on page 2
+; the 3-way row is the third one on page 2 and the first one on the other pages
 	ld a, [wOptionsPage]
-	and a
+	dec a
 	ld a, OPTIONS_ROW1_Y
-	jr z, .gotThreeWayRow
+	jr nz, .gotThreeWayRow
 	ld a, OPTIONS_ROW3_Y
 .gotThreeWayRow
 	cp c
@@ -178,6 +197,8 @@ DisplayOptionMenu:
 	call EraseMenuCursor
 	jp .loop
 .downPressed
+	call IsSingleRowOptionsPage
+	jr z, .singleRowPage
 	cp OPTIONS_BOTTOM_Y
 	ld b, OPTIONS_ROW1_Y - OPTIONS_BOTTOM_Y
 	ld hl, wOptionsTextSpeedCursorX
@@ -193,6 +214,8 @@ DisplayOptionMenu:
 	inc hl
 	jr .updateMenuVariables
 .upPressed
+	call IsSingleRowOptionsPage
+	jr z, .singleRowPage
 	cp OPTIONS_ROW2_Y
 	ld b, OPTIONS_ROW1_Y - OPTIONS_ROW2_Y
 	ld hl, wOptionsTextSpeedCursorX
@@ -206,6 +229,15 @@ DisplayOptionMenu:
 	jr z, .updateMenuVariables
 	ld b, OPTIONS_BOTTOM_Y - OPTIONS_ROW1_Y
 	inc hl
+	jr .updateMenuVariables
+.singleRowPage
+; up and down switch between the first row and the bottom row
+	ld hl, wOptionsTextSpeedCursorX
+	ld b, OPTIONS_ROW1_Y - OPTIONS_BOTTOM_Y
+	cp OPTIONS_BOTTOM_Y
+	jr z, .updateMenuVariables
+	ld hl, wOptionsCancelCursorX
+	ld b, OPTIONS_BOTTOM_Y - OPTIONS_ROW1_Y
 .updateMenuVariables
 	add b
 	ld [wTopMenuItemY], a
@@ -213,6 +245,14 @@ DisplayOptionMenu:
 	ld [wTopMenuItemX], a
 	call PlaceUnfilledArrowMenuCursor
 	jp .loop
+
+; z if the current options page only has its first row (page 3); preserves a
+IsSingleRowOptionsPage:
+	ld c, a
+	ld a, [wOptionsPage]
+	cp NUM_OPTIONS_PAGES - 1
+	ld a, c
+	ret
 
 TextSpeedOptionText:
 	db   "TEXT SPEED"
@@ -238,6 +278,10 @@ SpriteStyleOptionText:
 	db   "#MON SPRITES"
 	next " RED   YELLOW GBC@"
 
+ColorPaletteOptionText:
+	db   "COLOR PALETTE"
+	next " RED   YELLOW GBC@"
+
 OptionMenuCancelText:
 	db "CANCEL@"
 
@@ -250,8 +294,10 @@ OptionMenuBackText:
 ; sets the options variables according to the current placement of the menu cursors in the options menu
 SetOptionsFromCursorPositions:
 	ld a, [wOptionsPage]
-	and a
-	jr nz, SetOptions2FromCursorPositions
+	dec a
+	jr z, SetOptions2FromCursorPositions
+	dec a
+	jr z, SetOptions3FromCursorPositions
 	ld hl, TextSpeedOptionData
 	ld a, [wOptionsTextSpeedCursorX] ; text speed cursor X coordinate
 	ld c, a
@@ -315,11 +361,32 @@ SetOptions2FromCursorPositions:
 	ld [wOptions2], a
 	ret
 
+SetOptions3FromCursorPositions:
+; keep the bits that page 3 doesn't handle
+	ld a, [wOptions2]
+	and $ff ^ PALETTE_STYLE_MASK
+	ld d, a
+	ld a, [wOptionsPaletteStyleCursorX]
+	ld e, PALETTE_STYLE_RED
+	cp OPTIONS_LEFT_X
+	jr z, .gotPaletteStyle
+	ld e, PALETTE_STYLE_YELLOW
+	cp OPTIONS_MID_X
+	jr z, .gotPaletteStyle
+	ld e, PALETTE_STYLE_GBC
+.gotPaletteStyle
+	ld a, d
+	or e
+	ld [wOptions2], a
+	ret
+
 ; reads the options variables and places menu cursors in the correct positions within the options menu
 SetCursorPositionsFromOptions:
 	ld a, [wOptionsPage]
-	and a
-	jr nz, SetCursorPositionsFromOptions2
+	dec a
+	jr z, SetCursorPositionsFromOptions2
+	dec a
+	jp z, SetCursorPositionsFromOptions3
 	ld hl, TextSpeedOptionData + 1
 	ld a, [wOptions]
 	ld c, a
@@ -382,7 +449,7 @@ SetCursorPositionsFromOptions2:
 	and SPRITE_STYLE_MASK
 	ld e, a
 	ld d, 0
-	ld hl, SpriteStyleCursorXs
+	ld hl, StyleCursorXs
 	add hl, de
 	ld a, [hl]
 	ld [wOptionsSpriteStyleCursorX], a
@@ -398,8 +465,33 @@ SetCursorPositionsFromOptions2:
 	ld [hl], "▷"
 	ret
 
-; cursor X coordinate for each SPRITE_STYLE_* value
-SpriteStyleCursorXs:
+SetCursorPositionsFromOptions3:
+	ld a, [wOptions2]
+	and PALETTE_STYLE_MASK
+	rrca
+	rrca
+	ld e, a
+	ld d, 0
+	ld hl, StyleCursorXs
+	add hl, de
+	ld a, [hl]
+	ld [wOptionsPaletteStyleCursorX], a
+	hlcoord 0, OPTIONS_ROW1_Y
+	call .placeUnfilledRightArrow
+; cursor in front of Cancel
+	hlcoord 0, OPTIONS_BOTTOM_Y
+	ld a, OPTIONS_LEFT_X
+.placeUnfilledRightArrow
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld [hl], "▷"
+	ret
+
+; cursor X coordinate for each SPRITE_STYLE_* value,
+; and each PALETTE_STYLE_* value shifted right twice
+	assert PALETTE_STYLE_RED >> 2 == SPRITE_STYLE_RED && PALETTE_STYLE_YELLOW >> 2 == SPRITE_STYLE_YELLOW
+StyleCursorXs:
 	db OPTIONS_RIGHT_X ; SPRITE_STYLE_GBC
 	db OPTIONS_LEFT_X  ; SPRITE_STYLE_RED
 	db OPTIONS_MID_X   ; SPRITE_STYLE_YELLOW

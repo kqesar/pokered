@@ -62,6 +62,8 @@ DEF SET_PAL_DEFAULT EQU $ff
 	const PAL_BADGE     ; $22
 	const PAL_CAVE      ; $23
 	const PAL_GAMEFREAK ; $24
+; first entries shared with the original games (see data/sgb/sgb_palettes_classic.asm)
+DEF NUM_CLASSIC_PALS EQU const_value
 	const PAL_BULBASAUR  ; $25
     	const PAL_IVYSAUR    ; $26
     	const PAL_VENUSAUR   ; $27
