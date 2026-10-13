@@ -10,7 +10,7 @@ The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has t
 
 NEXT moves forward one page. BACK on page 3 returns to page 1.
 
-`wOptions2` reuses a byte that was unused in the original save, so it is saved with the game. It survives a New Game, just like `wOptions`. Value `0` is the default for every field, so existing saves keep the pokered-gbc look.
+`wOptions2` reuses a byte that was unused in the original save, so it is saved with the game. It survives a New Game, just like `wOptions`. `InitOptions` (title menu) sets it to music ON plus GBC sprites and colors before the save file is loaded. Without that, a game with no save would start from leftover RAM, and the page 2/3 cursors would show random values. Older saves have `0` for the style fields, i.e. the pokered-gbc look.
 
 | Bits | Constant | Values |
 |------|----------|--------|
@@ -39,7 +39,7 @@ flowchart LR
   - RED: the Super Game Boy palettes of Pokémon Red (pret/pokered).
   - YELLOW: `CGBBasePalettes` of Pokémon Yellow (pret/pokeyellow), i.e. its Game Boy Color colors.
   - The pokered-gbc-only entries (per-Pokémon palettes, `PAL_EXP`) are shared by all styles.
-- **Overworld.** In GBC style, tiles get their own palettes (`color/data/map_palette_*.asm`). In RED and YELLOW styles, `LoadClassicOverworldPalettes` copies the palette of the current town, route or dungeon into all 8 BG and all 8 OBJ palettes. The logic is the original `SetPal_Overworld`: a building takes the palette of `wLastMap`, Pokémon Tower is gray, caves use `PAL_CAVE`. The tile→palette map is left untouched, so switching back to GBC needs no other state.
+- **Overworld.** In GBC style, tiles get their own palettes (`color/data/map_palette_*.asm`). In RED and YELLOW styles, `LoadClassicOverworldPalettes` copies the palette of the current town, route or dungeon into all 8 BG and all 8 OBJ palettes. The logic is the original `SetPal_Overworld`: a building takes the palette of `wLastMap`, Pokémon Tower is gray, caves use `PAL_CAVE`. Sprite palettes are then remapped to colors 0, 0, 1, 3. pokered-gbc keeps `OBP0` at `%11100100`, but Red and Yellow use `%11010000`, so their sprites never show color 2. The tile→palette map is left untouched, so switching back to GBC needs no other state.
 - The option applies as soon as the menu is closed from the start menu (`StartMenu_Option` reruns the default palette command).
 
 The option is independent from POKéMON SPRITES. The sprite style chooses the Pokémon pics and which `PAL_*` each species uses. The palette style chooses the colors behind those `PAL_*`.

@@ -73,7 +73,10 @@ GetSuperPalettePointer:
 	ld bc, SuperPalettesRed
 	cp PALETTE_STYLE_RED
 	jr z, .gotTable
+	cp PALETTE_STYLE_YELLOW
 	ld bc, SuperPalettesYellow
+	jr z, .gotTable
+	ld bc, SuperPalettes ; unused value: same as PALETTE_STYLE_GBC
 .gotTable
 	add hl, bc
 	ret

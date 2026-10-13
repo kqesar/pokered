@@ -638,8 +638,11 @@ SetPal_Overworld:
 	CALL_INDIRECT LoadTilesetPalette
 
 	ld a, [wOptions2]
-	and PALETTE_STYLE_MASK ; PALETTE_STYLE_GBC keeps the tile-based palettes
+	and PALETTE_STYLE_MASK
+	jr z, .gotOverworldPalettes ; PALETTE_STYLE_GBC keeps the tile-based palettes
+	cp PALETTE_STYLE_MASK ; unused value: treated as GBC, like in LoadSGBPalette
 	call nz, LoadClassicOverworldPalettes
+.gotOverworldPalettes
 
 	; Wait 2 frames before updating palettes (if LCD is on)
 	ldh a, [rLCDC]
@@ -682,6 +685,42 @@ LoadClassicOverworldPalettes:
 	ld a, e
 	cp 8
 	jr nz, .loop
+
+	; pokered-gbc keeps OBP0 at %11100100, but the original games use %11010000:
+	; bake that into the sprite palettes, which become colors 0, 0, 1, 3.
+	; (no stack use while wram bank 2 is mapped, see LoadSGBPaletteInto)
+	ldh a, [rWBK]
+	ld b, a
+	ld a, 2
+	ldh [rWBK], a
+	ld hl, W2_BgPaletteData + $40
+	ld c, 8
+.objPaletteLoop
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a ; de = color 0, hl = color 1
+	ld a, [hli]
+	inc hl
+	ld [hld], a ; color 2 = color 1 (low byte)
+	ld a, [hli]
+	inc hl
+	ld [hl], a ; color 2 = color 1 (high byte)
+	dec hl
+	dec hl
+	dec hl
+	ld a, e
+	ld [hli], a ; color 1 = color 0
+	ld a, d
+	ld [hli], a
+	inc hl
+	inc hl
+	inc hl
+	inc hl ; next palette
+	dec c
+	jr nz, .objPaletteLoop
+	ld a, b
+	ldh [rWBK], a
 	ret
 
 ; d = PAL_* of the current map, as chosen by SetPal_Overworld in the original game
