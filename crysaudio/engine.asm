@@ -1501,7 +1501,7 @@ MusicF2:
 MusicF3:
 ;custom waveform
 	ld e, AUD3WAVE_SIZE
-	ld hl, _AUD3WAVERAM
+	ld hl, AUD3WAVERAM
 .read
 	call GetMusicByte
 	ld [hli], a
