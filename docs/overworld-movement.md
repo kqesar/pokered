@@ -63,8 +63,9 @@ flowchart TD
 - The prompts are **predef texts** (`CutTreePromptScript`, `SurfPromptScript`), so
   they run inside `DisplayTextID` exactly like the START menu does. That is why
   the existing `UsedCut` / `UseItem SURFBOARD` code can be reused unchanged.
-- The first party mon knowing the move is used (`FindPartyMonWithMove`), the same
-  badge checks as the party menu apply.
+- The first party mon knowing the move is used, else the first one that *can learn*
+  the HM if the player owns it (`FindPartyMonForFieldMove`, see below); the same badge
+  checks as the party menu apply.
 - No prompt is shown on water when surfing is impossible (Cycling Road, the
   Seafoam Islands B4F current): the party menu still explains why.
 - Tall grass is not offered for CUT, only trees.
@@ -81,3 +82,40 @@ on a real map entry but not when coming back from a battle.
 
 Tested in PyBoy: SURF (Pallet Town), CUT (Vermilion gym tree, Route 10 trees),
 STRENGTH (Victory Road 2F), FLASH (Rock Tunnel 1F, north entrance).
+
+## Field moves without teaching HMs (batch 3)
+
+Gen 1 makes players spend move slots on CUT, SURF, STRENGTH and FLASH. Like Polished
+Crystal and the Let's Go games, a party mon that can **learn** an HM the player
+**owns** may now use it in the field without knowing it. Badges are still required,
+so the progression gates do not move.
+
+| Where | Rule |
+|-------|------|
+| Party menu (START > POKéMON > mon) | the field moves the mon knows, then the HMs from the bag it can learn (CUT, FLY, SURF, STRENGTH, FLASH order), 4 entries at most (the menu box and `wFieldMoves` hold 4) |
+| A-button prompts (CUT tree, water, boulder) and the FLASH prompt | first party mon that knows the move, else the first one able to learn the owned HM |
+
+```mermaid
+flowchart LR
+    M[field move d] --> K{a party mon<br>knows it?}
+    K -->|yes| U[use that mon]
+    K -->|no| H{HM in the bag?}
+    H -->|no| N[nothing / info text]
+    H -->|yes| L{first mon whose<br>learnset has the HM}
+    L -->|found| U
+    L -->|none| N
+```
+
+- `FieldMoveHMs` (engine/overworld/field_move_prompt.asm) pairs each HM move with its
+  item; `CanLearnTM` checks the learnset (it loads the mon's header: `wCurSpecies` is
+  saved around it).
+- The party menu list is built in `GetMonFieldMoves` (engine/menus/text_box.asm,
+  bank 1, which got room when `DrawStartMenu` moved out): a second pass over the
+  moves `GetHMFieldMovesWithoutTeaching` returns, skipping the moves the mon knows.
+- Limit: a mon that already knows 3-4 field moves only shows the first HMs that fit
+  (only Mew can reach that).
+
+Test: `tools/gx/tests/overworld-movement/f6_field_moves_no_hm.py` (video): party
+menus of Lapras, Pidgeot and Mew without / with the HMs against their learnsets, the
+4-entry limit, the prompt helper for CUT / STRENGTH / FLASH, FLY from the party menu,
+and the SURF prompt naming Lapras, then surfing.

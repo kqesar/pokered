@@ -42,3 +42,4 @@ ls tools/gx/tests/*/*.py | xargs -P 4 -I{} sh -c 'GX_WORKDIR=/tmp/gxwork /tmp/gx
 | `quality-of-life/q7_pc_box.py` | PC BOX (START menu) | entries before / after Bill, full-height box, wrap, PC over the map, back to the menu, Cable Club |
 | `new-pokemon/e_hoenn_icons.py` | Gen 3 party icons | both frames of the 6 icons in VRAM equal the `.2bpp`, party menu capture |
 | `move-info-box/g12b_move_info_box.py` | move info box under lists | box text vs move data (bag, battle bag, TM shop, tutor; GEN 1 / MODERN), frame, tiles restored, FIGHT accuracy rounding |
+| `overworld-movement/f6_field_moves_no_hm.py` | field moves without HMs | party menu lists vs learnsets, 4-entry limit, prompt helper, FLY, SURF prompt end to end |

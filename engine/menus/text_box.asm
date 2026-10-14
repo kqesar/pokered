@@ -515,6 +515,15 @@ GetMonFieldMoves:
 	ld e, l
 	ld c, NUM_MOVES + 1
 	ld hl, wFieldMoves
+	call .addFieldMoves
+; GX: then the HMs it can use without knowing them (HM in the bag, learnable)
+	push hl
+	callfar GetHMFieldMovesWithoutTeaching ; wBuffer: moves, 0-terminated
+	pop hl
+	ld de, wBuffer
+	ld c, NUM_HMS + 1
+; de = moves, c = count + 1, hl = next slot of wFieldMoves
+.addFieldMoves
 .loop
 	push hl
 .nextMove
@@ -536,6 +545,9 @@ GetMonFieldMoves:
 	inc hl
 	jr .fieldMoveLoop
 .foundFieldMove
+	ld a, [wNumFieldMoves]
+	cp NUM_MOVES ; GX: the menu has room for 4 field moves
+	jr z, .done
 	ld a, b
 	ld [wLastFieldMoveID], a
 	ld a, [hli] ; field move name index

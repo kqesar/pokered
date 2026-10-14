@@ -1,6 +1,8 @@
 ; Modern-style field moves: pressing A in front of a cuttable tree, water, or a
 ; boulder offers to use CUT / SURF / STRENGTH with the first party mon that knows
 ; it, instead of going through START > POKéMON. See docs/overworld-movement.md.
+; Batch 3: a mon that can learn an HM the player owns can use it without knowing
+; it (FindPartyMonForFieldMove, GetHMFieldMovesWithoutTeaching).
 
 ; Called by the overworld loop when A is pressed and there is no sprite, sign or
 ; hidden event in front of the player.
@@ -9,7 +11,7 @@ FieldMoveOnA::
 	call IsCutTreeInFront
 	jr nc, .notTree
 	ld d, CUT
-	call FindPartyMonWithMove
+	call FindPartyMonForFieldMove
 	jr nc, .treeInfo
 	ld a, [wObtainedBadges]
 	bit BIT_CASCADEBADGE, a
@@ -33,7 +35,7 @@ FieldMoveOnA::
 	callfar IsNextTileShoreOrWater
 	ret c
 	ld d, SURF
-	call FindPartyMonWithMove
+	call FindPartyMonForFieldMove
 	ret nc
 	ld a, [wObtainedBadges]
 	bit BIT_SOULBADGE, a
@@ -107,6 +109,153 @@ FindPartyMonWithMove::
 	scf
 	ret
 
+; d: field move
+; Returns carry if a party mon can use it: the first one that knows it, else the
+; first one that can learn it if the player has its HM. Sets wWhichPokemon,
+; wCurPartySpecies and wNameBuffer (its nickname) like FindPartyMonWithMove.
+FindPartyMonForFieldMove::
+	push de
+	call FindPartyMonWithMove
+	pop de
+	ret c
+	call FieldMoveHM
+	ret nc
+	ld a, d
+	ld [wMoveNum], a
+	ld a, [wPartyCount]
+	ld c, a
+	xor a
+.monLoop
+	ld [wWhichPokemon], a
+	push bc
+	call CanUseFieldMoveWithHM
+	pop bc
+	jr c, .found
+	ld a, [wWhichPokemon]
+	inc a
+	cp c
+	jr c, .monLoop
+	and a
+	ret
+.found
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMonNicks
+	call GetPartyMonName
+	scf
+	ret
+
+; Party menu (GetMonFieldMoves): wBuffer = the HM moves party mon [wWhichPokemon]
+; can use without knowing them, 0-terminated.
+GetHMFieldMovesWithoutTeaching::
+	ld a, [wCurPartySpecies]
+	push af
+	ld de, wBuffer
+	ld hl, FieldMoveHMs
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .done
+	ld [wMoveNum], a
+	inc hl
+	push hl
+	push de
+	call KnowsMoveNum
+	jr c, .next ; listed with the moves it knows
+	ld a, [wMoveNum]
+	ld d, a
+	call FieldMoveHM
+	jr nc, .next
+	call CanUseFieldMoveWithHM
+	jr nc, .next
+	pop de
+	ld a, [wMoveNum]
+	ld [de], a
+	inc de
+	push de
+.next
+	pop de
+	pop hl
+	jr .loop
+.done
+	xor a
+	ld [de], a
+	pop af
+	ld [wCurPartySpecies], a
+	ret
+
+; d: move -> carry if it is an HM move and the bag has that HM
+FieldMoveHM:
+	ld hl, FieldMoveHMs
+.find
+	ld a, [hli]
+	cp -1
+	jr z, .no
+	cp d
+	ld a, [hli]
+	jr nz, .find
+	push de
+	ld b, a
+	predef GetQuantityOfItemInBag
+	pop de
+	ld a, b
+	and a
+	ret z
+	scf
+	ret
+.no
+	and a
+	ret
+
+; carry if party mon [wWhichPokemon] can learn move [wMoveNum] (sets
+; wCurPartySpecies; CanLearnTM loads the mon's header)
+CanUseFieldMoveWithHM:
+	ld a, [wWhichPokemon]
+	ld c, a
+	ld b, 0
+	ld hl, wPartySpecies
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartySpecies], a
+	ld a, [wCurSpecies]
+	push af
+	predef CanLearnTM ; c = 0 if it can't
+	pop af
+	ld [wCurSpecies], a
+	ld a, c
+	and a
+	ret z
+	scf
+	ret
+
+; carry if party mon [wWhichPokemon] knows move [wMoveNum]
+KnowsMoveNum:
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1Moves
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld a, [wMoveNum]
+	ld b, NUM_MOVES
+.loop
+	cp [hl]
+	jr z, .yes
+	inc hl
+	dec b
+	jr nz, .loop
+	and a
+	ret
+.yes
+	scf
+	ret
+
+; HM moves usable without teaching them, and their item
+FieldMoveHMs:
+	db CUT,      HM_CUT
+	db FLY,      HM_FLY
+	db SURF,     HM_SURF
+	db STRENGTH, HM_STRENGTH
+	db FLASH,    HM_FLASH
+	db -1
+
 CutTreeInfoText::
 	text_far _CutTreeInfoText
 	text_end
@@ -159,7 +308,7 @@ FlashPromptIfDark::
 	bit BIT_BOULDERBADGE, a
 	ret z
 	ld d, FLASH
-	call FindPartyMonWithMove
+	call FindPartyMonForFieldMove
 	ret nc
 	call EnableAutoTextBoxDrawing
 	tx_pre_jump FlashPromptScript
@@ -193,7 +342,7 @@ BoulderStrengthPrompt::
 	bit BIT_STRENGTH_ACTIVE, a
 	jr nz, .info
 	ld d, STRENGTH
-	call FindPartyMonWithMove
+	call FindPartyMonForFieldMove
 	jr nc, .info
 	ld a, [wObtainedBadges]
 	bit BIT_RAINBOWBADGE, a
