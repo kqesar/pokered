@@ -1,6 +1,6 @@
 """G2: New Game on the release ROM (video): Oak asks for the difficulty and the
 level cap after the rival's name; choose HARD and the level cap."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g2_new_game", debug=False, video=True)

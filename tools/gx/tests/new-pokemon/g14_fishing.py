@@ -1,6 +1,6 @@
 """G14: fishing tables. Good Rod (4 species now) in Pallet Town, Super Rod in
 Cerulean Cave (GX water evolutions)."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from collections import Counter
 from harness import GX
 

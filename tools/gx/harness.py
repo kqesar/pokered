@@ -9,8 +9,11 @@ Usage (from a venv with `pip install pyboy pillow numpy`):
     gx.boot_debug()                     # Pallet Town, debug party
     gx.set_event("EVENT_BEAT_ELITE_FOUR", False)
     ...
-    gx.snap("01_something")             # PNG in ~/Images/pokemon-gx-tests/
+    gx.snap("01_something")             # PNG in ~/Images/pokemon-gx-tests/<feature>/
     gx.close()                          # writes the MP4 next to the PNGs
+
+<feature> is the folder of the running script (tools/gx/tests/<feature>/x.py),
+named after the docs/ page of the feature, or the `feature` argument.
 
 The ROM is always copied to a scratch work dir: PyBoy writes the cartridge RAM
 (.sav) next to the ROM it runs, and once overwrote the user's debug save.
@@ -20,6 +23,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -42,6 +46,14 @@ def _parse_sym(path):
     return syms
 
 
+def _script_feature():
+    """Folder of the running test script below tools/gx/tests/, else "misc"."""
+    script = Path(sys.argv[0]).resolve()
+    if script.parent.parent.name == "tests":
+        return script.parent.name
+    return "misc"
+
+
 def _species_names():
     names = {}
     for line in open(REPO / "constants/pokemon_constants.asm"):
@@ -52,8 +64,9 @@ def _species_names():
 
 
 class GX:
-    def __init__(self, name, debug=True, video=False, workdir=None, sav=None):
+    def __init__(self, name, debug=True, video=False, workdir=None, sav=None, feature=None):
         self.name = name
+        self.out_dir = OUT_DIR / (feature or _script_feature())
         rom = "pokered_debug" if debug else "pokered"
         # scratch dir: $GX_WORKDIR (e.g. the session scratchpad) or the system temp
         self.work = Path(workdir or tempfile.mkdtemp(prefix=f"gx_{name}_",
@@ -79,11 +92,11 @@ class GX:
         self._ff = None
         self._audio = None
         self._frame = 0
-        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
         if video:
             # video (30 fps, every 2nd frame) and sound (every frame, s8 stereo)
             # are recorded separately and muxed in close()
-            self.video_path = OUT_DIR / f"{name}.mp4"
+            self.video_path = self.out_dir / f"{name}.mp4"
             self._video_tmp = self.work / "video.mp4"
             self._audio_path = self.work / "audio.raw"
             self._audio = open(self._audio_path, "wb")
@@ -116,7 +129,7 @@ class GX:
         self.tick(int(seconds * 60))
 
     def snap(self, label):
-        path = OUT_DIR / f"{self.name}_{label}.png"
+        path = self.out_dir / f"{self.name}_{label}.png"
         self._frame_image().resize((480, 480), Image.NEAREST).save(path)
         return path
 

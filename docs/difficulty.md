@@ -56,5 +56,5 @@ not capped (a mon can still evolve at the cap if its evolution level is lower).
 
 | Script | Checks |
 |--------|--------|
-| `tools/gx/tests/g2_new_game.py` | release ROM, video `g2_new_game.mp4`: New Game, HARD + level cap chosen, `wGameSettings = $03` |
-| `tools/gx/tests/g2_difficulty.py` | caps per badge count, HARD +10%, Hall of Fame, mons above the cap, trainer level bonus, Rare Candy refused at 14 and accepted with a badge, HARD Brock at 13 / 15, bag blocked, capped experience after a win |
+| `tools/gx/tests/difficulty/g2_new_game.py` | release ROM, video `g2_new_game.mp4`: New Game, HARD + level cap chosen, `wGameSettings = $03` |
+| `tools/gx/tests/difficulty/g2_difficulty.py` | caps per badge count, HARD +10%, Hall of Fame, mons above the cap, trainer level bonus, Rare Candy refused at 14 and accepted with a badge, HARD Brock at 13 / 15, bag blocked, capped experience after a win |

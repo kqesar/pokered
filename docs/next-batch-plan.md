@@ -288,3 +288,26 @@ Everything above is validated. Declined: 5 (Alpha), 6 (field moves without HMs),
 Working rules for every step: build both ROMs, PyBoy test on a scratchpad copy of the
 ROM (never next to the repo ROM), screenshots in `~/Images/pokemon-gx-tests/`, update the
 matching doc in `docs/`, one commit per step on a feature branch.
+
+---
+
+## Batch 3 (validated 2026-10-14)
+
+The user accepted the proposals given at the end of the roadmap ("vas-y avec ta
+recommandation"), including two ideas declined in the first selection (5 Alpha
+Pokémon, 6 field moves without HMs), picked **C** (Gen 8 icons) for E, and asked
+for three changes: the Box Link as a START menu entry instead of an item, the TM
+move shown under the list with its type / power / accuracy, and the test scripts
+and screenshots sorted by feature. Everything must be pixel perfect.
+
+| # | Step | Design |
+|---|------|--------|
+| T | **Tests by feature** | `tools/gx/tests/<feature>/` (folder names = the `docs/` page of the feature); the harness writes PNG / MP4 to `~/Images/pokemon-gx-tests/<feature>/` (folder of the running script). Existing screenshots sorted the same way; files no current test produces go to `<feature>/archive/` |
+| 7b | **PC BOX in the START menu** | entry "PC BOX" under POKéMON once Bill has linked his PC (`EVENT_GOT_BOX_LINK`), hidden in Cable Club rooms; opens Bill's PC over the map (not over the START menu) and returns to the START menu. The `BOX_LINK` item is removed (its ID is reused by the Shiny Charm) |
+| G12b | **Move info box under lists** | in item lists (bag, PC, marts) on a TM / HM, and in move lists (tutor, reminder): a text box under the list (rows 12-17, drawn like the mart's) with the move name, TYPE, PWR / ACC and PP / category. The TM entry no longer shows the move on its 2nd row. Tiles under the box are saved in WRAM bank 3 and restored when the cursor leaves a machine or the list closes |
+| E | **Hoenn icons (C)** | Gen 8 box icons reduced by hand to 16x16 (`tools/gx/hoenn_icons.py` holds the grids) |
+| 6 | **Field moves without teaching HMs** | a party mon that *can learn* an HM the player owns can use it in the field (party menu list, A-button prompts, Flash prompt) like Polished Crystal / Let's Go; badges still required |
+| 5 | **Alpha Pokémon** | ~1 % of random wild encounters: level +5, all DVs 15, "An ALPHA X appeared!", deeper cry, EXP ×1.5. Alpha = wild mon with DVs $FFFF, nothing new saved |
+| G17 | **Shiny Charm** | key item from the Game Designer (Celadon Mansion) with the Diploma: wild DVs are re-rolled twice when not shiny (3 / 8192) |
+| Q1 | **Text width linter** | `tools/gx/check_text.py`: every text line ≤ 18 tiles, ≤ 17 before a ▼ wait (`#` = 4 tiles, `<PLAYER>` = 7) |
+| Q2 | **Bank space report** | `tools/gx/bank_space.py`: free bytes per bank from `pokered.map`, warning under a threshold; `make check` runs Q1 + Q2 |

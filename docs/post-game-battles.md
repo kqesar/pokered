@@ -35,6 +35,6 @@ flowchart LR
 
 ## Test
 
-`tools/gx/tests/g8_post_game_battles.py` (video): two random trainers (6 different pool
+`tools/gx/tests/post-game-battles/g8_post_game_battles.py` (video): two random trainers (6 different pool
 species at levels 97-100 for a level-100 party, flags cleared afterwards) and the
 mirror match (same species, levels and moves).

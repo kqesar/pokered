@@ -3,10 +3,10 @@ Unit part: FindWildLocationsOfMon against data/wild/super_rod.asm for every
 species fished with the Super Rod; UI part: AREA of Horsea (fishing only) and
 Seadra (fishing, Cerulean Cave hidden as before)."""
 import re
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 src = (ROOT / "data/wild/super_rod.asm").read_text()
 maps = re.findall(r"dbw (\w+),\s*\.(Group\d+)", src)
 groups = {g: re.findall(r"db \d+, (\w+)", body)

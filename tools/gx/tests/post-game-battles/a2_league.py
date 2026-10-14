@@ -1,6 +1,6 @@
 """A2: Elite Four / Champion teams, first run vs rematch, through the real rooms.
 usage: a2_league.py [rematch|first] [stop_after_n_battles] (default: rematch)"""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 rematch = len(sys.argv) < 2 or sys.argv[1] == "rematch"

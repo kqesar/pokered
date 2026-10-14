@@ -54,11 +54,11 @@ Not shown, as before or by choice:
 
 ## Tests
 
-`tools/gx/tests/g6_area_fishing.py` (video `g6_area_fishing.mp4`): for every species of
+`tools/gx/tests/pokedex-pages/g6_area_fishing.py` (video `g6_area_fishing.mp4`): for every species of
 `SuperRodData`, `FindWildLocationsOfMon` lists all its super rod maps without
 duplicates and within the buffer; AREA of Horsea (17 nests) and Seadra in the Pokédex.
 
-`tools/gx/tests/g6_pokedex_pages.py`: START > POKéDEX > DATA for Bulbasaur, Kadabra,
+`tools/gx/tests/pokedex-pages/g6_pokedex_pages.py`: START > POKéDEX > DATA for Bulbasaur, Kadabra,
 Eevee and Tyrogue, every page captured (video `g6_pokedex_pages.mp4`).
 
 The harness gained `call_async`: it starts a ROM routine from a hook on

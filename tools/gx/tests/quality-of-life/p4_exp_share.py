@@ -1,6 +1,6 @@
 """Phase 4, EXP. SHARE option: Mewtwo (lv 100) fights a wild Rattata, Pidgey
 (lv 5) stays in the party. OFF: Pidgey gets nothing; ON: half the full exp."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("p4_exp_share", video=True)

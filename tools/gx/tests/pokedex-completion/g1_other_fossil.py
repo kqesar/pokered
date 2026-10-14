@@ -1,6 +1,6 @@
 """G1: after the League, the Cinnabar Lab scientist gives the fossil not picked in
 Mt. Moon (Dome picked here -> Helix given), once."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g1_other_fossil", video=True)

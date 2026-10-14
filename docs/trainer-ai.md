@@ -85,5 +85,5 @@ switches too.
 
 | Script | Checks |
 |--------|--------|
-| `tools/gx/tests/g3_trainer_ai.py` | 12 move-choice situations (immunity, ×4, Dream Eater, screens, Leech Seed, Amnesia with both rule sets, Thunder Wave vs Ground, OHKO vs faster, Recover at full HP), party ratings, replacement choice, switch rate (109/200), no switch from a good matchup, below half HP, or by a gym leader before the Hall of Fame |
-| `tools/gx/tests/g3_smart_switch_battle.py` | video `g3_smart_switch.mp4`: Bruno's rematch withdraws Hitmontop for Steelix against Mewtwo |
+| `tools/gx/tests/trainer-ai/g3_trainer_ai.py` | 12 move-choice situations (immunity, ×4, Dream Eater, screens, Leech Seed, Amnesia with both rule sets, Thunder Wave vs Ground, OHKO vs faster, Recover at full HP), party ratings, replacement choice, switch rate (109/200), no switch from a good matchup, below half HP, or by a gym leader before the Hall of Fame |
+| `tools/gx/tests/trainer-ai/g3_smart_switch_battle.py` | video `g3_smart_switch.mp4`: Bruno's rematch withdraws Hitmontop for Steelix against Mewtwo |

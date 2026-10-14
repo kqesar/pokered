@@ -1,6 +1,6 @@
 """G3: trainer AI move choice (unit tests of AIEnemyTrainerChooseMoves): the moves
 the AI may pick (the lowest scores) in constructed situations."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g3_trainer_ai")

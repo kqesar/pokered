@@ -110,8 +110,8 @@ Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2.
 
 ## Test
 
-`tools/gx/tests/c_move_tutor.py` (see `tools/gx/tests/README.md`)
-(video `~/Images/pokemon-gx-tests/c_move_tutor.mp4`): Kadabra learns Shadow Ball
+`tools/gx/tests/move-tutor/c_move_tutor.py` (see `tools/gx/tests/README.md`)
+(video `~/Images/pokemon-gx-tests/move-tutor/c_move_tutor.mp4`): Kadabra learns Shadow Ball
 (forgets Psybeam, money 20000 → 17000 ¥), Moonblast is NOT ABLE for the whole debug
 party, Kadabra remembers Teleport, Exeggutor forgets SURF (STRENGTH and its PP move
 up, slot 4 cleared).

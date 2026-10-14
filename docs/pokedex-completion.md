@@ -42,4 +42,4 @@ with no fossil in the bag. If the bag is full he asks to come back.
 Once-only species after the fix: Omanyte, Kabuto, Aerodactyl, Snorlax (×2), the three
 birds and Mewtwo — none of them branches, so one copy is enough.
 
-Test: `tools/gx/tests/g1_other_fossil.py` (video `g1_other_fossil.mp4`).
+Test: `tools/gx/tests/pokedex-completion/g1_other_fossil.py` (video `g1_other_fossil.mp4`).

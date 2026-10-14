@@ -49,6 +49,6 @@ calling `GXGuide`.
 
 ## Tests
 
-`tools/gx/tests/t17_gx_guide.py` (video `t17_gx_guide.mp4`): talks to the guide,
+`tools/gx/tests/gx-guide/t17_gx_guide.py` (video `t17_gx_guide.mp4`): talks to the guide,
 reads the menu from the tile map, opens each topic, checks the cursor stays on the
 chosen topic and that no text line reaches the ▼ column, then CANCEL.

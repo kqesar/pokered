@@ -130,7 +130,7 @@ A group holds 1 to 4 species with equal odds (the game draws a 2-bit number and
 rerolls above the count). Kingdra, Politoed and Slowking otherwise need an evolution
 item (Dragon Scale, King's Rock); the cave levels match its wild Pokémon (60-67).
 
-Test: `tools/gx/tests/g14_fishing.py` (10 casts per rod, video `g14_fishing.mp4`).
+Test: `tools/gx/tests/new-pokemon/g14_fishing.py` (10 casts per rod, video `g14_fishing.mp4`).
 
 ## Trainers
 

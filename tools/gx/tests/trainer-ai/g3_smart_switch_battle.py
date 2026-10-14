@@ -1,7 +1,7 @@
 """G3 in a real battle (video): Bruno's rematch leads with Hitmontop (Fighting)
 against the player's Mewtwo (Psychic). The smart AI should withdraw it for a mon
 that resists Psychic, and send out a good matchup when one of its mons faints."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g3_smart_switch", video=True)

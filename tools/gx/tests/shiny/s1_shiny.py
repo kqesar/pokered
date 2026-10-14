@@ -1,6 +1,6 @@
 """1: shiny Pokémon (video): the DV rule, a shiny wild Pikachu (sparkle + colors),
 a shiny Mewtwo on the player's side and its status screen."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("s1_shiny", video=True)

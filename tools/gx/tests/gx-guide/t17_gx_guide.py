@@ -1,6 +1,6 @@
 """17: GX guide in Celadon Dept. Store 4F (video): every topic of the menu, every
 page of text (no line may run into the text box border), then CANCEL."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, PROMPT
 
 gx = GX("t17_gx_guide", video=True)

@@ -2,10 +2,10 @@
 (6 different species of the pool around the player's best level) and Prof. Oak's
 mirror match (the player's own party)."""
 import re
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 pool = set(re.findall(r"\b([A-Z_0-9]+)\b", (ROOT / "data/trainers/random_pool.asm").read_text().split("RandomTrainerPool:")[1]))
 gx = GX("g8_post_game_battles", video=True)
 gx.boot_debug()

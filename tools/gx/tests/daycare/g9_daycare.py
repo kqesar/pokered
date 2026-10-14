@@ -1,10 +1,10 @@
 """G9: Day Care upgrades (video): exp per step with badges, a level-5 Pidgey
 withdrawn at level 20 learns its missed moves with a choice, then evolves."""
 import re
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 MOVE = {}
 for line in open(ROOT / "constants/move_constants.asm"):
     m = re.match(r"\s*const (\w+)\s*; ([0-9a-f]{2})$", line)

@@ -74,4 +74,4 @@ battle and `LearnMove` does not touch it.
 
 | Test | Covers |
 |---|---|
-| `tools/gx/tests/g9_daycare.py` (video `g9_daycare.mp4`) | deposit; exp per step with the debug ROM's 7 badges (+8 per step); Pidgey 5 → 20: QUICK ATTACK learned in the free slot, WHIRLWIND with the forget dialog (TACKLE forgotten), evolution into Pidgeotto; HARD + level cap: Pidgeotto 20 with level-60 exp comes back as Pidgeot at the cap (55) with the cap level's exact exp |
+| `tools/gx/tests/daycare/g9_daycare.py` (video `g9_daycare.mp4`) | deposit; exp per step with the debug ROM's 7 badges (+8 per step); Pidgey 5 → 20: QUICK ATTACK learned in the free slot, WHIRLWIND with the forget dialog (TACKLE forgotten), evolution into Pidgeotto; HARD + level cap: Pidgeotto 20 with level-60 exp comes back as Pidgeot at the cap (55) with the cap level's exact exp |

@@ -1,7 +1,7 @@
 """11: Gen 6+ type chart. Each case starts a wild battle against a level 100
 defender, gives the player's mon the attacking move and reads the effectiveness
 the battle engine applied (wDamageMultipliers when DisplayEffectiveness runs)."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 CASES = [  # move, defender, expected multiplier (x10), Gen 1 value

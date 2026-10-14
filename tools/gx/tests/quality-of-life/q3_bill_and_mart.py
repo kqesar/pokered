@@ -1,6 +1,6 @@
 """Phase 3, second part (video): Bill gives the BOX LINK after the S.S. Ticket, and
 the Celadon TM clerk sells one copy of a TM, none if the player has it."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("q3_bill_and_mart", video=True)

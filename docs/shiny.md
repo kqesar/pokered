@@ -44,7 +44,7 @@ Pokédex number, from the same sources as the normal colors:
 
 ## Test
 
-`tools/gx/tests/s1_shiny.py` (video `s1_shiny.mp4`): the DV rule on six values, a wild
+`tools/gx/tests/shiny/s1_shiny.py` (video `s1_shiny.mp4`): the DV rule on six values, a wild
 Pikachu forced shiny (sparkle, orange colors), a shiny Mewtwo on the player's side and
 its status screen. The harness `call_async` now also starts routines from the entry
 of `Joypad`: the battle menu polls the pad in ROMX code and never reaches

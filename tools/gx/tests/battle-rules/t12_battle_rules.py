@@ -1,6 +1,6 @@
 """12 + B: modern battle rules, unit tests of each rule against the Gen 1 code
 path (ROM routines called from the harness, rates measured over many calls)."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 1000

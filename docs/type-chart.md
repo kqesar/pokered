@@ -34,6 +34,6 @@ with the modern chart.
 
 ## Test
 
-`tools/gx/tests/t11_type_chart.py`: nine wild battles against level-100 defenders,
+`tools/gx/tests/type-chart/t11_type_chart.py`: nine wild battles against level-100 defenders,
 reading the multiplier the engine applied (hook on `DisplayEffectiveness`). Video
 `t11_type_chart.mp4`.

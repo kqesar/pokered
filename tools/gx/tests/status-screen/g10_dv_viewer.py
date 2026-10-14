@@ -1,7 +1,7 @@
 """G10: DV / stat exp panel on the status screen (video): SELECT on page 1 shows
 the panel, SELECT again brings the boxes back unchanged, A goes on to page 2;
 from the START menu and from a battle."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g10_dv_viewer", video=True)

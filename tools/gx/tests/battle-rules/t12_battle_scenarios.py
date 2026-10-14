@@ -1,7 +1,7 @@
 """12 + B in real battles (video): the BATTLE RULES option, waking up and moving
 the same turn, thawing out, 1/8 poison damage, and a ball thrown with the modern
 catch formula. Each scenario runs with MODERN then GEN 1 where it matters."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("t12_battle_scenarios", video=True)

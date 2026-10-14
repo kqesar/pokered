@@ -30,7 +30,7 @@ counted twice). Code: `GiveExpForEnemyMon` (core.asm) jumps to `ExpShareGiveExp`
 (experience.asm), which saves the experience data, gives the fighters their share,
 then calls `GainExperience` once per other mon with only its flag set, so
 `DivideExpDataByNumMonsGainingExp` does not split the half. Test:
-`tools/gx/tests/p4_exp_share.py`.
+`tools/gx/tests/quality-of-life/p4_exp_share.py`.
 
 ## Move info in battle (roadmap item 4)
 
@@ -75,5 +75,5 @@ call is possible.
 
 | Script | Checks |
 |--------|--------|
-| `tools/gx/tests/q3_quality_of_life.py` | video: TM taught and kept, prices ×2, Repel prompt, catch experience (Pidgey 135 → 370 EXP), two deposits in a row, box change without the question, alarm silent after 3 beeps, surfing speed |
-| `tools/gx/tests/q3_bill_and_mart.py` | video: Bill gives the BOX LINK once; Celadon 2F refuses an owned TM, sells one TM REFLECT for 2000 ¥ |
+| `tools/gx/tests/quality-of-life/q3_quality_of_life.py` | video: TM taught and kept, prices ×2, Repel prompt, catch experience (Pidgey 135 → 370 EXP), two deposits in a row, box change without the question, alarm silent after 3 beeps, surfing speed |
+| `tools/gx/tests/quality-of-life/q3_bill_and_mart.py` | video: Bill gives the BOX LINK once; Celadon 2F refuses an owned TM, sells one TM REFLECT for 2000 ¥ |

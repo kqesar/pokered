@@ -100,8 +100,8 @@ stages: changing it would touch the stat scaling shared with the GEN 1 setting.
 
 | Script | What it measures |
 |--------|------------------|
-| `tools/gx/tests/t12_battle_rules.py [N]` | unit tests: the stats chosen for physical / special moves, critical hit rates per stage, misses at 255 accuracy, paralysis speed, thaw rate, capture rates for six ball / HP / status cases (ROM routines called N times from the harness) |
-| `tools/gx/tests/t12_battle_scenarios.py` | real battles, video `t12_battle_scenarios.mp4`: option screen, the enemy moves on its wake-up turn (modern) or not (Gen 1), poison 40 / 20 HP of 324, thawing out, a capture |
+| `tools/gx/tests/battle-rules/t12_battle_rules.py [N]` | unit tests: the stats chosen for physical / special moves, critical hit rates per stage, misses at 255 accuracy, paralysis speed, thaw rate, capture rates for six ball / HP / status cases (ROM routines called N times from the harness) |
+| `tools/gx/tests/battle-rules/t12_battle_scenarios.py` | real battles, video `t12_battle_scenarios.mp4`: option screen, the enemy moves on its wake-up turn (modern) or not (Gen 1), poison 40 / 20 HP of 324, thawing out, a capture |
 
 Measured (N = 1000): crits 0.048 / 0.138 / 0.505 / 1.000 (expected 0.042 / 0.125 /
 0.5 / 1; Gen 1: 0.237 / 1.000 / 0.072 / 0.520), 0 misses in 2400 at accuracy 255

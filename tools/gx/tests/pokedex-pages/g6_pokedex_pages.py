@@ -1,6 +1,6 @@
 """G6: extra Pokédex pages (base stats, evolutions), through START > POKéDEX >
 DATA for a few species (video)."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g6_pokedex_pages", video=True)

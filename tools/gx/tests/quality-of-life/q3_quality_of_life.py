@@ -1,7 +1,7 @@
 """Phase 3 (quality of life), video: reusable TMs (bag shows the move, prices),
 Repel prompt, catch experience, BOX LINK (deposit several, change box without the
 question), low HP alarm limited to 3 beeps, running on Surf, Bill gives the BOX LINK."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("q3_quality_of_life", video=True)

@@ -68,7 +68,7 @@ print a list must save `de` themselves.
 
 ## Tests
 
-`tools/gx/tests/g10_dv_viewer.py` (video `g10_dv_viewer.mp4`): Mewtwo with DVs
+`tools/gx/tests/status-screen/g10_dv_viewer.py` (video `g10_dv_viewer.mp4`): Mewtwo with DVs
 9/14/5/7 (HP 11) and five stat exp values; from START > POKéMON and from a wild
 battle: panel header and values read back from the tile map (`GX.screen_text`),
 boxes identical after a second SELECT, A from the panel opens page 2, battle menu

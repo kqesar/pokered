@@ -1,6 +1,6 @@
 """G2: HARD mode and level cap (debug ROM): unit tests of the cap and the trainer
 level bonus, Rare Candy at the cap, and a HARD trainer battle (levels, no items)."""
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
 gx = GX("g2_difficulty", video=True)
