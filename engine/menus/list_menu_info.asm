@@ -337,16 +337,12 @@ AccuracyToPercent::
 	ld a, e
 	ret
 
-; Battle move box (PrintMoveAccuracy): [de] = accuracy of the player's move in
-; percent, rounded. Keeps de and hl.
+; Battle move box (PrintMoveAccuracy): [wNameBuffer] = accuracy of the player's
+; move in percent, rounded. (wNameBuffer is free while the FIGHT menu waits.)
 StorePlayerMoveAccuracyPercent::
-	push hl
-	push de
 	ld a, [wPlayerMoveAccuracy]
 	call AccuracyToPercent
-	pop de
-	pop hl
-	ld [de], a
+	ld [wNameBuffer], a
 	ret
 
 ; a = type, hl = where to print its name (TypeNames is in another bank)

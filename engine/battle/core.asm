@@ -2893,11 +2893,18 @@ PercentText:
 
 ; GX: category of the move under the cursor, with the current battle rules
 ; (by type with GEN 1, by move with MODERN): P physical, S special, - status.
+; Night Shade and Bide have no power but deal damage (as in the list info box).
 PrintMoveCategory:
 	ld a, [wPlayerMovePower]
 	and a
+	jr nz, .damaging
+	ld a, [wPlayerMoveEffect]
+	cp SPECIAL_DAMAGE_EFFECT
+	jr z, .damaging
+	cp BIDE_EFFECT
 	ld a, "-"
-	jr z, .gotLetter
+	jr nz, .gotLetter
+.damaging
 	push hl
 	ld hl, wPlayerMoveType
 	ld a, [wPlayerMoveNum]
@@ -2977,16 +2984,35 @@ PrintMoveEffectivenessMarks:
 	jr c, .loop
 	ret
 
+; GX: "---" for fixed-damage moves (power 1, Night Shade, Bide) as in the list box;
+; nothing for status moves: their "-" category says it ("----" would read badly)
 PrintMovePower:
-    ld de, wPlayerMovePower
-    lb bc, 1, 3
-    call PrintNumber
-    ret
+	ld a, [wPlayerMovePower]
+	cp 2
+	jr nc, .number
+	and a
+	jr nz, .noPower
+	ld a, [wPlayerMoveEffect]
+	cp SPECIAL_DAMAGE_EFFECT
+	jr z, .noPower
+	cp BIDE_EFFECT
+	ret nz
+.noPower
+	ld de, NoMovePowerText
+	jp PlaceString
+.number
+	ld de, wPlayerMovePower
+	lb bc, 1, 3
+	jp PrintNumber
+
+NoMovePowerText:
+	db "---@"
 
 PrintMoveAccuracy:
 	push hl
 	callfar StorePlayerMoveAccuracyPercent ; GX: rounded (the data truncates: 70 % read 69 %)
 	pop hl
+	ld de, wNameBuffer ; (it used to write over the byte before wPlayerMovePower)
 	lb bc, 1, 3
 	jp PrintNumber
 

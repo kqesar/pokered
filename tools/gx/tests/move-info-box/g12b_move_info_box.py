@@ -125,12 +125,21 @@ gx.w8("wCurEnemyLevel", 5)
 gx.w8("wCurOpponent", C("RATTATA"))
 assert gx.battle_menu()
 gx.caption = "FIGHT menu: rounded accuracy"
-gx.w8("wBattleMonMoves", C("THUNDER"))             # 70 % (stored 178: 69.8 %)
+FIGHT = [("THUNDER", "S110  70%"),                 # 70 % (stored 178: 69.8 %)
+         ("GROWL", "-    100%"),                   # status: no power after the "-"
+         ("SEISMIC_TOSS", "P--- 100%"),            # fixed damage
+         ("NIGHT_SHADE", "S--- 100%")]             # no power in the data, but damage
+for i, (move, _) in enumerate(FIGHT):
+    gx.w8("wBattleMonMoves", C(move), i)
+    gx.w8("wBattleMonPP", 10, i)
 gx.press("a")                                      # FIGHT
 gx.until_called(MENU, None, max_frames=600)
 gx.tick(20)
-check("battle move box: THUNDER 70 %", gx.screen_text(1, 10, 9) == "S110  70%", repr(gx.screen_text(1, 10, 9)))
-gx.snap("fight_thunder")
+for i, (move, row) in enumerate(FIGHT):
+    if i:
+        gx.press("down", after=20)
+    check(f"battle move box: {move}", gx.screen_text(1, 10, 9) == row, repr(gx.screen_text(1, 10, 9)))
+    gx.snap(f"fight_{move.lower()}")
 gx.press("b")
 assert gx.battle_menu()
 gx.caption = "Bag in battle"

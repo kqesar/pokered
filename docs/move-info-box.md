@@ -76,7 +76,19 @@ Home bank cost: the save call and the input call replace the TM move name print
 
 - The battle move box (`PrintMoveAccuracy`, from pokered-gbc) truncated the
   percentage: 70 % moves (Thunder) read 69 %, 90 % read 89 %. It now uses
-  `StorePlayerMoveAccuracyPercent` (same rounding).
+  `StorePlayerMoveAccuracyPercent` (same rounding), and prints the number from
+  `wNameBuffer`: it used to write it through the `de` left by `PrintNumber`, i.e.
+  over `wPlayerMoveEffect` (harmless only because the move is reloaded before use).
+- The battle box now follows the list box: `---` as power for fixed-damage moves
+  (Seismic Toss, Night Shade, Bide), nothing after the `-` of a status move
+  (`----` read badly), and Night Shade / Bide count as damaging (S / P, not `-`).
+
+  | Move | FIGHT box, row 2 |
+  |------|------------------|
+  | Thunder | `S110  70%` |
+  | Growl | `-    100%` |
+  | Seismic Toss | `P--- 100%` |
+  | Night Shade | `S--- 100%` (MODERN rules) |
 - The list menu named the chosen item with `GetName` without setting the list type
   (see [quality-of-life.md](quality-of-life.md#start-menu-layout)).
 
@@ -87,4 +99,4 @@ character by character with values computed from `data/moves/moves.asm` (5 machi
 in the bag, GEN 1 and MODERN categories, the bag in battle, 3 TMs at the Celadon
 shop, 3 tutor moves), the frame tiles are checked, and the rows under the list must
 be byte-identical after a plain item, CANCEL and closing the list (battle menu, "Take
-your time.", the tutor's question). Also checks THUNDER at 70 % in the FIGHT menu.
+your time.", the tutor's question). Also checks the FIGHT box of the four moves above.
