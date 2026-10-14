@@ -19,3 +19,5 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `t11_type_chart.py` | Gen 6+ type chart | multiplier applied in 9 battles |
 | `t12_battle_rules.py [N]` | modern battle rules (unit) | stats, crit / miss / thaw / catch rates over N calls |
 | `t12_battle_scenarios.py` | modern battle rules (battles) | option screen, wake-up turn, poison, thaw, capture |
+| `g3_trainer_ai.py` | trainer AI (unit) | move choices, party ratings, switch decisions |
+| `g3_smart_switch_battle.py` | trainer AI (battle) | Bruno withdraws Hitmontop for Steelix |

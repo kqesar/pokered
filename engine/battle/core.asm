@@ -1213,7 +1213,8 @@ EnemySendOutFirstMon:
 	ld [wWhichPokemon], a
 	jr .next3
 .next
-	ld b, $ff
+	callfar SmartAIChooseSendOut ; d = where to start looking (GX smart AI)
+	ld b, d
 .next2
 	inc b
 	ld a, [wEnemyMonPartyPos]
@@ -5162,10 +5163,7 @@ AdjustDamageForMoveType:
 	ret
 
 ; function to tell how effective the type of an enemy attack is on the player's current pokemon
-; this doesn't take into account the effects that dual types can have
-; (e.g. 4x weakness / resistance, weaknesses and resistances canceling)
-; the result is stored in [wTypeEffectiveness]
-; as far is can tell, this is only used once in some AI code to help decide which move to use
+; the result is stored in [wTypeEffectiveness] (and a); only used by the trainer AI
 AIGetTypeEffectiveness:
 	ld a, [wEnemyMoveType]
 	ld d, a                    ; d = type of enemy move
@@ -5173,21 +5171,42 @@ AIGetTypeEffectiveness:
 	ld b, [hl]                 ; b = type 1 of player's pokemon
 	inc hl
 	ld c, [hl]                 ; c = type 2 of player's pokemon
-	; initialize to neutral effectiveness
-	ld a, $10 ; bug: should be EFFECTIVE (10)
+	; fallthrough
+
+; Effectiveness of attacking type d against types b and c, with every matching
+; pair applied (the Gen 1 AI stopped at the first pair and started from $10
+; instead of EFFECTIVE): EFFECTIVE (10) neutral, 20 / 40 super effective,
+; 5 / 2 not very effective, 0 no effect. Result in [wTypeEffectiveness] and a.
+CalcTypeEffectiveness::
+	ld a, EFFECTIVE
 	ld [wTypeEffectiveness], a
 	ld hl, TypeEffects
 .loop
 	ld a, [hli]
 	cp $ff
-	ret z
+	jr z, .done
 	cp d                      ; match the type of the move
 	jr nz, .nextTypePair1
 	ld a, [hli]
 	cp b                      ; match with type 1 of pokemon
-	jr z, .done
+	jr z, .apply
 	cp c                      ; or match with type 2 of pokemon
-	jr z, .done
+	jr nz, .nextTypePair2
+.apply
+	ld a, [wTypeEffectiveness]
+	ld e, a
+	ld a, [hl]
+	and a ; NO_EFFECT
+	jr z, .store
+	cp SUPER_EFFECTIVE
+	ld a, e
+	jr z, .double
+	srl a ; NOT_VERY_EFFECTIVE
+	jr .store
+.double
+	add a
+.store
+	ld [wTypeEffectiveness], a
 	jr .nextTypePair2
 .nextTypePair1
 	inc hl
@@ -5195,9 +5214,17 @@ AIGetTypeEffectiveness:
 	inc hl
 	jr .loop
 .done
-	ld a, [hl]
-	ld [wTypeEffectiveness], a ; store damage multiplier
+	ld a, [wTypeEffectiveness]
 	ret
+
+; CalcTypeEffectiveness for callfar callers (callfar overwrites bc and hl):
+; d = attacking type, [wBuffer + 1] / [wBuffer + 2] = defending types.
+CalcTypeEffectivenessFar::
+	ld a, [wBuffer + 1]
+	ld b, a
+	ld a, [wBuffer + 2]
+	ld c, a
+	jp CalcTypeEffectiveness
 
 INCLUDE "data/types/type_matchups.asm"
 

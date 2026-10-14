@@ -209,7 +209,7 @@ AIMoveChoiceModification3:
 	pop bc
 	pop hl
 	ld a, [wTypeEffectiveness]
-	cp $10
+	cp EFFECTIVE
 	jr z, .nextMove
 	jr c, .notEffectiveMove
 	dec [hl] ; slightly encourage this move
@@ -255,8 +255,186 @@ AIMoveChoiceModification3:
 	jr z, .nextMove
 	inc [hl] ; slightly discourage this move
 	jr .nextMove
+; smart layer (GX): discourages moves that cannot work in the current situation
+; and encourages 4x super effective moves, see docs/trainer-ai.md
 AIMoveChoiceModification4:
+	ld hl, wBuffer - 1 ; temp move selection array (-1 byte offset)
+	ld de, wEnemyMonMoves ; enemy moves
+	ld b, NUM_MOVES + 1
+.nextMove
+	dec b
+	ret z ; processed all 4 moves
+	inc hl
+	ld a, [de]
+	and a
+	ret z ; no more moves in move set
+	inc de
+	call ReadMove
+	push hl
+	push bc
+	push de
+	call AISmartMoveAdjustment
+	pop de
+	pop bc
+	pop hl
+	add [hl] ; signed adjustment: + discourages, - encourages
+	ld [hl], a
+	jr .nextMove
+
+; Returns in a the adjustment for the move in wEnemyMove*: 0, AI_USELESS_MOVE (a
+; move that cannot work now) or AI_VERY_GOOD_MOVE (-2, 4x effective).
+DEF AI_USELESS_MOVE EQU 10
+DEF AI_VERY_GOOD_MOVE EQU -2
+AISmartMoveAdjustment:
+	ld a, [wEnemyMoveEffect]
+	cp DREAM_EATER_EFFECT
+	jr nz, .notDreamEater
+	ld a, [wBattleMonStatus]
+	and SLP_MASK
+	jr z, .useless ; misses if the target is awake
+	jr .typeCheck
+.notDreamEater
+	cp OHKO_EFFECT
+	jr nz, .notOHKO
+; OHKO moves fail against a faster target
+	ld hl, wEnemyMonSpeed
+	ld a, [wBattleMonSpeed]
+	cp [hl]
+	jr c, .typeCheck
+	jr nz, .useless
+	inc hl
+	ld a, [wBattleMonSpeed + 1]
+	cp [hl]
+	jr z, .typeCheck
+	jr nc, .useless
+	jr .typeCheck
+.notOHKO
+	ld a, [wEnemyMovePower]
+	and a
+	jr z, .statusMove
+	ld a, [wEnemyMoveEffect]
+	cp SPECIAL_DAMAGE_EFFECT ; fixed damage: not affected by types here
+	jr z, .neutral
+	cp SUPER_FANG_EFFECT
+	jr z, .neutral
+.typeCheck
+	callfar AIGetTypeEffectiveness
+	ld a, [wTypeEffectiveness]
+	and a
+	jr z, .useless
+	cp 4 * EFFECTIVE
+	jr c, .neutral
+	ld a, AI_VERY_GOOD_MOVE
 	ret
+.neutral
+	xor a
+	ret
+.useless
+	ld a, AI_USELESS_MOVE
+	ret
+
+.statusMove
+	ld a, [wEnemyMoveEffect]
+	cp POISON_EFFECT
+	jp z, .typeCheck ; e.g. Poison types can't be poisoned
+	cp PARALYZE_EFFECT
+	jp z, .typeCheck ; e.g. Thunder Wave vs Ground
+	ld hl, wPlayerBattleStatus1
+	ld c, CONFUSED
+	cp CONFUSION_EFFECT
+	jr z, .testBit
+	ld hl, wEnemyBattleStatus2
+	ld c, PROTECTED_BY_MIST
+	cp MIST_EFFECT
+	jr z, .testBit
+	ld c, GETTING_PUMPED
+	cp FOCUS_ENERGY_EFFECT
+	jr z, .testBit
+	ld c, HAS_SUBSTITUTE_UP
+	cp SUBSTITUTE_EFFECT
+	jr z, .testBit
+	ld hl, wEnemyBattleStatus3
+	ld c, HAS_LIGHT_SCREEN_UP
+	cp LIGHT_SCREEN_EFFECT
+	jr z, .testBit
+	ld c, HAS_REFLECT_UP
+	cp REFLECT_EFFECT
+	jr z, .testBit
+	cp LEECH_SEED_EFFECT
+	jr z, .leechSeed
+	cp HEAL_EFFECT
+	jr z, .heal
+; stat changes: useless if the stat is already at its limit
+	ld hl, wEnemyMonStatMods
+	ld c, MAX_STAT_LEVEL
+	sub ATTACK_UP1_EFFECT
+	cp EVASION_UP1_EFFECT + 1 - ATTACK_UP1_EFFECT
+	jr c, .statMod
+	sub ATTACK_UP2_EFFECT - ATTACK_UP1_EFFECT
+	cp EVASION_UP2_EFFECT + 1 - ATTACK_UP2_EFFECT
+	jr c, .statMod
+	ld hl, wPlayerMonStatMods
+	ld c, 1 ; minimum stat level
+	add ATTACK_UP2_EFFECT - ATTACK_DOWN1_EFFECT
+	cp EVASION_DOWN1_EFFECT + 1 - ATTACK_DOWN1_EFFECT
+	jr c, .statMod
+	sub ATTACK_DOWN2_EFFECT - ATTACK_DOWN1_EFFECT
+	cp EVASION_DOWN2_EFFECT + 1 - ATTACK_DOWN2_EFFECT
+	jp nc, .neutral
+.statMod ; a = MOD_* index, hl = stat mods, c = limit
+	cp MOD_SPECIAL
+	jr nz, .gotStatMod
+	push af
+	ld a, [wEnemyMoveEffect] ; Amnesia and the Special-lowering moves
+	cp SPECIAL_UP1_EFFECT    ; target Sp. Def with the modern rules
+	jr z, .notSpDef
+	call ModernRulesActive
+	jr z, .notSpDef
+	pop af
+	ld a, MOD_SP_DEF
+	jr .gotStatMod
+.notSpDef
+	pop af
+.gotStatMod
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld a, [hl]
+	cp c
+	jp z, .useless
+	jp .neutral
+.testBit ; useless if bit c of [hl] is already set
+	ld a, [hl]
+	inc c
+.shift
+	rrca
+	dec c
+	jr nz, .shift
+	jp c, .useless
+	jp .neutral
+.leechSeed ; useless on a seeded or Grass type target
+	ld a, [wPlayerBattleStatus2]
+	bit SEEDED, a
+	jp nz, .useless
+	ld a, [wBattleMonType1]
+	cp GRASS
+	jp z, .useless
+	ld a, [wBattleMonType2]
+	cp GRASS
+	jp z, .useless
+	jp .neutral
+.heal ; useless at full HP
+	ld hl, wEnemyMonHP
+	ld de, wEnemyMonMaxHP
+	ld a, [de]
+	cp [hl]
+	jp nz, .neutral
+	inc hl
+	inc de
+	ld a, [de]
+	cp [hl]
+	jp z, .useless
+	jp .neutral
 
 ReadMove:
 	push hl
@@ -295,6 +473,8 @@ TrainerAI:
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	ret z ; if in a link battle, we're done as well
+	call SmartAIConsiderSwitch ; GX: switch out of a bad matchup
+	ret c
 	ld a, [wTrainerClass] ; what trainer class is this?
 	dec a
 	ld c, a
