@@ -144,8 +144,7 @@ GXGuideOptionsText:
 GXGuideStatusText:
 	text "On STATS pages,"
 	line "press SELECT to"
-	cont "see the DVs and"
-	cont "STAT EXP."
+	cont "see the DVs."
 	para "#DEX DATA has"
 	line "more pages: press"
 	cont "A for base stats"

@@ -10,7 +10,7 @@ open the docs.
 | ITEMS | the stones and held items sold on this floor, the Cable Link for trade evolutions, the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [pokedex-pages.md](pokedex-pages.md) |
 | BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, the BATTLE RULES option | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md) |
 | OPTIONS | the three option pages, EXP. SHARE | [options.md](options.md) |
-| STATUS | SELECT on the status screen (DVs, stat exp), the extra Pokédex pages, shiny sparkle | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
+| STATUS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
 | EXTRAS | Move Tutor / Reminder / Deleter in Saffron, Day Care, reusable TMs, Box Link, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |
 | LEAGUE | Elite Four rematch teams, the lobby battles, the Cinnabar Lab second fossil | [post-game-battles.md](post-game-battles.md), [pokedex-completion.md](pokedex-completion.md) |
 

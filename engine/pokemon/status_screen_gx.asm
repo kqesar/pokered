@@ -1,6 +1,6 @@
 ; GX: page 1 of the status screen waits for A or B like WaitForTextScrollButtonPress
-; did; SELECT shows a panel with the DVs and stat exp over the boxes below the
-; picture, SELECT again brings the boxes back. See docs/status-screen.md.
+; did; SELECT shows a panel with the DVs over the boxes below the picture,
+; SELECT again brings the boxes back. See docs/status-screen.md.
 StatusScreenWaitForButton:
 	ld c, 0 ; 0: boxes, 1: DV panel
 .loop
@@ -34,19 +34,19 @@ StatusScreenWaitForButton:
 	ld c, a
 	jr .loop
 
-; rows: HP, ATK, DEF, SPE, SPC; DV (0-15) then stat exp (0-65535)
+; rows: HP, ATK, DEF, SPE, SPC and their DV (0-15), centered in the box
 StatusScreenDVPanel:
 	hlcoord 0, 8
 	lb bc, 8, 18
 	call TextBoxBorder
-	hlcoord 6, 9
+	hlcoord 9, 9
 	ld de, .HeaderText
 	call PlaceString
 	ldh a, [hUILayoutFlags]
 	push af
 	set BIT_SINGLE_SPACED_LINES, a
 	ldh [hUILayoutFlags], a
-	hlcoord 1, 11
+	hlcoord 6, 11
 	ld de, .StatNamesText
 	call PlaceString
 	pop af
@@ -78,15 +78,9 @@ StatusScreenDVPanel:
 	call .storeNibbles
 	ld a, c
 	call .storeNibbles
-	hlcoord 6, 11
+	hlcoord 11, 11
 	ld de, wBuffer
 	lb bc, 1, 2
-	call .printColumn
-	hlcoord 13, 11
-	ld de, wLoadedMonHPExp
-	lb bc, 2, 5
-; prints NUM_STATS numbers of b bytes from de, one per row
-.printColumn
 	ld a, NUM_STATS
 .printLoop
 	push af
@@ -95,15 +89,11 @@ StatusScreenDVPanel:
 	call PrintNumber
 	pop hl
 	pop de
+	inc de
 	push bc
 	ld bc, SCREEN_WIDTH
 	add hl, bc
 	pop bc
-	ld a, b
-.nextNumber
-	inc de
-	dec a
-	jr nz, .nextNumber
 	pop af
 	dec a
 	jr nz, .printLoop
@@ -121,7 +111,7 @@ StatusScreenDVPanel:
 	ret
 
 .HeaderText:
-	db "DV  STAT EXP@"
+	db "DV@"
 
 .StatNamesText:
 	db   "HP"

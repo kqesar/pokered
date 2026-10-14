@@ -1,4 +1,4 @@
-"""G10: DV / stat exp panel on the status screen (video): SELECT on page 1 shows
+"""G10: DV panel on the status screen (video): SELECT on page 1 shows
 the panel, SELECT again brings the boxes back unchanged, A goes on to page 2;
 from the START menu and from a battle."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -24,8 +24,7 @@ gx.w8("wPartyMon1DVs", 0x57, 1)
 STAT_EXP = (65535, 0, 1234, 300, 12345)
 for i, v in enumerate(STAT_EXP):
     gx.w16("wPartyMon1HPExp", v, 2 * i)
-EXPECTED = [f"{n:<3}  {dv:>2}     {exp:>5}" for n, dv, exp in
-            zip(("HP", "ATK", "DEF", "SPE", "SPC"), (11, 9, 14, 5, 7), STAT_EXP)]
+EXPECTED = [f"     {n:<3}  {dv:>2}" for n, dv in zip(("HP", "ATK", "DEF", "SPE", "SPC"), (11, 9, 14, 5, 7))]
 
 
 def bottom():
@@ -41,8 +40,8 @@ def panel_round_trip(label):
     rows = [gx.screen_text(1, row, 18).rstrip() for row in range(9, 17)]
     print("\n".join(rows))
     gx.snap(f"{label}_2_panel")
-    check(f"{label}: panel header", rows[0].strip() == "DV  STAT EXP", rows[0])
-    check(f"{label}: DVs and stat exp", rows[2:7] == EXPECTED, rows[2:7])
+    check(f"{label}: panel header", rows[0] == "        DV", repr(rows[0]))
+    check(f"{label}: DVs only (no stat exp)", rows[2:7] == EXPECTED, rows[2:7])
     gx.tick(30)
     gx.press("select", after=20)
     gx.snap(f"{label}_3_boxes_again")
