@@ -116,12 +116,6 @@ ENDC
 	ld [hl], '<DOT>'
 	dec hl
 	ld [hl], '№'
-	hlcoord 19, 9
-	lb bc, 8, 6
-	call DrawLineBox ; Draws the box around types, ID No. and OT
-	hlcoord 10, 9
-	ld de, TypesIDNoOTText
-	call PlaceString
 	hlcoord 11, 3
 	predef DrawHP
 	ld hl, wStatusScreenHPBarColor
@@ -149,33 +143,20 @@ ENDC
 	ld de, wPokedexNum
 	lb bc, LEADING_ZEROES | 1, 3
 	call PrintNumber ; Pokémon no.
-	hlcoord 11, 10
-	predef PrintMonType
 	ld hl, NamePointers2
 	call .GetStringPointer
 	ld d, h
 	ld e, l
 	hlcoord 9, 1
 	call PlaceString ; Pokémon name
-	ld hl, OTPointers
-	call .GetStringPointer
-	ld d, h
-	ld e, l
-	hlcoord 12, 16
-	call PlaceString ; OT
-	hlcoord 12, 14
-	ld de, wLoadedMonOTID
-	lb bc, LEADING_ZEROES | 2, 5
-	call PrintNumber ; ID Number
-	ld d, STATUS_SCREEN_STATS_BOX
-	call PrintStatsBox
+	call StatusScreenBottomBoxes
 	call Delay3
 	call GBPalNormal
 	hlcoord 1, 0
 	call LoadFlippedFrontSpriteByMonIndex ; draw Pokémon picture
 	ld a, [wCurPartySpecies]
 	call PlayCry
-	call WaitForTextScrollButtonPress
+	farcall StatusScreenWaitForButton ; GX: SELECT shows the DVs and stat exp
 	pop af
 	ldh [hTileAnimations], a
 	ret
@@ -194,6 +175,30 @@ ENDC
 	ret z
 	ld a, [wWhichPokemon]
 	jp SkipFixedLengthTextEntries
+
+; GX: the boxes below the picture, also redrawn when the DV panel closes
+; (wCurSpecies = the species, for its types)
+StatusScreenBottomBoxes::
+	hlcoord 19, 9
+	lb bc, 8, 6
+	call DrawLineBox ; Draws the box around types, ID No. and OT
+	hlcoord 10, 9
+	ld de, TypesIDNoOTText
+	call PlaceString
+	hlcoord 11, 10
+	predef PrintMonType
+	ld hl, OTPointers
+	call StatusScreen.GetStringPointer
+	ld d, h
+	ld e, l
+	hlcoord 12, 16
+	call PlaceString ; OT
+	hlcoord 12, 14
+	ld de, wLoadedMonOTID
+	lb bc, LEADING_ZEROES | 2, 5
+	call PrintNumber ; ID Number
+	ld d, STATUS_SCREEN_STATS_BOX
+	jp PrintStatsBox
 
 OTPointers:
 	dw wPartyMonOT

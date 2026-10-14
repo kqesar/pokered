@@ -465,6 +465,11 @@ SECTION "Pokedex GX Pages", ROMX
 INCLUDE "engine/menus/pokedex_gx_pages.asm"
 
 
+SECTION "Status Screen GX", ROMX
+
+INCLUDE "engine/pokemon/status_screen_gx.asm"
+
+
 SECTION "Shiny", ROMX
 
 INCLUDE "engine/gfx/shiny.asm"

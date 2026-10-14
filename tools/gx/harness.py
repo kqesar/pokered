@@ -152,6 +152,18 @@ class GX:
         self.pb.memory[a] = (val >> 8) & 0xFF
         self.pb.memory[a + 1] = val & 0xFF
 
+    def screen_text(self, col, row, length=20):
+        """Text of the tile map (wTileMap) from (col, row), decoded with the
+        game's charmap; unknown tiles read as '?'."""
+        if not hasattr(self, "_chars"):
+            self._chars = {}
+            for line in open(REPO / "constants/charmap.asm"):
+                m = re.match(r'\s*charmap "(.)",\s*\$([0-9a-f]{2})', line)
+                if m:
+                    self._chars.setdefault(int(m.group(2), 16), m.group(1))
+        base = self.addr("wTileMap") + row * 20 + col
+        return "".join(self._chars.get(self.pb.memory[base + i], "?") for i in range(length))
+
     def const(self, *names):
         """Value of assembler constants (resolved by rgbasm, cached)."""
         missing = [n for n in names if n not in self._consts]

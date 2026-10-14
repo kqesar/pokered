@@ -1,0 +1,75 @@
+# Status screen: DV / stat exp panel
+
+Roadmap item G10 (from Shin Pokémon). On page 1 of the status screen, **SELECT** replaces
+the two boxes below the picture (stats on the left; types, ID No. and OT on the right)
+with one panel. **SELECT** again brings the boxes back. **A** or **B** go on to page 2
+from either view, as before.
+
+```
+┌──────────────────┐
+│     DV  STAT EXP │
+│                  │
+│HP   11     65535 │
+│ATK   9         0 │
+│DEF  14      1234 │
+│SPE   5       300 │
+│SPC   7     12345 │
+└──────────────────┘
+```
+
+| Column | Meaning |
+|---|---|
+| DV | 0-15. Gen 1 stores four DVs (Attack, Defense, Speed, Special) in two bytes; the HP DV is not stored but made of their lowest bits, in that order (Attack odd = 8, Defense odd = 4, Speed odd = 2, Special odd = 1) |
+| STAT EXP | 0-65535 per stat, gained from every defeated Pokémon (its base stats) and from vitamins. Its contribution to a stat is `ceil(sqrt(stat exp)) / 4` points at level 100 (max 63, reached at 64,516) |
+
+There is a single Special DV and a single Special stat exp: with the MODERN battle
+rules ([battle-rules.md](battle-rules.md), [special-split.md](special-split.md)) both
+SPA and SPD are computed from them, hence one SPC row.
+
+The panel works wherever page 1 opens: party menu, battle (PKMN > STATS), PC boxes.
+Shiny Pokémon are recognisable from their DVs ([shiny.md](shiny.md)): Defense, Speed
+and Special at 10, Attack in {2, 3, 6, 7, 10, 11, 14, 15}.
+
+## Implementation
+
+```mermaid
+flowchart LR
+    S[StatusScreen<br/>page 1] -->|draws| B[StatusScreenBottomBoxes]
+    S -->|farcall| W[StatusScreenWaitForButton]
+    W -->|SELECT, boxes shown| P[StatusScreenDVPanel]
+    W -->|SELECT, panel shown| R[clear right half +<br/>callfar StatusScreenBottomBoxes]
+    W -->|A / B| S2[StatusScreen2<br/>page 2]
+```
+
+| Piece | Where |
+|---|---|
+| The bottom boxes (line box, types, OT, ID No., stats box) were drawn inline in `StatusScreen`; they are now one routine, called once when the page is drawn and again when the panel closes | `StatusScreenBottomBoxes` (`engine/pokemon/status_screen.asm`) |
+| `WaitForTextScrollButtonPress` replaced by a loop that also watches SELECT (`hJoyPressed`, so holding it does not flicker) | `StatusScreenWaitForButton` (`engine/pokemon/status_screen_gx.asm`, section "Status Screen GX") |
+| The panel: a full-width text box over rows 8-17, DVs computed into `wBuffer`, stat exp printed straight from `wLoadedMonHPExp` | `StatusScreenDVPanel` (same file) |
+
+**Why redraw instead of saving the tiles.** Both screen backup buffers can be in use
+when the status screen opens: `wTileMapBackup` holds the battle screen
+(`engine/battle/core.asm`), `wTileMapBackup2` the overworld behind the START menu
+(`home/start_menu.asm`). The panel cannot borrow either.
+Redrawing the boxes from `wLoadedMon` costs nothing and keeps them exact.
+
+`PrintNumber` quirk met on the way: it returns `de` one byte *before* the number for
+a 1-byte value (and on the number's first byte for a 2-byte one), so callers that
+print a list must save `de` themselves.
+
+## Limits
+
+- No on-screen hint on the normal view (no free space in the Gen 1 rules stats box);
+  the panel is documented here and meant for the in-game guide NPC (roadmap item 17).
+- Party stats are stored values: after editing stat exp with a cheat device, the
+  stats box keeps the old ATK/DEF/SPE/SPA while SPD (computed on the fly for the
+  Special split) changes. In normal play stats are recalculated at each level up, as
+  in Gen 1.
+
+## Tests
+
+`tools/gx/tests/g10_dv_viewer.py` (video `g10_dv_viewer.mp4`): Mewtwo with DVs
+9/14/5/7 (HP 11) and five stat exp values; from START > POKéMON and from a wild
+battle: panel header and values read back from the tile map (`GX.screen_text`),
+boxes identical after a second SELECT, A from the panel opens page 2, battle menu
+back after leaving the party menu.
