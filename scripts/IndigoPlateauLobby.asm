@@ -1,4 +1,12 @@
 IndigoPlateauLobby_Script:
+; GX: the generated battles have no trainer header, so EndTrainerBattle never runs:
+; clear its flags here once back on the map
+	ld hl, wStatusFlags3
+	bit BIT_PRINT_END_BATTLE_TEXT, [hl]
+	jr z, .noGeneratedBattle
+	res BIT_PRINT_END_BATTLE_TEXT, [hl]
+	res BIT_TALKED_TO_TRAINER, [hl]
+.noGeneratedBattle
 	call Serial_TryEstablishingExternallyClockedConnection
 	call EnableAutoTextBoxDrawing
 	ld hl, wCurrentMapScriptFlags
@@ -21,6 +29,143 @@ IndigoPlateauLobby_TextPointers:
 	dw_const IndigoPlateauLobbyCooltrainerFText,     TEXT_INDIGOPLATEAULOBBY_COOLTRAINER_F
 	dw_const IndigoPlateauLobbyClerkText,            TEXT_INDIGOPLATEAULOBBY_CLERK
 	dw_const IndigoPlateauLobbyLinkReceptionistText, TEXT_INDIGOPLATEAULOBBY_LINK_RECEPTIONIST
+	dw_const IndigoPlateauLobbyBattleManiacText,     TEXT_INDIGOPLATEAULOBBY_BATTLE_MANIAC
+	dw_const IndigoPlateauLobbyOakText,              TEXT_INDIGOPLATEAULOBBY_OAK
+
+; GX post-game battles (docs/post-game-battles.md)
+IndigoPlateauLobbyBattleManiacText:
+	text_asm
+	ld hl, .NotYetText
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr z, .print
+	ld hl, .ChallengeText
+	call PrintText
+	call YesNoChoice
+	ld a, [wCurrentMenuItem]
+	and a
+	ld hl, .ComeBackText
+	jr nz, .print
+	call Random
+	and %11
+	ld c, a
+	ld b, 0
+	ld hl, .Classes
+	add hl, bc
+	ld a, [hl]
+	ld [wCurOpponent], a
+	ld a, RANDOM_TRAINER_NO
+	ld hl, .WinText
+	ld de, .LoseText
+	call StartGeneratedTrainerBattle
+	ld hl, .GoText
+.print
+	call PrintText
+	jp TextScriptEnd
+
+.Classes:
+	db OPP_COOLTRAINER_M, OPP_COOLTRAINER_F, OPP_BLACKBELT, OPP_PSYCHIC_TR
+
+.NotYetText:
+	text "I battle only the"
+	line "strongest. Come"
+	cont "back when you are"
+	cont "the CHAMPION!"
+	done
+
+.ChallengeText:
+	text "CHAMPION! I know"
+	line "trainers from all"
+	cont "over KANTO."
+	para "Want to battle"
+	line "one of them?"
+	done
+
+.ComeBackText:
+	text "Come back any"
+	line "time!"
+	done
+
+.GoText:
+	text "Here comes one!"
+	done
+
+.WinText:
+	text "What a battle!"
+	prompt
+
+.LoseText:
+	text "Too strong for"
+	line "you?"
+	prompt
+
+IndigoPlateauLobbyOakText:
+	text_asm
+	ld hl, .NotYetText
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr z, .print
+	ld hl, .ChallengeText
+	call PrintText
+	call YesNoChoice
+	ld a, [wCurrentMenuItem]
+	and a
+	ld hl, .MaybeLaterText
+	jr nz, .print
+	ld a, OPP_PROF_OAK
+	ld [wCurOpponent], a
+	ld a, MIRROR_TRAINER_NO
+	ld hl, .WinText
+	ld de, .LoseText
+	call StartGeneratedTrainerBattle
+	ld hl, .GoText
+.print
+	call PrintText
+	jp TextScriptEnd
+
+.NotYetText:
+	text "OAK: The LEAGUE"
+	line "awaits you,"
+	cont "<PLAYER>!"
+	done
+
+.ChallengeText:
+	text "OAK: <PLAYER>!"
+	line "Let me test the"
+	cont "team that beat the"
+	cont "LEAGUE..."
+	para "with the very"
+	line "same #MON!"
+	cont "Ready?"
+	done
+
+.MaybeLaterText:
+	text "OAK: Whenever you"
+	line "are ready!"
+	done
+
+.GoText:
+	text "OAK: Here I come!"
+	done
+
+.WinText:
+	text "Your team is"
+	line "truly a marvel!"
+	prompt
+
+.LoseText:
+	text "Even your own"
+	line "team can lose!"
+	prompt
+
+; a = trainer number, hl / de = texts when the player wins / loses (in this bank).
+; The battle starts when the text script ends (wCurOpponent is set).
+StartGeneratedTrainerBattle:
+	ld [wTrainerNo], a
+	push hl
+	ld hl, wStatusFlags3
+	set BIT_TALKED_TO_TRAINER, [hl]
+	set BIT_PRINT_END_BATTLE_TEXT, [hl]
+	pop hl
+	jp SaveEndBattleTextPointers
 
 IndigoPlateauLobbyNurseText:
 	script_pokecenter_nurse

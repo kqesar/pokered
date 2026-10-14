@@ -14,6 +14,11 @@ ReadTrainer:
 	dec a
 	ld [hl], a
 
+; GX: generated parties (post-game random trainers, mirror match)
+	ld a, [wTrainerNo]
+	cp FIRST_GENERATED_TRAINER_NO
+	jp nc, ReadGeneratedTrainer
+
 ; get the pointer to trainer data for this class
 	ld a, [wCurOpponent]
 	sub OPP_ID_OFFSET + 1 ; convert value from pokemon to trainer

@@ -63,3 +63,9 @@ ENDM
 	trainer_const AGATHA         ; $2E
 	trainer_const LANCE          ; $2F
 DEF NUM_TRAINERS EQU const_value - 1
+
+; trainer numbers whose party is generated, not read from the class's list (GX,
+; see engine/battle/generated_trainers.asm)
+DEF FIRST_GENERATED_TRAINER_NO EQU $f0
+DEF RANDOM_TRAINER_NO EQU $f0
+DEF MIRROR_TRAINER_NO EQU $f1
