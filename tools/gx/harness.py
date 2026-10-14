@@ -674,5 +674,7 @@ class GX:
         self.a_until(lambda: self.r8("wEnemyMonSpecies") != 0, 30, gap=20)
         self.tick(60)
         self.ko_enemy_party()
+        self.press("up", after=6)  # cursor back on FIGHT
+        self.press("left", after=6)
         ok = self.a_until(lambda: not self.in_battle(), max_presses, gap=20)
         return self.settle() and ok

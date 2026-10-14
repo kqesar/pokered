@@ -30,6 +30,10 @@ AIEnemyTrainerChooseMoves:
 	jr nz, .loopTrainerClassData
 	jr .loopTrainerClasses
 .readTrainerClassData
+	call IsHardMode ; HARD: every trainer uses all the layers
+	jr z, .gotMoveChoices
+	ld hl, HardModeMoveChoices
+.gotMoveChoices
 	ld a, [hl]
 	and a
 	jp z, .useOriginalMoveSet
@@ -102,6 +106,9 @@ AIEnemyTrainerChooseMoves:
 .useOriginalMoveSet
 	ld hl, wEnemyMonMoves    ; use original move set
 	ret
+
+HardModeMoveChoices:
+	db 1, 2, 3, 4, 0
 
 AIMoveChoiceModificationFunctionPointers:
 	dw AIMoveChoiceModification1

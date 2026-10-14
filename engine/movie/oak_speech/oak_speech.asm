@@ -126,6 +126,7 @@ ENDC
 	lb bc, BANK(RedPicFront), $00
 	call IntroDisplayPicCenteredOrUpperRight
 	call GBFadeInFromWhite
+	farcall ChooseGameSettings ; GX: difficulty and level cap
 	ld a, [wStatusFlags3]
 	and a ; ???
 	jr nz, .next

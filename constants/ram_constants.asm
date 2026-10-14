@@ -175,3 +175,8 @@ DEF NUM_BADGES EQU const_value
 
 ; rLCDC
 DEF LCDC_DEFAULT EQU LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC_BG_9800 | LCDC_OBJ_8 | LCDC_OBJ_ON | LCDC_BG_ON
+
+; wGameSettings (chosen at New Game, see docs/difficulty.md)
+	const_def
+	const BIT_HARD_MODE ; 0
+	const BIT_LEVEL_CAP ; 1

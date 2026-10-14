@@ -1357,8 +1357,13 @@ ItemUseMedicine:
 	ld bc, MON_LEVEL
 	add hl, bc ; hl now points to level
 	ld a, [hl] ; a = level
-	cp MAX_LEVEL
-	jr z, .vitaminNoEffect ; can't raise level above 100
+	push hl
+	ld e, a
+	callfar GetLevelCapFar ; d = MAX_LEVEL, or the level cap (GX)
+	pop hl
+	ld a, [hl]
+	cp d
+	jr nc, .vitaminNoEffect ; can't raise level above 100 (or the cap)
 	inc a
 	ld [hl], a ; store incremented level
 	ld [wCurEnemyLevel], a

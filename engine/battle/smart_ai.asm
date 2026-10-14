@@ -31,9 +31,12 @@ SmartAIChooseSendOut::
 	ld a, [wEnemyMonPartyPos]
 	inc a
 	jr z, .gen1Order ; the lead is always the first mon
+	call IsHardMode ; HARD: every trainer
+	jr nz, .rate
 	ld hl, SmartSendOutTrainers
 	call IsCurrentTrainerInList ; (overwrites de)
 	jr nc, .gen1Order
+.rate
 	call SmartAIRateParty
 	ld a, [wSmartAIBest]
 	ld d, a
@@ -52,8 +55,11 @@ SmartAIConsiderSwitch:
 	ld hl, SmartSwitchTrainers
 	call IsCurrentTrainerInList
 	jr c, .canSwitch
+	call IsHardMode ; HARD: gym leaders switch from the first battle
+	jr nz, .gymLeaders
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	ret z ; (carry clear)
+.gymLeaders
 	ld hl, SmartSwitchRematchTrainers
 	call IsCurrentTrainerInList
 	ret nc

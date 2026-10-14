@@ -1266,6 +1266,8 @@ EnemySendOutFirstMon:
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr z, .next4
+	call IsHardMode ; HARD: SET battle style
+	jr nz, .next4
 	ld a, [wOptions]
 	bit BIT_BATTLE_SHIFT, a
 	jr nz, .next4
@@ -2068,7 +2070,7 @@ DisplayBattleMenu::
 .throwSafariBallWasSelected
 	ld a, SAFARI_BALL
 	ld [wCurItem], a
-	jr UseBagItem
+	jp UseBagItem
 
 .upperLeftMenuItemWasNotSelected ; a menu item other than the upper left item was selected
 	cp $2
@@ -2077,9 +2079,16 @@ DisplayBattleMenu::
 ; either the bag (normal battle) or bait (safari battle) was selected
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
-	jr nz, .notLinkBattle
+	jr z, .cantUseItems
+; HARD: no items in trainer battles (GX)
+	ld a, [wIsInBattle]
+	dec a
+	jr z, .notLinkBattle
+	call IsHardMode
+	jr z, .notLinkBattle
 
 ; can't use items in link battles
+.cantUseItems
 	ld hl, ItemsCantBeUsedHereText
 	call PrintText
 	jp DisplayBattleMenu

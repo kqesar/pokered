@@ -2146,8 +2146,9 @@ wLastBlackoutMap:: db
 ; destination map (for certain types of special warps, not ordinary walking)
 wDestinationMap:: db
 
-; initialized to $ff, but nothing ever reads it
-wUnusedPlayerDataByte:: db
+; New Game settings (BIT_HARD_MODE, BIT_LEVEL_CAP), see docs/difficulty.md.
+; Was an unused byte set to $ff: $ff (older saves) means NORMAL, no level cap.
+wGameSettings:: db
 
 ; used to store the tile in front of the boulder when trying to push a boulder
 ; also used to store the result of the collision check ($ff for a collision and $00 for no collision)

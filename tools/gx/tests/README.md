@@ -21,3 +21,5 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `t12_battle_scenarios.py` | modern battle rules (battles) | option screen, wake-up turn, poison, thaw, capture |
 | `g3_trainer_ai.py` | trainer AI (unit) | move choices, party ratings, switch decisions |
 | `g3_smart_switch_battle.py` | trainer AI (battle) | Bruno withdraws Hitmontop for Steelix |
+| `g2_new_game.py` | New Game settings (release ROM) | HARD + level cap chosen in Oak's speech |
+| `g2_difficulty.py` | HARD and level cap | caps, level bonus, Rare Candy, HARD trainer battle |
