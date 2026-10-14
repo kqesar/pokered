@@ -67,11 +67,19 @@ DaycareGentlemanText:
 	ld [wMonDataLocation], a
 	call LoadMonData
 	callfar CalcLevelFromExperience
+; GX: the level cap applies (GetLevelCapFar returns MAX_LEVEL without it)
 	ld a, d
-	cp MAX_LEVEL
-	jr c, .skipCalcExp
-
-	ld d, MAX_LEVEL
+	push af
+	ld a, [wDayCareMonBoxLevel]
+	ld e, a
+	callfar GetLevelCapFar
+	pop af
+	cp d
+	jr nc, .clampLevel
+	ld d, a
+	jr .skipCalcExp
+.clampLevel
+	push de
 	callfar CalcExperience
 	ld hl, wDayCareMonExp
 	ldh a, [hExperience]
@@ -80,7 +88,7 @@ DaycareGentlemanText:
 	ld [hli], a
 	ldh a, [hExperience + 2]
 	ld [hl], a
-	ld d, MAX_LEVEL
+	pop de
 
 .skipCalcExp
 	xor a
@@ -172,18 +180,7 @@ DaycareGentlemanText:
 	ld [wCurPartySpecies], a
 	ld a, [wPartyCount]
 	dec a
-	push af
 	ld bc, PARTYMON_STRUCT_LENGTH
-	push bc
-	ld hl, wPartyMon1Moves
-	call AddNTimes
-	ld d, h
-	ld e, l
-	ld a, 1
-	ld [wLearningMovesFromDayCare], a
-	predef WriteMonMoves
-	pop bc
-	pop af
 
 ; set mon's HP to max
 	ld hl, wPartyMon1HP
@@ -201,7 +198,9 @@ DaycareGentlemanText:
 	ld a, [wCurPartySpecies]
 	call PlayCry
 	ld hl, .GotMonBackText
-	jr .done
+	call PrintText
+	farcall DaycareLearnAndEvolve ; GX: missed moves (with a choice), evolution
+	jp TextScriptEnd
 
 .leaveMonInDayCare
 	ld a, [wDayCareStartLevel]

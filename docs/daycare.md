@@ -1,0 +1,77 @@
+# Day Care
+
+The Route 5 Day Care keeps its Gen 1 deal (one Pokémon, ¥100 + ¥100 per level gained,
+no HM moves) with three changes taken from Shin Pokémon (roadmap item G9):
+
+| Change | Gen 1 | GX |
+|---|---|---|
+| Experience per step | 1 | 1 + number of badges (9 with all 8) |
+| Moves on withdrawal | `WriteMonMoves` silently overwrites the oldest moves with every level-up move up to the new level | each move learned between the deposit level (excluded) and the new level is offered like at a level up: the player picks the move to forget, or skips it |
+| Evolution | none: the mon comes back unevolved and evolves at its next level up | it evolves on the spot if its new level allows it |
+| Level cap | n/a | with the level cap option ([difficulty.md](difficulty.md)) the mon cannot come back above the cap; the extra experience is lost |
+
+## Why
+
+With 1 exp per step, the Day Care is useless after the first gyms: a level-40 mon needs
+thousands of steps per level. Scaling with badges keeps it relevant without making it a
+free level grinder early on (with 0 badges it is unchanged).
+
+Gen 1's withdrawal overwrites moves without asking, which is how a mon loses an HM or a
+TM move for good. Offering each move with the standard "forget which move?" dialog makes
+the Day Care safe to use with a built team.
+
+## Flow
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant S as scripts/Daycare.asm
+    participant Q as DaycareLearnAndEvolve<br/>(engine/events/quality_of_life.asm)
+    participant E as LearnMove / TryEvolvingMon
+    Note over S: every step: IncrementDayCareMonExp<br/>adds 1 + badges (exp capped at $50xxxx)
+    P->>S: talk to the gentleman
+    S->>S: CalcLevelFromExperience → level d
+    S->>S: GetLevelCapFar(box level) → cap<br/>d ≥ cap: d = cap, exp = CalcExperience(cap)
+    S->>P: "has grown by N levels… pay ¥X?"
+    P->>S: YES
+    S->>S: remove from Day Care, add to party (last slot), max HP
+    S->>Q: farcall after "Thank you! Here's your POKéMON!"
+    loop learnset entries with start level < level ≤ d
+        Q->>E: LearnMove (skipped if the move is known)
+        E->>P: "delete an older move?" / "which move?"
+    end
+    Q->>E: TryEvolvingMon (level evolutions only)
+    E->>P: evolution scene (B cancels)
+    Q->>S: screen restored if it evolved
+```
+
+## Implementation
+
+| Piece | Where |
+|---|---|
+| Exp per step: counts the bits of `wObtainedBadges`, adds `1 + count` to the 3-byte big-endian `wDayCareMonExp`; the high byte saturates at `$50` as in Gen 1 (above the 1,640,000 max exp of every growth rate) | `IncrementDayCareMonExp` (`engine/overworld/daycare_exp.asm`), called by `ApplyOutOfBattlePoisonDamage` once per step |
+| Level cap at withdrawal: replaces Gen 1's `MAX_LEVEL` clamp. `GetLevelCapFar` returns `MAX_LEVEL` when the cap is off or after the Hall of Fame, so the same code path covers both | `DaycareGentlemanText` (`scripts/Daycare.asm`), after `CalcLevelFromExperience` |
+| The price is computed after the clamp, so the player pays only for the levels kept | same script, `.calcPriceLoop` |
+| `predef WriteMonMoves` removed from the withdrawal | same script |
+| Missed moves: reads the learnset after the evolution list of `EvosMovesPointerTable` (`GetFarByte`, the table is in another bank), keeps the entries with `wDayCareStartLevel` < level ≤ new level, and calls `LearnMove` for each unknown move | `DaycareLearnAndEvolve` (`engine/events/quality_of_life.asm`) |
+| Evolution: `wCurItem = 0` (otherwise `TryEvolvingMon` would also try an item evolution with the last used item), then `TryEvolvingMon` on the last party slot | same routine |
+
+The new level is kept in `wCurEnemyLevel` during the learnset scan: it is free outside
+battle and `LearnMove` does not touch it.
+
+## Limits
+
+- **One evolution stage per withdrawal.** A level-5 Pidgey withdrawn at level 40 becomes
+  Pidgeotto, not Pidgeot: `TryEvolvingMon` evolves once, like after a battle. The second
+  stage happens at its next level up (or the next Day Care stay).
+- **The learnset scanned is the deposited species'.** Moves that only the evolved form
+  learns between the two levels are not offered (the evolution itself teaches the moves
+  of its exact level, as in Gen 1).
+- Trade and item evolutions are never triggered here.
+- The HM restriction stays: a mon that knows an HM move is refused at deposit.
+
+## Tests
+
+| Test | Covers |
+|---|---|
+| `tools/gx/tests/g9_daycare.py` (video `g9_daycare.mp4`) | deposit; exp per step with the debug ROM's 7 badges (+8 per step); Pidgey 5 → 20: QUICK ATTACK learned in the free slot, WHIRLWIND with the forget dialog (TACKLE forgotten), evolution into Pidgeotto; HARD + level cap: Pidgeotto 20 with level-60 exp comes back as Pidgeot at the cap (55) with the cap level's exact exp |

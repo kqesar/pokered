@@ -48,9 +48,9 @@ above the cap (traded, caught, or levelled before the cap applied) keeps its lev
 and experience instead of being clamped down. It takes and returns its values in
 `de` because `callfar` overwrites `bc` and `hl`.
 
-Not capped: the Day Care (its levels are applied when the mon is withdrawn) and
-evolution levels (a mon can still evolve at the cap if its evolution level is
-lower).
+The Day Care is capped too: a mon withdrawn above the cap comes back at the cap,
+with that level's exact experience ([daycare.md](daycare.md)). Evolution levels are
+not capped (a mon can still evolve at the cap if its evolution level is lower).
 
 ## Tests
 
