@@ -16,9 +16,20 @@ GetMachinePrice::
 	swap a
 .highNybbleIsPrice
 	and $f0
+	swap a
+; GX: TMs are reusable, so they cost twice the Gen 1 price (2000-10000)
+	add a
+	ld d, 0 ; ten thousands
+	cp 10
+	jr c, .gotThousands
+	sub 10
+	inc d
+.gotThousands
+	swap a
 	ldh [hItemPrice + 1], a
-	xor a
+	ld a, d
 	ldh [hItemPrice], a
+	xor a
 	ldh [hItemPrice + 2], a
 	ret
 

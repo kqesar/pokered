@@ -23,3 +23,5 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `g3_smart_switch_battle.py` | trainer AI (battle) | Bruno withdraws Hitmontop for Steelix |
 | `g2_new_game.py` | New Game settings (release ROM) | HARD + level cap chosen in Oak's speech |
 | `g2_difficulty.py` | HARD and level cap | caps, level bonus, Rare Candy, HARD trainer battle |
+| `q3_quality_of_life.py` | phase 3 | reusable TMs, Repel prompt, catch exp, PC, low HP alarm, Surf speed |
+| `q3_bill_and_mart.py` | phase 3 | Bill gives the BOX LINK, one TM copy in shops |

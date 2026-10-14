@@ -378,7 +378,7 @@ NewBattle::
 	ret
 
 ; Extra player sprite advancements on top of the normal one, per frame:
-; - walking: +1 while B is held (running, 2x walking speed)
+; - walking and surfing: +1 while B is held (2x speed)
 ; - biking: +1 (2x walking speed), +3 while B is held (2x biking speed)
 ; Each call moves the player by 1/8 of a tile, and a step is 8 calls, so the
 ; total calls per frame (2 or 4) must divide 8.
@@ -389,7 +389,7 @@ DoBikeSpeedup::
 	and a
 	jr z, .walking
 	dec a
-	ret nz ; surfing
+	jr nz, .walking ; surfing: B doubles the speed too (GX)
 	ld a, [wCurMap]
 	cp ROUTE_17 ; Cycling Road
 	jr nz, .goFaster

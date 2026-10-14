@@ -707,6 +707,11 @@ FaintEnemyPokemon:
 	call SaveScreenTilesToBuffer1
 	xor a
 	ld [wBattleResult], a
+	; fallthrough
+
+; Gives the experience of the enemy mon to the mons that fought it (and to the
+; whole party with the Exp. All). Also used for captures (GiveCatchExperience).
+GiveExpForEnemyMon:
 	ld b, EXP_ALL
 	call IsItemInBag
 	push af
@@ -753,6 +758,32 @@ FaintEnemyPokemon:
 EnemyMonFaintedText:
 	text_far _EnemyMonFaintedText
 	text_end
+
+; GX: a capture gives experience like a KO (Gen 6+). Called by ItemUseBall, which
+; still needs these values to add the caught mon and remove the ball.
+GiveCatchExperience::
+	ld a, [wCurPartySpecies]
+	push af
+	ld a, [wPokedexNum]
+	push af
+	ld a, [wCurEnemyLevel]
+	push af
+	ld a, [wWhichPokemon]
+	push af
+	ld a, [wMonDataLocation]
+	push af
+	call GiveExpForEnemyMon
+	pop af
+	ld [wMonDataLocation], a
+	pop af
+	ld [wWhichPokemon], a
+	pop af
+	ld [wCurEnemyLevel], a
+	pop af
+	ld [wPokedexNum], a
+	pop af
+	ld [wCurPartySpecies], a
+	ret
 
 EndLowHealthAlarm:
 ; This function is called when the player has the won the battle. It turns off

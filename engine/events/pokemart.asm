@@ -148,9 +148,22 @@ DisplayPokemartDialogue_::
 	inc a ; a = 2 (PRICEDITEMLISTMENU)
 	ld [wListMenuID], a
 	call DisplayListMenuID
-	jr c, .returnToMainPokemartMenu ; if the player closed the menu
+	jp c, .returnToMainPokemartMenu ; if the player closed the menu
 	ld a, 99
 	ld [wMaxItemQuantity], a
+; GX: TMs are reusable: one copy, and not a second one
+	ld a, [wCurItem]
+	cp HM01
+	jr c, .notMachine
+	ld b, a
+	predef GetQuantityOfItemInBag
+	ld a, b
+	and a
+	ld hl, PokemartAlreadyHaveTMText
+	jp nz, .alreadyHaveTM
+	ld a, 1
+	ld [wMaxItemQuantity], a
+.notMachine
 	xor a
 	ldh [hHalveItemPrices], a ; don't halve item prices when buying
 	call DisplayChooseQuantityMenu
@@ -226,6 +239,15 @@ DisplayPokemartDialogue_::
 	ld a, [wSavedListScrollOffset]
 	ld [wListScrollOffset], a
 	ret
+
+.alreadyHaveTM
+	call PrintText
+	jp .buyMenuLoop
+
+PokemartAlreadyHaveTMText:
+	text "You already have"
+	line "that machine!"
+	prompt
 
 PokemartBuyingGreetingText:
 	text_far _PokemartBuyingGreetingText

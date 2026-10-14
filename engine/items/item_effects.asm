@@ -112,6 +112,7 @@ ItemUsePtrTable:
 	dw ItemUseEvoStone  ; PROTECTOR
 	dw ItemUseEvoStone  ; ELECTIRIZER
 	dw ItemUseEvoStone  ; MAGMARIZER
+	dw ItemUseBoxLink   ; BOX_LINK
 
 ItemUseBall:
 
@@ -540,6 +541,7 @@ ItemUseBall:
 
 	ld hl, ItemUseBallText05
 	call PrintText
+	callfar GiveCatchExperience ; GX: experience for a capture
 
 ; Add the caught Pokémon to the Pokédex.
 	predef IndexToPokedex
@@ -657,6 +659,12 @@ ItemUseTownMap:
 	and a
 	jp nz, ItemUseNotTime
 	farjp DisplayTownMap
+
+ItemUseBoxLink:
+	ld a, [wIsInBattle]
+	and a
+	jp nz, ItemUseNotTime
+	farjp BoxLinkPC
 
 ItemUseBicycle:
 	ld a, [wIsInBattle]
@@ -1566,6 +1574,8 @@ ItemUseRepelCommon:
 	jp nz, ItemUseNotTime
 	ld a, b
 	ld [wRepelRemainingSteps], a
+	ld a, [wCurItem]
+	ld [wLastRepelUsed], a ; GX: "Use another?" when it wears off
 	jp PrintItemUseTextAndRemoveItem
 
 ; handles X Accuracy item
@@ -2272,13 +2282,8 @@ ItemUseTMHM:
 	ld [wCurItem], a
 	pop af
 	ld [wWhichPokemon], a
-	ld a, b
-	and a
-	ret z
-	ld a, [wCurItem]
-	call IsItemHM
-	ret c
-	jp RemoveUsedItem
+	; GX: TMs are reusable, like HMs: nothing to remove (docs/quality-of-life.md)
+	ret
 
 BootedUpTMText:
 	text_far _BootedUpTMText

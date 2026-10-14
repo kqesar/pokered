@@ -254,7 +254,14 @@ BillsPCDeposit:
 	ld [hl], '@'
 	ld hl, MonWasStoredText
 	call PrintText
-	jp BillsPCMenu
+; GX: deposit several in a row while it is possible
+	ld a, [wPartyCount]
+	dec a
+	jp z, BillsPCMenu
+	ld a, [wBoxCount]
+	cp MONS_PER_BOX
+	jp z, BillsPCMenu
+	jp BillsPCDeposit.boxNotFull
 
 BillsPCWithdraw:
 	ld a, [wBoxCount]
@@ -294,7 +301,14 @@ BillsPCWithdraw:
 	call WaitForSoundToFinish
 	ld hl, MonIsTakenOutText
 	call PrintText
-	jp BillsPCMenu
+; GX: withdraw several in a row while it is possible
+	ld a, [wBoxCount]
+	and a
+	jp z, BillsPCMenu
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH
+	jp z, BillsPCMenu
+	jp BillsPCWithdraw.partyNotFull
 
 BillsPCRelease:
 	ld a, [wBoxCount]

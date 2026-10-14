@@ -2162,7 +2162,10 @@ wWhichDungeonWarp:: db
 
 wUnusedCardKeyGateID:: db
 
-	ds 8
+; last Repel used, to offer another one when it wears off (GX)
+wLastRepelUsed:: db
+
+	ds 7
 
 wStatusFlags1:: db
 	ds 1

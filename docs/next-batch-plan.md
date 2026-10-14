@@ -213,10 +213,10 @@ The user kept **1, 2, 3, 4, 7, 8, 9, 11, 12** and dropped 5 (Alpha Pokémon),
 |---|------|--------|--------------|
 | 11 | **Modern type chart audit** — **done 2026-10-14**, see [type-chart.md](type-chart.md) | S | diff `data/types/type_matchups.asm` against the Gen 6+ chart (Steel no longer resists Ghost/Dark, Ghost hits Psychic 2×, Bug vs Poison 1×, Ice vs Fire 0.5×…); generate it from PokeAPI `type_efficacy.csv` for the 18 types |
 | 12 | **"Modern rules" option** grouping the battle-rule changes — **done 2026-10-14** ([battle-rules.md](battle-rules.md)) | S | page 3 row "BATTLE RULES: GEN 1 / MODERN" replaces SPECIAL SPLIT (same bit 4, inverted meaning kept: 0 = modern). Covers: special split, move split (B), and the fixes of the next table |
-| 2 | **Reusable TMs** | S | `ItemUseTMHM`: don't call `RemoveItemFromInventory` for TMs (HMs already stay); TM prices ×2 in `data/items/tm_prices.asm`; marts list TMs once |
-| 8 | **"Use another Repel?"** | S | `DisplayRepelWoreOffText` (home/text_script.asm): if the bag still has the same repel, YES/NO → reuse `ItemUseRepel` logic (set `wRepelRemainingSteps`) |
-| 9 | **Catch experience** | S | after a successful capture (`ItemUseBall` end), run the same exp routine as a KO (`GainExperience` with the caught mon as defeated enemy) |
-| 7 | **Box Link** | S | new key item "BOX LINK" (from Bill after the S.S. Anne ticket) opening `BillsPC_` from the bag; or a START-menu entry if room |
+| 2 | **Reusable TMs** — **done 2026-10-14** ([quality-of-life.md](quality-of-life.md)) | S | `ItemUseTMHM`: don't call `RemoveItemFromInventory` for TMs (HMs already stay); TM prices ×2 in `data/items/tm_prices.asm`; marts list TMs once |
+| 8 | **"Use another Repel?"** — **done 2026-10-14** | S | `DisplayRepelWoreOffText` (home/text_script.asm): if the bag still has the same repel, YES/NO → reuse `ItemUseRepel` logic (set `wRepelRemainingSteps`) |
+| 9 | **Catch experience** — **done 2026-10-14** | S | after a successful capture (`ItemUseBall` end), run the same exp routine as a KO (`GainExperience` with the caught mon as defeated enemy) |
+| 7 | **Box Link** — **done 2026-10-14** | S | new key item "BOX LINK" (from Bill after the S.S. Anne ticket) opening `BillsPC_` from the bag; or a START-menu entry if room |
 | 3 | **Exp. Share for the whole party** (option) | S-M | option row on page 2 or 3; when ON, every non-fainted party mon gets 50 % (Gen 6+: 100 % active / 50 % others) by reusing the Exp. All split in `engine/battle/experience.asm` |
 | 4 | **Move info in battle** | M | in the move menu, the bottom-right box already shows TYPE / PP: add power, accuracy and a category letter (P/S/–); "super effective" arrow next to the move name computed with the type chart and the enemy types |
 | 1 | **Shiny Pokémon** | M | Gen 2 DV rule (Def/Spd/Spc = 10, Atk ∈ {2,3,6,7,10,11,14,15}); shiny colors from pokecrystal / Polished Crystal `shiny.pal` in a 2nd palette table (RGB pairs, not PAL IDs, so no ID limit); sparkle animation on send-out; star on the status screen |
@@ -257,17 +257,17 @@ Alpha, Mega, toggle run. "Value" = what it adds to *this* fork (Gen 1 brought up
 | G2 | **Difficulty setting at New Game** — **done 2026-10-14**, see [difficulty.md](difficulty.md);: NORMAL / HARD (trainers +levels, AI switching, SET battle style, no items in battle) + optional **level cap** by badge | PC (new game setup), Shin (hard mode) | high | M | new-game menu page before Oak; stored in a free `wOptions2`-like byte in SRAM (WRAM is full: store in the save block padding) |
 | G3 | **Smarter trainer AI** — **done 2026-10-14**, see [trainer-ai.md](trainer-ai.md);: type-aware move choice, no status on statused targets, switch out of bad matchups | Shin | high (makes rematches and the GX movesets matter) | M-L | extend `engine/battle/trainer_ai.asm` layers; reuse the type chart (step 11) |
 | G4 | **Move Relearner + Move Deleter** (= proposals 13 / 14) in the Move Tutor house | Shin (Saffron), PC | high with the tutor | S-M | shares the tutor list menu; relearner reads the learnset up to the current level |
-| G5 | **PC storage QoL**: change box without saving, deposit / withdraw several | PC (storage redesign) | high (Gen 1's save-to-switch-box is the #1 annoyance) | M | keep box data in SRAM banks, swap on box change without the save prompt |
+| G5 | **PC storage QoL** — **done 2026-10-14** (no question, deposit/withdraw several; the save stays, see quality-of-life.md): change box without saving, deposit / withdraw several | PC (storage redesign) | high (Gen 1's save-to-switch-box is the #1 annoyance) | M | keep box data in SRAM banks, swap on box change without the save prompt |
 | G6 | **HGSS-style Pokédex page**: base stats, evolution method, area for every method (grass / water / fishing / gift) (= proposal 16) | PC | high for 41 new species and new items | M | 3rd Pokédex page; data generated with the GX tools |
 | G7 | **Color correction option** for backlit screens (GBC colors are too saturated on emulator / Retroid) | Shin | medium-high (fits the palette options already done) | S-M | option row: apply a CGB→sRGB curve when writing palettes (`LoadSGBPaletteInto`) |
 | G8 | **Post-game trainers**: random-trainer generator NPC (GX species, scaled levels) and mirror match | Shin (underground paths) | high replay value after the League rematches | M | reuse trainer party loading with a generated party buffer |
 | G9 | **Daycare upgrades**: exp scaled to badges, evolve + learn missed moves on retrieval, choose moves to forget | Shin | medium | S-M | `engine/events/daycare` / retrieval script |
 | G10 | **DV / stat-exp viewer** on the status screen (hold SELECT) | Shin | medium (with Sp. Def now shown) | S | 2nd status page or overlay |
-| G11 | **Owned indicator in wild battles** (Poké Ball icon next to the enemy name) | Gen 3+, Shin (owned check) | medium | S | HUD tile + `wPokedexOwned` test |
-| G12 | **TM item names show the move** (e.g. "TM24 TBOLT") | Shin | medium | S | `GetMachineName` |
-| G13 | **Low HP alarm stops after 3 beeps** | Shin | medium (comfort) | S | low-health alarm counter |
+| G11 | **Owned indicator in wild battles** — already in the pokered-gbc base (Poké Ball icon next to the enemy name) | Gen 3+, Shin (owned check) | medium | S | HUD tile + `wPokedexOwned` test |
+| G12 | **TM item names show the move** — **done 2026-10-14** (second row in the bag) (e.g. "TM24 TBOLT") | Shin | medium | S | `GetMachineName` |
+| G13 | **Low HP alarm stops after 3 beeps** — **done 2026-10-14** | Shin | medium (comfort) | S | low-health alarm counter |
 | G14 | **Fishing tables with the GX water species** — **done 2026-10-14** (see new-pokemon.md, Fishing); (Horsea/Kingdra line, Politoed line) | Shin (expanded rod lists) | medium | S | `data/wild/` super rod / good rod tables |
-| G15 | **Running speed on Surf** (B while surfing) | Shin | low-medium | S | `DoBikeSpeedup`: allow the surf state |
+| G15 | **Running speed on Surf** — **done 2026-10-14** (B while surfing) | Shin | low-medium | S | `DoBikeSpeedup`: allow the surf state |
 | G16 | **60 fps overworld** | PC, Shin (experimental) | medium | L, risky | long-term only |
 
 ---

@@ -589,13 +589,21 @@ PlayDanger:
 	bit DANGER_ON_F, a
 	ret z
 
+	; GX: three beeps per low HP episode. Bits 5-6 count the finished beeps; the
+	; battle code clears the whole byte when the HP bar leaves the red zone.
+	and DANGER_BEEPS_MASK
+	cp DANGER_BEEPS_MASK
+	ret z
+
 	; Don't do anything if SFX is being played
-	and ~(1 << DANGER_ON_F)
+	ld a, [wLowHealthAlarm]
+	and DANGER_FRAME_MASK
 	ld d, a
 	call _CheckSFX
 	jr c, .increment
 
 	; Play the high tone
+	ld a, d
 	and a
 	jr z, .begin
 
@@ -629,8 +637,17 @@ PlayDanger:
 	inc a
 	cp 30 ; Ending frame
 	jr c, .noreset
-	xor a
+	; one more beep done, frame counter back to 0
+	ld a, [wLowHealthAlarm]
+	add 1 << DANGER_BEEPS_SHIFT
+	and DANGER_BEEPS_MASK
+	jr .store
 .noreset
+	ld d, a
+	ld a, [wLowHealthAlarm]
+	and DANGER_BEEPS_MASK
+	or d
+.store
 	; Make sure the danger sound is kept on
 	or 1 << DANGER_ON_F
 	ld [wLowHealthAlarm], a

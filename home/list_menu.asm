@@ -479,6 +479,17 @@ PrintListMenuEntries::
 ; print item quantity
 	ld a, [wNamedObjectIndex]
 	ld [wCurItem], a
+	cp HM01 ; GX: reusable TMs / HMs show their move instead
+	jr c, .notMachine
+	push hl
+	push de
+	ld d, h
+	ld e, l
+	callfar PrintMachineMoveName
+	pop de
+	pop hl
+	jr .skipPrintingItemQuantity
+.notMachine
 	call IsKeyItem ; check if item is unsellable
 	ld a, [wIsKeyItem]
 	and a ; is the item unsellable?

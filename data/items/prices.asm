@@ -95,6 +95,7 @@ ItemPrices::
 	bcd3 10000     ; PROTECTOR
 	bcd3 10000     ; ELECTIRIZER
 	bcd3 10000     ; MAGMARIZER
+	bcd3     0     ; BOX_LINK
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

@@ -178,6 +178,18 @@ BillsHouseBillSSTicketText:
 	ld [wToggleableObjectIndex], a
 	predef HideObject
 .got_ss_ticket
+; GX: Bill also hands over the BOX LINK (his PC storage from the bag)
+	CheckEvent EVENT_GOT_BOX_LINK
+	jr nz, .got_box_link
+	ld hl, .BoxLinkText
+	call PrintText
+	lb bc, BOX_LINK, 1
+	call GiveItem
+	jr nc, .bag_full
+	ld hl, .BoxLinkReceivedText
+	call PrintText
+	SetEvent EVENT_GOT_BOX_LINK
+.got_box_link
 	ld hl, .WhyDontYouGoInsteadOfMeText
 	call PrintText
 	jr .text_script_end
@@ -189,6 +201,22 @@ BillsHouseBillSSTicketText:
 
 .ThankYouText:
 	text_far _BillsHouseBillThankYouText
+	text_end
+
+.BoxLinkText:
+	text "Oh, and take this"
+	line "BOX LINK!"
+	para "It connects to my"
+	line "#MON storage"
+	cont "system from"
+	cont "anywhere!"
+	prompt
+
+.BoxLinkReceivedText:
+	text "<PLAYER> received"
+	line "a BOX LINK!@"
+	sound_get_key_item
+	text_promptbutton
 	text_end
 
 .SSTicketReceivedText:

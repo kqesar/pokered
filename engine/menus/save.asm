@@ -350,12 +350,9 @@ BoxSRAMPointerTable:
 	dw sBox6 ; sBox12
 
 ChangeBox::
-	ld hl, WhenYouChangeBoxText
-	call PrintText
-	call YesNoChoice
-	ld a, [wCurrentMenuItem]
-	and a
-	ret nz ; return if No was chosen
+; GX: no "the game will be saved" question; the save itself stays (it is what
+; keeps party and boxes consistent if the game is reset), see
+; docs/quality-of-life.md
 	ld hl, wCurrentBoxNum
 	bit BIT_HAS_CHANGED_BOXES, [hl] ; is it the first time player is changing the box?
 	call z, EmptyAllSRAMBoxes ; if so, empty all boxes in SRAM
@@ -394,10 +391,6 @@ ChangeBox::
 	call PlaySoundWaitForCurrent
 	call WaitForSoundToFinish
 	ret
-
-WhenYouChangeBoxText:
-	text_far _WhenYouChangeBoxText
-	text_end
 
 CopyBoxToOrFromSRAM:
 ; copy an entire box from hl to de with b as the SRAM bank
