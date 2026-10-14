@@ -31,3 +31,4 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `g8_post_game_battles.py` | post-game battles | random trainers and the mirror match |
 | `g9_daycare.py` | Day Care | exp per step with badges, missed moves with the forget dialog, evolution, level cap at withdrawal |
 | `g10_dv_viewer.py` | DV / stat exp panel | SELECT on the status screen (menu and battle): values, boxes restored, page 2, battle screen back |
+| `t17_gx_guide.py` | GX guide NPC | topic menu, every text page (cursor, no character under the ▼), CANCEL |

@@ -156,11 +156,13 @@ class GX:
         """Text of the tile map (wTileMap) from (col, row), decoded with the
         game's charmap; unknown tiles read as '?'."""
         if not hasattr(self, "_chars"):
+            # latin charmap only (the Japanese one reuses the codes); a later
+            # definition wins ($ed is the town map's ▲ first, then the menu ▶)
             self._chars = {}
             for line in open(REPO / "constants/charmap.asm"):
-                m = re.match(r'\s*charmap "(.)",\s*\$([0-9a-f]{2})', line)
-                if m:
-                    self._chars.setdefault(int(m.group(2), 16), m.group(1))
+                m = re.match(r'\s*charmap "([^"<]+)",\s*\$([0-9a-f]{2})\s', line)
+                if m and ord(m.group(1)[0]) < 0x3000:
+                    self._chars[int(m.group(2), 16)] = m.group(1)
         base = self.addr("wTileMap") + row * 20 + col
         return "".join(self._chars.get(self.pb.memory[base + i], "?") for i in range(length))
 

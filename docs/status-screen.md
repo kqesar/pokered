@@ -60,7 +60,7 @@ print a list must save `de` themselves.
 ## Limits
 
 - No on-screen hint on the normal view (no free space in the Gen 1 rules stats box);
-  the panel is documented here and meant for the in-game guide NPC (roadmap item 17).
+  the GX guide in Celadon Dept. Store 4F mentions it ([gx-guide.md](gx-guide.md)).
 - Party stats are stored values: after editing stat exp with a cheat device, the
   stats box keeps the old ATK/DEF/SPE/SPA while SPD (computed on the fly for the
   Special split) changes. In normal play stats are recalculated at each level up, as

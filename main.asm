@@ -470,6 +470,11 @@ SECTION "Status Screen GX", ROMX
 INCLUDE "engine/pokemon/status_screen_gx.asm"
 
 
+SECTION "GX Guide", ROMX
+
+INCLUDE "engine/events/gx_guide.asm"
+
+
 SECTION "Shiny", ROMX
 
 INCLUDE "engine/gfx/shiny.asm"

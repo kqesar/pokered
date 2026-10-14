@@ -240,7 +240,7 @@ The user kept **1, 2, 3, 4, 7, 8, 9, 11, 12** and dropped 5 (Alpha Pokémon),
 | 13 | **Move Relearner** next to the Move Tutor (Saffron) | S-M | re-teach level-up moves skipped or forgotten; reuses the tutor menu |
 | 14 | **Move Deleter** (forget HMs) | S | Gen 1 cannot forget HMs; same house |
 | 16 | **Pokédex: show evolution method / where to find it** on the data page (2nd page) — evolution method **done** with G6 | M | the GX evolutions use new items; players need the info in game |
-| 17 | **In-game GX guide NPC** (Celadon Dept. Store 4F) explaining the new items | S | discoverability without the docs |
+| 17 | **In-game GX guide NPC** — **done 2026-10-14** ([gx-guide.md](gx-guide.md)) (Celadon Dept. Store 4F) explaining the new items | S | discoverability without the docs |
 
 ## G. Community-inspired features (validated 2026-10-14)
 
