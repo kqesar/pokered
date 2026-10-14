@@ -8,10 +8,12 @@ PrintBeginningBattleText:
 	cp POKEMON_TOWER_7F + 1
 	jr c, .pokemonTower
 .notPokemonTower
-	ld a, [wEnemyMonSpecies2]
-	call PlayCry
+	callfar PlayWildMonIntroCry ; GX: deeper for an alpha
 	ld d, 1 ; enemy
 	callfar ShinySparkle ; GX
+	callfar IsAlphaWildMon ; GX
+	ld hl, AlphaMonAppearedText
+	jr c, .wildBattle
 	ld hl, WildMonAppearedText
 	ld a, [wMoveMissed]
 	and a
@@ -75,6 +77,13 @@ PrintBeginningBattleText:
 WildMonAppearedText:
 	text_far _WildMonAppearedText
 	text_end
+
+AlphaMonAppearedText: ; GX
+	text "ALPHA @"
+	text_ram wEnemyMonNick
+	text_start
+	line "appeared!"
+	prompt
 
 HookedMonAttackedText:
 	text_far _HookedMonAttackedText

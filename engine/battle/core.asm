@@ -6146,14 +6146,14 @@ LoadEnemyMonData:
 	ld a, ATKDEFDV_TRAINER
 	ld b, SPDSPCDV_TRAINER
 	jr z, .storeDVs
-; random DVs for wild mon
-	call BattleRandom
-	ld b, a
-	call BattleRandom
+; random DVs for wild mon (GX: or all 15 for an alpha)
+	callfar RollWildMonDVs
+	jr .gotDVs
 .storeDVs
 	ld hl, wEnemyMonDVs
 	ld [hli], a
 	ld [hl], b
+.gotDVs
 	ld de, wEnemyMonLevel
 	ld a, [wCurEnemyLevel]
 	ld [de], a
@@ -6787,6 +6787,7 @@ DetermineWildOpponent:
 	ret nz
 	callfar TryDoWildEncounter
 	ret nz
+	callfar RollAlphaEncounter ; GX
 InitBattleCommon:
 	ld a, [wMapPalOffset]
 	push af

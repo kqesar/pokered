@@ -487,3 +487,4 @@ INCLUDE "engine/events/gx_guide.asm"
 SECTION "Shiny", ROMX
 
 INCLUDE "engine/gfx/shiny.asm"
+INCLUDE "engine/battle/wild_dvs.asm"

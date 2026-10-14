@@ -86,6 +86,10 @@ GainExperience:
 	ld a, [wIsInBattle]
 	dec a ; is it a trainer battle?
 	call nz, BoostExp ; if so, boost exp
+	push hl
+	callfar IsAlphaWildMon ; GX: alphas give 1.5x exp too
+	pop hl
+	call c, BoostExp
 	inc hl
 	inc hl
 	inc hl
