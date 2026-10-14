@@ -1364,6 +1364,8 @@ EnemySendOutFirstMon:
 	predef AnimateSendingOutMon
 	ld a, [wEnemyMonSpecies2]
 	call PlayCry
+	ld d, 1 ; enemy
+	callfar ShinySparkle ; GX
 	call DrawEnemyHUDAndHPBar
 	ld a, [wCurrentMenuItem]
 	and a
@@ -1696,6 +1698,8 @@ SendOutMon:
 	predef AnimateSendingOutMon
 	ld a, [wCurPartySpecies]
 	call PlayCry
+	ld d, 0 ; player
+	callfar ShinySparkle ; GX
 	call PrintEmptyString
 	jp SaveScreenTilesToBuffer1
 

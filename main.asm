@@ -462,3 +462,8 @@ INCLUDE "engine/events/quality_of_life.asm"
 SECTION "Pokedex GX Pages", ROMX
 
 INCLUDE "engine/menus/pokedex_gx_pages.asm"
+
+
+SECTION "Shiny", ROMX
+
+INCLUDE "engine/gfx/shiny.asm"

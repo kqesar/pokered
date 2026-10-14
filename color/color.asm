@@ -208,6 +208,8 @@ ENDC
 	xor a
 	ldh [rWBK], a
 
+	farcall ApplyBattleShinyColors ; GX
+
 	ld a, SET_PAL_BATTLE
 	ld [wDefaultPaletteCommand], a
 
@@ -347,6 +349,7 @@ ENDC
 
 	xor a
 	ldh [rWBK], a
+	farcall ApplyStatusScreenShinyColors ; GX
 	ret
 
 ; Show pokedex data

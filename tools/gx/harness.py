@@ -209,13 +209,15 @@ class GX:
         function that is true once the routine has returned (its registers on
         exit in .result); everything is restored at that point.
 
-        The call is made from DelayFrame's halt, where the game idles every
-        frame: home bank (the ROM bank can be switched for the routine and put
-        back) and interrupts enabled (from an interrupt handler, the routine
-        would never see the next VBlank). One hook on that address starts the
-        call, then catches the return (same address, same SP)."""
+        The call is made from DelayFrame's halt or the entry of Joypad, which
+        the game reaches every frame: home bank (the ROM bank can be switched
+        for the routine and put back) and interrupts enabled (from an interrupt
+        handler, the routine would never see the next VBlank). The same hooks
+        catch the return (same address, same SP)."""
         rf = self.pb.register_file
-        safe = self.sym["DelayFrame.halt"][1]
+        # home-bank points the game reaches every frame with interrupts on:
+        # DelayFrame's halt (overworld) and Joypad (menus that poll the pad)
+        spots = [self.sym["DelayFrame.halt"][1], self.sym["Joypad"][1]]
         bank, target = self.sym[label]
         state = {"step": 0}
         result = {}
@@ -224,8 +226,9 @@ class GX:
             self.w8("hLoadedROMBank", b)
             self.pb.memory[0x2000] = b  # MBC3 ROM bank register (rROMB)
 
-        def at_halt(_):
+        def at_spot(spot):
             if state["step"] == 0:
+                state["spot"] = spot
                 state["saved"] = {r: getattr(rf, r) for r in self.REGS}
                 state["bank"] = self.r8("hLoadedROMBank")
                 if bank:
@@ -233,12 +236,13 @@ class GX:
                 for r, v in (regs or {}).items():
                     setattr(rf, r, v)
                 sp = state["saved"]["SP"] - 2
-                self.pb.memory[sp] = safe & 0xFF
-                self.pb.memory[sp + 1] = safe >> 8
+                self.pb.memory[sp] = spot & 0xFF
+                self.pb.memory[sp + 1] = spot >> 8
                 rf.SP = sp
                 rf.PC = target
                 state["step"] = 1
-            elif state["step"] == 1 and rf.SP == state["saved"]["SP"]:
+            elif (state["step"] == 1 and spot == state["spot"]
+                  and rf.SP == state["saved"]["SP"]):
                 result.update({r: getattr(rf, r) for r in self.REGS})
                 for r in self.REGS:
                     setattr(rf, r, state["saved"][r])
@@ -246,11 +250,13 @@ class GX:
                     switch(state["bank"])
                 state["step"] = 2
 
-        self.pb.hook_register(0, safe, at_halt, None)
+        for spot in spots:
+            self.pb.hook_register(0, spot, at_spot, spot)
 
         def done():
             if result and not done.cleaned:
-                self.pb.hook_deregister(0, safe)
+                for spot in spots:
+                    self.pb.hook_deregister(0, spot)
                 done.cleaned = True
             return bool(result)
         done.cleaned = False

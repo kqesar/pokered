@@ -10,6 +10,8 @@ PrintBeginningBattleText:
 .notPokemonTower
 	ld a, [wEnemyMonSpecies2]
 	call PlayCry
+	ld d, 1 ; enemy
+	callfar ShinySparkle ; GX
 	ld hl, WildMonAppearedText
 	ld a, [wMoveMissed]
 	and a
