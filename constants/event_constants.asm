@@ -191,6 +191,7 @@
 	const EVENT_GAVE_FOSSIL_TO_LAB
 	const EVENT_LAB_STILL_REVIVING_FOSSIL
 	const EVENT_LAB_HANDING_OVER_FOSSIL_MON
+	const EVENT_GOT_OTHER_FOSSIL ; post-game: the fossil not picked in Mt. Moon
 
 ; Saffron City events
 	const_next $340

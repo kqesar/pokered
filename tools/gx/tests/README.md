@@ -14,3 +14,4 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 |--------|---------|--------|
 | `a2_league.py rematch\|first` | Elite Four / Champion teams | enemy party of the 5 League battles, played through the real rooms |
 | `c_move_tutor.py` | Move Tutor / Reminder / Deleter | moves and money after each service |
+| `g1_other_fossil.py` | post-game second fossil | Helix Fossil given once after the League |

@@ -59,6 +59,30 @@ CinnabarLabFossilRoomScientist1Text:
 	farcall GiveFossilToCinnabarLab
 	jr .done
 .no_fossils
+	; after the League, give the fossil the player did not pick in Mt. Moon, so
+	; both fossil lines can be completed without trading
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr z, .no_fossils_text
+	CheckEvent EVENT_GOT_OTHER_FOSSIL
+	jr nz, .no_fossils_text
+	ld hl, .OtherFossilText
+	call PrintText
+	lb bc, HELIX_FOSSIL, 1
+	CheckEvent EVENT_GOT_HELIX_FOSSIL
+	jr z, .give_other_fossil
+	lb bc, DOME_FOSSIL, 1
+.give_other_fossil
+	call GiveItem
+	jr nc, .bag_full
+	SetEvent EVENT_GOT_OTHER_FOSSIL
+	ld hl, .ReceivedOtherFossilText
+	call PrintText
+	jr .done
+.bag_full
+	ld hl, .OtherFossilNoRoomText
+	call PrintText
+	jr .done
+.no_fossils_text
 	ld hl, .NoFossilsText
 	call PrintText
 .done
@@ -89,6 +113,29 @@ CinnabarLabFossilRoomScientist1Text:
 .NoFossilsText:
 	text_far _CinnabarLabFossilRoomScientist1NoFossilsText
 	text_end
+
+.OtherFossilText:
+	text "Oh, by the way!"
+	para "Our team dug up"
+	line "another fossil in"
+	cont "MT.MOON."
+	para "You should be the"
+	line "one to revive it."
+	cont "Here, take it!"
+	prompt
+
+.ReceivedOtherFossilText:
+	text "<PLAYER> received"
+	line "@"
+	text_ram wStringBuffer
+	text "!@"
+	sound_get_item_1
+	text_end
+
+.OtherFossilNoRoomText:
+	text "Your bag is full!"
+	line "Come back for it."
+	done
 
 .GoForAWalkText:
 	text_far _CinnabarLabFossilRoomScientist1GoForAWalkText
