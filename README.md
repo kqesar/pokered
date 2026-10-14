@@ -25,6 +25,17 @@ For the moment, the features are:
 - Press A in front of a tree, water or a boulder to use CUT, SURF or STRENGTH directly, as in the modern games
 - Every Pokémon has its own colored mini icon in the party menu, as in the modern games
 
+Since then:
+
+- **Battles**: BATTLE RULES option, GEN 1 or MODERN (per-move physical / special split, modern critical hits, sleep, freeze, paralysis, poison and catch formula) ([docs/battle-rules.md](docs/battle-rules.md)); Gen 6+ type chart ([docs/type-chart.md](docs/type-chart.md)); smarter trainer AI that switches out ([docs/trainer-ai.md](docs/trainer-ai.md)); the FIGHT menu shows category, power, accuracy and effectiveness marks
+- **Difficulty**: NORMAL or HARD, and an optional level cap, chosen at New Game ([docs/difficulty.md](docs/difficulty.md))
+- **Post-game**: new Elite Four and Champion teams for rematches, a Battle Maniac and Prof. Oak in the lobby, random trainers ([docs/post-game-battles.md](docs/post-game-battles.md)); the whole Pokédex can be completed alone ([docs/pokedex-completion.md](docs/pokedex-completion.md))
+- **Wild Pokémon**: shiny Pokémon with the Gen 2 rule and a Shiny Charm for a complete Pokédex ([docs/shiny.md](docs/shiny.md)); rare alpha Pokémon, stronger with perfect DVs ([docs/alpha-pokemon.md](docs/alpha-pokemon.md)); richer fishing tables
+- **Moves**: Move Tutor, Move Reminder and Move Deleter in Saffron ([docs/move-tutor.md](docs/move-tutor.md)); reusable TMs; a box under the bag, shop and tutor lists shows a move's type, power, accuracy, PP and category ([docs/move-info-box.md](docs/move-info-box.md)); CUT, FLY, SURF, STRENGTH and FLASH usable by any Pokémon that can learn the HM, without teaching it ([docs/overworld-movement.md](docs/overworld-movement.md))
+- **Quality of life**: PC BOX in the START menu, Repel prompt, experience for catches, EXP. SHARE option, quieter low HP alarm, faster Surf ([docs/quality-of-life.md](docs/quality-of-life.md)); Day Care that trains by badge, teaches missed moves and evolves ([docs/daycare.md](docs/daycare.md))
+- **Information**: Pokédex pages with base stats, evolutions and fishing spots ([docs/pokedex-pages.md](docs/pokedex-pages.md)); DVs on the status screen with SELECT ([docs/status-screen.md](docs/status-screen.md)); a GX guide in Viridian City's Pokémon Center and Celadon Dept. Store 4F ([docs/gx-guide.md](docs/gx-guide.md))
+- **Tooling**: `make check` (text widths, ROM space) and headless PyBoy tests with videos ([docs/tooling.md](docs/tooling.md), [tools/gx/tests](tools/gx/tests/README.md))
+
 Saves made before the 193-entry Pokédex are not compatible.
 
 ## Credits
@@ -32,6 +43,7 @@ Saves made before the 193-entry Pokédex are not compatible.
 - Gen 2 sprites, palettes and cries: [pret/pokecrystal](https://github.com/pret/pokecrystal)
 - Gen 4+ sprites and the party menu icons: [Polished Crystal](https://github.com/Rangi42/polishedcrystal) and its artists
 - Gen 3 sprites: [pret/pokeemerald](https://github.com/pret/pokeemerald), converted to 4 shades
+- Gen 3 party icons: Gen 8 box icons from [PokeAPI/sprites](https://github.com/PokeAPI/sprites), reduced to 16x16 by hand
 - Pokémon data: [PokeAPI](https://github.com/PokeAPI/pokeapi)
 - Color engine: pokered-gbc
 
