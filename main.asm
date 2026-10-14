@@ -454,6 +454,11 @@ INCLUDE "engine/events/hidden_events/town_map.asm"
 INCLUDE "engine/events/hidden_events/pokemon_stuff.asm"
 
 
+SECTION "List Menu Info", ROMX
+
+INCLUDE "engine/menus/list_menu_info.asm"
+
+
 SECTION "Start Menu", ROMX
 
 INCLUDE "engine/menus/draw_start_menu.asm"

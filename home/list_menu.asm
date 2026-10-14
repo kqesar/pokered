@@ -30,6 +30,7 @@ DisplayListMenuID::
 	ld [wTextBoxID], a
 	call DisplayTextBoxID ; draw the menu text box
 	call UpdateSprites ; disable sprites behind the text box
+	callfar ListMenuSaveBottom ; GX: for the move info box
 ; the code up to .skipMovingSprites appears to be useless
 	hlcoord 4, 2 ; coordinates of upper left corner of menu text box
 	lb de, 9, 14 ; height and width of menu text box
@@ -50,7 +51,7 @@ DisplayListMenuID::
 	ld [wTopMenuItemY], a
 	ld a, 5
 	ld [wTopMenuItemX], a
-	ld a, PAD_A | PAD_B | PAD_SELECT
+	ld a, PAD_A | PAD_B | PAD_SELECT | PAD_UP | PAD_DOWN ; GX: up / down for the info box
 	ld [wMenuWatchedKeys], a
 	ld c, 10
 	call DelayFrames
@@ -80,10 +81,8 @@ DisplayListMenuIDLoop::
 	jr .buttonAPressed
 .notOldManBattle
 	call LoadGBPal
-	call HandleMenuInput
-	push af
-	call PlaceMenuCursor
-	pop af
+	callfar ListMenuHandleInput ; GX: HandleMenuInput + move info box
+	ld a, e
 	bit B_PAD_A, a
 	jp z, .checkOtherKeys
 .buttonAPressed
@@ -477,17 +476,8 @@ PrintListMenuEntries::
 ; print item quantity
 	ld a, [wNamedObjectIndex]
 	ld [wCurItem], a
-	cp HM01 ; GX: reusable TMs / HMs show their move instead
-	jr c, .notMachine
-	push hl
-	push de
-	ld d, h
-	ld e, l
-	callfar PrintMachineMoveName
-	pop de
-	pop hl
-	jr .skipPrintingItemQuantity
-.notMachine
+	cp HM01 ; GX: TMs / HMs are reusable: no quantity (their move is in the info box)
+	jr nc, .skipPrintingItemQuantity
 	call IsKeyItem ; check if item is unsellable
 	ld a, [wIsKeyItem]
 	and a ; is the item unsellable?

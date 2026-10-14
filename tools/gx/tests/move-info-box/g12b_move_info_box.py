@@ -1,0 +1,218 @@
+"""G12b: move info box under item and move lists (video). Every box is compared
+character by character with the move data (data/moves/moves.asm): name, TYPE,
+PWR / ACC (rounded percent), PP and category (MODERN and GEN 1 rules), and the box
+frame. The tiles under the list must come back exactly when the cursor leaves a
+machine, on CANCEL and when the list closes: bag (overworld and battle), Celadon
+TM shop, Move Tutor."""
+import re
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+from harness import GX, REPO
+
+# ---------------------------------------------------------------- expected boxes
+MOVES = {m[0]: dict(effect=m[1], power=int(m[2]), type=m[3], acc=int(m[4]), pp=int(m[5]))
+         for m in re.findall(r"move (\w+),\s*(\w+),\s*(\d+),\s*(\w+),\s*(\d+),\s*(\d+)",
+                             (REPO / "data/moves/moves.asm").read_text())}
+consts = re.findall(r"^\s*const (\w+)", (REPO / "constants/move_constants.asm").read_text(), re.M)
+names = re.findall(r'^\s*li "([^"]*)"', (REPO / "data/moves/names.asm").read_text(), re.M)
+NAME = dict(zip(consts[1:], names))                       # const_def starts with NO_MOVE
+SPECIAL_MOVES = set(re.search(r"; special: (.*)", (REPO / "data/moves/special_moves.asm").read_text())
+                    .group(1).replace(" ", "").split(","))
+labels = dict(re.findall(r'^\.(\w+):\s*db "([^"@]*)@?"', (REPO / "data/types/names.asm").read_text(), re.M))
+type_src = (REPO / "constants/type_constants.asm").read_text()
+SPECIAL_TYPES = set(re.findall(r"const (\w+)", type_src.split("DEF SPECIAL")[1]))
+
+
+def type_name(t):
+    return labels[t.replace("_TYPE", "").capitalize()]
+
+
+def expected(move, modern=True):
+    d = MOVES[move]
+    pwr = "---" if d["power"] < 2 else f"{d['power']:>3}"
+    acc = (d["acc"] * 255 // 100 * 100 + 127) // 255
+    if d["power"] == 0 and d["effect"] not in ("SPECIAL_DAMAGE_EFFECT", "BIDE_EFFECT"):
+        cat = "STATUS"
+    elif modern:
+        cat = "SPECIAL" if move in SPECIAL_MOVES else "PHYSICAL"
+    else:
+        cat = "SPECIAL" if d["type"] in SPECIAL_TYPES else "PHYSICAL"
+    return [NAME[move], "TYPE/" + type_name(d["type"]), f"PWR/{pwr}  ACC/{acc:>3}%",
+            f"PP/  {d['pp']:>2}  {cat}"]
+
+
+# ---------------------------------------------------------------- run
+gx = GX("g12b_move_info_box", video=True)
+gx.boot_debug()
+gx.encounters = False
+C = gx.const
+LIST, MENU = "DisplayListMenuID", "HandleMenuInput"
+gx.watch(LIST, MENU, "DisplayTwoOptionMenu")
+ok = True
+
+
+def check(name, cond, detail=""):
+    global ok
+    ok &= bool(cond)
+    print(f"{'OK  ' if cond else 'FAIL'} {name}: {detail}")
+
+
+def bottom():
+    return [gx.screen_text(0, r) for r in range(12, 18)]
+
+
+def box_rows():
+    return [gx.screen_text(1, r, 18).rstrip() for r in range(13, 17)]
+
+
+FRAME = ["┌───└" + "─" * 14 + "┘", "└" + "─" * 18 + "┘"]
+
+
+def check_box(where, move, modern=True):
+    gx.tick(12)
+    rows, exp = box_rows(), expected(move, modern)
+    frame = [gx.screen_text(0, 12), gx.screen_text(0, 17)]
+    sides = all(gx.screen_text(0, r, 1) == "│" and gx.screen_text(19, r, 1) == "│" for r in range(13, 17))
+    check(f"{where}: {move}", rows == exp and frame == FRAME and sides,
+          rows if rows != exp else " / ".join(rows))
+
+
+items = {name: gx.give_item(name) for name in
+         ("TM_THUNDERBOLT", "TM_THUNDER", "TM_DOUBLE_TEAM", "TM_RAZOR_WIND", "HM_CUT")}
+BAG_TMS = [("TM_THUNDERBOLT", "THUNDERBOLT"), ("TM_THUNDER", "THUNDER"), ("TM_DOUBLE_TEAM", "DOUBLE_TEAM"),
+           ("TM_RAZOR_WIND", "RAZOR_WIND"), ("HM_CUT", "CUT")]
+
+# ---------------------------------------------------------------- bag, overworld
+gx.caption = "Bag: TMs and HMs"
+gx.start_menu("ITEM")
+assert gx.until_called(LIST, None)
+gx.list_select(0)                                  # BICYCLE: no box
+gx.tick(12)
+base = bottom()
+check("no box on a plain item", "TYPE/" not in "".join(base), base[1])
+for item, move in BAG_TMS:
+    gx.list_select(items[item])
+    check_box("bag", move)
+    row = 4 + 2 * gx.r8("wCurrentMenuItem")
+    check(f"{item}: nothing under the name", gx.screen_text(6, row + 1, 13).strip() == "",
+          repr(gx.screen_text(6, row + 1, 13)))
+    gx.snap(f"bag_{move.lower()}")
+gx.list_select(0)                                  # back to a plain item
+gx.tick(12)
+check("plain item: tiles under the list restored", bottom() == base)
+gx.list_select(gx.r8("wNumBagItems"))              # CANCEL
+gx.tick(12)
+check("CANCEL: tiles restored", bottom() == base)
+gx.list_select(items["TM_THUNDER"])
+gx.tick(12)
+gx.press("b", after=30)
+gx.settle()
+
+gx.caption = "Bag: GEN 1 battle rules"
+gx.set_bit("wOptions2", C("BIT_GEN1_BATTLE_RULES"), True)
+gx.start_menu("ITEM")
+assert gx.until_called(LIST, None)
+gx.list_select(items["TM_RAZOR_WIND"])
+check_box("bag, GEN 1 rules", "RAZOR_WIND", modern=False)
+gx.snap("bag_gen1_razor_wind")
+gx.press("b", after=30)
+gx.settle()
+gx.set_bit("wOptions2", C("BIT_GEN1_BATTLE_RULES"), False)
+
+# ---------------------------------------------------------------- bag, battle
+gx.caption = "Bag in battle"
+gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
+gx.w8("wCurEnemyLevel", 5)
+gx.w8("wCurOpponent", C("RATTATA"))
+assert gx.battle_menu()
+gx.caption = "FIGHT menu: rounded accuracy"
+gx.w8("wBattleMonMoves", C("THUNDER"))             # 70 % (stored 178: 69.8 %)
+gx.press("a")                                      # FIGHT
+gx.until_called(MENU, None, max_frames=600)
+gx.tick(20)
+check("battle move box: THUNDER 70 %", gx.screen_text(1, 10, 9) == "S110  70%", repr(gx.screen_text(1, 10, 9)))
+gx.snap("fight_thunder")
+gx.press("b")
+assert gx.battle_menu()
+gx.caption = "Bag in battle"
+base = [r.replace("▶", " ") for r in bottom()]
+gx.press("down", after=10)                         # ITEM
+lists = gx.hits[LIST]
+gx.press("a")
+gx.until(lambda: gx.hits[LIST] > lists, None, max_frames=600)
+gx.tick(20)
+gx.list_select(items["TM_THUNDERBOLT"])
+check_box("battle bag", "THUNDERBOLT")
+gx.snap("battle_thunderbolt")
+gx.press("b")
+gx.until_called(MENU, None, max_frames=600)
+gx.tick(20)
+after = [r.replace("▶", " ") for r in bottom()]
+check("battle menu back intact (cursor aside)", after == base, after)
+gx.run_away()
+gx.settle()
+
+# ---------------------------------------------------------------- TM shop
+gx.caption = "Celadon 2F TM shop"
+for i, b in enumerate((0x05, 0x00, 0x00)):
+    gx.w8("wPlayerMoney", b, i)                    # ¥50000
+gx.fly_to("CELADON_CITY")
+gx.walk_to(8, 13)
+gx.wait_ready(extra=30)
+gx.walk_to(12, 1)
+gx.wait_ready(extra=30)
+gx.walk_to(6, 4)
+gx.press("up")
+gx.press("a", after=20)
+gx.until_called(MENU, max_frames=600)              # BUY / SELL / QUIT
+gx.press("a")
+gx.until_called(LIST)
+gx.tick(20)
+mart = (gx.r8("wListPointer") | gx.r8("wListPointer", 1) << 8)
+shop = [gx.pb.memory[mart + 1 + i] for i in range(gx.pb.memory[mart])]
+for i in range(3):
+    gx.list_select(i)
+    gx.tick(12)
+    name = gx.screen_text(1, 13, 18).rstrip()
+    move = next(m for m, n in NAME.items() if n == name)
+    check_box("shop", move)
+    gx.snap(f"shop_{i}")
+gx.list_select(len(shop))                          # CANCEL
+gx.tick(12)
+check("shop CANCEL: 'Take your time.' back", gx.screen_text(1, 14, 15) == "Take your time.", bottom()[2])
+gx.snap("shop_cancel")
+gx.press("b")
+gx.until_called(MENU, None, max_frames=600)
+gx.tick(30)
+check("shop menu after the list", "TYPE/" not in "".join(bottom()), bottom()[2])
+gx.press("b", after=30)
+gx.settle(button="b")
+
+# ---------------------------------------------------------------- Move Tutor
+gx.caption = "Move Tutor list"
+gx.fly_to("SAFFRON_CITY")
+gx.walk_to(29, 29)
+gx.wait_ready(extra=30)
+gx.walk_to(2, 2)
+gx.press("up")
+gx.press("a", after=30)
+assert gx.until_called("DisplayTwoOptionMenu")
+gx.press("a")                                      # YES
+assert gx.until_called(LIST, None)
+gx.tick(20)
+tutor = (gx.r8("wListPointer") | gx.r8("wListPointer", 1) << 8)
+count = gx.pb.memory[tutor]
+for i in (0, 1, count - 1):
+    gx.list_select(i)
+    gx.tick(12)
+    move = consts[gx.pb.memory[tutor + 1 + i]]
+    check_box("tutor", move)
+    gx.snap(f"tutor_{move.lower()}")
+gx.list_select(count)                              # CANCEL
+gx.tick(12)
+check("tutor CANCEL: question back", gx.screen_text(1, 14, 11) == "Which move?", bottom()[2])
+gx.press("b", after=30)
+gx.settle(button="b")
+
+gx.close()
+print("video:", gx.video_path)
+print("ALL OK" if ok else "FAILURES")

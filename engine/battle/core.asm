@@ -2984,28 +2984,11 @@ PrintMovePower:
     ret
 
 PrintMoveAccuracy:
-;;; We multiplicative by 100
-    xor a
-    ld [hMultiplicand+2], a
-    ld [hMultiplicand+1], a
-    ld a, [wPlayerMoveAccuracy]
-    ld [hMultiplicand], a
-    ld a, 100
-    ld [hMultiplier], a
-    call Multiply
-
-;;; We divide by 255
-    ld a, 255
-    ld [hDivisor], a
-    ld b, 2
-    call Divide
-
-;;; We get the result
-    ld a, [hQuotient+3]
-    ld [de], a
-    lb bc, 1, 3
-    call PrintNumber
-    ret
+	push hl
+	callfar StorePlayerMoveAccuracyPercent ; GX: rounded (the data truncates: 70 % read 69 %)
+	pop hl
+	lb bc, 1, 3
+	jp PrintNumber
 
 SelectEnemyMove:
 	ld a, [wLinkState]

@@ -54,3 +54,10 @@ DEF W2_VBCOPYBGNUMROWS             EQU $d78d
 
 ; In bank 1, the stack starts at $dfff. So, that's also the stack here when bank 2 is
 ; loaded. Don't use anything too close to there.
+
+; WRAM bank 3 (GX). Same rules as bank 2: map it without pushing anything, the
+; stack is at the top of switchable WRAM.
+
+; Tiles under a list menu (rows 12-17) while its move info box is shown, see
+; engine/menus/list_menu_info.asm.
+DEF W3_ListMenuBottomTiles EQU $d000 ; 20x6 bytes

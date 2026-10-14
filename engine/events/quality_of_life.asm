@@ -75,26 +75,6 @@ RepelWoreOffPrompt::
 	text "!"
 	done
 
-; Bag (GX): TMs are reusable like HMs, so the second row of a TM / HM entry shows
-; its move instead of a quantity. de = where the item name was printed.
-PrintMachineMoveName::
-	push de
-	ld a, [wCurItem]
-	sub TM01 ; underflows below 0 for HM items (before TM items)
-	jr nc, .gotNumber
-	add NUM_TMS + NUM_HMS ; HMs come after the TMs
-.gotNumber
-	inc a
-	ld [wTempTMHM], a
-	predef TMToMove
-	ld a, [wTempTMHM]
-	ld [wNamedObjectIndex], a
-	call GetMoveName
-	pop hl
-	ld bc, SCREEN_WIDTH
-	add hl, bc
-	jp PlaceString
-
 ; Day Care (GX), after the mon is back in the party (last slot) with its new
 ; level: each level-up move it missed is offered like at a level up (choosing a
 ; move to forget), instead of Gen 1's silent overwrite; then it evolves if its
