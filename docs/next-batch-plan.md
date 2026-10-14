@@ -349,7 +349,8 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | # | Step | Size | Status |
 |---|------|------|--------|
 | B4.0 | Shiny showcase video | S | **done** (`s2_shiny_showcase.mp4`) |
-| B4.1 | PC (Bill + items) from the START menu | S | todo |
+| B4.0b | Gen 2 shiny animation and sound | S-M | todo |
+| B4.1 | PC (Bill + items) from the START menu | S | **done** |
 | B4.2 | TM case | M | todo |
 | B4.3 | CI on GitHub Actions | M | todo |
 | B4.4 | 60 fps overworld (option) | L, risky | todo |
@@ -362,6 +363,18 @@ One battle where both sides are shiny: wild shiny mon (sparkle + colors), then t
 player's shiny lead (sparkle on send-out), a turn, then the status screen with the
 ★. Captions and pauses so the video reads well; sound on.
 Test/video: `tools/gx/tests/shiny/s2_shiny_showcase.py`.
+
+### B4.0b Gen 2 shiny animation and sound (user request)
+
+The send-out sparkle is the X item stars with a shooting star sound. Replace it with
+Crystal's: `BattleAnim_Shiny` (pret/pokecrystal `data/battle_anims/anims.asm`: the
+`ANIM_OBJ_SHINY` sparkles around the Pokémon, `SFX_SHINE`). The audio engine is
+already Crystal's (crysaudio), so check that `SFX_SHINE` exists there first; the
+battle animation engine is Gen 1's, so the sparkle objects are rebuilt with Gen 1
+animation frames / subanimations (tiles from pokecrystal `gfx/battle_anims/shine.png`
+or the existing star tiles), same timing and positions as Crystal. Polished Crystal
+uses the same animation (reference for its timing). Test: the showcase video shows
+it on both sides.
 
 ### B4.1 PC from the START menu
 

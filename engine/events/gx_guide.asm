@@ -181,9 +181,9 @@ GXGuideExtrasText:
 	cont "field. No need to"
 	cont "teach it!"
 	para "BILL adds a PC"
-	line "BOX to the START"
-	cont "menu: #MON"
-	cont "storage anywhere!"
+	line "to the START"
+	cont "menu: use it"
+	cont "anywhere!"
 	para "Hold B to surf"
 	line "faster!"
 	prompt

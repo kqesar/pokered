@@ -1,5 +1,5 @@
 ; function that displays the start menu
-; GX: optional entries POKéDEX (once obtained) and PC BOX (see StartMenuHasPCBox);
+; GX: optional entries POKéDEX (once obtained) and PC (see StartMenuHasPCBox);
 ; the box is 2 rows per entry, up to the full screen height with 8 entries.
 DrawStartMenu::
 	ld b, 6 ; POKéMON, ITEM, player, SAVE, OPTION, EXIT
@@ -65,7 +65,7 @@ DrawStartMenu::
 	res BIT_NO_TEXT_DELAY, [hl]
 	ret
 
-; Returns nz if the START menu has the PC BOX entry: Bill linked his PC to it
+; Returns nz if the START menu has the PC entry: Bill linked his PC to it
 ; (after the S.S. Ticket), and the player is not in a Cable Club room.
 StartMenuHasPCBox:
 	ld a, [wStatusFlags4]
@@ -78,7 +78,7 @@ StartMenuHasPCBox:
 	ret
 
 ; e = the chosen entry as in the original menu (0 POKéDEX, 1 POKéMON, 2 ITEM,
-; 3 player, 4 SAVE, 5 OPTION, 6 EXIT), or $ff once the PC BOX was used.
+; 3 player, 4 SAVE, 5 OPTION, 6 EXIT), or $ff once the PC was used.
 StartMenuSelectedItem::
 	ld a, [wCurrentMenuItem]
 	ld e, a
@@ -87,32 +87,24 @@ StartMenuSelectedItem::
 	inc e ; no POKéDEX entry
 .gotPokedex
 	ld a, e
-	cp 2 ; POKéDEX, POKéMON: before PC BOX
+	cp 2 ; POKéDEX, POKéMON: before PC
 	ret c
 	call StartMenuHasPCBox
 	ret z
 	ld a, e
 	cp 2
 	jr z, StartMenuPCBox
-	dec e ; entries after PC BOX
+	dec e ; entries after PC
 	ret
 
-; Bill's PC over the map (not over the START menu), then back to the START menu.
+; The PC over the map (not over the START menu): the same main menu as a Pokémon
+; Center PC (BILL's PC, the player's PC for items, PROF.OAK's PC, PKMN LEAGUE),
+; then back to the START menu.
 StartMenuPCBox:
 	call LoadCurrentMapView
 	call UpdateSprites
 	call SaveScreenTilesToBuffer2
-	ld a, SFX_TURN_ON_PC
-	call PlaySound
-	call WaitForSoundToFinish
-	ld hl, wMiscFlags
-	set BIT_USING_GENERIC_PC, [hl] ; no "switched on the PC" text
-	farcall BillsPC_
-	ld hl, wMiscFlags
-	res BIT_USING_GENERIC_PC, [hl]
-	ld a, SFX_TURN_OFF_PC
-	call PlaySound
-	call WaitForSoundToFinish
+	farcall ActivatePCFromStartMenu ; (plays the PC sounds, LOG OFF returns)
 	call LoadTextBoxTilePatterns ; Bill's PC loads HP bar and Poké Ball tiles there
 	call LoadScreenTilesFromBuffer2
 	call UpdateSprites
@@ -126,7 +118,7 @@ StartMenuPokemonText:
 	db "POKéMON@"
 
 StartMenuPCBoxText:
-	db "PC BOX@"
+	db "PC@"
 
 StartMenuItemText:
 	db "ITEM@"

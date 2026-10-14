@@ -1,4 +1,4 @@
-"""Phase 3, second part (video): Bill links his PC to the START menu (PC BOX) after
+"""Phase 3, second part (video): Bill links his PC to the START menu (PC) after
 the S.S. Ticket, once, without giving an item; the Celadon TM clerk sells one copy
 of a TM, none if the player has it."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -30,7 +30,7 @@ def talk(cell, face):
 
 
 # ---------------------------------------------------------------- Bill
-gx.caption = "Bill: S.S. Ticket, then PC BOX"
+gx.caption = "Bill: S.S. Ticket, then PC"
 gx.set_event("EVENT_GOT_SS_TICKET", True)
 gx.set_event("EVENT_GOT_BOX_LINK", False)
 for toggle, show in (("TOGGLE_BILL_POKEMON", False), ("TOGGLE_BILL_1", True)):
@@ -45,19 +45,19 @@ talk((4, 5), "up")                         # Bill stands at (4, 4)
 gx.settle()
 first = gx.hits["WaitForTextScrollButtonPress"] - prompts
 gx.snap("01_bill")
-check("Bill linked the PC BOX", gx.event("EVENT_GOT_BOX_LINK") and gx.r8("wNumBagItems") == bag0,
+check("Bill linked the PC", gx.event("EVENT_GOT_BOX_LINK") and gx.r8("wNumBagItems") == bag0,
       f"bag entries {bag0} -> {gx.r8('wNumBagItems')}")
 gx.press("start")
 assert gx.until_called("HandleMenuInput", None)
 gx.tick(6)
-check("PC BOX in the START menu", "PC BOX" in gx.start_menu_entries(), gx.start_menu_entries())
+check("PC in the START menu", "PC" in gx.start_menu_entries(), gx.start_menu_entries())
 gx.press("b", after=20)
 gx.settle()
 prompts = gx.hits["WaitForTextScrollButtonPress"]
 talk((4, 5), "up")
 gx.settle()
 second = gx.hits["WaitForTextScrollButtonPress"] - prompts
-check("PC BOX text only the first time", second < first, f"text waits {first} then {second}")
+check("PC text only the first time", second < first, f"text waits {first} then {second}")
 
 # ---------------------------------------------------------------- Celadon TM clerk
 gx.caption = "Celadon 2F: one TM copy"

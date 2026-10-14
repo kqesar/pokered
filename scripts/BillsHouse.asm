@@ -178,7 +178,7 @@ BillsHouseBillSSTicketText:
 	ld [wToggleableObjectIndex], a
 	predef HideObject
 .got_ss_ticket
-; GX: Bill also links his PC storage to the START menu (PC BOX)
+; GX: Bill also links his PC to the START menu (PC)
 	CheckEvent EVENT_GOT_BOX_LINK
 	jr nz, .got_box_link
 	ld hl, .BoxLinkText
@@ -204,14 +204,14 @@ BillsHouseBillSSTicketText:
 	text "Oh, and I linked"
 	line "my PC to your"
 	cont "START menu!"
-	para "Pick PC BOX to"
-	line "use the #MON"
-	cont "storage anywhere!"
+	para "Pick PC there to"
+	line "use a PC from"
+	cont "anywhere!"
 	prompt
 
 .BoxLinkReceivedText:
-	text "PC BOX was added"
-	line "to the menu!@"
+	text "PC was added to"
+	line "the menu!@"
 	sound_get_key_item
 	text_promptbutton
 	text_end

@@ -1,3 +1,13 @@
+; GX: the PC from the START menu (StartMenuPCBox): same menu as a Pokémon Center
+; PC, without the "turned on the PC" text
+ActivatePCFromStartMenu::
+	ld a, SFX_TURN_ON_PC
+	call PlaySound
+	call WaitForSoundToFinish
+	ld hl, wMiscFlags
+	set BIT_USING_GENERIC_PC, [hl]
+	jr PCMainMenu
+
 ActivatePC::
 	call SaveScreenTilesToBuffer2
 	ld a, SFX_TURN_ON_PC

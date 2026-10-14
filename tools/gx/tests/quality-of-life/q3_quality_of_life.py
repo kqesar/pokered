@@ -1,5 +1,5 @@
 """Phase 3 (quality of life), video: reusable TMs (bag shows the move, prices),
-Repel prompt, catch experience, PC BOX (deposit several, change box without the
+Repel prompt, catch experience, PC from the START menu (deposit several, change box without the
 question), low HP alarm limited to 3 beeps, running on Surf."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
@@ -114,12 +114,14 @@ exp1 = gx.r8("wPartyMon1Exp", 5 * 44 + 2) | gx.r8("wPartyMon1Exp", 5 * 44 + 1) <
 check("catch gives experience", gx.hits["GainExperience"] > gains and exp1 > exp0,
       f"Pidgey exp {exp0} -> {exp1}")
 
-# ---------------------------------------------------------------- PC BOX
-gx.caption = "PC BOX: deposit several"
+# ---------------------------------------------------------------- PC (START menu)
+gx.caption = "PC: deposit several"
 gx.set_event("EVENT_GOT_BOX_LINK")
 box0 = gx.r8("wBoxCount")
-gx.start_menu("PC BOX")
-assert gx.until_called("HandleMenuInput", None, max_frames=600)  # Bill's PC menu
+gx.start_menu("PC")
+assert gx.until_called("HandleMenuInput", None, max_frames=600)  # the PC menu
+gx.press("a")                                                    # BILL's PC
+assert gx.until_called("HandleMenuInput", max_frames=900)       # Bill's PC menu
 gx.snap("03_pc_box")
 gx.menu_select(1)                          # DEPOSIT
 gx.press("a")
@@ -134,7 +136,7 @@ gx.snap("04_deposit_again")
 gx.press("b")
 gx.until_called("HandleMenuInput", None, max_frames=600)
 check("deposited two in a row", gx.r8("wBoxCount") == box0 + 2, f"box {box0} -> {gx.r8('wBoxCount')}")
-gx.caption = "PC BOX: change box"
+gx.caption = "PC: change box"
 gx.menu_select(3)                          # CHANGE BOX
 yesno = gx.hits["DisplayTwoOptionMenu"]
 gx.press("a")
