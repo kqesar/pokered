@@ -104,11 +104,35 @@ the ten Gen 1 icon families.
 
 | Part | Where |
 |------|-------|
-| Graphics | `gfx/icons/mon/<species>.png` (Polished Crystal icons; Gen 3 from pokeemerald, cropped and shrunk by `tools/gx/convert_icons.py`) |
+| Graphics | `gfx/icons/mon/<species>.png`: Polished Crystal icons; the six Gen 3 species (Aron, Bagon lines) are hand-reduced from the Gen 8 box icons, see below |
 | Pointers | `MonIconPointers` (bank + address, Pokédex order) in [data/pokemon/mon_icon_pointers.asm](../data/pokemon/mon_icon_pointers.asm) |
 | Loading | `LoadMonIconIntoSlot` ([engine/gfx/mon_icons_gx.asm](../engine/gfx/mon_icons_gx.asm)): party slot N gets VRAM tiles `N*4` (frame 1) and `ICONOFFSET + N*4` (frame 2), the VRAM the icon families used |
 | Drawing | `WriteMonPartySpriteOAM` always uses the 4-tile (asymmetric) layout; OAM palette = party slot |
 | Colors (GBC) | `SetPal_PartyMenu` loads object palette N with party mon N's palette, and turns `W2_UseOBP1` off so palettes 4-7 follow OBP0 |
+
+### Gen 3 icons (roadmap step E)
+
+No Gen 2-style icon exists for Aron, Lairon, Aggron, Bagon, Shelgon and Salamence.
+Three candidates were compared on a sheet (pokeemerald GBA icon shrunk, Gen 7 icon,
+Gen 8 icon); the user picked the Gen 8 ones (PokeAPI sprites,
+`sprites/pokemon/versions/generation-viii/icons/<dex>.png`, about 16-32 px of pixel
+art in a 68x56 canvas).
+
+An automatic shrink blurred the eyes and broke the outlines, so the icons are drawn
+by hand: rows and columns of the source were dropped (nearest neighbour keeps the
+1-px outlines and the eye clusters), then outlines and details were fixed pixel by
+pixel. [tools/gx/hoenn_icons.py](../tools/gx/hoenn_icons.py) holds the six 16x16 grids
+as text and writes the PNGs; edit the grids, not the PNGs.
+
+| Shade | Meaning with the species palette |
+|-------|----------------------------------|
+| `.` | transparent (white) |
+| `-` / `+` | light / dark color of the battle palette: grey steel (Aron line), lavender crest and blue body (Bagon), white shell (Shelgon), blue body and red wings (Salamence) |
+| `#` | black outline, eyes |
+
+Frame 2 is frame 1 one pixel higher (the hop of the party menu), so each grid keeps
+its top row empty. `tools/gx/tests/new-pokemon/e_hoenn_icons.py` checks both frames
+in VRAM against the `.2bpp` files and captures the party menu.
 
 The icon is loaded when its OAM is written (`WriteMonPartySpriteOAMByPartyIndex` /
 `...BySpecies`), so swapping party members, the naming screen and trades always

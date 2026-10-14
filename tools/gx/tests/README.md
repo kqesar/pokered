@@ -39,3 +39,5 @@ ls tools/gx/tests/*/*.py | xargs -P 4 -I{} sh -c 'GX_WORKDIR=/tmp/gxwork /tmp/gx
 | `status-screen/g10_dv_viewer.py` | DV / stat exp panel | SELECT on the status screen (menu and battle): values, boxes restored, page 2, battle screen back |
 | `gx-guide/t17_gx_guide.py` | GX guide NPC | topic menu, every text page (cursor, no character under the ▼), CANCEL |
 | `pokedex-pages/g6_area_fishing.py` | Pokédex AREA | super rod maps listed (unit, every fished species), nests of Horsea / Seadra |
+| `quality-of-life/q7_pc_box.py` | PC BOX (START menu) | entries before / after Bill, full-height box, wrap, PC over the map, back to the menu, Cable Club |
+| `new-pokemon/e_hoenn_icons.py` | Gen 3 party icons | both frames of the 6 icons in VRAM equal the `.2bpp`, party menu capture |
