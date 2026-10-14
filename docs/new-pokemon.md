@@ -122,11 +122,6 @@ from the learnsets, so they also use the GX moves.
 
 | Trainer | Changes |
 |---------|---------|
-| Lorelei | Dewgong → Glaceon, Slowbro → Slowking |
-| Bruno | first Onix → Steelix, Hitmonlee → Hitmontop |
-| Agatha | Golbat → Crobat |
-| Lance | Dragonair ×2 → Kingdra, Salamence |
-| Rival (Champion) | Rhydon → Rhyperior |
 | Giovanni (rematch) | Rhydon → Rhyperior, Dugtrio → Tyranitar |
 | Brock (rematch) | Golem → Aggron, Rhydon → Rhyperior |
 | Misty (rematch) | Seadra → Kingdra, Vaporeon → Politoed |
@@ -138,6 +133,36 @@ from the learnsets, so they also use the GX moves.
 | Rocker (Route 12) | Voltorb → Elekid |
 | Black Belt (Fighting Dojo) | Primeape → Hitmontop |
 | Cooltrainers (Victory Road 3F) | Cloyster → Pupitar, Dewgong → Shelgon |
+
+### Elite Four and Champion rematches
+
+The first League run keeps the Gen 1 teams. Once the player has entered the Hall of
+Fame (`EVENT_BEAT_ELITE_FOUR`), every League member uses a second, stronger party, like
+the gym leaders do after the League.
+
+| Trainer | Rematch party (level) |
+|---------|-----------------------|
+| Lorelei | Glaceon 76, Cloyster 76, Slowking 77, Jynx 78, Dewgong 78, Lapras 80 |
+| Bruno | Hitmontop 76, Steelix 77, Hitmonlee 77, Hitmonchan 78, Annihilape 79, Machamp 80 |
+| Agatha | Crobat 77, Arbok 77, Haunter 78, Gengar 79, Gengar 81 |
+| Lance | Kingdra 78, Gyarados 78, Salamence 79, Aerodactyl 80, Charizard 80, Dragonite 82 |
+| Champion (rival chose Squirtle) | Pidgeot 80, Alakazam 80, Rhyperior 81, Arcanine 81, Scizor 82, Blastoise 85 |
+| Champion (rival chose Bulbasaur) | Pidgeot 80, Alakazam 80, Rhyperior 81, Gyarados 81, Magmortar 82, Venusaur 85 |
+| Champion (rival chose Charmander) | Pidgeot 80, Alakazam 80, Rhyperior 81, Exeggutor 81, Kingdra 82, Charizard 85 |
+
+How the party is picked (`data/trainers/parties.asm` lists the rematch party right
+after the first one):
+
+- **Elite Four**: the rooms start their battle through the trainer-header engine, by
+  sight or by talking; both paths end in `InitBattleEnemyParameters`, which now jumps
+  to `EliteFourRematchTeam` (`home/trainers2.asm`). It adds 1 to `wTrainerNo` for the
+  four Elite Four classes when the event is set. One hook covers both paths and all
+  four rooms.
+- **Champion**: `ChampionsRoom.asm` picks the party from the rival's starter (1-3) and
+  adds 3 when the event is set (4-6).
+- **Gym leaders** keep calling `RematchTeam` from their own scripts. `RematchTeam`
+  had no `ret` and fell through into `HasEnoughMoney` (harmless, the callers
+  ignore the flags it leaves); it now returns.
 
 ## How the data is generated
 

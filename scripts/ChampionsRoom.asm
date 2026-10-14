@@ -83,6 +83,14 @@ ChampionsRoomRivalReadyToBattleScript:
 	ld a, $3
 .saveTrainerId
 	ld [wTrainerNo], a
+	; after the first Hall of Fame entry, use the rematch teams (3 entries further)
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr z, .firstRun
+	ld hl, wTrainerNo
+	ld a, [hl]
+	add 3
+	ld [hl], a
+.firstRun
 
 	xor a
 	ldh [hJoyHeld], a

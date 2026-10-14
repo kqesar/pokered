@@ -1,7 +1,7 @@
 # Next batch — detailed plan
 
-Status: **validated by the user on 2026-10-14 — final plan, implementation not started**
-(A and D are already done). Follows the GX expansion
+Status: **validated by the user on 2026-10-14 — implementation in progress** (see the
+"Done" column of the final roadmap). Follows the GX expansion
 ([gx-expansion-progress.md](gx-expansion-progress.md)). Each step is independent, ends
 with a build of both ROMs and a PyBoy check (harness: scratchpad copy of the ROM,
 screenshots in `~/Images/pokemon-gx-tests/`), and is committed on its own.
@@ -9,7 +9,7 @@ screenshots in `~/Images/pokemon-gx-tests/`), and is committed on its own.
 | Step | Topic | Effort | Risk |
 |------|-------|--------|------|
 | A | Trainer parties use the GX species — done 2026-10-14; **A2 rework planned**: League first-time teams back to Gen 1, GX species moved to new League rematch teams | S | none (data) |
-| A2 | Elite Four / Champion rematch teams | S | low (map scripts) |
+| A2 | Elite Four / Champion rematch teams — **done 2026-10-14** (tested through the 5 rooms, first run and rematch) | S | low (map scripts) |
 | D | Flash prompt in dark caves — **done 2026-10-14** (tested in Rock Tunnel 1F) | S | low |
 | B | Physical / special split per move | M | medium (battle engine) |
 | C | Move Tutor for the GX moves | M | medium (new NPC + menu) |

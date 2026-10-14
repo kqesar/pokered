@@ -231,7 +231,7 @@ InitBattleEnemyParameters::
 	ld a, [wEngagedTrainerSet]
 	jr c, .noTrainer
 	ld [wTrainerNo], a
-	ret
+	jp EliteFourRematchTeam
 .noTrainer
 	ld [wCurEnemyLevel], a
 	ret
