@@ -179,6 +179,14 @@ class GX:
         base = self.addr("wTileMap") + row * 20 + col
         return "".join(self._chars.get(self.pb.memory[base + i], "?") for i in range(length))
 
+    def tile(self, col, row):
+        """Tile id of wTileMap at (col, row) (screen_text decodes "'s" to 2 chars)."""
+        return self.pb.memory[self.addr("wTileMap") + row * 20 + col]
+
+    def box_borders_intact(self, rows=(14, 16)):
+        """True if the text box sides (│, $7c) are intact on these rows."""
+        return all(self.tile(0, r) == 0x7C and self.tile(19, r) == 0x7C for r in rows)
+
     def const(self, *names):
         """Value of assembler constants (resolved by rgbasm, cached)."""
         missing = [n for n in names if n not in self._consts]

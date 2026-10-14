@@ -57,9 +57,9 @@ ChooseGameSettings::
 
 .LevelCapText:
 	text "And should your"
-	line "#MON stop at the"
-	cont "level of the next"
-	cont "LEADER's best one?"
+	line "#MON stop at"
+	cont "the level of the"
+	cont "next LEADER's ace?"
 	done
 
 ; Level cap per number of badges: the level of the next gym leader's strongest

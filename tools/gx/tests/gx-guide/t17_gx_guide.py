@@ -54,6 +54,8 @@ for i, topic in enumerate(TOPICS):
         lines = text_lines()
         print("   ", " / ".join(l[1:19].rstrip() for l in lines))
         bad += [l for l in lines if len(l[1:18].rstrip()) > 17 or l[18] not in " ▼"]
+        if not gx.box_borders_intact():
+            bad.append("border overwritten: " + " / ".join(lines))
         gx.snap(f"{i}_{pages}")
         pages += 1
     check(f"{topic}: {pages} pages, nothing under the ▼", 2 <= pages < 40 and not bad, bad)

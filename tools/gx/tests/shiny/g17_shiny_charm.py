@@ -54,6 +54,8 @@ for _ in range(40):
     lines = [gx.screen_text(0, r) for r in (14, 16)]
     print("   ", " / ".join(l[1:19].rstrip() for l in lines))
     bad += [l for l in lines[1:] if l[18] not in " ▼"]      # the ▼ column of the bottom line
+    if not gx.box_borders_intact():                     # nothing over the borders
+        bad.append("border overwritten: " + " / ".join(lines))
     gx.snap(f"text_{pages}")
     pages += 1
     gx.press("a", after=10)

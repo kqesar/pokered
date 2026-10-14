@@ -130,8 +130,8 @@ IndigoPlateauLobbyOakText:
 .ChallengeText:
 	text "OAK: <PLAYER>!"
 	line "Let me test the"
-	cont "team that beat the"
-	cont "LEAGUE..."
+	cont "team that beat"
+	cont "the LEAGUE..."
 	para "with the very"
 	line "same #MON!"
 	cont "Ready?"

@@ -580,11 +580,12 @@ MoveDeleterWhichMoveText:
 	done
 
 MoveDeleterConfirmText:
-	text "Make @"
+	text "Should @"
 	text_ram wNameBuffer
 	text_start
-	line "forget @"
-	text_ram wStringBuffer
+	line "forget the move"
+	cont "@"
+	text_ram wStringBuffer ; (a 12-character move does not fit after "forget")
 	text "?"
 	done
 

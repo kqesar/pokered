@@ -50,6 +50,7 @@ RGBGFXFLAGS  ?= -Weverything
 	clean \
 	tidy \
 	compare \
+	check \
 	tools
 
 all: $(roms)
@@ -74,6 +75,11 @@ tidy:
 
 compare: $(roms)
 	@$(SHA1) -c roms.sha1
+
+# GX: text widths and ROM space (docs/tooling.md)
+check: $(roms)
+	python3 tools/gx/check_text.py
+	python3 tools/gx/bank_space.py
 
 tools:
 	$(MAKE) -C tools/
