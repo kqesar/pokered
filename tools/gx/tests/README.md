@@ -49,3 +49,4 @@ ls tools/gx/tests/*/*.py | xargs -P 4 -I{} sh -c 'GX_WORKDIR=/tmp/gxwork /tmp/gx
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
+| `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |

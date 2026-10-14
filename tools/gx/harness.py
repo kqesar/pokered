@@ -551,7 +551,11 @@ class GX:
     def boot_debug(self):
         """Debug ROM: skip the title screen into Pallet Town with the debug party."""
         self.tick(600)
+        in_game = lambda: self.r8("wCurMap") == 0 and self.r8("wJoyIgnore") == 0 and self.r8("wIsInBattle") == 0 \
+            and self.r8("wWalkCounter") == 0 and self.pb.memory[0xFF4A] >= 0x90  # window hidden: no menu
         for _ in range(6):
+            if in_game():
+                break  # one more START would open the START menu (it showed in the videos)
             self.press("start", after=40)
         ok = self.wait_until(lambda: self.r8("wCurMap") == 0 and self.r8("wJoyIgnore") == 0, 900)
         self.tick(30)

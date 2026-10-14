@@ -348,7 +348,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 
 | # | Step | Size | Status |
 |---|------|------|--------|
-| B4.0 | Shiny showcase video | S | todo |
+| B4.0 | Shiny showcase video | S | **done** (`s2_shiny_showcase.mp4`) |
 | B4.1 | PC (Bill + items) from the START menu | S | todo |
 | B4.2 | TM case | M | todo |
 | B4.3 | CI on GitHub Actions | M | todo |

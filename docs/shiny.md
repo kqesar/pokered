@@ -83,3 +83,7 @@ Test: `tools/gx/tests/shiny/g17_shiny_charm.py` (video): the gift with the Diplo
 (every text page checked against the ▼ column), only once; `IsShinyDVs` is reached
 once per wild mon without the charm and three times with it, and a shiny roll is
 kept at once.
+
+Showcase: `tools/gx/tests/shiny/s2_shiny_showcase.py` records one battle where both
+sides are shiny (a red Gyarados and the player's Mewtwo, each with its sparkle), a
+turn, and the status screen with the ★ (`~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4`).
