@@ -1,7 +1,7 @@
 ; Options menu, split in two pages that share the same layout:
 ;   page 1: TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE (as in the original game)
 ;   page 2: BIKE MUSIC / SURF MUSIC / POKéMON SPRITES
-;   page 3: COLOR PALETTE / BATTLE RULES (MODERN / GEN 1)
+;   page 3: COLOR PALETTE / BATTLE RULES (MODERN / GEN 1) / EXP. SHARE
 ; The bottom row holds CANCEL and NEXT (pages 1 and 2) or BACK (page 3, back to page 1).
 ; Both pages reuse the same four cursor bytes (wOptionsTextSpeedCursorX...),
 ; so they are recomputed from the options every time a page is drawn.
@@ -45,15 +45,15 @@ DisplayOptionMenu:
 	jr z, .page1Text
 	dec a
 	jr z, .page2Text
-; page 3: only the first two boxes are used
-	hlcoord 0, 10
-	lb bc, 5, SCREEN_WIDTH
-	call ClearScreenArea
+; page 3
 	hlcoord 1, 1
 	ld de, ColorPaletteOptionText
 	call PlaceString
 	hlcoord 1, 6
 	ld de, BattleRulesOptionText
+	call PlaceString
+	hlcoord 1, 11
+	ld de, ExpShareOptionText
 	call PlaceString
 	ld de, OptionMenuBackText
 	jr .bottomRowText
@@ -200,15 +200,6 @@ DisplayOptionMenu:
 	call EraseMenuCursor
 	jp .loop
 .downPressed
-	call IsTwoRowOptionsPage
-	jr nz, .normalDown
-	cp OPTIONS_ROW2_Y
-	jr nz, .normalDown
-; page 3: second row -> bottom row
-	ld b, OPTIONS_BOTTOM_Y - OPTIONS_ROW2_Y
-	ld hl, wOptionsCancelCursorX
-	jr .updateMenuVariables
-.normalDown
 	cp OPTIONS_BOTTOM_Y
 	ld b, OPTIONS_ROW1_Y - OPTIONS_BOTTOM_Y
 	ld hl, wOptionsTextSpeedCursorX
@@ -224,15 +215,6 @@ DisplayOptionMenu:
 	inc hl
 	jr .updateMenuVariables
 .upPressed
-	call IsTwoRowOptionsPage
-	jr nz, .normalUp
-	cp OPTIONS_BOTTOM_Y
-	jr nz, .normalUp
-; page 3: bottom row -> second row
-	ld b, OPTIONS_ROW2_Y - OPTIONS_BOTTOM_Y
-	ld hl, wOptionsTextSpeedCursorX + 1
-	jr .updateMenuVariables
-.normalUp
 	cp OPTIONS_ROW2_Y
 	ld b, OPTIONS_ROW1_Y - OPTIONS_ROW2_Y
 	ld hl, wOptionsTextSpeedCursorX
@@ -253,14 +235,6 @@ DisplayOptionMenu:
 	ld [wTopMenuItemX], a
 	call PlaceUnfilledArrowMenuCursor
 	jp .loop
-
-; z if the current options page only has its first two rows (page 3); preserves a
-IsTwoRowOptionsPage:
-	ld c, a
-	ld a, [wOptionsPage]
-	cp NUM_OPTIONS_PAGES - 1
-	ld a, c
-	ret
 
 TextSpeedOptionText:
 	db   "TEXT SPEED"
@@ -293,6 +267,10 @@ ColorPaletteOptionText:
 BattleRulesOptionText:
 	db   "BATTLE RULES"
 	next " MODERN   GEN 1@"
+
+ExpShareOptionText:
+	db   "EXP. SHARE"
+	next " ON       OFF@"
 
 OptionMenuCancelText:
 	db "CANCEL@"
@@ -376,13 +354,18 @@ SetOptions2FromCursorPositions:
 SetOptions3FromCursorPositions:
 ; keep the bits that page 3 doesn't handle
 	ld a, [wOptions2]
-	and $ff ^ (PALETTE_STYLE_MASK | (1 << BIT_GEN1_BATTLE_RULES))
+	and $ff ^ (PALETTE_STYLE_MASK | (1 << BIT_GEN1_BATTLE_RULES) | (1 << BIT_EXP_SHARE))
 	ld d, a
 	ld a, [wOptionsBattleRulesCursorX]
 	cp OPTIONS_LEFT_X ; MODERN?
 	jr z, .modernBattleRules
 	set BIT_GEN1_BATTLE_RULES, d
 .modernBattleRules
+	ld a, [wOptionsExpShareCursorX]
+	cp OPTIONS_LEFT_X ; ON?
+	jr nz, .expShareOff
+	set BIT_EXP_SHARE, d
+.expShareOff
 	ld a, [wOptionsPaletteStyleCursorX]
 	ld e, PALETTE_STYLE_RED
 	cp OPTIONS_LEFT_X
@@ -503,6 +486,15 @@ SetCursorPositionsFromOptions3:
 .storeBattleRulesCursorX
 	ld [wOptionsBattleRulesCursorX], a
 	hlcoord 0, OPTIONS_ROW2_Y
+	call .placeUnfilledRightArrow
+	ld a, [wOptions2]
+	bit BIT_EXP_SHARE, a
+	ld a, OPTIONS_LEFT_X ; ON
+	jr nz, .storeExpShareCursorX
+	ld a, OPTIONS_ALT_X ; OFF
+.storeExpShareCursorX
+	ld [wOptionsExpShareCursorX], a
+	hlcoord 0, OPTIONS_ROW3_Y
 	call .placeUnfilledRightArrow
 ; cursor in front of Cancel
 	hlcoord 0, OPTIONS_BOTTOM_Y

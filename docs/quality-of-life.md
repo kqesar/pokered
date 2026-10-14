@@ -14,6 +14,24 @@ Small modern conveniences. Unlike the battle rules, they are always on.
 | G15 | **Run on Surf** | Holding B while surfing doubles the speed, like running (16 → 8 frames per tile). | `DoBikeSpeedup` |
 | 7 | **BOX LINK** | Key item that opens Bill's PC (Pokémon storage) from the bag, outside battles. Bill gives it right after the S.S. Ticket (or later if the bag was full). | item `BOX_LINK` ($60), `ItemUseBoxLink` → `BoxLinkPC`, `BillsHouseBillSSTicketText`, flag `EVENT_GOT_BOX_LINK` (an unused Route 25 flag) |
 
+## EXP. SHARE option (roadmap item 3)
+
+**Options → page 3 → EXP. SHARE: ON / OFF** (`wOptions2` bit 5, OFF by default).
+When ON, after a KO or a capture:
+
+1. the mons that fought get their usual experience (split between them, as in
+   Gen 1);
+2. every other healthy party mon gets **half of the full experience**, not split
+   (Gen 6+ behaviour). Example: a wild level-20 Rattata gives 162 EXP; Pidgey gets
+   162 if it fought, 80 if it stayed in the party.
+
+The Exp. All item is ignored while the option is ON (otherwise the bonus would be
+counted twice). Code: `GiveExpForEnemyMon` (core.asm) jumps to `ExpShareGiveExp`
+(experience.asm), which saves the experience data, gives the fighters their share,
+then calls `GainExperience` once per other mon with only its flag set, so
+`DivideExpDataByNumMonsGainingExp` does not split the half. Test:
+`tools/gx/tests/p4_exp_share.py`.
+
 ## Why changing boxes still saves
 
 The roadmap asked to change boxes *without saving*. Gen 1 keeps the current box in

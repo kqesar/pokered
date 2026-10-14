@@ -388,3 +388,63 @@ GrewLevelText:
 	text_far _GrewLevelText
 	sound_level_up
 	text_end
+
+; EXP. SHARE option (GX, Gen 6+ style), see docs/quality-of-life.md: the mons that
+; fought get their usual experience, then every other healthy party mon gets half
+; of the full experience, not split between them. The Exp. All item is ignored.
+; Scratch in wBuffer + 16..24 (LearnMove only uses wBuffer + 0..5).
+DEF EXP_DATA_LENGTH EQU NUM_STATS + 2 ; wEnemyMonBaseStats .. wEnemyMonBaseExp, as in FaintEnemyPokemon
+DEF wExpShareSavedData EQUS "(wBuffer + 16)"
+DEF wExpShareFighters  EQUS "(wBuffer + 16 + EXP_DATA_LENGTH)"
+DEF wExpShareSlot      EQUS "(wBuffer + 17 + EXP_DATA_LENGTH)"
+ExpShareGiveExp::
+	ld hl, wEnemyMonBaseStats
+	ld de, wExpShareSavedData
+	ld bc, EXP_DATA_LENGTH
+	call CopyData
+	ld a, [wPartyGainExpFlags]
+	ld [wExpShareFighters], a
+	xor a
+	ld [wBoostExpByExpAll], a
+	ld [wExpShareSlot], a
+	call GainExperience
+.loop
+	ld a, [wExpShareSlot]
+	ld hl, wPartyCount
+	cp [hl]
+	ret nc
+	ld c, a
+	ld a, [wExpShareFighters]
+	inc c
+.findFlag
+	rrca
+	dec c
+	jr nz, .findFlag
+	jr c, .next ; it fought: already done
+	ld hl, wExpShareSavedData
+	ld de, wEnemyMonBaseStats
+	ld bc, EXP_DATA_LENGTH
+	call CopyData
+	ld hl, wEnemyMonBaseStats
+	ld b, EXP_DATA_LENGTH
+.halve
+	srl [hl]
+	inc hl
+	dec b
+	jr nz, .halve
+	ld a, [wExpShareSlot]
+	ld c, a
+	ld a, 1
+	inc c
+.makeFlag
+	dec c
+	jr z, .gotFlag
+	add a
+	jr .makeFlag
+.gotFlag
+	ld [wPartyGainExpFlags], a
+	call GainExperience ; skips fainted mons
+.next
+	ld hl, wExpShareSlot
+	inc [hl]
+	jr .loop

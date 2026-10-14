@@ -6,7 +6,7 @@ The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has t
 |------|------|---------|
 | 1 | TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE | `wOptions` (original game) |
 | 2 | BIKE MUSIC / SURF MUSIC / POKéMON SPRITES | `wOptions2` |
-| 3 | COLOR PALETTE / BATTLE RULES (two rows; down from BATTLE RULES goes to the bottom row) | `wOptions2` |
+| 3 | COLOR PALETTE / BATTLE RULES / EXP. SHARE | `wOptions2` |
 
 NEXT moves forward one page. BACK on page 3 returns to page 1.
 
@@ -17,7 +17,7 @@ NEXT moves forward one page. BACK on page 3 returns to page 1.
 | 0-1 | `SPRITE_STYLE_MASK` | `SPRITE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
 | 2-3 | `PALETTE_STYLE_MASK` | `PALETTE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
 | 4 | `BIT_GEN1_BATTLE_RULES` | set = GEN 1 battle rules; 0, the default, = MODERN (special split, per-move split, Gen 3+ status / crit / catch rules, see [battle-rules.md](battle-rules.md)) |
-| 5 | — | free |
+| 5 | `BIT_EXP_SHARE` | set = EXP. SHARE ON: the whole party gets experience (see [quality-of-life.md](quality-of-life.md)) |
 | 6 | `BIT_BIKE_MUSIC` | set = play the bike music |
 | 7 | `BIT_SURF_MUSIC` | set = play the surf music |
 

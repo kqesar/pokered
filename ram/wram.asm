@@ -839,6 +839,7 @@ NEXTU
 ; and so does page 3
 wOptionsPaletteStyleCursorX:: db
 wOptionsBattleRulesCursorX:: db
+wOptionsExpShareCursorX:: db
 
 NEXTU
 ; tile ID of the badge number being drawn

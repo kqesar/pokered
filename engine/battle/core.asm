@@ -712,6 +712,11 @@ FaintEnemyPokemon:
 ; Gives the experience of the enemy mon to the mons that fought it (and to the
 ; whole party with the Exp. All). Also used for captures (GiveCatchExperience).
 GiveExpForEnemyMon:
+	ld a, [wOptions2]
+	bit BIT_EXP_SHARE, a
+	jr z, .noExpShareOption
+	jpfar ExpShareGiveExp ; GX: EXP. SHARE option (replaces the Exp. All)
+.noExpShareOption
 	ld b, EXP_ALL
 	call IsItemInBag
 	push af
