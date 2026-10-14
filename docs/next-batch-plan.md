@@ -325,3 +325,129 @@ The user asked to keep looking for things to do once batch 3 was finished.
 | Shiny ★ on the status screen | the old blocker (no glyph) solved: `$c0-$df` are blank in the English font |
 | α after the level of an alpha in the enemy HUD | the alpha status was only in the intro text |
 | Harness reads game RAM in WRAM bank 1 | a battle test failed when a frame ended with bank 2 mapped |
+
+---
+
+## Batch 4 (validated 2026-10-14)
+
+User request: do the recommendation (TM case, PC with items, CI), the 60 fps
+overworld, and both big projects (follower Pokémon **and** Mega Evolution); keep
+this plan up to date so that work can resume on another day. Added during the
+request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon.
+
+### How to resume
+
+1. Read this section; the first step whose status is not **done** is the next one.
+2. `make -j8 && make check`, then run the tests of the last done step
+   (`tools/gx/tests/README.md`, runner: `ls tools/gx/tests/*/*.py | xargs -P4 ...`).
+3. Each step = one commit (sometimes a few for the big ones), its doc page, its
+   test in `tools/gx/tests/<feature>/`, then its status updated here.
+4. Decisions taken without the user are marked **(default)**: they can be changed.
+
+### Steps
+
+| # | Step | Size | Status |
+|---|------|------|--------|
+| B4.0 | Shiny showcase video | S | todo |
+| B4.1 | PC (Bill + items) from the START menu | S | todo |
+| B4.2 | TM case | M | todo |
+| B4.3 | CI on GitHub Actions | M | todo |
+| B4.4 | 60 fps overworld (option) | L, risky | todo |
+| B4.5 | Follower Pokémon | L | todo |
+| B4.6 | Mega Evolution | L | todo |
+
+### B4.0 Shiny showcase video
+
+One battle where both sides are shiny: wild shiny mon (sparkle + colors), then the
+player's shiny lead (sparkle on send-out), a turn, then the status screen with the
+★. Captions and pauses so the video reads well; sound on.
+Test/video: `tools/gx/tests/shiny/s2_shiny_showcase.py`.
+
+### B4.1 PC from the START menu
+
+- Entry renamed **PC**; it opens the same main menu as a Pokémon Center PC (BILL's PC,
+  `<PLAYER>`'s PC for items, PROF.OAK's PC, PKMN LEAGUE), without the "turned on the
+  PC" text, then comes back to the START menu. **(default: the whole PC, as in a
+  Pokémon Center; the alternative is a two-entry submenu)**
+- Same gating as PC BOX (Bill's link, not in Cable Club rooms).
+- Test: `quality-of-life/q7_pc_box.py` extended (deposit / withdraw an item).
+
+### B4.2 TM case
+
+Problem: the bag has 20 slots; GX has 50 reusable TMs, 5 HMs and 11 evolution items.
+
+- **Storage**: one bit per TM / HM (55 bits) in 7 saved bytes, the `ds 7` after
+  `wToggleableObjectFlags` (unused in the original game, zero in old saves).
+- **Getting a TM / HM** (`GiveItem`, marts, gifts, PC withdraw): `AddItemToInventory`
+  on the bag redirects machines to the case and returns success; the key item
+  **TM CASE** (new item ID) is added to the bag the first time **(default: like
+  FireRed, which gives the case with the first TM)**.
+- **Old saves / debug**: when the bag opens, TMs / HMs still in the bag move to the
+  case and the TM CASE is added if missing.
+- **Queries**: `GetQuantityOfItemInBag` answers from the case for machines, so the
+  mart's "already have that machine", the HM-free field moves and scripts keep
+  working.
+- **Using it**: TM CASE > USE lists the owned machines (`DisplayListMenuID` on a list
+  built in a buffer, with the move info box), then the usual teach flow
+  (`ItemUseTMHM`). Not usable in battle. Machines cannot be tossed or sold (one
+  reusable copy each).
+- Test: `quality-of-life/b42_tm_case.py`; doc `docs/tm-case.md`.
+
+### B4.3 CI
+
+- The repository already has `.github/workflows/main.yml` (pret's: builds with RGBDS
+  v1.0.4, `.github/checkdiff.sh`). Add to it, for this fork: `make check`, then a
+  `tests` job: Python (current stable, checked on python.org when writing), `pip
+  install pyboy pillow numpy`, `ffmpeg`, the fast scripted tests (all but
+  `t12_battle_rules`), videos and screenshots uploaded as artifacts.
+- Versions are checked at writing time (rule: never from memory); actions pinned like
+  the existing file. Nothing is pushed: the user pushes.
+- Doc: `docs/tooling.md` (CI section), explained step by step (the user wants to learn
+  CI/CD).
+
+### B4.4 60 fps overworld
+
+Findings so far: `OverworldLoop` waits two frames per iteration (`DelayFrame` x2)
+and `AdvancePlayerSprite` moves 2 px per iteration over `wWalkCounter` = 8: the map
+and the sprites move at 30 fps.
+
+Plan, in this order (stop and document if a step shows too much risk):
+1. Research: how Shin Pokémon (pokered fork) and Polished Crystal do it, what depends
+   on the iteration rate (NPC movement and animation counters, scripted movement,
+   spinners, ledges, fishing, warps, bike speedup, the step counter).
+2. Option **OVERWORLD FPS: 30 / 60** on page 3 **(default: an option, 30 kept as
+   default until the tests are green everywhere)**.
+3. 60 mode: one `DelayFrame` per iteration, 1 px per iteration, `wWalkCounter` 16,
+   NPC delays and animation counters doubled where they count iterations.
+4. Tests: frames per step identical in both modes (walking, bike, surf, running),
+   NPC walking, a scripted escort (Oak), ledges, spinners, warps; video side by side.
+
+### B4.5 Follower Pokémon
+
+- Base: **pret/pokeyellow** (Pikachu follows the player). Study its follower engine
+  and port the movement core (follow the player's previous position, hide on
+  warps / bike / surf / scripted moves, reappear) **(default: no emotions, no Pikachu
+  happiness)**.
+- Sprite: the lead party mon's 16x16 icon (both frames), flipped for left / right
+  **(default: the icons we already have; real 4-direction sprites would need 192
+  sprite sheets)**.
+- Talking to it: its name and a cry. Option FOLLOWER: ON / OFF.
+- Risks: sprite slots (16 per map), VRAM tiles for sprites, scripted scenes that move
+  every sprite, maps with all slots used. Hidden where it cannot fit.
+
+### B4.6 Mega Evolution
+
+- **Forms, not species**: species indexes are full (`$c4` used, `$c8+` are trainers).
+  A mega is a battle form of its species: own base stats, types, pics, palette and
+  name, swapped in for the battle mon only; the party data never changes.
+- **Rules (default, Gen 1 has no held items)**: KEY STONE (key item) + the species'
+  MEGA STONE in the bag; once per battle, in the FIGHT menu (SELECT toggles MEGA, as
+  in X / Y). Abilities do not exist in Gen 1: ignored.
+- **Forms (20)**: Venusaur, Charizard X / Y, Blastoise, Beedrill, Pidgeot, Alakazam,
+  Slowbro, Gengar, Kangaskhan, Pinsir, Gyarados, Aerodactyl, Mewtwo X / Y, Steelix,
+  Scizor, Tyranitar, Aggron, Salamence. Data from PokeAPI; sprites from
+  pokeemerald-expansion (Gen 3 style, converted like the GX Gen 3 sprites), credited.
+- **Getting them**: KEY STONE and stones post-game (exact places decided in the step,
+  documented); a few post-game trainers mega evolve (Lance, the Champion).
+- Steps: data + sprites, battle swap (stats, types, pic, palette, HUD name), menu
+  toggle and animation, items and places, AI use, tests, doc `docs/mega-evolution.md`.
