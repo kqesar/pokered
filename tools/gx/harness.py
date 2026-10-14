@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Headless test harness for the GX ROMs (PyBoy).
+
+Usage (from a venv with `pip install pyboy pillow numpy`):
+
+    import sys; sys.path.insert(0, "tools/gx")
+    from harness import GX
+    gx = GX("league", video=True)      # copies the debug ROM to a work dir
+    gx.boot_debug()                     # Pallet Town, debug party
+    gx.set_event("EVENT_BEAT_ELITE_FOUR", False)
+    ...
+    gx.snap("01_something")             # PNG in ~/Images/pokemon-gx-tests/
+    gx.close()                          # writes the MP4 next to the PNGs
+
+The ROM is always copied to a scratch work dir: PyBoy writes the cartridge RAM
+(.sav) next to the ROM it runs, and once overwrote the user's debug save.
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+from pyboy import PyBoy
+
+REPO = Path(__file__).resolve().parents[2]
+OUT_DIR = Path.home() / "Images" / "pokemon-gx-tests"
+
+DIRS = {"up": "up", "down": "down", "left": "left", "right": "right"}
+
+
+def _parse_sym(path):
+    syms = {}
+    for line in open(path):
+        m = re.match(r"([0-9a-f]+):([0-9a-f]+) (\S+)", line)
+        if m:
+            syms[m.group(3)] = (int(m.group(1), 16), int(m.group(2), 16))
+    return syms
+
+
+def _species_names():
+    names = {}
+    for line in open(REPO / "constants/pokemon_constants.asm"):
+        m = re.match(r"\s*const (\w+)\s*; \$([0-9A-F]+)", line)
+        if m:
+            names[int(m.group(2), 16)] = m.group(1)
+    return names
+
+
+class GX:
+    def __init__(self, name, debug=True, video=False, workdir=None, sav=None):
+        self.name = name
+        rom = "pokered_debug" if debug else "pokered"
+        # scratch dir: $GX_WORKDIR (e.g. the session scratchpad) or the system temp
+        self.work = Path(workdir or tempfile.mkdtemp(prefix=f"gx_{name}_",
+                                                     dir=os.environ.get("GX_WORKDIR")))
+        self.work.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / f"{rom}.gbc", self.work / f"{rom}.gbc")
+        shutil.copy(REPO / f"{rom}.sym", self.work / f"{rom}.sym")
+        if sav:
+            shutil.copy(sav, self.work / f"{rom}.sav")
+        self.sym = _parse_sym(self.work / f"{rom}.sym")
+        self.species = _species_names()
+        self._consts = {}
+        self.pb = PyBoy(str(self.work / f"{rom}.gbc"), window="null", sound_emulated=video)
+        self.pb.set_emulation_speed(0)
+        self.caption = ""
+        self._ff = None
+        self._audio = None
+        self._frame = 0
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        if video:
+            # video (30 fps, every 2nd frame) and sound (every frame, s8 stereo)
+            # are recorded separately and muxed in close()
+            self.video_path = OUT_DIR / f"{name}.mp4"
+            self._video_tmp = self.work / "video.mp4"
+            self._audio_path = self.work / "audio.raw"
+            self._audio = open(self._audio_path, "wb")
+            self._ff = subprocess.Popen(
+                ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo",
+                 "-pix_fmt", "rgb24", "-s", "160x160", "-r", "30", "-i", "-",
+                 "-vf", "scale=480:480:flags=neighbor", "-c:v", "libx264",
+                 "-pix_fmt", "yuv420p", "-crf", "20", str(self._video_tmp)],
+                stdin=subprocess.PIPE)
+
+    # ---------------------------------------------------------------- frames
+    def _frame_image(self):
+        img = Image.new("RGB", (160, 160), (16, 16, 24))
+        img.paste(self.pb.screen.image.convert("RGB"), (0, 0))
+        if self.caption:
+            ImageDraw.Draw(img).text((2, 146), self.caption[:32], fill=(240, 240, 240))
+        return img
+
+    def tick(self, n=1):
+        for _ in range(n):
+            self.pb.tick(1, True)
+            self._frame += 1
+            if self._ff:
+                self._audio.write(self.pb.sound.ndarray.tobytes())
+                if self._frame % 2 == 0:
+                    self._ff.stdin.write(self._frame_image().tobytes())
+
+    def hold_still(self, seconds):
+        """Pad the video so a screen can be read."""
+        self.tick(int(seconds * 60))
+
+    def snap(self, label):
+        path = OUT_DIR / f"{self.name}_{label}.png"
+        self._frame_image().resize((480, 480), Image.NEAREST).save(path)
+        return path
+
+    def close(self):
+        if self._ff:
+            self._ff.stdin.close()
+            self._ff.wait()
+            self._audio.close()
+            subprocess.run(
+                ["ffmpeg", "-loglevel", "error", "-y", "-i", str(self._video_tmp),
+                 "-f", "s8", "-ar", str(self.pb.sound.sample_rate), "-ac", "2",
+                 "-i", str(self._audio_path), "-c:v", "copy", "-c:a", "aac",
+                 "-b:a", "128k", "-shortest", str(self.video_path)], check=True)
+            self._ff = None
+        self.pb.stop(save=False)
+
+    # ---------------------------------------------------------------- memory
+    def addr(self, name):
+        return self.sym[name][1] if isinstance(name, str) else name
+
+    def r8(self, name, off=0):
+        return self.pb.memory[self.addr(name) + off]
+
+    def w8(self, name, val, off=0):
+        self.pb.memory[self.addr(name) + off] = val & 0xFF
+
+    def r16(self, name, off=0):
+        a = self.addr(name) + off
+        return self.pb.memory[a] << 8 | self.pb.memory[a + 1]
+
+    def w16(self, name, val, off=0):
+        a = self.addr(name) + off
+        self.pb.memory[a] = (val >> 8) & 0xFF
+        self.pb.memory[a + 1] = val & 0xFF
+
+    def const(self, *names):
+        """Value of assembler constants (resolved by rgbasm, cached)."""
+        missing = [n for n in names if n not in self._consts]
+        if missing:
+            src = self.work / "const.asm"
+            src.write_text('INCLUDE "includes.asm"\n' + "".join(
+                f'PRINTLN "{n}=", {n}\n' for n in missing))
+            out = subprocess.run(["rgbasm", "-I", str(REPO), "-o", str(self.work / "const.o"),
+                                  str(src)], capture_output=True, text=True, check=True).stdout
+            for line in out.splitlines():
+                k, v = line.split("=")
+                self._consts[k] = int(v.strip().lstrip("$"), 16) if v.strip().startswith("$") else int(v)
+        vals = [self._consts[n] for n in names]
+        return vals[0] if len(vals) == 1 else vals
+
+    def event(self, name):
+        v = self.const(name)
+        return bool(self.r8("wEventFlags", v // 8) >> (v % 8) & 1)
+
+    def set_event(self, name, on=True):
+        v = self.const(name)
+        b = self.r8("wEventFlags", v // 8)
+        b = b | (1 << v % 8) if on else b & ~(1 << v % 8)
+        self.w8("wEventFlags", b, v // 8)
+
+    def set_bit(self, name, bit, on=True):
+        b = self.r8(name)
+        self.w8(name, b | (1 << bit) if on else b & ~(1 << bit))
+
+    def call(self, label, max_frames=600):
+        """Run a ROM routine as if `call label` was executed now (returns to the
+        current PC). Only for routines that are safe to run from the overworld
+        loop; returns once the routine has returned."""
+        rf = self.pb.register_file
+        bank, target = self.sym[label]
+        assert bank == 0, "call() only supports home bank routines"
+        ret = rf.PC
+        sp = rf.SP - 2
+        self.pb.memory[sp] = ret & 0xFF
+        self.pb.memory[sp + 1] = ret >> 8
+        rf.SP = sp
+        rf.PC = target
+        for _ in range(max_frames):
+            self.tick()
+            if self.pb.register_file.SP > sp:
+                return
+        raise TimeoutError(label)
+
+    # ---------------------------------------------------------------- input
+    def press(self, button, hold=4, after=8):
+        self.pb.button_press(button)
+        self.tick(hold)
+        self.pb.button_release(button)
+        self.tick(after)
+
+    def a_until(self, cond, max_presses=60, button="a", gap=12):
+        for _ in range(max_presses):
+            if cond():
+                return True
+            self.press(button, after=gap)
+        return cond()
+
+    def wait_until(self, cond, max_frames=600):
+        for _ in range(max_frames):
+            if cond():
+                return True
+            self.tick()
+        return cond()
+
+    def pos(self):
+        return self.r8("wXCoord"), self.r8("wYCoord")
+
+    def cur_map(self):
+        return self.r8("wCurMap")
+
+    def step(self, direction, timeout=40):
+        """One tile in a direction. False if blocked (wall, NPC, map change)."""
+        start, m = self.pos(), self.cur_map()
+        self.pb.button_press(direction)
+        moved = False
+        for _ in range(timeout):
+            self.tick()
+            if self.pos() != start or self.cur_map() != m:
+                moved = True
+                break
+        self.pb.button_release(direction)
+        # let the walk animation finish before the next input
+        self.wait_until(lambda: self.r8("wWalkCounter") == 0, 30)
+        self.tick(2)
+        return moved
+
+    def _walk_grid(self):
+        """Walkable map cells visible on screen: {(map_x, map_y): bool}.
+        A cell is walkable when its bottom-left tile is in the tileset collision
+        list (the same test the game does) and no sprite stands on it."""
+        ptr = self.r8("wTilesetCollisionPtr") | self.r8("wTilesetCollisionPtr", 1) << 8
+        passable = set()
+        while self.pb.memory[ptr] != 0xFF:
+            passable.add(self.pb.memory[ptr])
+            ptr += 1
+        px, py = self.pos()
+        grid = {}
+        for by in range(9):
+            for bx in range(10):
+                tile = self.r8("wTileMap", (2 * by + 1) * 20 + 2 * bx)
+                grid[(px - 4 + bx, py - 4 + by)] = tile in passable
+        for n in range(1, 16):
+            if self.r8("wSpriteStateData1", n * 16) and self.r8("wSpriteStateData1", n * 16 + 2) != 0xFF:
+                cell = (self.r8("wSpriteStateData2", n * 16 + 5) - 4,
+                        self.r8("wSpriteStateData2", n * 16 + 4) - 4)
+                if cell in grid:
+                    grid[cell] = False
+        return grid
+
+    def walk_to(self, tx, ty, max_legs=40):
+        """Walk to a map cell. Plans a BFS over the cells seen so far on this map,
+        treating unseen cells as walkable, and replans after each step as the
+        screen reveals more (so mazes and counters are handled).
+        Returns True once there, or as soon as a warp changes the map."""
+        from collections import deque
+        moves = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
+        start_map = self.cur_map()
+        known = {}
+        w, h = self.r8("wCurMapWidth") * 2, self.r8("wCurMapHeight") * 2
+        for _ in range(max_legs * 10):
+            if self.pos() == (tx, ty):
+                return True
+            known.update(self._walk_grid())
+            src = self.pos()
+            prev = {src: None}
+            queue = deque([src])
+            while queue and (tx, ty) not in prev:
+                c = queue.popleft()
+                for d in moves:
+                    n = (c[0] + d[0], c[1] + d[1])
+                    if n in prev or not (0 <= n[0] < w and 0 <= n[1] < h):
+                        continue
+                    # the target itself may be a warp: always allow it
+                    if known.get(n, True) or n == (tx, ty):
+                        prev[n] = c
+                        queue.append(n)
+            if (tx, ty) not in prev:
+                return False
+            cell = (tx, ty)
+            while prev[cell] != src:
+                cell = prev[cell]
+            if not self.ready():
+                self.settle(stable=10)
+                continue
+            if not self.step(moves[(cell[0] - src[0], cell[1] - src[1])]) and self.ready():
+                known[cell] = False  # blocked: mark and replan
+            if self.cur_map() != start_map:
+                return True
+        return False
+
+    def walk(self, path):
+        """path: 'u3 l2 d1 r4' (direction letter + tile count)."""
+        names = {"u": "up", "d": "down", "l": "left", "r": "right"}
+        for tok in path.split():
+            for _ in range(int(tok[1:] or 1)):
+                if not self.step(names[tok[0]]):
+                    return False
+        return True
+
+    # ---------------------------------------------------------------- boot
+    def boot_debug(self):
+        """Debug ROM: skip the title screen into Pallet Town with the debug party."""
+        self.tick(600)
+        for _ in range(6):
+            self.press("start", after=40)
+        ok = self.wait_until(lambda: self.r8("wCurMap") == 0 and self.r8("wJoyIgnore") == 0, 900)
+        self.tick(30)
+        return ok
+
+    def ready(self):
+        """Player controllable on the overworld (no script, text or walk running).
+        wFontLoaded bit 0 is set while a text box uses the font tiles."""
+        return (self.r8("wJoyIgnore") == 0 and self.r8("wWalkCounter") == 0
+                and self.r8("wFontLoaded") & 1 == 0
+                and self.r8("wSimulatedJoypadStatesIndex") == 0 and not self.in_battle()
+                and self.r8("wStatusFlags6") & (1 << self.const("BIT_FLY_WARP")) == 0)
+
+    def wait_ready(self, max_frames=900, extra=20):
+        ok = self.wait_until(self.ready, max_frames)
+        self.tick(extra)
+        return ok
+
+    def settle(self, stable=60, max_frames=3000, button="b"):
+        """Close texts (pressing B) until the player stays controllable for
+        `stable` frames: map scripts that run after a battle or a warp often
+        open a text box a few frames later."""
+        calm = 0
+        for i in range(max_frames):
+            if self.ready():
+                calm += 1
+                if calm >= stable:
+                    return True
+                self.tick()
+            else:
+                calm = 0
+                self.press(button, after=20)
+        return False
+
+    def fly_to(self, map_const):
+        """Warp to a town / fly destination through the fly-warp path."""
+        target = self.const(map_const)
+        self.w8("wDestinationMap", target)
+        self.set_bit("wStatusFlags6", self.const("BIT_FLY_WARP"))
+        ok = self.wait_until(lambda: self.cur_map() == target, 900)
+        return self.wait_ready(extra=40) and ok
+
+    def enter(self, direction, max_frames=300):
+        """Step through a door / warp and wait until the new map is playable."""
+        m = self.cur_map()
+        self.step(direction)
+        ok = self.wait_until(lambda: self.cur_map() != m, max_frames)
+        return self.wait_ready(extra=30) and ok
+
+    # ---------------------------------------------------------------- battle
+    def in_battle(self):
+        return self.r8("wIsInBattle") != 0
+
+    def enemy_party(self):
+        n = self.r8("wEnemyPartyCount")
+        out = []
+        for i in range(min(n, 6)):
+            species = self.r8("wEnemyPartySpecies", i)
+            level = self.r8("wEnemyMon1Level", i * 44)
+            out.append((self.species.get(species, hex(species)), level))
+        return out
+
+    def ko_enemy_party(self):
+        """Faint the whole enemy party so the end of the player's next turn ends
+        the battle. Only call it once the first enemy mon is out
+        (wEnemyMonSpecies set): with every HP at 0 before the send-out, the game
+        finds no mon to send and reads garbage."""
+        n = self.r8("wEnemyPartyCount")
+        for i in range(n):
+            self.w16("wEnemyMon1HP", 0, i * 44)
+        self.w16("wEnemyMonHP", 0)
+
+    def win_battle(self, max_presses=120):
+        """Wait for the first send-out, faint the enemy party, then press A
+        through FIGHT / move / texts until the battle is over."""
+        self.a_until(lambda: self.r8("wEnemyMonSpecies") != 0, 30, gap=20)
+        self.tick(60)
+        self.ko_enemy_party()
+        ok = self.a_until(lambda: not self.in_battle(), max_presses, gap=20)
+        return self.settle() and ok

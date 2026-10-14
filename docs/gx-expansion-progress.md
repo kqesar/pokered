@@ -81,9 +81,17 @@ Protector, Electirizer, Magmarizer.
 
 ## Testing
 
-Headless tests with PyBoy (venv in the session scratchpad: `pip install pyboy pillow`).
+Headless tests with PyBoy (venv in the session scratchpad: `pip install pyboy pillow numpy`)
+through `tools/gx/harness.py`: it copies the ROM to a scratch dir (`$GX_WORKDIR`), resolves
+symbols and assembler constants, records an MP4 **with sound** of the run, and provides
+`walk_to` (BFS on the tileset collision + NPCs, replans as the screen reveals the map),
+`fly_to`, `enter`, `settle` (closes texts until the player is free), `win_battle`
+(faints the enemy party after its first send-out) and event helpers.
 The debug ROM boots straight into Pallet Town; a wild battle is started by writing
-`wCurEnemyLevel` then `wCurOpponent` in RAM. Screenshots go to `~/Images/pokemon-gx-tests/`.
+`wCurEnemyLevel` then `wCurOpponent` in RAM. Screenshots and videos go to
+`~/Images/pokemon-gx-tests/`.
+Trap: faint the enemy party only after the first send-out (`wEnemyMonSpecies` set),
+otherwise the game finds no mon to send out and prints garbage.
 Measured: walk 16 frames/tile, run (B) 8, bike 8, bike + B 4.
 
 ## Pitfalls found on the way (read before touching these areas)
