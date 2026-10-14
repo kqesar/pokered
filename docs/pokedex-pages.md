@@ -25,13 +25,38 @@ The font has no `<`, `>`, `=` or `+`, hence the words for Tyrogue's condition.
 The pages are skipped when the screen opens right after a capture (`wIsInBattle`
 set): A or B then closes it as before, so catching stays quick.
 
-## Not done
+## AREA: super rod spots
 
-The roadmap also listed *where to find it for every method*. Gen 1's AREA entry
-already shows grass and water nests on the town map; fishing spots, gifts and
-static encounters are not shown yet.
+Gen 1's AREA entry shows the grass and surf nests found in `WildDataPointers`. GX
+adds the **Super Rod** spots (`SuperRodData`, data/wild/super_rod.asm), where the GX
+water species (Kingdra, Politoed, Slowking) and most fish come from.
 
-## Test
+| Piece | Where |
+|---|---|
+| After the land / water scan, every `SuperRodData` map whose group holds the species is appended | `FindWildLocationsOfMon` (`engine/items/item_effects.asm`) |
+| Appending skips a map already listed and stops at 29 entries | `AddWildLocation` (same file) |
+
+Why the cap: the list lives in `wBuffer` (30 bytes, `$ff`-terminated) and Gen 1 never
+checked its length. Grass + surf + fishing maps reach 23 entries for Goldeen once the
+duplicates are skipped (a map listed for surfing and fishing); without the
+deduplication on insertion it reached the 29-entry cap and dropped real spots.
+
+Not shown, as before or by choice:
+
+- **Old Rod / Good Rod**: they work on any water, so every water map would light up.
+- **Pallet Town** (map 0): `ZeroOutDuplicatesInList` marks removed entries with 0, so
+  map 0 can never be listed. Its super rod group is Viridian City's.
+- **Cerulean Cave**: `DisplayWildLocations` hides it on purpose (Mewtwo's cave, a
+  post-game secret). Kingdra, Politoed and Slowking bite only there (super rod group
+  11, level 60), so their AREA still reads "area unknown": they are found through
+  evolution before that. Seadra also bites on Route 23 (group 9).
+- Gifts, trades and static encounters (no table to read).
+
+## Tests
+
+`tools/gx/tests/g6_area_fishing.py` (video `g6_area_fishing.mp4`): for every species of
+`SuperRodData`, `FindWildLocationsOfMon` lists all its super rod maps without
+duplicates and within the buffer; AREA of Horsea (17 nests) and Seadra in the Pokédex.
 
 `tools/gx/tests/g6_pokedex_pages.py`: START > POKéDEX > DATA for Bulbasaur, Kadabra,
 Eevee and Tyrogue, every page captured (video `g6_pokedex_pages.mp4`).

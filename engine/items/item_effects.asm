@@ -2969,8 +2969,70 @@ FindWildLocationsOfMon:
 	inc c
 	jr .loop
 .done
+; GX: super rod spots too (docs/pokedex-pages.md). Pallet Town (map 0) cannot be
+; listed: 0 marks a removed duplicate; its group is Viridian City's anyway.
+	ld hl, SuperRodData
+.superRodLoop
+	ld a, [hli] ; map
+	cp $ff
+	jr z, .terminate
+	ld c, a
+	ld a, [hli]
+	push hl
+	ld h, [hl]
+	ld l, a
+	ld b, [hl] ; number of mons in the group
+.groupLoop
+	inc hl ; level
+	inc hl
+	ld a, [wPokedexNum]
+	cp [hl]
+	ld a, c
+	call z, AddWildLocation
+	dec b
+	jr nz, .groupLoop
+	pop hl
+	inc hl
+	jr .superRodLoop
+.terminate
 	ld a, $ff ; list terminator
 	ld [de], a
+	ret
+
+; GX: a = map, appended to the list at de unless it is already listed or wBuffer
+; is full (with fishing, a common species is found on more maps than it holds)
+AddWildLocation:
+	push hl
+	push bc
+	ld b, a
+	ld hl, wBuffer
+.findLoop
+	ld a, l
+	cp e
+	jr nz, .compare
+	ld a, h
+	cp d
+	jr z, .notListed
+.compare
+	ld a, [hli]
+	cp b
+	jr z, .done
+	jr .findLoop
+.notListed
+	ld a, d
+	cp HIGH(wBuffer + 29)
+	jr nz, .add
+	ld a, e
+	cp LOW(wBuffer + 29)
+	jr z, .done ; full: keep room for the terminator
+.add
+	ld a, b
+	ld [de], a
+	inc de
+.done
+	ld a, b
+	pop bc
+	pop hl
 	ret
 
 CheckMapForMon:
@@ -2981,8 +3043,7 @@ CheckMapForMon:
 	cp [hl]
 	jr nz, .nextEntry
 	ld a, c
-	ld [de], a
-	inc de
+	call AddWildLocation
 .nextEntry
 	inc hl
 	inc hl

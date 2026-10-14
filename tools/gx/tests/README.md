@@ -12,7 +12,7 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 
 | Script | Feature | Checks |
 |--------|---------|--------|
-| `a2_league.py rematch\|first` | Elite Four / Champion teams | enemy party of the 5 League battles, played through the real rooms |
+| `a2_league.py [rematch\|first]` | Elite Four / Champion teams | enemy party of the 5 League battles, played through the real rooms |
 | `c_move_tutor.py` | Move Tutor / Reminder / Deleter | moves and money after each service |
 | `g1_other_fossil.py` | post-game second fossil | Helix Fossil given once after the League |
 | `g14_fishing.py [casts]` | rod tables | species fished with the Good Rod (Pallet) and the Super Rod (Cerulean Cave) |
@@ -32,3 +32,4 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `g9_daycare.py` | Day Care | exp per step with badges, missed moves with the forget dialog, evolution, level cap at withdrawal |
 | `g10_dv_viewer.py` | DV / stat exp panel | SELECT on the status screen (menu and battle): values, boxes restored, page 2, battle screen back |
 | `t17_gx_guide.py` | GX guide NPC | topic menu, every text page (cursor, no character under the ▼), CANCEL |
+| `g6_area_fishing.py` | Pokédex AREA | super rod maps listed (unit, every fished species), nests of Horsea / Seadra |

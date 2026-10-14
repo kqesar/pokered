@@ -1,9 +1,9 @@
 """A2: Elite Four / Champion teams, first run vs rematch, through the real rooms.
-usage: a2_league.py rematch|first [stop_after_n_battles]"""
+usage: a2_league.py [rematch|first] [stop_after_n_battles] (default: rematch)"""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from harness import GX
 
-rematch = sys.argv[1] == "rematch"
+rematch = len(sys.argv) < 2 or sys.argv[1] == "rematch"
 stop_after = int(sys.argv[2]) if len(sys.argv) > 2 else 99
 name = "a2_league_" + ("rematch" if rematch else "first_run")
 gx = GX(name, video=True)
