@@ -8,6 +8,7 @@ ViridianPokecenter_TextPointers:
 	dw_const ViridianPokecenterGentlemanText,        TEXT_VIRIDIANPOKECENTER_GENTLEMAN
 	dw_const ViridianPokecenterCooltrainerMText,     TEXT_VIRIDIANPOKECENTER_COOLTRAINER_M
 	dw_const ViridianPokecenterLinkReceptionistText, TEXT_VIRIDIANPOKECENTER_LINK_RECEPTIONIST
+	dw_const ViridianPokecenterGXGuideText,          TEXT_VIRIDIANPOKECENTER_GX_GUIDE
 
 ViridianPokecenterNurseText:
 	script_pokecenter_nurse
@@ -22,3 +23,8 @@ ViridianPokecenterCooltrainerMText:
 
 ViridianPokecenterLinkReceptionistText:
 	script_cable_club_receptionist
+
+ViridianPokecenterGXGuideText:
+	text_asm
+	farcall GXGuide ; GX: the same guide as Celadon Dept. Store 4F (docs/gx-guide.md)
+	jp TextScriptEnd

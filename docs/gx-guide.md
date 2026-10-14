@@ -3,15 +3,17 @@
 Roadmap item 17. A guide stands behind the counter of **Celadon Dept. Store 4F**, at
 (8, 7), next to the two clerks who sell the GX evolution items; the player talks to
 her across the counter from (8, 5). She explains what GX adds, for players who never
-open the docs.
+open the docs. A second guide (batch 3) stands in the hall of **Viridian City's
+Pokémon Center**, at (7, 4), so players meet her from the first town on: same
+routine, same topics.
 
 | Topic | Covers | Details in |
 |---|---|---|
-| ITEMS | the stones and held items sold on this floor, the Cable Link for trade evolutions, the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [pokedex-pages.md](pokedex-pages.md) |
-| BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, the BATTLE RULES option | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md) |
+| ITEMS | the stones and held items sold in Celadon, the Cable Link for trade evolutions, the move shown under the bag list for TMs, the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [pokedex-pages.md](pokedex-pages.md) |
+| BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, alpha Pokémon, the BATTLE RULES option | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md) |
 | OPTIONS | the three option pages, EXP. SHARE | [options.md](options.md) |
-| STATUS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
-| EXTRAS | Move Tutor / Reminder / Deleter in Saffron, Day Care, reusable TMs, Box Link, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |
+| STATUS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle, the Shiny Charm | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
+| EXTRAS | Move Tutor / Reminder / Deleter in Saffron, Day Care, reusable TMs, HMs used without teaching them, PC BOX, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |
 | LEAGUE | Elite Four rematch teams, the lobby battles, the Cinnabar Lab second fossil | [post-game-battles.md](post-game-battles.md), [pokedex-completion.md](pokedex-completion.md) |
 
 The texts tell where to look, not how the mechanics work: a player who wants the
@@ -21,8 +23,8 @@ numbers has the docs.
 
 | Piece | Where |
 |---|---|
-| NPC (Beauty sprite, `STAY`, facing up) | `data/maps/objects/CeladonMart4F.asm`, text `TEXT_CELADONMART4F_GX_GUIDE` |
-| Map text: `text_asm`, `farcall GXGuide`, `jp TextScriptEnd` (which reloads the map view, so the menu box needs no cleanup) | `scripts/CeladonMart4F.asm` |
+| NPCs (Beauty sprite, `STAY`) | `data/maps/objects/CeladonMart4F.asm` (`TEXT_CELADONMART4F_GX_GUIDE`, facing up), `data/maps/objects/ViridianPokecenter.asm` (`TEXT_VIRIDIANPOKECENTER_GX_GUIDE`, facing down) |
+| Map text: `text_asm`, `farcall GXGuide`, `jp TextScriptEnd` (which reloads the map view, so the menu box needs no cleanup) | `scripts/CeladonMart4F.asm`, `scripts/ViridianPokecenter.asm` |
 | Topic menu and texts | `GXGuide` (`engine/events/gx_guide.asm`, section "GX Guide") |
 
 The menu follows the vending machine's pattern (`TextBoxBorder` + `PlaceString` +
@@ -52,3 +54,6 @@ calling `GXGuide`.
 `tools/gx/tests/gx-guide/t17_gx_guide.py` (video `t17_gx_guide.mp4`): talks to the guide,
 reads the menu from the tile map, opens each topic, checks the cursor stays on the
 chosen topic and that no text line reaches the ▼ column, then CANCEL.
+
+`tools/gx/tests/gx-guide/t17b_viridian_guide.py` (video): the Viridian guide opens
+the same topic menu, CANCEL goes back to the overworld.
