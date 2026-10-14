@@ -49,3 +49,30 @@ Pikachu forced shiny (sparkle, orange colors), a shiny Mewtwo on the player's si
 its status screen. The harness `call_async` now also starts routines from the entry
 of `Joypad`: the battle menu polls the pad in ROMX code and never reaches
 `DelayFrame`.
+
+## Shiny Charm (batch 3)
+
+Key item `SHINY_CHARM` ($60, the ID the removed BOX LINK used), given **once** by the
+Game Designer (Celadon Mansion 3F) together with the Diploma, when the Pokédex is
+complete (`EVENT_GOT_SHINY_CHARM`, an unused Celadon flag). With a full bag he asks
+to come back and still shows the Diploma.
+
+Effect: `RollWildMonDVs` (engine/battle/wild_dvs.asm, called by `LoadEnemyMonData`
+for every wild mon that is not transformed) rolls the DVs up to **3 times** while
+they are not shiny, so the odds go from 1 / 8192 to about 3 / 8192, the same ×3 as
+the modern charm (1 / 4096 → 3 / 4096). It covers all wild Pokémon, static ones and
+fishing included; alphas keep their DVs (never shiny), trainers keep fixed DVs.
+
+```mermaid
+flowchart LR
+    S[LoadEnemyMonData, wild] --> A{alpha?}
+    A -->|yes| K[DVs $ffff kept]
+    A -->|no| C{SHINY CHARM<br>in the bag?}
+    C -->|no| R1[1 roll]
+    C -->|yes| R3[up to 3 rolls,<br>stop on a shiny one]
+```
+
+Test: `tools/gx/tests/shiny/g17_shiny_charm.py` (video): the gift with the Diploma
+(every text page checked against the ▼ column), only once; `IsShinyDVs` is reached
+once per wild mon without the charm and three times with it, and a shiny roll is
+kept at once.

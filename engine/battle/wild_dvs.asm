@@ -1,5 +1,5 @@
-; Wild Pokémon DVs (GX): alpha Pokémon and, later, the Shiny Charm. See
-; docs/alpha-pokemon.md.
+; Wild Pokémon DVs (GX): alpha Pokémon and the Shiny Charm. See
+; docs/alpha-pokemon.md and docs/shiny.md.
 ;
 ; An alpha is a random wild encounter (grass, water, caves: not fishing nor the
 ; static encounters) that is 5 levels higher and has all its DVs at 15. Nothing new
@@ -9,6 +9,7 @@
 DEF ALPHA_ENCOUNTER_CHANCE EQU 3 ; out of 256
 DEF ALPHA_LEVEL_BONUS EQU 5
 DEF ALPHA_CRY_PITCH_DOWN EQU $40
+DEF SHINY_CHARM_ROLLS EQU 3
 
 ; DetermineWildOpponent, once a random encounter happens: decide whether it is an
 ; alpha. wEnemyMonDVs = $ffff marks an alpha for RollWildMonDVs, 0 a plain mon.
@@ -33,14 +34,29 @@ RollAlphaEncounter::
 	ld [wEnemyMonDVs + 1], a
 	ret
 
-; LoadEnemyMonData, wild mon that is not transformed: set wEnemyMonDVs.
+; LoadEnemyMonData, wild mon that is not transformed: set wEnemyMonDVs. With the
+; Shiny Charm, DVs that are not shiny are rolled again twice (3 / 8192, close to the
+; modern 3 / 4096 for the Gen 2 rule).
 RollWildMonDVs::
 	call IsAlphaWildMon
 	ret c ; all 15 already
+	ld b, SHINY_CHARM
+	call IsItemInBag
+	ld c, 1
+	jr z, .roll
+	ld c, SHINY_CHARM_ROLLS
+.roll
+	push bc
 	call Random
 	ld [wEnemyMonDVs], a
 	call Random
 	ld [wEnemyMonDVs + 1], a
+	ld hl, wEnemyMonDVs
+	call IsShinyDVs
+	pop bc
+	ret c
+	dec c
+	jr nz, .roll
 	ret
 
 ; Returns carry if the enemy is an alpha: a random wild encounter (no

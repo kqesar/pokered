@@ -48,10 +48,50 @@ CeladonMansion3FGameDesignerText:
 	text_far _CeladonMansion3FGameDesignerCompletedDexText
 	text_promptbutton
 	text_asm
+; GX: the Shiny Charm comes with the Diploma, once
+	CheckEvent EVENT_GOT_SHINY_CHARM
+	jr nz, .diploma
+	ld hl, .ShinyCharmText
+	call PrintText
+	lb bc, SHINY_CHARM, 1
+	call GiveItem
+	ld hl, .ShinyCharmNoRoomText
+	jr nc, .printCharmText
+	SetEvent EVENT_GOT_SHINY_CHARM
+	ld hl, .ReceivedShinyCharmText
+	call PrintText
+	ld hl, .ShinyCharmInfoText
+.printCharmText
+	call PrintText
+.diploma
 	callfar DisplayDiploma
 	ld a, TRUE
 	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
 	jp TextScriptEnd
+
+.ShinyCharmText:
+	text "Here, take this"
+	line "SHINY CHARM too!"
+	prompt
+
+.ReceivedShinyCharmText:
+	text "<PLAYER> received"
+	line "a SHINY CHARM!@"
+	sound_get_key_item
+	text_promptbutton
+	text_end
+
+.ShinyCharmInfoText:
+	text "Shiny #MON will"
+	line "show up more"
+	cont "often for you!"
+	prompt
+
+.ShinyCharmNoRoomText:
+	text "Your bag is full!"
+	line "Come back later"
+	cont "for a gift."
+	prompt
 
 CeladonMansion3FGameProgramPCText:
 	text_far _CeladonMansion3FGameProgramPCText

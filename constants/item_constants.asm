@@ -105,6 +105,7 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const PROTECTOR     ; $5D
 	const ELECTIRIZER   ; $5E
 	const MAGMARIZER    ; $5F
+	const SHINY_CHARM   ; $60 ; GX: more shiny wild Pokémon (Game Designer, Diploma)
 DEF NUM_ITEMS EQU const_value - 1
 
 ; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm)

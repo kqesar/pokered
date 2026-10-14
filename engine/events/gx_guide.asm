@@ -153,6 +153,10 @@ GXGuideStatusText:
 	para "A shiny #MON"
 	line "sparkles when it"
 	cont "enters battle!"
+	para "Complete the"
+	line "#DEX: the GAME"
+	cont "DESIGNER gives a"
+	cont "SHINY CHARM!"
 	prompt
 
 GXGuideExtrasText:

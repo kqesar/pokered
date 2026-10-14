@@ -308,6 +308,6 @@ and screenshots sorted by feature. Everything must be pixel perfect.
 | E | **Hoenn icons (C)** — **done 2026-10-14** | Gen 8 box icons reduced by hand to 16x16 (`tools/gx/hoenn_icons.py` holds the grids) |
 | 6 | **Field moves without teaching HMs** — **done 2026-10-14** | a party mon that *can learn* an HM the player owns can use it in the field (party menu list, A-button prompts, Flash prompt) like Polished Crystal / Let's Go; badges still required |
 | 5 | **Alpha Pokémon** — **done 2026-10-14** ([alpha-pokemon.md](alpha-pokemon.md)) | ~1 % of random wild encounters: level +5, all DVs 15, "An ALPHA X appeared!", deeper cry, EXP ×1.5. Alpha = wild mon with DVs $FFFF, nothing new saved |
-| G17 | **Shiny Charm** | key item from the Game Designer (Celadon Mansion) with the Diploma: wild DVs are re-rolled twice when not shiny (3 / 8192) |
+| G17 | **Shiny Charm** — **done 2026-10-14** ([shiny.md](shiny.md#shiny-charm-batch-3)) | key item from the Game Designer (Celadon Mansion) with the Diploma: wild DVs are re-rolled twice when not shiny (3 / 8192) |
 | Q1 | **Text width linter** | `tools/gx/check_text.py`: every text line ≤ 18 tiles, ≤ 17 before a ▼ wait (`#` = 4 tiles, `<PLAYER>` = 7) |
 | Q2 | **Bank space report** | `tools/gx/bank_space.py`: free bytes per bank from `pokered.map`, warning under a threshold; `make check` runs Q1 + Q2 |

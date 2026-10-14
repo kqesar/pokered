@@ -44,3 +44,4 @@ ls tools/gx/tests/*/*.py | xargs -P 4 -I{} sh -c 'GX_WORKDIR=/tmp/gxwork /tmp/gx
 | `move-info-box/g12b_move_info_box.py` | move info box under lists | box text vs move data (bag, battle bag, TM shop, tutor; GEN 1 / MODERN), frame, tiles restored, FIGHT accuracy rounding |
 | `overworld-movement/f6_field_moves_no_hm.py` | field moves without HMs | party menu lists vs learnsets, 4-entry limit, prompt helper, FLY, SURF prompt end to end |
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
+| `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |

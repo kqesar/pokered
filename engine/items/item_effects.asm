@@ -112,6 +112,7 @@ ItemUsePtrTable:
 	dw ItemUseEvoStone  ; PROTECTOR
 	dw ItemUseEvoStone  ; ELECTIRIZER
 	dw ItemUseEvoStone  ; MAGMARIZER
+	dw UnusableItem     ; SHINY_CHARM
 
 ItemUseBall:
 
