@@ -57,9 +57,18 @@ SleepEffect:
 	jr nz, .didntAffect
 .setSleepCounter
 ; set target's sleep counter to a random number between 1 and 7
+; (modern rules: 2-4, i.e. 1-3 turns asleep, then it moves on the wake-up turn)
 	call BattleRandom
 	and SLP_MASK
 	jr z, .setSleepCounter
+	ld b, a
+	call ModernRulesActive
+	ld a, b
+	jr z, .gotSleepCounter
+	and %11
+	jr z, .setSleepCounter
+	inc a
+.gotSleepCounter
 	ld [de], a
 	call PlayCurrentMoveAnimation2
 	ld hl, FellAsleepText
@@ -767,7 +776,7 @@ PrintStatText:
 	ld a, b
 	cp MOD_SPECIAL + 1
 	jr nz, .gotStatName
-	call SpecialSplitActive
+	call ModernRulesActive
 	jr z, .gotStatName
 	ld b, NUM_STAT_MODS ; "SPCL.ATK"
 .gotStatName
@@ -806,25 +815,12 @@ RemapSpecialStatMod:
 	ld a, MOD_SPECIAL
 	ret
 .spDef
-	call SpecialSplitActive
+	call ModernRulesActive
 	ld a, MOD_SPECIAL
 	ret z
 	ld a, MOD_SP_DEF
 	ret
 
-; Returns nz if the special split is active. Always off in link battles, so both
-; Game Boys compute the same damage whatever their options.
-SpecialSplitActive::
-	ld a, [wLinkState]
-	cp LINK_STATE_BATTLING
-	jr z, .off
-	ld a, [wOptions2]
-	cpl
-	and 1 << BIT_NO_SPECIAL_SPLIT
-	ret
-.off
-	xor a
-	ret
 
 INCLUDE "data/battle/stat_modifiers.asm"
 

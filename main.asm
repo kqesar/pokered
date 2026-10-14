@@ -74,12 +74,6 @@ INCLUDE "engine/movie/oak_speech/init_player_data.asm"
 INCLUDE "engine/items/get_bag_item_quantity.asm"
 INCLUDE "engine/overworld/pathfinding.asm"
 INCLUDE "engine/gfx/hp_bar.asm"
-INCLUDE "engine/events/hidden_events/bookshelves.asm"
-INCLUDE "engine/events/hidden_events/indigo_plateau_statues.asm"
-INCLUDE "engine/events/hidden_events/book_or_sculpture.asm"
-INCLUDE "engine/events/hidden_events/elevator.asm"
-INCLUDE "engine/events/hidden_events/town_map.asm"
-INCLUDE "engine/events/hidden_events/pokemon_stuff.asm"
 
 INCLUDE "color/update_hp_bar.asm"
 
@@ -423,6 +417,11 @@ INCLUDE "engine/battle/intro_slide.asm"
 INCLUDE "engine/battle/special_split.asm"
 
 
+SECTION "Modern Catch", ROMX
+
+INCLUDE "engine/items/modern_catch.asm"
+
+
 SECTION "Evolution Movie", ROMX
 
 ; moved out of bank1E (full)
@@ -439,3 +438,15 @@ SECTION "Mon Icons Engine", ROMX
 
 INCLUDE "engine/gfx/mon_icons_gx.asm"
 INCLUDE "gfx/mon_icons_gx.asm"
+
+
+SECTION "Bookshelf Texts", ROMX
+
+; moved out of bank3 (full): only reached through farcall (PrintBookshelfText)
+; and dba hidden event pointers
+INCLUDE "engine/events/hidden_events/bookshelves.asm"
+INCLUDE "engine/events/hidden_events/indigo_plateau_statues.asm"
+INCLUDE "engine/events/hidden_events/book_or_sculpture.asm"
+INCLUDE "engine/events/hidden_events/elevator.asm"
+INCLUDE "engine/events/hidden_events/town_map.asm"
+INCLUDE "engine/events/hidden_events/pokemon_stuff.asm"

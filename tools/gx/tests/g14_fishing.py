@@ -43,7 +43,7 @@ def fish(bag_index):
     check(gx.until(lambda: gx.in_battle() and gx.r8("wEnemyMonSpecies")), "no battle after a bite")
     species = gx.species.get(gx.r8("wEnemyMonSpecies"))
     level = gx.r8("wEnemyMonLevel")
-    gx.tick(120)
+    gx.battle_menu()
     gx.snap(f"bite_{species.lower()}")
     check(gx.run_away(), "could not run")
     return f"{species} {level}"

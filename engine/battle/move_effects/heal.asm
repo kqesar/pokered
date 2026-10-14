@@ -34,7 +34,16 @@ HealEffect_:
 .restEffect
 	ld a, [hl]
 	and a
-	ld [hl], 2 ; clear status and set number of turns asleep to 2
+	push af
+; clear status and set number of turns asleep to 2 (Gen 1: the wake-up turn is
+; lost too; modern rules: 3, so it sleeps 2 turns and moves on the 3rd)
+	call ModernRulesActive
+	ld a, 2
+	jr z, .gotRestSleepCounter
+	inc a
+.gotRestSleepCounter
+	ld [hl], a
+	pop af
 	ld hl, StartedSleepingEffect ; if mon didn't have an status
 	jr z, .printRestText
 	ld hl, FellAsleepBecameHealthyText ; if mon had an status

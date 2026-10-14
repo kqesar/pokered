@@ -186,7 +186,12 @@ MainInBattleLoop:
 	ret nz ; return if pokedoll was used to escape from battle
 	ld a, [wBattleMonStatus]
 	and (1 << FRZ) | SLP_MASK
-	jr nz, .selectEnemyMove ; if so, jump
+	jr z, .canSelectMove
+	; Gen 1: no move selection while asleep or frozen; modern rules: the mon may
+	; wake up or thaw out at the start of its turn, so it picks a move
+	call ModernRulesActive
+	jr z, .selectEnemyMove
+.canSelectMove
 	ld a, [wPlayerBattleStatus1]
 	and (1 << STORING_ENERGY) | (1 << USING_TRAPPING_MOVE) ; check player is using Bide or using a multi-turn attack like wrap
 	jr nz, .selectEnemyMove ; if so, jump
@@ -370,6 +375,7 @@ HandlePoisonBurnLeechSeed:
 	call PlayMoveAnimation   ; play burn/poison animation
 	pop hl
 	call HandlePoisonBurnLeechSeed_DecreaseOwnHP
+	call ModernPoisonExtraDamage
 .notBurnedOrPoisoned
 	ld de, wPlayerBattleStatus2
 	ldh a, [hWhoseTurn]
@@ -2893,7 +2899,10 @@ SelectEnemyMove:
 	ret nz
 	ld a, [wEnemyMonStatus]
 	and (1 << FRZ) | SLP_MASK
-	ret nz
+	jr z, .notAsleepOrFrozen
+	call ModernRulesActive ; modern rules: picks a move (see the player's side)
+	ret z
+.notAsleepOrFrozen
 	ld a, [wEnemyBattleStatus1]
 	and (1 << USING_TRAPPING_MOVE) | (1 << STORING_ENERGY) ; using a trapping move like wrap or bide
 	ret nz
@@ -3279,6 +3288,8 @@ CheckPlayerStatusConditions:
 .WakeUp
 	ld hl, WokeUpText
 	call PrintText
+	call ModernRulesActive
+	jr nz, .HeldInPlaceCheck ; modern rules: moves on the turn it wakes up
 .sleepDone
 	xor a
 	ld [wPlayerUsedMove], a
@@ -3288,6 +3299,8 @@ CheckPlayerStatusConditions:
 .FrozenCheck
 	bit FRZ, [hl] ; frozen?
 	jr z, .HeldInPlaceCheck
+	call ModernThawCheck
+	jr nz, .HeldInPlaceCheck
 	ld hl, IsFrozenText
 	call PrintText
 	xor a
@@ -3970,9 +3983,9 @@ GetDamageVarsForPlayerAttack:
 	and a
 	ld d, a ; d = move power
 	ret z ; return if move power is zero
-	ld a, [hl] ; a = [wPlayerMoveType]
-	cp SPECIAL ; types >= SPECIAL are all special
-	jr nc, .specialAttack
+	ld a, [wPlayerMoveNum]
+	call IsSpecialAttack ; by type ([hl] = [wPlayerMoveType]) or by move (modern rules)
+	jr c, .specialAttack
 ; physical attack
 	ld hl, wEnemyMonDefense
 	ld a, [hli]
@@ -4004,7 +4017,7 @@ GetDamageVarsForPlayerAttack:
 	pop bc
 	jr .scaleStats
 .specialAttack
-	call SpecialSplitActive
+	call ModernRulesActive
 	ld hl, wEnemyMonSpecial
 	jr z, .gotEnemySpecialDefense
 	ld hl, wEnemyMonSpDef
@@ -4032,7 +4045,7 @@ GetDamageVarsForPlayerAttack:
 	ld b, a
 	ldh a, [hProduct + 3]
 	ld c, a
-	call SpecialSplitActive
+	call ModernRulesActive
 	jr z, .gotUnmodifiedEnemySpecialDefense
 	ld a, [wEnemyMonUnmodifiedSpDef]
 	ld b, a
@@ -4094,9 +4107,9 @@ GetDamageVarsForEnemyAttack:
 	ld d, a ; d = move power
 	and a
 	ret z ; return if move power is zero
-	ld a, [hl] ; a = [wEnemyMoveType]
-	cp SPECIAL ; types >= SPECIAL are all special
-	jr nc, .specialAttack
+	ld a, [wEnemyMoveNum]
+	call IsSpecialAttack ; by type ([hl] = [wEnemyMoveType]) or by move (modern rules)
+	jr c, .specialAttack
 ; physical attack
 	ld hl, wBattleMonDefense
 	ld a, [hli]
@@ -4128,7 +4141,7 @@ GetDamageVarsForEnemyAttack:
 	pop bc
 	jr .scaleStats
 .specialAttack
-	call SpecialSplitActive
+	call ModernRulesActive
 	ld hl, wBattleMonSpecial
 	jr z, .gotPlayerSpecialDefense
 	ld hl, wBattleMonSpDef
@@ -4157,7 +4170,7 @@ GetDamageVarsForEnemyAttack:
 	ld a, [hli]
 	ld b, a
 	ld c, [hl]
-	call SpecialSplitActive
+	call ModernRulesActive
 	jr z, .gotUnmodifiedPlayerSpecialDefense
 	ld a, [wPlayerMonUnmodifiedSpDef]
 	ld b, a
@@ -4452,6 +4465,8 @@ CriticalHitTest:
 	ret z                        ; do nothing if zero
 	dec hl
 	ld c, [hl]                   ; read move id
+	call ModernRulesActive
+	jp nz, ModernCriticalHitTest
 	ld a, [de]
 	bit GETTING_PUMPED, a        ; test for focus energy
 	jr nz, .focusEnergyUsed      ; bug: using focus energy causes a shift to the right instead of left,
@@ -4524,7 +4539,18 @@ HandleCounterMove:
 	and a
 	ret z ; miss if the opponent's last selected move's Base Power is 0.
 ; check if the move the target last selected was Normal or Fighting type
+; (modern rules: a physical move)
 	inc de
+	call ModernRulesActive
+	jr z, .gen1CounterTypes
+	ld a, [hl]
+	ld h, d
+	ld l, e
+	call IsSpecialAttack
+	jr nc, .counterableType
+	xor a
+	ret
+.gen1CounterTypes
 	ld a, [de]
 	and a ; normal type
 	jr z, .counterableType
@@ -5272,6 +5298,13 @@ MoveHitTest:
 .doAccuracyCheck
 ; if the random number generated is greater than or equal to the scaled accuracy, the move misses
 ; note that this means that even the highest accuracy is still just a 255/256 chance, not 100%
+; (the modern rules make a 255 accuracy always hit)
+	ld a, b
+	inc a
+	jr nz, .rollAccuracy
+	call ModernRulesActive
+	ret nz
+.rollAccuracy
 	call BattleRandom
 	cp b
 	jr nc, .moveMissed
@@ -5644,6 +5677,8 @@ CheckEnemyStatusConditions:
 .wokeUp
 	ld hl, WokeUpText
 	call PrintText
+	call ModernRulesActive
+	jr nz, .checkIfTrapped ; modern rules: moves on the turn it wakes up
 .sleepDone
 	xor a
 	ld [wEnemyUsedMove], a
@@ -5652,6 +5687,8 @@ CheckEnemyStatusConditions:
 .checkIfFrozen
 	bit FRZ, [hl]
 	jr z, .checkIfTrapped
+	call ModernThawCheck
+	jr nz, .checkIfTrapped
 	ld hl, IsFrozenText
 	call PrintText
 	xor a
@@ -6249,47 +6286,22 @@ ApplyBurnAndParalysisPenalties:
 	jp HalveAttackDueToBurn
 
 QuarterSpeedDueToParalysis:
+; Gen 1: speed / 4; modern rules: speed / 2 (DropSpeedDueToParalysis)
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .playerTurn
-; enemy's turn, quarter the player's speed
+; enemy's turn, slow down the player
 	ld a, [wBattleMonStatus]
 	and 1 << PAR
 	ret z ; return if player not paralysed
-	ld hl, wBattleMonSpeed + 1
-	ld a, [hld]
-	ld b, a
-	ld a, [hl]
-	srl a
-	rr b
-	srl a
-	rr b
-	ld [hli], a
-	or b
-	jr nz, .storePlayerSpeed
-	ld b, 1 ; give the player a minimum of at least one speed point
-.storePlayerSpeed
-	ld [hl], b
-	ret
-.playerTurn ; quarter the enemy's speed
+	ld hl, wBattleMonSpeed
+	jp DropSpeedDueToParalysis
+.playerTurn ; slow down the enemy
 	ld a, [wEnemyMonStatus]
 	and 1 << PAR
 	ret z ; return if enemy not paralysed
-	ld hl, wEnemyMonSpeed + 1
-	ld a, [hld]
-	ld b, a
-	ld a, [hl]
-	srl a
-	rr b
-	srl a
-	rr b
-	ld [hli], a
-	or b
-	jr nz, .storeEnemySpeed
-	ld b, 1 ; give the enemy a minimum of at least one speed point
-.storeEnemySpeed
-	ld [hl], b
-	ret
+	ld hl, wEnemyMonSpeed
+	jp DropSpeedDueToParalysis
 
 HalveAttackDueToBurn:
 	ldh a, [hWhoseTurn]
@@ -6886,6 +6898,7 @@ LoadMonBackPic:
 	jp CopyVideoData
 
 INCLUDE "engine/battle/effects.asm"
+INCLUDE "engine/battle/battle_rules.asm"
 
 ; HAX: Following are hooks for pokered_color. This is the end of the bank so it won't
 ; cause data shifting.

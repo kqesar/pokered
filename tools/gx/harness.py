@@ -181,24 +181,89 @@ class GX:
         b = self.r8(name)
         self.w8(name, b | (1 << bit) if on else b & ~(1 << bit))
 
-    def call(self, label, max_frames=600):
-        """Run a ROM routine as if `call label` was executed now (returns to the
-        current PC). Only for routines that are safe to run from the overworld
-        loop; returns once the routine has returned."""
+    REGS = ("A", "F", "B", "C", "D", "E", "HL", "SP", "PC")
+
+    def call(self, label, regs=None, max_frames=600, button="a"):
+        """Run a ROM routine as a unit test: `call label` from the current point,
+        then put every register back so the interrupted code resumes as if
+        nothing happened (a hook on the return address restores them at the
+        exact instruction). For a ROMX routine the ROM bank is switched before
+        the call and restored on return, so every register reaches the routine
+        unchanged. Texts waiting for a button get `button`.
+        regs: registers to set on entry ({"A": 1, "HL": 0xd000...}).
+        Returns the registers on exit (dict)."""
         rf = self.pb.register_file
-        bank, target = self.sym[label]
-        assert bank == 0, "call() only supports home bank routines"
-        ret = rf.PC
-        sp = rf.SP - 2
-        self.pb.memory[sp] = ret & 0xFF
-        self.pb.memory[sp + 1] = ret >> 8
-        rf.SP = sp
-        rf.PC = target
-        for _ in range(max_frames):
+        # hijack from home-bank code only (usually DelayFrame's halt), so the
+        # ROM bank can be switched for the routine and put back on return
+        for _ in range(120):
+            if rf.PC < 0x4000:
+                break
             self.tick()
-            if self.pb.register_file.SP > sp:
-                return
-        raise TimeoutError(label)
+        saved = {r: getattr(rf, r) for r in self.REGS}
+        ret_pc, ret_bank = saved["PC"], 0
+        assert ret_pc < 0x4000, "could not stop in the home bank"
+        bank, target = self.sym[label]
+        old_bank = self.r8("hLoadedROMBank")
+        entry = dict(regs or {})
+        result = {}
+
+        def switch(b):
+            self.w8("hLoadedROMBank", b)
+            self.pb.memory[0x2000] = b  # MBC3 ROM bank register (rROMB)
+
+        def returned(_):
+            if not result and self.pb.register_file.SP == saved["SP"]:
+                result.update({r: getattr(rf, r) for r in self.REGS})
+                for r in self.REGS:
+                    setattr(rf, r, saved[r])
+                if bank:
+                    switch(old_bank)
+
+        self.pb.hook_register(ret_bank, ret_pc, returned, None)
+        try:
+            if bank:
+                switch(bank)
+            for r, v in entry.items():
+                setattr(rf, r, v)
+            sp = saved["SP"] - 2
+            self.pb.memory[sp] = ret_pc & 0xFF
+            self.pb.memory[sp + 1] = ret_pc >> 8
+            rf.SP = sp
+            rf.PC = target
+            prompts = self.hits[PROMPT]
+            for _ in range(max_frames):
+                if result:
+                    break
+                if button and self.hits[PROMPT] > prompts:
+                    prompts = self.hits[PROMPT]
+                    self.press(button, after=0)
+                self.tick()
+            else:
+                raise TimeoutError(label)
+        finally:
+            self.pb.hook_deregister(ret_bank, ret_pc)
+        return result
+
+    def stub(self, label):
+        """Context manager: `label` returns at once while active (e.g. skip
+        PrintText in a unit test that calls a routine thousands of times)."""
+        import contextlib
+        bank, addr = self.sym[label]
+        rf = self.pb.register_file
+
+        def ret(_):
+            sp = rf.SP
+            rf.PC = self.pb.memory[sp] | self.pb.memory[sp + 1] << 8
+            rf.SP = sp + 2
+
+        @contextlib.contextmanager
+        def ctx():
+            self.pb.hook_register(bank, addr, ret, None)
+            try:
+                yield
+            finally:
+                self.pb.hook_deregister(bank, addr)
+        return ctx()
 
     # ---------------------------------------------------------------- hooks
     def watch(self, *labels):
@@ -527,18 +592,70 @@ class GX:
             out.append((self.species.get(species, hex(species)), level))
         return out
 
-    def run_away(self, tries=3):
-        """Wild battle: select RUN in the battle menu until the battle is over."""
-        for _ in range(tries):
-            self.until_called("DisplayBattleMenu")
+    def start_menu(self, index):
+        """Open the START menu and choose entry `index` (0 = POKéDEX ... 5 = OPTION)."""
+        self.watch("DisplayStartMenu", "HandleMenuInput")
+        self.settle(stable=10)
+        self.press("start")
+        assert self.until_called("HandleMenuInput", None), "no start menu"
+        self.menu_select(index)
+        self.press("a")
+
+    def options_page(self, page):
+        """From the overworld: open OPTION and move to `page` (0-2)."""
+        self.watch("DisplayOptionMenu")
+        self.start_menu(5)
+        assert self.until_called("DisplayOptionMenu", None), "no options"
+        self.tick(20)
+        for _ in range(10):
+            if self.r8("wOptionsPage") == page:
+                return True
+            while self.r8("wTopMenuItemY") != 16:  # OPTIONS_BOTTOM_Y
+                self.press("down", after=6)
+            while self.r8("wTopMenuItemX") != 11:  # OPTIONS_NEXT_X
+                self.press("right", after=6)
+            self.press("a", after=30)
+        return False
+
+    def battle_menu(self):
+        """Wait until the battle menu (FIGHT / PKMN / ITEM / RUN) takes input."""
+        self.watch("DisplayBattleMenu", "HandleMenuInput")
+        ok = self.until_called("DisplayBattleMenu")
+        self.until_called("HandleMenuInput", None, max_frames=120)
+        self.tick(10)
+        return ok
+
+    def battle_turn(self, slot=0):
+        """From the battle menu: FIGHT, move `slot`, then play the turn until the
+        next battle menu (True) or the end of the battle (False)."""
+        n = self.hits["DisplayBattleMenu"]
+        self.press("a", after=10)  # FIGHT
+        self.until_called("HandleMenuInput", None, max_frames=120)
+        self.tick(10)
+        self.menu_select(slot)
+        self.press("a", after=10)
+        self.until(lambda: self.hits["DisplayBattleMenu"] > n or not self.in_battle(),
+                   max_frames=4000)
+        if self.in_battle():
             self.until_called("HandleMenuInput", None, max_frames=120)
             self.tick(10)
+        return self.in_battle()
+
+    def run_away(self, tries=3):
+        """Wild battle, from the battle menu: RUN until the battle is over."""
+        self.watch("DisplayBattleMenu", "HandleMenuInput")
+        for _ in range(tries):
+            n = self.hits["DisplayBattleMenu"]
             self.press("right", after=10)
             self.press("down", after=10)
             self.press("a", after=30)
-            self.settle(stable=30, max_frames=900)
+            self.until(lambda: not self.in_battle() or self.hits["DisplayBattleMenu"] > n,
+                       max_frames=1500)
             if not self.in_battle():
+                self.settle(stable=30, max_frames=900)
                 return True
+            self.until_called("HandleMenuInput", None, max_frames=120)
+            self.tick(10)
         return False
 
     def ko_enemy_party(self):

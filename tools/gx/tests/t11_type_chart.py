@@ -46,6 +46,7 @@ for move, mon, expected, gen1 in CASES:
     results.append((move, mon, got, expected, gen1))
     print(f"{move:13s} vs {mon:11s} got {got}  expected {expected}  (Gen 1 chart: {gen1})"
           f"  {'OK' if got == expected else 'FAIL'}")
+    gx.battle_menu()
     if not gx.run_away():
         gx.win_battle()
     gx.settle()

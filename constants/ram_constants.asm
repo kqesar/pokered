@@ -52,7 +52,7 @@ DEF PALETTE_STYLE_MASK EQU %1100
 	const PALETTE_STYLE_RED    ; %0100 (Red/Blue Super Game Boy colors)
 	const PALETTE_STYLE_YELLOW ; %1000 (Yellow Game Boy Color colors)
 	const_def 4
-	const BIT_NO_SPECIAL_SPLIT ; 4 (set = Gen 1 single Special stat)
+	const BIT_GEN1_BATTLE_RULES ; 4 (set = Gen 1 battle rules, see docs/battle-rules.md)
 	const_skip                 ; 5
 	const BIT_BIKE_MUSIC      ; 6 (set = play the bike music)
 	const BIT_SURF_MUSIC      ; 7 (set = play the surf music)

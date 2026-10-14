@@ -1,7 +1,7 @@
 ; Options menu, split in two pages that share the same layout:
 ;   page 1: TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE (as in the original game)
 ;   page 2: BIKE MUSIC / SURF MUSIC / POKéMON SPRITES
-;   page 3: COLOR PALETTE / SPECIAL SPLIT
+;   page 3: COLOR PALETTE / BATTLE RULES (MODERN / GEN 1)
 ; The bottom row holds CANCEL and NEXT (pages 1 and 2) or BACK (page 3, back to page 1).
 ; Both pages reuse the same four cursor bytes (wOptionsTextSpeedCursorX...),
 ; so they are recomputed from the options every time a page is drawn.
@@ -53,7 +53,7 @@ DisplayOptionMenu:
 	ld de, ColorPaletteOptionText
 	call PlaceString
 	hlcoord 1, 6
-	ld de, SpecialSplitOptionText
+	ld de, BattleRulesOptionText
 	call PlaceString
 	ld de, OptionMenuBackText
 	jr .bottomRowText
@@ -290,9 +290,9 @@ ColorPaletteOptionText:
 	db   "COLOR PALETTE"
 	next " RED   YELLOW GBC@"
 
-SpecialSplitOptionText:
-	db   "SPECIAL SPLIT"
-	next " ON       OFF@"
+BattleRulesOptionText:
+	db   "BATTLE RULES"
+	next " MODERN   GEN 1@"
 
 OptionMenuCancelText:
 	db "CANCEL@"
@@ -376,13 +376,13 @@ SetOptions2FromCursorPositions:
 SetOptions3FromCursorPositions:
 ; keep the bits that page 3 doesn't handle
 	ld a, [wOptions2]
-	and $ff ^ (PALETTE_STYLE_MASK | (1 << BIT_NO_SPECIAL_SPLIT))
+	and $ff ^ (PALETTE_STYLE_MASK | (1 << BIT_GEN1_BATTLE_RULES))
 	ld d, a
-	ld a, [wOptionsSpecialSplitCursorX]
-	cp OPTIONS_LEFT_X ; ON?
-	jr z, .specialSplitOn
-	set BIT_NO_SPECIAL_SPLIT, d
-.specialSplitOn
+	ld a, [wOptionsBattleRulesCursorX]
+	cp OPTIONS_LEFT_X ; MODERN?
+	jr z, .modernBattleRules
+	set BIT_GEN1_BATTLE_RULES, d
+.modernBattleRules
 	ld a, [wOptionsPaletteStyleCursorX]
 	ld e, PALETTE_STYLE_RED
 	cp OPTIONS_LEFT_X
@@ -496,12 +496,12 @@ SetCursorPositionsFromOptions3:
 	hlcoord 0, OPTIONS_ROW1_Y
 	call .placeUnfilledRightArrow
 	ld a, [wOptions2]
-	bit BIT_NO_SPECIAL_SPLIT, a
-	ld a, OPTIONS_LEFT_X ; On
-	jr z, .storeSpecialSplitCursorX
-	ld a, OPTIONS_ALT_X ; Off
-.storeSpecialSplitCursorX
-	ld [wOptionsSpecialSplitCursorX], a
+	bit BIT_GEN1_BATTLE_RULES, a
+	ld a, OPTIONS_LEFT_X ; MODERN
+	jr z, .storeBattleRulesCursorX
+	ld a, OPTIONS_ALT_X ; GEN 1
+.storeBattleRulesCursorX
+	ld [wOptionsBattleRulesCursorX], a
 	hlcoord 0, OPTIONS_ROW2_Y
 	call .placeUnfilledRightArrow
 ; cursor in front of Cancel

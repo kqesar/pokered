@@ -180,11 +180,22 @@ ItemUseBall:
 ; Pokémon can't be caught and skip the capture calculations.
 	ld a, [wCurMap]
 	cp POKEMON_TOWER_6F
-	jr nz, .loop
+	jr nz, .catchFormula
 	ld a, [wEnemyMonSpecies2]
 	cp RESTLESS_SOUL
 	ld b, $10 ; can't be caught value
 	jp z, .setAnimData
+.catchFormula
+; Modern battle rules: Gen 3+ formula (engine/items/modern_catch.asm)
+	call ModernRulesActive
+	jr z, .loop
+	ld a, [wCurItem]
+	cp MASTER_BALL
+	jp z, .captured
+	callfar ModernCatchCalc
+	jp c, .captured
+	ld b, d
+	jp .setAnimData
 
 ; Get the first random number. Let it be called Rand1.
 ; Rand1 must be within a certain range according the kind of ball being thrown.

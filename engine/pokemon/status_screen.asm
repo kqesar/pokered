@@ -242,7 +242,7 @@ PTile: INCBIN "gfx/font/P.1bpp"
 
 PrintStatsBox:
 	ld a, [wOptions2]
-	bit BIT_NO_SPECIAL_SPLIT, a
+	bit BIT_GEN1_BATTLE_RULES, a
 	jr z, PrintStatsBoxSplit
 	ld a, d
 	ASSERT STATUS_SCREEN_STATS_BOX == 0

@@ -838,7 +838,7 @@ wOptionsSpriteStyleCursorX:: db
 NEXTU
 ; and so does page 3
 wOptionsPaletteStyleCursorX:: db
-wOptionsSpecialSplitCursorX:: db
+wOptionsBattleRulesCursorX:: db
 
 NEXTU
 ; tile ID of the badge number being drawn

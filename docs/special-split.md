@@ -2,8 +2,10 @@
 
 Gen 1 has a single **Special** stat, used both to attack and to defend against
 special-type moves. Pokémon GX splits it like Gen 2+: Special becomes **Sp. Atk**
-and a new **Sp. Def** stat is used when receiving special damage. The split can be
-turned off at any time from **Options → page 3 → SPECIAL SPLIT**.
+and a new **Sp. Def** stat is used when receiving special damage. The split is part
+of the modern battle rules: **Options → page 3 → BATTLE RULES: MODERN / GEN 1**
+([battle-rules.md](battle-rules.md)), which also decides whether a move is physical
+or special by type (Gen 1) or by move (Gen 4+).
 
 ## Design constraint: no new persistent data
 
@@ -67,10 +69,11 @@ The remapping is done by `RemapSpecialStatMod` in [engine/battle/effects.asm](..
 
 ## Option and link battles
 
-`wOptions2` bit 4 (`BIT_NO_SPECIAL_SPLIT`) is **set to disable** the split, so the
-default (0, also the value in older saves) is ON. `SpecialSplitActive` returns off
-during link battles: each Game Boy computes damage locally, and two different
-settings would desynchronise the battle.
+`wOptions2` bit 4 (`BIT_GEN1_BATTLE_RULES`) is **set for the Gen 1 rules**, so the
+default (0, also the value in older saves) is MODERN, split ON. `ModernRulesActive`
+(home bank, formerly `SpecialSplitActive`) returns "Gen 1" during link battles: each
+Game Boy computes damage locally, and two different settings would desynchronise
+the battle.
 
 ## Known limits
 
