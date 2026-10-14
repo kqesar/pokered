@@ -149,6 +149,7 @@ ENDC
 	ld e, l
 	hlcoord 9, 1
 	call PlaceString ; Pokémon name
+	callfar StatusScreenShinyStar ; GX
 	call StatusScreenBottomBoxes
 	call Delay3
 	call GBPalNormal

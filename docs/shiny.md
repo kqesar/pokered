@@ -16,10 +16,17 @@ have fixed DVs (Attack 9, others 8): never shiny. Breeding does not exist in Gen
 |-------|-----|
 | Battle, both sides | the two middle colors of the mon's palette become its shiny colors, after the normal palette is loaded (`ApplyBattleShinyColors` at the end of `SetPal_Battle_Common`); skipped while the mon is transformed |
 | Send-out (wild intro, trainer send-out, player send-out) | the X item stars animation and the shooting star sound after the cry (`ShinySparkle`) |
-| Status screen | shiny colors on the picture (`ApplyStatusScreenShinyColors` at the end of `SetPal_StatusScreen`) |
+| Status screen | shiny colors on the picture (`ApplyStatusScreenShinyColors` at the end of `SetPal_StatusScreen`) and a ★ in the top-right corner |
 
-The Pokédex keeps the normal colors (it shows species). The status screen has no star:
-the font has no star glyph, and the colors already show it.
+The Pokédex keeps the normal colors (it shows species). Since batch 3 the status
+screen also shows a **★** in its top-right corner, where Crystal puts it
+(`StatusScreenShinyStar`, engine/gfx/shiny.asm).
+
+The glyph lives in the font, in tile `$df` (`charmap "★"`): codes `$c0-$df` have no
+glyph in the English font (`gfx/gs/font.png`, the font used with `GEN_2_GRAPHICS`;
+`gfx/font/font.png` is not built). The status screen reuses tiles `$c0-$c8` for its
+own graphics (EXP bar...), so the star takes the last one. The other blank tiles stay
+free for future marks.
 
 ## Colors
 

@@ -93,6 +93,19 @@ ApplyStatusScreenShinyColors::
 	ld e, 0
 	jp LoadShinyColors
 
+; status screen page 1: a star in the top-right corner for a shiny mon, where
+; Crystal shows it (the glyph uses a blank tile of the English font, $df)
+StatusScreenShinyStar::
+	ld a, [wCurPartySpecies]
+	cp NUM_POKEMON_INDEXES + 1
+	ret nc
+	ld hl, wLoadedMonDVs
+	call IsShinyDVs
+	ret nc
+	ld a, '★'
+	ldcoord_a 19, 0
+	ret
+
 ; d = 0 for the player's mon, 1 for the enemy's: after its send-out cry, a shiny
 ; mon sparkles (the X item stars) with a twinkle sound, as in Gen 2.
 ShinySparkle::
