@@ -2452,6 +2452,7 @@ MoveSelectionMenu:
 	ei
 	hlcoord 6, 13
 	call .writemoves
+	call PrintMoveEffectivenessMarks
 	ld b, $5
 	ld a, $c
 	jr .menuset
@@ -2842,9 +2843,9 @@ PrintMenuItem:
 	hlcoord 7, 11
 	ld [hl], '/'
 
-	hlcoord 8, 10
+	hlcoord 9, 10
 	ld de, PercentText
-    call PlaceString
+	call PlaceString
 
 	hlcoord 5, 11
 	ld de, wBattleMenuCurrentPP
@@ -2862,10 +2863,13 @@ PrintMenuItem:
 	predef PrintMoveType
 
 	hlcoord 1, 10
-    call PrintMovePower
+	call PrintMoveCategory ; GX: P / S / - before the power
 
-    hlcoord 5, 10
-    call PrintMoveAccuracy
+	hlcoord 2, 10
+	call PrintMovePower
+
+	hlcoord 6, 10
+	call PrintMoveAccuracy
 .moveDisabled
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
@@ -2882,6 +2886,92 @@ PPText:
 
 PercentText:
 	db "%@"
+
+; GX: category of the move under the cursor, with the current battle rules
+; (by type with GEN 1, by move with MODERN): P physical, S special, - status.
+PrintMoveCategory:
+	ld a, [wPlayerMovePower]
+	and a
+	ld a, "-"
+	jr z, .gotLetter
+	push hl
+	ld hl, wPlayerMoveType
+	ld a, [wPlayerMoveNum]
+	call IsSpecialAttack
+	pop hl
+	ld a, "P"
+	jr nc, .gotLetter
+	ld a, "S"
+.gotLetter
+	ld [hl], a
+	ret
+
+; GX: a mark after each move against the enemy's types: ! super effective,
+; ▼ not very effective, × no effect (damaging moves, fixed damage excluded).
+; ("▲" is only in the town map font: in battle that tile is "▶")
+PrintMoveEffectivenessMarks:
+	ld hl, wBattleMonMoves
+	ld e, 0
+.loop
+	ld a, [hli]
+	and a
+	ret z
+	push hl
+	push de
+	dec a
+	ld hl, Moves + MOVE_EFFECT
+	ld bc, MOVE_LENGTH
+	call AddNTimes
+	ld a, BANK(Moves)
+	call GetFarByte
+	cp SPECIAL_DAMAGE_EFFECT
+	jr z, .next
+	cp SUPER_FANG_EFFECT
+	jr z, .next
+	inc hl
+	ld a, BANK(Moves)
+	call GetFarByte ; power
+	and a
+	jr z, .next
+	inc hl
+	ld a, BANK(Moves)
+	call GetFarByte ; type
+	ld d, a
+	ld a, [wEnemyMonType1]
+	ld b, a
+	ld a, [wEnemyMonType2]
+	ld c, a
+	call CalcTypeEffectiveness
+	ld b, "×"
+	and a
+	jr z, .gotMark
+	ld b, "▼"
+	cp EFFECTIVE
+	jr c, .gotMark
+	jr z, .next
+	ld b, "!"
+.gotMark
+	pop de
+	push de
+	ld a, e
+	hlcoord 18, 13
+	ld de, SCREEN_WIDTH
+	and a
+	jr z, .placeMark
+.down
+	add hl, de
+	dec a
+	jr nz, .down
+.placeMark
+	ld [hl], b
+.next
+	pop de
+	pop hl
+	inc e
+	ld a, e
+	cp NUM_MOVES
+	jr c, .loop
+	ret
 
 PrintMovePower:
     ld de, wPlayerMovePower

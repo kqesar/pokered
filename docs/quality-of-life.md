@@ -32,6 +32,20 @@ then calls `GainExperience` once per other mon with only its flag set, so
 `DivideExpDataByNumMonsGainingExp` does not split the half. Test:
 `tools/gx/tests/p4_exp_share.py`.
 
+## Move info in battle (roadmap item 4)
+
+The pokered-gbc base already shows the type, power, accuracy and PP of the move
+under the cursor. GX adds:
+
+| Where | What |
+|-------|------|
+| info box, 2nd row, first column | category with the current battle rules: **P** physical, **S** special (by type with GEN 1, by move with MODERN, see [battle-rules.md](battle-rules.md)), **-** status (`PrintMoveCategory`) |
+| move list, after each name | effectiveness against the enemy's types: **!** super effective, **▼** not very effective, **×** no effect; nothing for neutral, status and fixed-damage moves (`PrintMoveEffectivenessMarks`, using `CalcTypeEffectiveness`) |
+
+"▲" would read better than "!", but that tile only exists in the town map font: in
+battle the same tile id is the "▶" cursor. Test screenshots: `p4_move_info_*.png`
+(Geodude: Earthquake !, Thunderbolt ×, Flamethrower ▼).
+
 ## Why changing boxes still saves
 
 The roadmap asked to change boxes *without saving*. Gen 1 keeps the current box in

@@ -218,7 +218,7 @@ The user kept **1, 2, 3, 4, 7, 8, 9, 11, 12** and dropped 5 (Alpha Pokémon),
 | 9 | **Catch experience** — **done 2026-10-14** | S | after a successful capture (`ItemUseBall` end), run the same exp routine as a KO (`GainExperience` with the caught mon as defeated enemy) |
 | 7 | **Box Link** — **done 2026-10-14** | S | new key item "BOX LINK" (from Bill after the S.S. Anne ticket) opening `BillsPC_` from the bag; or a START-menu entry if room |
 | 3 | **Exp. Share for the whole party** (option) — **done 2026-10-14** (quality-of-life.md) | S-M | option row on page 2 or 3; when ON, every non-fainted party mon gets 50 % (Gen 6+: 100 % active / 50 % others) by reusing the Exp. All split in `engine/battle/experience.asm` |
-| 4 | **Move info in battle** | M | in the move menu, the bottom-right box already shows TYPE / PP: add power, accuracy and a category letter (P/S/–); "super effective" arrow next to the move name computed with the type chart and the enemy types |
+| 4 | **Move info in battle** — **done 2026-10-14** (category letter + effectiveness marks; type/power/accuracy were already shown) | M | in the move menu, the bottom-right box already shows TYPE / PP: add power, accuracy and a category letter (P/S/–); "super effective" arrow next to the move name computed with the type chart and the enemy types |
 | 1 | **Shiny Pokémon** | M | Gen 2 DV rule (Def/Spd/Spc = 10, Atk ∈ {2,3,6,7,10,11,14,15}); shiny colors from pokecrystal / Polished Crystal `shiny.pal` in a 2nd palette table (RGB pairs, not PAL IDs, so no ID limit); sparkle animation on send-out; star on the status screen |
 
 ### Rules bundled in "Modern rules" (12) — validated
