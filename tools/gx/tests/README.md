@@ -16,3 +16,4 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `c_move_tutor.py` | Move Tutor / Reminder / Deleter | moves and money after each service |
 | `g1_other_fossil.py` | post-game second fossil | Helix Fossil given once after the League |
 | `g14_fishing.py [casts]` | rod tables | species fished with the Good Rod (Pallet) and the Super Rod (Cerulean Cave) |
+| `t11_type_chart.py` | Gen 6+ type chart | multiplier applied in 9 battles |

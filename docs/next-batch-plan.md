@@ -211,7 +211,7 @@ The user kept **1, 2, 3, 4, 7, 8, 9, 11, 12** and dropped 5 (Alpha Pokémon),
 
 | # | Idea | Effort | Design notes |
 |---|------|--------|--------------|
-| 11 | **Modern type chart audit** | S | diff `data/types/type_matchups.asm` against the Gen 6+ chart (Steel no longer resists Ghost/Dark, Ghost hits Psychic 2×, Bug vs Poison 1×, Ice vs Fire 0.5×…); generate it from PokeAPI `type_efficacy.csv` for the 18 types |
+| 11 | **Modern type chart audit** — **done 2026-10-14**, see [type-chart.md](type-chart.md) | S | diff `data/types/type_matchups.asm` against the Gen 6+ chart (Steel no longer resists Ghost/Dark, Ghost hits Psychic 2×, Bug vs Poison 1×, Ice vs Fire 0.5×…); generate it from PokeAPI `type_efficacy.csv` for the 18 types |
 | 12 | **"Modern rules" option** grouping the battle-rule changes | S | page 3 row "BATTLE RULES: GEN 1 / MODERN" replaces SPECIAL SPLIT (same bit 4, inverted meaning kept: 0 = modern). Covers: special split, move split (B), and the fixes of the next table |
 | 2 | **Reusable TMs** | S | `ItemUseTMHM`: don't call `RemoveItemFromInventory` for TMs (HMs already stay); TM prices ×2 in `data/items/tm_prices.asm`; marts list TMs once |
 | 8 | **"Use another Repel?"** | S | `DisplayRepelWoreOffText` (home/text_script.asm): if the bag still has the same repel, YES/NO → reuse `ItemUseRepel` logic (set `wRepelRemainingSteps`) |
