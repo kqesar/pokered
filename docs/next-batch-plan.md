@@ -311,3 +311,17 @@ and screenshots sorted by feature. Everything must be pixel perfect.
 | G17 | **Shiny Charm** — **done 2026-10-14** ([shiny.md](shiny.md#shiny-charm-batch-3)) | key item from the Game Designer (Celadon Mansion) with the Diploma: wild DVs are re-rolled twice when not shiny (3 / 8192) |
 | Q1 | **Text width linter** — **done 2026-10-14** ([tooling.md](tooling.md)) | `tools/gx/check_text.py`: every text line ≤ 18 tiles, ≤ 17 before a ▼ wait (`#` = 4 tiles, `<PLAYER>` = 7) |
 | Q2 | **Bank space report** — **done 2026-10-14** ([tooling.md](tooling.md)) | `tools/gx/bank_space.py`: free bytes per bank from `pokered.map`, warning under a threshold; `make check` runs Q1 + Q2 |
+
+### Follow-ups done without a request (2026-10-14)
+
+The user asked to keep looking for things to do once batch 3 was finished.
+
+| Change | Why |
+|--------|-----|
+| DV panel: DVs only | user request during the batch (stat exp was not useful; vitamins raise stat exp, not DVs — explained, the user kept DVs only) |
+| FIGHT box matches the list box (`---`, Night Shade damaging, no write over `wPlayerMoveEffect`) | consistency found while writing the list box |
+| Second GX guide in Viridian City's Pokémon Center, TM info mentioned by the guide | discoverability from the first town |
+| README lists every GX feature with its doc | the list stopped at the first expansion |
+| Shiny ★ on the status screen | the old blocker (no glyph) solved: `$c0-$df` are blank in the English font |
+| α after the level of an alpha in the enemy HUD | the alpha status was only in the intro text |
+| Harness reads game RAM in WRAM bank 1 | a battle test failed when a frame ended with bank 2 mapped |
