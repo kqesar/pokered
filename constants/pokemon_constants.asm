@@ -206,6 +206,9 @@
 
 DEF NUM_POKEMON_INDEXES EQU const_value - 1
 
+; bit arrays over the Pokémon indexes (Move Tutor compatibility)
+DEF TUTOR_FLAGS_LENGTH EQU (NUM_POKEMON_INDEXES + 7) / 8
+
 ; starters
 DEF STARTER1 EQU CHARMANDER
 DEF STARTER2 EQU SQUIRTLE

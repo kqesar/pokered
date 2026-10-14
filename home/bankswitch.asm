@@ -33,3 +33,20 @@ Bankswitch::
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a
 	ret
+
+; Returns in a the byte at a:hl. Preserves bc, de and hl.
+GetFarByte::
+	push bc
+	ld b, a
+	ldh a, [hLoadedROMBank]
+	ld c, a
+	ld a, b
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	ld b, [hl]
+	ld a, c
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	ld a, b
+	pop bc
+	ret

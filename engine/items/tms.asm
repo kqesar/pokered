@@ -1,5 +1,8 @@
 ; tests if mon [wCurPartySpecies] can learn move [wMoveNum]
 CanLearnTM:
+	ld a, [wMoveNum]
+	cp FIRST_TUTOR_MOVE
+	jp nc, CanLearnTutorMove
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	call GetMonHeader

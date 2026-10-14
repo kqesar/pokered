@@ -197,6 +197,10 @@
 	const ZEN_HEADBUTT ; bd
 DEF NUM_ATTACKS EQU const_value - 1
 
+; Move Tutor (engine/events/move_tutor.asm): every move after STRUGGLE
+DEF FIRST_TUTOR_MOVE EQU CRUNCH
+DEF NUM_TUTOR_MOVES EQU NUM_ATTACKS - FIRST_TUTOR_MOVE + 1
+
 DEF CANNOT_MOVE EQU $ff
 
 	; Moves do double duty as animation identifiers.

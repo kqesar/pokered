@@ -124,6 +124,7 @@ TryingToLearn:
 	ld b, 4
 	ld c, 14
 	call TextBoxBorder
+	call UpdateSprites ; hide the map sprites behind the box (NPC move tutors)
 	hlcoord 6, 8
 	ld de, wMovesString
 	ldh a, [hUILayoutFlags]

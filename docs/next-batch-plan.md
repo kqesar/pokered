@@ -12,7 +12,7 @@ screenshots in `~/Images/pokemon-gx-tests/`), and is committed on its own.
 | A2 | Elite Four / Champion rematch teams — **done 2026-10-14** (tested through the 5 rooms, first run and rematch) | S | low (map scripts) |
 | D | Flash prompt in dark caves — **done 2026-10-14** (tested in Rock Tunnel 1F) | S | low |
 | B | Physical / special split per move | M | medium (battle engine) |
-| C | Move Tutor for the GX moves | M | medium (new NPC + menu) |
+| C | Move Tutor for the GX moves — **done 2026-10-14** with G4 (Reminder + Deleter), see [move-tutor.md](move-tutor.md) | M | medium (new NPC + menu) |
 | E | Gen 3 party icons | S | none (gfx) |
 | F+ | New ideas (see last section) | — | — |
 

@@ -1,0 +1,117 @@
+# Move Tutor, Move Reminder, Move Deleter
+
+Three NPCs in **Mr. Psychic's house** (Saffron City, south-east house) bring the
+modern move services to Gen 1:
+
+| NPC | Sprite / position | Service | Cost |
+|-----|-------------------|---------|------|
+| Move Tutor | Gentleman (2, 1) | Teaches the 24 GX moves (`CRUNCH` … `ZEN_HEADBUTT`) to compatible species | 1500 / 3000 / 5000 ¥ |
+| Move Reminder | Super Nerd (0, 4) | Re-teaches a level-up move the mon could know at its level | free |
+| Move Deleter | Gramps (7, 5) | Forgets any move, **HMs included**, as long as one move remains | free |
+
+Saffron is reachable once the Silph Co. guards leave, i.e. mid-game, when most of the
+GX moves start to matter (Steel / Dark / Fairy / Dragon / Ghost STAB).
+
+Code: [engine/events/move_tutor.asm](../engine/events/move_tutor.asm) (section
+`Move Tutor`), data: [data/moves/tutor_moves.asm](../data/moves/tutor_moves.asm)
+(generated), map: `scripts/MrPsychicsHouse.asm`, `data/maps/objects/MrPsychicsHouse.asm`.
+
+## Flows
+
+```mermaid
+flowchart TD
+    T[Talk to the tutor] --> L[List of the 24 moves with prices<br/>MOVESLISTMENU]
+    L -- B --> Bye
+    L -- move --> P{Pay the price?}
+    P -- no --> L
+    P -- not enough money --> L
+    P -- yes --> M[Party menu TUTOR_PARTY_MENU<br/>ABLE / NOT ABLE]
+    M -- cancel --> L
+    M -- NOT ABLE / already known --> M
+    M -- ABLE --> LM[predef LearnMove<br/>may ask which move to forget]
+    LM -- gave up --> L
+    LM -- learned --> Pay[Subtract money] --> L
+
+    R[Talk to the reminder] --> RM[Party menu] --> RL{Moves to remember?}
+    RL -- none --> Bye
+    RL -- list --> RLM[predef LearnMove] --> Bye
+
+    D[Talk to the deleter] --> DM[Party menu] --> D1{Only one move?}
+    D1 -- yes --> Bye
+    D1 -- no --> DC[Choose a move] --> DY{Confirm} -- yes --> Del[Shift moves and PP up] --> Bye
+```
+
+## How it reuses the engine
+
+| Need | Reused piece | Change |
+|------|--------------|--------|
+| Scrolling move list with prices | `DisplayListMenuID` with `MOVESLISTMENU` (existed, unused: "XXX where is this used?") | prices come from `GetItemPrice`, which reads entry `id - 1` of the table at `wItemPrices`; the tutor points `wItemPrices` at `TutorMovePrices - (FIRST_TUTOR_MOVE - 1) * 3`, so the table only covers the tutor moves. `GetItemPrice`'s hard-coded bank `$f` for this list type became `BANK(TutorMovePrices)`. On selection, the list now fetches a move name (it used to call `GetName` on the item names). |
+| ABLE / NOT ABLE in the party menu | `TMHM_PARTY_MENU` path of the party menu | new type `TUTOR_PARTY_MENU` (same display, message "Teach which POKéMON?") |
+| Compatibility test | `predef CanLearnTM` | moves `>= FIRST_TUTOR_MOVE` branch to `CanLearnTutorMove`, which tests a bit in `TutorCompatibility`. `tms.asm` moved out of the full *Battle Engine 1* bank into the tutor section so the branch is a plain `jp` (a far call would clobber the result in `c`). |
+| Learning, "forget a move?" | `predef LearnMove`, `CheckIfMoveIsKnown` | none |
+| Paying | `StringCmp` on `wPlayerMoney` / `hMoney`, `SubtractAmountPaidFromMoney` | none (same as the marts) |
+| Reading the learnsets (reminder) | `EvosMovesPointerTable` (another ROM bank) | new home routine `GetFarByte` (`a` = bank, `hl` = address) |
+| Choosing a move to forget (deleter) | box of `TryingToLearn` | copied as `ChooseMoveFromMoveList`; `FormatMovesString` reused |
+
+### Move lists in WRAM
+
+WRAM0 is full, so the lists live in the 30-byte `wBuffer` union, from `wBuffer + 1`:
+`FarCopyData` stores its bank byte in `wBuffer + 0` and is called by the list engine's
+callees. A list holds at most 27 moves (count + moves + `$ff`).
+
+### Reminder list
+
+For the party mon: its level-1 moves (base data, `wMonHMoves`) plus every learnset
+move whose level is at or below the mon's level, minus the moves it knows,
+without duplicates. The learnset is sorted by level, so the scan stops at the first
+higher level. Pre-evolution moves are not included (same as the games).
+
+### Deleter
+
+`DeleteMoveSlot` shifts the following moves **and their PP bytes** (PP Ups bits
+included, they belong to the move) up one slot and clears the last one. The Gen 1
+rule "HMs cannot be forgotten" only lives in `TryingToLearn`; the deleter bypasses it
+on purpose, which is its whole point.
+
+## Data generation
+
+`tools/gx/gen_tutor.py <pokeapi csv dir>` writes `data/moves/tutor_moves.asm`:
+
+- **Prices** by power tier: 1500 ¥ (power ≤ 60, status moves), 3000 ¥ (≤ 85),
+  5000 ¥ (> 85, and Outrage).
+- **Compatibility**: one `TUTOR_FLAGS_LENGTH`-byte (25) bit array per move, bit
+  `index - 1` = internal species index, so the game tests `wCurPartySpecies` directly
+  (no Pokédex lookup). Rule, the same as the TM flags: PokeAPI lists the move for the
+  species' default form **by any method in any game** (`pokemon_moves.csv`).
+  `FOSSIL_KABUTOPS`, `FOSSIL_AERODACTYL` and `MON_GHOST` are display-only indexes and
+  are skipped.
+
+Re-run it whenever species or tutor moves are added (needs `pokemon.csv`,
+`moves.csv`, `pokemon_moves.csv` from
+`https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv`).
+
+Species per move (2026-10-14): Iron Tail 90, Shadow Ball 60, Zen Headbutt 54, Charm 52,
+Outrage 40, Crunch 35, Shadow Claw 33, Iron Head 32, Dazzling Gleam 30, Dragon Pulse
+29, Dark Pulse 26, Dragonbreath 21, Play Rough 19, Draining Kiss 19, Metal Claw 16,
+Feint Attack 15, Flash Cannon 15, Sweet Kiss 14, X-Scissor 14, Night Slash 12, Dragon
+Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2.
+
+## Pitfalls found while building it
+
+- **`DisplayListMenuID` writes the chosen list index into `wWhichPokemon`.** The
+  reminder picks the mon first, so it saves and restores `wWhichPokemon` around the
+  list (otherwise the move went to party slot = list index).
+- **Map sprites over menu boxes.** A box drawn with `TextBoxBorder` from an NPC text
+  needs `UpdateSprites` afterwards to hide the sprites behind it. This also fixes the
+  vanilla "Which move should be forgotten?" box when `LearnMove` runs from an NPC.
+- **Text sound commands** (`sound_get_item_1`) must follow a terminated segment
+  (`text "!@"`), then `text_promptbutton` / `text_end`; inside an open `text` segment
+  the command byte prints as a glyph.
+
+## Test
+
+`tools/gx/tests/c_move_tutor.py` (see `tools/gx/tests/README.md`)
+(video `~/Images/pokemon-gx-tests/c_move_tutor.mp4`): Kadabra learns Shadow Ball
+(forgets Psybeam, money 20000 → 17000 ¥), Moonblast is NOT ABLE for the whole debug
+party, Kadabra remembers Teleport, Exeggutor forgets SURF (STRENGTH and its PP move
+up, slot 4 cleared).

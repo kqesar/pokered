@@ -59,6 +59,8 @@ RedrawPartyMenu_::
 	ld a, [wPartyMenuTypeOrMessageID] ; menu type
 	cp TMHM_PARTY_MENU
 	jr z, .teachMoveMenu
+	cp TUTOR_PARTY_MENU
+	jr z, .teachMoveMenu
 	cp EVO_STONE_PARTY_MENU
 	jr z, .evolutionStoneMenu
 	push hl
@@ -236,6 +238,7 @@ PartyMenuMessagePointers:
 	dw PartyMenuUseTMText
 	dw PartyMenuSwapMonText
 	dw PartyMenuItemUseText
+	dw PartyMenuTutorText
 
 PartyMenuNormalText:
 	text_far _PartyMenuNormalText
@@ -256,6 +259,11 @@ PartyMenuUseTMText:
 PartyMenuSwapMonText:
 	text_far _PartyMenuSwapMonText
 	text_end
+
+PartyMenuTutorText:
+	text "Teach which"
+	line "#MON?"
+	done
 
 PotionText:
 	text_far _PotionText

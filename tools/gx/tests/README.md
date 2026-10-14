@@ -1,0 +1,16 @@
+# GX scripted tests
+
+Headless PyBoy runs built on [`../harness.py`](../harness.py). Each script drives the
+debug ROM through a feature and prints the values it checks; with `video=True` it
+records `~/Images/pokemon-gx-tests/<name>.mp4` (with sound) plus PNG snapshots.
+
+```sh
+python -m venv /tmp/gxvenv && /tmp/gxvenv/bin/pip install pyboy pillow numpy
+make                                   # both ROMs
+GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
+```
+
+| Script | Feature | Checks |
+|--------|---------|--------|
+| `a2_league.py rematch\|first` | Elite Four / Champion teams | enemy party of the 5 League battles, played through the real rooms |
+| `c_move_tutor.py` | Move Tutor / Reminder / Deleter | moves and money after each service |

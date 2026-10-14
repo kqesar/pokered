@@ -97,7 +97,6 @@ INCLUDE "engine/menus/party_menu.asm"
 INCLUDE "gfx/player.asm"
 INCLUDE "engine/overworld/turn_sprite.asm"
 INCLUDE "engine/menus/start_sub_menus.asm"
-INCLUDE "engine/items/tms.asm"
 INCLUDE "engine/battle/end_of_battle.asm"
 INCLUDE "engine/battle/wild_encounters.asm"
 INCLUDE "engine/battle/move_effects/recoil.asm"
@@ -409,6 +408,13 @@ SECTION "Overworld Extras", ROMX
 INCLUDE "engine/overworld/bike_shortcut.asm"
 INCLUDE "engine/overworld/field_move_prompt.asm"
 INCLUDE "data/text/field_move_prompts.asm"
+
+
+SECTION "Move Tutor", ROMX
+
+; TMs moved out of Battle Engine 1 (full) to share the bank with the tutor table
+INCLUDE "engine/items/tms.asm"
+INCLUDE "engine/events/move_tutor.asm"
 
 
 SECTION "Battle Engine 12", ROMX

@@ -29,7 +29,8 @@ from pyboy import PyBoy
 REPO = Path(__file__).resolve().parents[2]
 OUT_DIR = Path.home() / "Images" / "pokemon-gx-tests"
 
-DIRS = {"up": "up", "down": "down", "left": "left", "right": "right"}
+# called each time a text waits for A/B (para, prompt, cont scroll)
+PROMPT = "WaitForTextScrollButtonPress"
 
 
 def _parse_sym(path):
@@ -68,6 +69,11 @@ class GX:
         self.pb = PyBoy(str(self.work / f"{rom}.gbc"), window="null", sound_emulated=video)
         self.pb.set_emulation_speed(0)
         self.caption = ""
+        self._in_list = 0
+        self.hits = {}
+        self.watch(PROMPT)
+        self._prompts_done = 0  # text waits already answered by a press
+        self._mark = {}
         self._ff = None
         self._audio = None
         self._frame = 0
@@ -192,8 +198,47 @@ class GX:
                 return
         raise TimeoutError(label)
 
+    # ---------------------------------------------------------------- hooks
+    def watch(self, *labels):
+        """Count the calls of code labels (menus: DisplayTwoOptionMenu,
+        DisplayListMenuID, DisplayPartyMenu...). Only hook code, never data:
+        a hook patches the ROM byte at its address."""
+        for label in labels:
+            if label not in self.hits:
+                bank, addr = self.sym[label]
+                self.hits[label] = 0
+                self.pb.hook_register(bank, addr, self._hit, label)
+
+    def _hit(self, label):
+        self.hits[label] += 1
+
+    def until_called(self, label, button="a", blind=False, max_frames=1800, gap=30):
+        """Wait until `label` is called again (e.g. the next YES/NO box).
+        By default `button` is pressed once for each text waiting for a button
+        (see press()), so no press can fall on the menu itself. blind=True
+        presses `button` every `gap` frames instead (to leave a menu that is
+        already open, e.g. B in a party menu)."""
+        self.watch(label)
+        # count from the last press: the menu may already be open
+        start = self._mark.get(label, self.hits[label])
+        for i in range(max_frames):
+            if self.hits[label] > start:
+                self.tick(20)  # let the menu draw
+                return True
+            if button and blind and i % gap == gap - 1:
+                self.press(button, after=0)
+            elif button and not blind and self.hits[PROMPT] > self._prompts_done:
+                self.tick(6)
+                self.press(button, after=0)
+            self.tick()
+        return False
+
     # ---------------------------------------------------------------- input
     def press(self, button, hold=4, after=8):
+        # a press answers the text waits seen so far, and marks the hook
+        # counters for until_called()
+        self._prompts_done = self.hits[PROMPT]
+        self._mark = dict(self.hits)
         self.pb.button_press(button)
         self.tick(hold)
         self.pb.button_release(button)
@@ -336,7 +381,8 @@ class GX:
         `stable` frames: map scripts that run after a battle or a warp often
         open a text box a few frames later."""
         calm = 0
-        for i in range(max_frames):
+        start = self._frame
+        while self._frame - start < max_frames:
             if self.ready():
                 calm += 1
                 if calm >= stable:
@@ -346,6 +392,30 @@ class GX:
                 calm = 0
                 self.press(button, after=20)
         return False
+
+    def menu_select(self, index, max_presses=60):
+        """Move the cursor of the current menu to `index` (list menus: index in
+        the whole list, scroll included)."""
+        def cur():
+            return self.r8("wListScrollOffset") * self._in_list + self.r8("wCurrentMenuItem")
+        for _ in range(max_presses):
+            c = cur()
+            if c == index:
+                return True
+            self.press("down" if c < index else "up", after=6)
+        return cur() == index
+
+    def list_select(self, index):
+        self._in_list = 1
+        try:
+            return self.menu_select(index)
+        finally:
+            self._in_list = 0
+
+    def wait_text_box(self, box_const, max_presses=10, gap=40):
+        """Press A through texts until the text box `box_const` (e.g.
+        TWO_OPTION_MENU, LIST_MENU_BOX) is the last one drawn."""
+        return self.a_until(lambda: self.r8("wTextBoxID") == self.const(box_const), max_presses, gap=gap)
 
     def fly_to(self, map_const):
         """Warp to a town / fly destination through the fly-warp path."""

@@ -7,7 +7,7 @@ GetItemPrice::
 	cp MOVESLISTMENU
 	ld a, BANK(ItemPrices)
 	jr nz, .ok
-	ld a, $f ; hardcoded Bank
+	ld a, BANK(TutorMovePrices) ; Move Tutor list
 .ok
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a

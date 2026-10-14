@@ -140,11 +140,19 @@ DisplayListMenuIDLoop::
 	ld a, [hl] ; a = item quantity
 	ld [wMaxItemQuantity], a
 .skipGettingQuantity
+	ld a, [wListMenuID]
+	cp MOVESLISTMENU
+	jr z, .moveName
 	ld a, [wCurItem]
 	ld [wNameListIndex], a
 	ld a, BANK(ItemNames)
 	ld [wPredefBank], a
 	call GetName
+	jr .storeChosenEntry
+.moveName
+	ld a, [wCurItem]
+	ld [wNamedObjectIndex], a
+	call GetMoveName
 	jr .storeChosenEntry
 .pokemonList
 	ASSERT wCurListMenuItem == wCurPartySpecies

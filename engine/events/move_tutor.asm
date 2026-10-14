@@ -1,0 +1,599 @@
+; Move Tutor, Move Reminder and Move Deleter, in Mr. Psychic's house (Saffron City).
+; See docs/move-tutor.md.
+
+; Move lists for the MOVESLISTMENU list menu (count, moves, $ff). wBuffer + 0 is
+; skipped: FarCopyData stores its bank there.
+DEF wTutorMoveList EQUS "(wBuffer + 1)"
+DEF MAX_REMINDER_MOVES EQU 30 - 1 - 2 ; wBuffer size - skipped byte - count/$ff
+
+; The tutor teaches the GX moves (FIRST_TUTOR_MOVE to NUM_ATTACKS) for money, to
+; the species listed in TutorCompatibility (see CanLearnTutorMove).
+MoveTutor::
+	ld a, [wListScrollOffset] ; shared with the bag
+	push af
+	call SaveScreenTilesToBuffer2
+	ld hl, MoveTutorIntroText
+	call PrintText
+	call MoveTutorYesNo
+	jp nz, MoveTutorBye
+	ld hl, MoveTutorWhichMoveText
+	call PrintText
+	call SaveScreenTilesToBuffer1
+	xor a
+	ld [wListScrollOffset], a
+.listLoop
+	call LoadScreenTilesFromBuffer1
+	ld a, MONEY_BOX
+	ld [wTextBoxID], a
+	call DisplayTextBoxID
+	ld hl, wTutorMoveList
+	ld a, NUM_TUTOR_MOVES
+	ld [hli], a
+	ld a, FIRST_TUTOR_MOVE
+.fillList
+	ld [hli], a
+	inc a
+	cp NUM_ATTACKS + 1
+	jr nz, .fillList
+	ld [hl], $ff
+	ld hl, wTutorMoveList
+	ld a, l
+	ld [wListPointer], a
+	ld a, h
+	ld [wListPointer + 1], a
+	; GetItemPrice reads entry (id - 1) of the table at wItemPrices
+	ld hl, TutorMovePrices - (FIRST_TUTOR_MOVE - 1) * 3
+	ld a, l
+	ld [wItemPrices], a
+	ld a, h
+	ld [wItemPrices + 1], a
+	xor a
+	ld [wCurrentMenuItem], a
+	inc a
+	ld [wPrintItemPrices], a
+	ld a, MOVESLISTMENU
+	ld [wListMenuID], a
+	call DisplayListMenuID
+	jp c, MoveTutorBye
+	; wCurItem = chosen move, hItemPrice = its price
+	ld a, [wCurItem]
+	ld [wMoveNum], a
+	ld [wNamedObjectIndex], a
+	call GetMoveName
+	call CopyToStringBuffer
+	ld hl, hItemPrice
+	ld de, hMoney
+	ld bc, 3
+	call CopyData
+	ld hl, MoveTutorPriceText
+	call PrintText
+	call MoveTutorYesNo
+	jp nz, .listLoop
+	ld de, wPlayerMoney
+	ld hl, hMoney
+	ld c, 3
+	call StringCmp
+	jr nc, .chooseMon
+	ld hl, MoveTutorNotEnoughMoneyText
+	call PrintText
+	jp .listLoop
+.chooseMon
+	; DisplayPartyMenu overwrites the move name
+	ld hl, wStringBuffer
+	ld de, wTempMoveNameBuffer
+	ld bc, MOVE_NAME_LENGTH
+	call CopyData
+	ld a, TUTOR_PARTY_MENU ; ABLE / NOT ABLE through CanLearnTM
+	call ChooseMonForMoveMenu
+	push af
+	ld hl, wTempMoveNameBuffer
+	ld de, wStringBuffer
+	ld bc, MOVE_NAME_LENGTH
+	call CopyData
+	pop af
+	jp c, .listLoop
+	predef CanLearnTM
+	ld a, c
+	and a
+	jr nz, .compatible
+	ld a, SFX_DENIED
+	call PlaySoundWaitForCurrent
+	ld hl, MoveTutorCannotLearnText
+	call PrintText
+	jr .chooseMon
+.compatible
+	callfar CheckIfMoveIsKnown
+	jr c, .chooseMon
+	predef LearnMove
+	ld a, b
+	and a
+	jp z, .listLoop
+	call SubtractAmountPaidFromMoney
+	ld a, SFX_PURCHASE
+	call PlaySoundWaitForCurrent
+	call WaitForSoundToFinish
+	ld hl, MoveTutorThanksText
+	call PrintText
+	jp .listLoop
+
+MoveTutorBye:
+	ld hl, MoveTutorByeText
+	call PrintText
+	pop af
+	ld [wListScrollOffset], a
+	ret
+
+; The reminder teaches again a level-up move the mon could know at its level
+; (its level-1 moves included). Free, like in the modern games.
+MoveReminder::
+	ld a, [wListScrollOffset]
+	push af
+	call SaveScreenTilesToBuffer2
+	ld hl, MoveReminderIntroText
+	call PrintText
+	call MoveTutorYesNo
+	jr nz, .bye
+	ld hl, MoveTutorWhichMonText
+	call PrintText
+	xor a ; NORMAL_PARTY_MENU
+	call ChooseMonForMoveMenu
+	jr c, .bye
+	call MoveReminderBuildList
+	jr nz, .chooseMove
+	ld hl, MoveReminderNothingText
+	call PrintText
+	jr .bye
+.chooseMove
+	ld hl, MoveReminderWhichMoveText
+	call PrintText
+	call SaveScreenTilesToBuffer1
+	ld hl, wTutorMoveList
+	ld a, l
+	ld [wListPointer], a
+	ld a, h
+	ld [wListPointer + 1], a
+	xor a
+	ld [wListScrollOffset], a
+	ld [wCurrentMenuItem], a
+	ld [wPrintItemPrices], a
+	ld a, MOVESLISTMENU
+	ld [wListMenuID], a
+	ld a, [wWhichPokemon]
+	push af
+	call DisplayListMenuID ; stores the chosen list index in wWhichPokemon
+	pop bc
+	push af
+	ld a, b
+	ld [wWhichPokemon], a
+	call LoadScreenTilesFromBuffer1
+	pop af
+	jr c, .bye
+	ld a, [wCurItem]
+	ld [wMoveNum], a
+	ld [wNamedObjectIndex], a
+	call GetMoveName
+	call CopyToStringBuffer
+	predef LearnMove
+.bye
+	ld hl, MoveTutorByeText
+	call PrintText
+	pop af
+	ld [wListScrollOffset], a
+	ret
+
+; Builds at wTutorMoveList the moves the party mon wWhichPokemon learns by level
+; up at or below its level and doesn't know. Returns z if there are none.
+MoveReminderBuildList:
+	ld hl, wTutorMoveList
+	xor a
+	ld [hli], a
+	ld [hl], $ff
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1Moves
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	push hl
+	ld de, wMoves
+	ld bc, NUM_MOVES
+	call CopyData
+	pop hl
+	ld bc, MON_LEVEL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	ld [wCurEnemyLevel], a ; free outside battles
+	; level-1 moves (base data)
+	ld a, [wCurPartySpecies]
+	ld [wCurSpecies], a
+	call GetMonHeader
+	ld hl, wMonHMoves
+	ld b, NUM_MOVES
+.baseMoves
+	ld a, [hli]
+	and a
+	call nz, .addMove
+	dec b
+	jr nz, .baseMoves
+	; learnset: skip the evolutions, then (level, move) pairs sorted by level
+	ld a, [wCurPartySpecies]
+	dec a
+	ld c, a
+	ld b, 0
+	ld hl, EvosMovesPointerTable
+	add hl, bc
+	add hl, bc
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	ld e, a
+	inc hl
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	ld h, a
+	ld l, e
+.skipEvolutions
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	inc hl
+	and a
+	jr nz, .skipEvolutions
+.learnset
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	inc hl
+	and a
+	jr z, .done
+	ld b, a
+	ld a, [wCurEnemyLevel]
+	cp b
+	jr c, .done
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	inc hl
+	call .addMove
+	jr .learnset
+.done
+	ld a, [wTutorMoveList]
+	and a
+	ret
+
+; adds move a to the list unless the mon knows it or it is already listed
+.addMove
+	push hl
+	push bc
+	ld c, a
+	ld hl, wMoves
+	ld b, NUM_MOVES
+.knownLoop
+	ld a, [hli]
+	cp c
+	jr z, .skip
+	dec b
+	jr nz, .knownLoop
+	ld hl, wTutorMoveList
+	ld a, [hli]
+	cp MAX_REMINDER_MOVES
+	jr nc, .skip
+	ld b, a
+	and a
+	jr z, .append
+.listedLoop
+	ld a, [hli]
+	cp c
+	jr z, .skip
+	dec b
+	jr nz, .listedLoop
+.append ; hl = $ff at the end of the list
+	ld a, c
+	ld [hli], a
+	ld [hl], $ff
+	ld hl, wTutorMoveList
+	inc [hl]
+.skip
+	pop bc
+	pop hl
+	ret
+
+; The deleter makes a mon forget any move, HMs included, as long as it keeps one.
+MoveDeleter::
+	call SaveScreenTilesToBuffer2
+	ld hl, MoveDeleterIntroText
+	call PrintText
+	call MoveTutorYesNo
+	jr nz, .bye
+	ld hl, MoveTutorWhichMonText
+	call PrintText
+	xor a ; NORMAL_PARTY_MENU
+	call ChooseMonForMoveMenu
+	jr c, .bye
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1Moves
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld de, wMoves
+	ld bc, NUM_MOVES
+	call CopyData
+	ld a, [wMoves + 1]
+	and a
+	jr nz, .chooseMove
+	ld hl, MoveDeleterOnlyOneMoveText
+	call PrintText
+	jr .bye
+.chooseMove
+	callfar FormatMovesString
+	ld hl, MoveDeleterWhichMoveText
+	call PrintText
+	call ChooseMoveFromMoveList
+	jr c, .bye
+	push af ; slot
+	ld c, a
+	ld b, 0
+	ld hl, wMoves
+	add hl, bc
+	ld a, [hl]
+	ld [wNamedObjectIndex], a
+	call GetMoveName
+	call CopyToStringBuffer
+	call GetPartyMonName2
+	ld hl, MoveDeleterConfirmText
+	call PrintText
+	call MoveTutorYesNo
+	jr nz, .cancel
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1Moves
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	pop af
+	call DeleteMoveSlot
+	ld hl, MoveDeleterForgotText
+	call PrintText
+	jr .bye
+.cancel
+	pop af
+.bye
+	ld hl, MoveTutorByeText
+	jp PrintText
+
+; Same box as "Which move should be forgotten?" when learning a 5th move.
+; Input: wMovesString / wNumMovesMinusOne (FormatMovesString).
+; Output: a = chosen slot, carry if B was pressed.
+ChooseMoveFromMoveList:
+	call SaveScreenTilesToBuffer1
+	hlcoord 4, 7
+	ld b, 4
+	ld c, 14
+	call TextBoxBorder
+	call UpdateSprites ; hide the map sprites behind the box
+	hlcoord 6, 8
+	ld de, wMovesString
+	ldh a, [hUILayoutFlags]
+	set BIT_SINGLE_SPACED_LINES, a
+	ldh [hUILayoutFlags], a
+	call PlaceString
+	ldh a, [hUILayoutFlags]
+	res BIT_SINGLE_SPACED_LINES, a
+	ldh [hUILayoutFlags], a
+	ld hl, wTopMenuItemY
+	ld a, 8
+	ld [hli], a ; wTopMenuItemY
+	ld a, 5
+	ld [hli], a ; wTopMenuItemX
+	xor a
+	ld [hli], a ; wCurrentMenuItem
+	inc hl
+	ld a, [wNumMovesMinusOne]
+	ld [hli], a ; wMaxMenuItem
+	ld a, PAD_A | PAD_B
+	ld [hli], a ; wMenuWatchedKeys
+	ld [hl], 0 ; wLastMenuItem
+	ld hl, hUILayoutFlags
+	set BIT_DOUBLE_SPACED_MENU, [hl]
+	call HandleMenuInput
+	ld hl, hUILayoutFlags
+	res BIT_DOUBLE_SPACED_MENU, [hl]
+	push af
+	call LoadScreenTilesFromBuffer1
+	pop af
+	bit B_PAD_B, a
+	scf
+	ret nz
+	ld a, [wCurrentMenuItem]
+	and a
+	ret
+
+; Removes move slot a (0-3) of the moves at hl, shifting the next moves and their
+; PP (PP Ups included) up and clearing the last slot.
+DeleteMoveSlot:
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld a, NUM_MOVES - 1
+	sub e
+	ld b, a
+	jr z, .clearLast
+.shift
+	inc hl
+	ld a, [hld]
+	ld [hli], a
+	push hl
+	ld de, MON_PP - MON_MOVES
+	add hl, de
+	ld a, [hld]
+	ld [hl], a
+	pop hl
+	dec b
+	jr nz, .shift
+.clearLast
+	xor a
+	ld [hl], a
+	ld de, MON_PP - MON_MOVES
+	add hl, de
+	ld [hl], a
+	ret
+
+; Party menu opened from an NPC text, a = party menu type.
+; Returns carry if cancelled; otherwise wWhichPokemon, wCurPartySpecies and the
+; nickname in wNameBuffer are set. The screen saved in buffer 2 is restored.
+ChooseMonForMoveMenu:
+	ld [wPartyMenuTypeOrMessageID], a
+	xor a
+	ld [wUpdateSpritesEnabled], a
+	ld [wMenuItemToSwap], a
+	call DisplayPartyMenu
+	push af
+	call GBPalWhiteOutWithDelay3
+	call RestoreScreenTilesAndReloadTilePatterns
+	call LoadGBPal
+	pop af
+	ret c
+	call GetPartyMonName2
+	and a
+	ret
+
+; YES/NO box over the text box. Returns z if YES was chosen.
+MoveTutorYesNo:
+	xor a ; YES_NO_MENU
+	ld [wTwoOptionMenuID], a
+	hlcoord 14, 7
+	lb bc, 8, 15
+	ld a, TWO_OPTION_MENU
+	ld [wTextBoxID], a
+	call DisplayTextBoxID
+	ld a, [wCurrentMenuItem]
+	and a
+	ret
+
+; Called by CanLearnTM for the tutor moves ([wMoveNum] >= FIRST_TUTOR_MOVE).
+; Output: c = 1 if [wCurPartySpecies] can learn it, 0 otherwise.
+CanLearnTutorMove:
+	sub FIRST_TUTOR_MOVE
+	ld hl, TutorCompatibility
+	ld bc, TUTOR_FLAGS_LENGTH
+	call AddNTimes
+	ld a, [wCurPartySpecies]
+	dec a
+	ld c, a
+	srl a
+	srl a
+	srl a
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld b, [hl]
+	ld a, c
+	and 7
+	jr z, .test
+.shift
+	srl b
+	dec a
+	jr nz, .shift
+.test
+	ld a, b
+	and 1
+	ld c, a
+	ret
+
+INCLUDE "data/moves/tutor_moves.asm"
+
+MoveTutorIntroText:
+	text "I'm the MOVE"
+	line "TUTOR! I teach"
+	cont "moves from far-"
+	cont "away regions."
+	para "Want to learn"
+	line "one?"
+	done
+
+MoveTutorWhichMoveText:
+	text "Which move?"
+	done
+
+MoveTutorPriceText:
+	text_ram wStringBuffer
+	text "?"
+	line "That will be"
+	cont "¥@"
+	text_bcd hMoney, 3 | LEADING_ZEROES | LEFT_ALIGN
+	text ". OK?"
+	done
+
+MoveTutorNotEnoughMoneyText:
+	text_far _PokemartNotEnoughMoneyText
+	text_end
+
+MoveTutorCannotLearnText:
+	text_far _MonCannotLearnMachineMoveText
+	text_end
+
+MoveTutorThanksText:
+	text "There you go!"
+	line "Anything else?"
+	prompt
+
+MoveTutorByeText:
+	text "Come back any"
+	line "time!"
+	done
+
+MoveTutorWhichMonText:
+	text "Which #MON?"
+	done
+
+MoveReminderIntroText:
+	text "I'm the MOVE"
+	line "REMINDER!"
+	para "I can make a"
+	line "#MON remember"
+	cont "a move it once"
+	cont "knew. For free!"
+	para "Shall I?"
+	done
+
+MoveReminderNothingText:
+	text_ram wNameBuffer
+	text " has no"
+	line "move to remember."
+	prompt
+
+MoveReminderWhichMoveText:
+	text "Which move should"
+	line "it remember?"
+	done
+
+MoveDeleterIntroText:
+	text "I'm the MOVE"
+	line "DELETER!"
+	para "I can make a"
+	line "#MON forget"
+	cont "any move, even"
+	cont "an HM. For free!"
+	para "Shall I?"
+	done
+
+MoveDeleterOnlyOneMoveText:
+	text_ram wNameBuffer
+	text " knows"
+	line "only one move!"
+	prompt
+
+MoveDeleterWhichMoveText:
+	text "Which move should"
+	line "it forget?"
+	done
+
+MoveDeleterConfirmText:
+	text "Make @"
+	text_ram wNameBuffer
+	text_start
+	line "forget @"
+	text_ram wStringBuffer
+	text "?"
+	done
+
+MoveDeleterForgotText:
+	text_ram wNameBuffer
+	text " forgot"
+	line "@"
+	text_ram wStringBuffer
+	text "!@"
+	sound_get_item_1
+	text_promptbutton
+	text_end

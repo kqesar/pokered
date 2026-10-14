@@ -4,6 +4,24 @@ MrPsychicsHouse_Script:
 MrPsychicsHouse_TextPointers:
 	def_text_pointers
 	dw_const MrPsychicsHouseMrPsychicText, TEXT_MRPSYCHICSHOUSE_MR_PSYCHIC
+	dw_const MrPsychicsHouseMoveTutorText, TEXT_MRPSYCHICSHOUSE_MOVE_TUTOR
+	dw_const MrPsychicsHouseMoveReminderText, TEXT_MRPSYCHICSHOUSE_MOVE_REMINDER
+	dw_const MrPsychicsHouseMoveDeleterText, TEXT_MRPSYCHICSHOUSE_MOVE_DELETER
+
+MrPsychicsHouseMoveTutorText:
+	text_asm
+	farcall MoveTutor
+	jp TextScriptEnd
+
+MrPsychicsHouseMoveReminderText:
+	text_asm
+	farcall MoveReminder
+	jp TextScriptEnd
+
+MrPsychicsHouseMoveDeleterText:
+	text_asm
+	farcall MoveDeleter
+	jp TextScriptEnd
 
 MrPsychicsHouseMrPsychicText:
 	text_asm
