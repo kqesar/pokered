@@ -156,6 +156,7 @@
 	charmap "'s",        $bd
 	charmap "'t",        $be
 	charmap "'v",        $bf
+	charmap "α",         $de ; GX: alpha mark (same blank tiles)
 	charmap "★",         $df ; GX: shiny mark (a blank tile of the English font;
 	                         ; $c0-$c8 are reused by the status screen)
 

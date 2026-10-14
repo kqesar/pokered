@@ -1842,6 +1842,7 @@ ENDC
 	ld [wLoadedMonLevel], a
 	call PrintLevel
 .skipPrintLevel
+	callfar PlaceAlphaMark ; GX
 	ld hl, wEnemyMonHP
 	ld a, [hli]
 	ldh [hMultiplicand + 1], a

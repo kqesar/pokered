@@ -1,5 +1,5 @@
 """5: alpha Pokémon (video). Random encounters in Mt. Moon with the alpha roll
-forced: "ALPHA X appeared!", 5 levels higher, DVs $ffff, deeper and longer cry,
+forced: "ALPHA X appeared!", α in the HUD, 5 levels higher, DVs $ffff, deeper cry,
 x1.5 exp (one more BoostExp than a plain encounter), caught with its DVs. A plain
 roll and a static encounter (even with $ffff left in wEnemyMonDVs) stay plain."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -100,6 +100,7 @@ check("IsAlphaWildMon in battle", alpha["F"] & 0x10, alpha["F"])
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
 gx.snap("alpha_battle")
+check("α mark in the enemy HUD", gx.tile(10, 1) == 0xDE, hex(gx.tile(10, 1)))
 boost0, gains0 = gx.hits["BoostExp"], gx.hits["GainExperience"]
 gx.win_battle()
 alpha_boosts = gx.hits["BoostExp"] - boost0
@@ -113,6 +114,7 @@ plain = gx.call("IsAlphaWildMon")
 check("plain: not an alpha", not plain["F"] & 0x10 and dvs != 0xFFFF, hex(dvs))
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
+check("no α mark for a plain mon", gx.tile(10, 1) != 0xDE, hex(gx.tile(10, 1)))
 boost0 = gx.hits["BoostExp"]
 gx.win_battle()
 plain_boosts = gx.hits["BoostExp"] - boost0

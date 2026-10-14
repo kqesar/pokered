@@ -80,6 +80,15 @@ IsAlphaWildMon::
 	and a
 	ret
 
+; Enemy HUD: an α after the level of an alpha, for the whole battle (the glyph
+; uses a blank tile of the font, $de; the HUD area is cleared at each redraw)
+PlaceAlphaMark::
+	call IsAlphaWildMon
+	ret nc
+	ld a, 'α'
+	ldcoord_a 10, 1
+	ret
+
 ; PrintBeginningBattleText: the cry of the wild mon, deeper and longer for an
 ; alpha (like a bigger Pokémon of the same line: lower pitch, longer length).
 PlayWildMonIntroCry::
