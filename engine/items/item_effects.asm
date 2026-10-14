@@ -112,7 +112,6 @@ ItemUsePtrTable:
 	dw ItemUseEvoStone  ; PROTECTOR
 	dw ItemUseEvoStone  ; ELECTIRIZER
 	dw ItemUseEvoStone  ; MAGMARIZER
-	dw ItemUseBoxLink   ; BOX_LINK
 
 ItemUseBall:
 
@@ -659,12 +658,6 @@ ItemUseTownMap:
 	and a
 	jp nz, ItemUseNotTime
 	farjp DisplayTownMap
-
-ItemUseBoxLink:
-	ld a, [wIsInBattle]
-	and a
-	jp nz, ItemUseNotTime
-	farjp BoxLinkPC
 
 ItemUseBicycle:
 	ld a, [wIsInBattle]

@@ -1,5 +1,6 @@
-"""Phase 3, second part (video): Bill gives the BOX LINK after the S.S. Ticket, and
-the Celadon TM clerk sells one copy of a TM, none if the player has it."""
+"""Phase 3, second part (video): Bill links his PC to the START menu (PC BOX) after
+the S.S. Ticket, once, without giving an item; the Celadon TM clerk sells one copy
+of a TM, none if the player has it."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -29,7 +30,7 @@ def talk(cell, face):
 
 
 # ---------------------------------------------------------------- Bill
-gx.caption = "Bill: S.S. Ticket, then BOX LINK"
+gx.caption = "Bill: S.S. Ticket, then PC BOX"
 gx.set_event("EVENT_GOT_SS_TICKET", True)
 gx.set_event("EVENT_GOT_BOX_LINK", False)
 for toggle, show in (("TOGGLE_BILL_POKEMON", False), ("TOGGLE_BILL_1", True)):
@@ -38,14 +39,25 @@ for toggle, show in (("TOGGLE_BILL_POKEMON", False), ("TOGGLE_BILL_1", True)):
 x, y = gx.warp_door(0, "BILLS_HOUSE", 1)
 gx.walk_to(x, y)
 gx.wait_ready(extra=30)
+bag0 = gx.r8("wNumBagItems")
+prompts = gx.hits["WaitForTextScrollButtonPress"]
 talk((4, 5), "up")                         # Bill stands at (4, 4)
 gx.settle()
+first = gx.hits["WaitForTextScrollButtonPress"] - prompts
 gx.snap("01_bill")
-check("Bill gave the BOX LINK", bag_qty("BOX_LINK") == 1 and gx.event("EVENT_GOT_BOX_LINK"),
-      f"in bag: {bag_qty('BOX_LINK')}")
+check("Bill linked the PC BOX", gx.event("EVENT_GOT_BOX_LINK") and gx.r8("wNumBagItems") == bag0,
+      f"bag entries {bag0} -> {gx.r8('wNumBagItems')}")
+gx.press("start")
+assert gx.until_called("HandleMenuInput", None)
+gx.tick(6)
+check("PC BOX in the START menu", "PC BOX" in gx.start_menu_entries(), gx.start_menu_entries())
+gx.press("b", after=20)
+gx.settle()
+prompts = gx.hits["WaitForTextScrollButtonPress"]
 talk((4, 5), "up")
 gx.settle()
-check("only once", bag_qty("BOX_LINK") == 1)
+second = gx.hits["WaitForTextScrollButtonPress"] - prompts
+check("PC BOX text only the first time", second < first, f"text waits {first} then {second}")
 
 # ---------------------------------------------------------------- Celadon TM clerk
 gx.caption = "Celadon 2F: one TM copy"

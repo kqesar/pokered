@@ -12,7 +12,7 @@ Small modern conveniences. Unlike the battle rules, they are always on.
 | G13 | **Low HP alarm** | Three beeps, then silence until the HP bar leaves the red zone. | `PlayDanger` (crysaudio): bits 5-6 of `wLowHealthAlarm` count the beeps; the battle code clears the byte when the bar is no longer red |
 | G11 | **Owned indicator** | A Poké Ball next to a wild Pokémon's name when it is already owned. | already in the pokered-gbc base (`EnemyHUDHAX`, color/draw_hud_pokeball_gfx.asm) |
 | G15 | **Run on Surf** | Holding B while surfing doubles the speed, like running (16 → 8 frames per tile). | `DoBikeSpeedup` |
-| 7 | **BOX LINK** | Key item that opens Bill's PC (Pokémon storage) from the bag, outside battles. Bill gives it right after the S.S. Ticket (or later if the bag was full). | item `BOX_LINK` ($60), `ItemUseBoxLink` → `BoxLinkPC`, `BillsHouseBillSSTicketText`, flag `EVENT_GOT_BOX_LINK` (an unused Route 25 flag) |
+| 7 | **PC BOX** | START menu entry under POKéMON that opens Bill's PC (Pokémon storage) anywhere outside battles. Bill links it right after the S.S. Ticket ("PC BOX was added to the menu!"); hidden in Cable Club rooms (the party is being exchanged). The PC is drawn over the map, not over the START menu, and SEE YA! comes back to the START menu. | `DrawStartMenu` / `StartMenuSelectedItem` / `StartMenuPCBox` (engine/menus/draw_start_menu.asm, own ROMX section: bank 1 is full), `BillsHouseBillSSTicketText`, flag `EVENT_GOT_BOX_LINK` (an unused Route 25 flag) |
 
 ## EXP. SHARE option (roadmap item 3)
 
@@ -75,5 +75,26 @@ call is possible.
 
 | Script | Checks |
 |--------|--------|
-| `tools/gx/tests/quality-of-life/q3_quality_of_life.py` | video: TM taught and kept, prices ×2, Repel prompt, catch experience (Pidgey 135 → 370 EXP), two deposits in a row, box change without the question, alarm silent after 3 beeps, surfing speed |
-| `tools/gx/tests/quality-of-life/q3_bill_and_mart.py` | video: Bill gives the BOX LINK once; Celadon 2F refuses an owned TM, sells one TM REFLECT for 2000 ¥ |
+| `tools/gx/tests/quality-of-life/q3_quality_of_life.py` | video: TM taught and kept, prices ×2, Repel prompt, catch experience (Pidgey 135 → 370 EXP), two deposits in a row from the PC BOX, box change without the question, alarm silent after 3 beeps, surfing speed |
+| `tools/gx/tests/quality-of-life/q3_bill_and_mart.py` | video: Bill links the PC BOX once, without an item; Celadon 2F refuses an owned TM, sells one TM REFLECT for 2000 ¥ |
+| `tools/gx/tests/quality-of-life/q7_pc_box.py` | video: START menu entries before / after Bill, full-height box, cursor wrap over 8 entries, PC drawn over the map, deposit then back to the START menu, ITEM after PC BOX with and without POKéDEX, hidden in Cable Club rooms |
+
+### START menu layout
+
+```mermaid
+flowchart LR
+    D[DrawStartMenu] -->|count = 6 + POKéDEX + PC BOX| B["box 2 rows per entry<br>(8 entries: rows 0-17)"]
+    H[RedisplayStartMenu<br>home] -->|A| S[StartMenuSelectedItem]
+    S -->|PC BOX| P[StartMenuPCBox → BillsPC_] -->|e = $ff| H
+    S -->|e = original index 0-6| J[StartMenu_* jump chain<br>unchanged]
+```
+
+`wMaxMenuItem` holds the number of entries (one past the last index, as in the
+original), so the wrap code no longer recomputes it from the POKéDEX flag. The
+cursor index stays positional (`wBattleAndStartSavedMenuItem`), so it may point at
+another entry right after the PC BOX appears, like when the POKéDEX does.
+
+Found on the way: the list menu named the chosen item with `GetName` without setting
+`wNameListType`. Since `GetName` only names TMs / HMs for `ITEM_NAME` (GX fix of the
+original bug), a TM chosen right after a move name was printed read a random name
+list (here: a crash on A over a TM). The list now calls `GetItemName`.

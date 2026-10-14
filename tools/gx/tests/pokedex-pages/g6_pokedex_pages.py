@@ -18,7 +18,7 @@ ok = True
 for species, dex, expected in (("BULBASAUR", 1, 2), ("KADABRA", 64, 2), ("EEVEE", 133, 5),
                                ("TYROGUE", 165, 3)):
     gx.caption = species
-    gx.start_menu(0)                       # POKéDEX
+    gx.start_menu("POKéDEX")                       # POKéDEX
     assert gx.until_called(MENU, None, max_frames=900)
     gx.tick(20)
     pages, row = divmod(dex - 1, 7)

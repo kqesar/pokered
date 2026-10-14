@@ -95,7 +95,6 @@ ItemNames::
 	li "PROTECTOR"
 	li "ELECTIRIZER"
 	li "MAGMARIZER"
-	li "BOX LINK"
 	assert_list_length NUM_ITEMS
 	li "B2F"
 	li "B1F"

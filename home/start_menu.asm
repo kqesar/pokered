@@ -24,11 +24,8 @@ RedisplayStartMenu::
 	and a
 	jr nz, .loop
 ; if the player pressed tried to go past the top item, wrap around to the bottom
-	CheckEvent EVENT_GOT_POKEDEX
-	ld a, 6 ; there are 7 menu items with the pokedex, so the max index is 6
-	jr nz, .wrapMenuItemId
-	dec a ; there are only 6 menu items without the pokedex
-.wrapMenuItemId
+	ld a, [wMaxMenuItem] ; GX: number of menu items (DrawStartMenu)
+	dec a
 	ld [wCurrentMenuItem], a
 	call EraseMenuCursor
 	jr .loop
@@ -36,12 +33,9 @@ RedisplayStartMenu::
 	bit B_PAD_DOWN, a
 	jr z, .buttonPressed
 ; if the player pressed tried to go past the bottom item, wrap around to the top
-	CheckEvent EVENT_GOT_POKEDEX
+	ld a, [wMaxMenuItem]
+	ld c, a
 	ld a, [wCurrentMenuItem]
-	ld c, 7 ; there are 7 menu items with the pokedex
-	jr nz, .checkIfPastBottom
-	dec c ; there are only 6 menu items without the pokedex
-.checkIfPastBottom
 	cp c
 	jr nz, .loop
 ; the player went past the bottom, so wrap to the top
@@ -57,12 +51,12 @@ RedisplayStartMenu::
 	and PAD_B | PAD_START ; was the Start button or B button pressed?
 	jp nz, CloseStartMenu
 	call SaveScreenTilesToBuffer2 ; copy background from wTileMap to wTileMapBackup2
-	CheckEvent EVENT_GOT_POKEDEX
-	ld a, [wCurrentMenuItem]
-	jr nz, .displayMenuItem
-	inc a ; adjust position to account for missing pokedex menu item
-.displayMenuItem
-	cp 0
+	callfar StartMenuSelectedItem ; GX: e = entry without the optional ones
+	ld a, e
+	inc a ; $ff: the PC BOX was used
+	jp z, RedisplayStartMenu
+	dec a
+	and a
 	jp z, StartMenu_Pokedex
 	cp 1
 	jp z, StartMenu_Pokemon

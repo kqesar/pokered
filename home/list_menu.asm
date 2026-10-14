@@ -144,10 +144,8 @@ DisplayListMenuIDLoop::
 	cp MOVESLISTMENU
 	jr z, .moveName
 	ld a, [wCurItem]
-	ld [wNameListIndex], a
-	ld a, BANK(ItemNames)
-	ld [wPredefBank], a
-	call GetName
+	ld [wNamedObjectIndex], a
+	call GetItemName ; GX: sets ITEM_NAME (GetName only names TMs / HMs for items)
 	jr .storeChosenEntry
 .moveName
 	ld a, [wCurItem]

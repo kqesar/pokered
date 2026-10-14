@@ -55,7 +55,7 @@ def panel_round_trip(label):
 
 
 gx.caption = "START > POKeMON > STATS, SELECT"
-gx.start_menu(1)                           # POKéMON
+gx.start_menu("POKéMON")                           # POKéMON
 gx.until_called(MENU, None)
 gx.tick(30)
 gx.press("a")                              # Mewtwo

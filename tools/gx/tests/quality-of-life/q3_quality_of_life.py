@@ -1,6 +1,6 @@
 """Phase 3 (quality of life), video: reusable TMs (bag shows the move, prices),
-Repel prompt, catch experience, BOX LINK (deposit several, change box without the
-question), low HP alarm limited to 3 beeps, running on Surf, Bill gives the BOX LINK."""
+Repel prompt, catch experience, PC BOX (deposit several, change box without the
+question), low HP alarm limited to 3 beeps, running on Surf."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -32,7 +32,7 @@ def bag_qty(item):
 
 
 def use_item(index, party_slot=None, confirm=False):
-    gx.start_menu(2)
+    gx.start_menu("ITEM")
     need(gx.until_called("DisplayListMenuID", None), '"DisplayListMenuID"')
     gx.list_select(index)
     gx.tick(20)
@@ -53,7 +53,7 @@ def use_item(index, party_slot=None, confirm=False):
 # ---------------------------------------------------------------- TMs
 gx.caption = "Reusable TM"
 tm = gx.give_item("TM_DOUBLE_TEAM")
-gx.start_menu(2)
+gx.start_menu("ITEM")
 need(gx.until_called("DisplayListMenuID", None), '"DisplayListMenuID"')
 gx.list_select(tm)
 gx.tick(20)
@@ -114,13 +114,13 @@ exp1 = gx.r8("wPartyMon1Exp", 5 * 44 + 2) | gx.r8("wPartyMon1Exp", 5 * 44 + 1) <
 check("catch gives experience", gx.hits["GainExperience"] > gains and exp1 > exp0,
       f"Pidgey exp {exp0} -> {exp1}")
 
-# ---------------------------------------------------------------- BOX LINK
-gx.caption = "BOX LINK: deposit several"
-link = gx.give_item("BOX_LINK")
+# ---------------------------------------------------------------- PC BOX
+gx.caption = "PC BOX: deposit several"
+gx.set_event("EVENT_GOT_BOX_LINK")
 box0 = gx.r8("wBoxCount")
-use_item(link)
+gx.start_menu("PC BOX")
 assert gx.until_called("HandleMenuInput", None, max_frames=600)  # Bill's PC menu
-gx.snap("03_box_link_pc")
+gx.snap("03_pc_box")
 gx.menu_select(1)                          # DEPOSIT
 gx.press("a")
 for _ in range(2):
@@ -134,7 +134,7 @@ gx.snap("04_deposit_again")
 gx.press("b")
 gx.until_called("HandleMenuInput", None, max_frames=600)
 check("deposited two in a row", gx.r8("wBoxCount") == box0 + 2, f"box {box0} -> {gx.r8('wBoxCount')}")
-gx.caption = "BOX LINK: change box"
+gx.caption = "PC BOX: change box"
 gx.menu_select(3)                          # CHANGE BOX
 yesno = gx.hits["DisplayTwoOptionMenu"]
 gx.press("a")

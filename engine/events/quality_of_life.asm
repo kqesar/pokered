@@ -95,17 +95,6 @@ PrintMachineMoveName::
 	add hl, bc
 	jp PlaceString
 
-; BOX LINK (key item from Bill): Bill's PC, i.e. the Pokémon storage, from the
-; bag anywhere outside battles.
-BoxLinkPC::
-	call SaveScreenTilesToBuffer2
-	ld hl, wMiscFlags
-	set BIT_USING_GENERIC_PC, [hl] ; no "switched on the PC" text
-	farcall BillsPC_
-	ld hl, wMiscFlags
-	res BIT_USING_GENERIC_PC, [hl]
-	ret
-
 ; Day Care (GX), after the mon is back in the party (last slot) with its new
 ; level: each level-up move it missed is offered like at a level up (choosing a
 ; move to forget), instead of Gen 1's silent overwrite; then it evolves if its

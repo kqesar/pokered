@@ -51,7 +51,7 @@ candy = gx.give_item("RARE_CANDY", 5)
 
 
 def use_candy():
-    gx.start_menu(2)                       # ITEM
+    gx.start_menu("ITEM")                       # ITEM
     assert gx.until_called("DisplayListMenuID", None)
     gx.list_select(candy)
     gx.press("a")

@@ -56,7 +56,7 @@ for i in range(25):                                # every species seen and owne
     gx.w8("wPokedexSeen", 0xFF, i)
 for species, dex in (("HORSEA", 116), ("SEADRA", 117)):
     gx.caption = f"AREA: {species}"
-    gx.start_menu(0)                               # POKéDEX
+    gx.start_menu("POKéDEX")                               # POKéDEX
     assert gx.until_called(MENU, None, max_frames=900)
     gx.tick(20)
     pages, row = divmod(dex - 1, 7)

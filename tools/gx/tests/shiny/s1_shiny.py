@@ -63,7 +63,7 @@ check("player's shiny mon: colors loaded", gx.hits["LoadShinyColors"] > loads)
 gx.run_away()
 gx.settle()
 gx.caption = "Status screen"
-gx.start_menu(1)                           # POKéMON
+gx.start_menu("POKéMON")                           # POKéMON
 gx.until_called("HandleMenuInput", None)
 gx.tick(30)
 gx.press("a")                              # Mewtwo

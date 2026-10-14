@@ -163,9 +163,10 @@ GXGuideExtrasText:
 	cont "BADGE you have."
 	para "TMs can be used"
 	line "again and again!"
-	para "BILL's BOX LINK"
-	line "opens the #MON"
-	cont "storage anywhere."
+	para "BILL adds a PC"
+	line "BOX to the START"
+	cont "menu: #MON"
+	cont "storage anywhere!"
 	para "Hold B to surf"
 	line "faster!"
 	prompt

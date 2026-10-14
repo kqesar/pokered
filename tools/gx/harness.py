@@ -638,13 +638,24 @@ class GX:
             out.append((self.species.get(species, hex(species)), level))
         return out
 
-    def start_menu(self, index):
-        """Open the START menu and choose entry `index` (0 = POKéDEX ... 5 = OPTION)."""
+    def start_menu_entries(self):
+        """Labels of the START menu on screen, top to bottom."""
+        return [self.screen_text(12, row, 7).rstrip() for row in range(2, 18, 2)
+                if self.screen_text(10, row, 1) == "│"]
+
+    def start_menu(self, entry):
+        """Open the START menu and choose `entry`: a label ("ITEM", "PC BOX"...) or an
+        index. Labels follow the optional entries (POKéDEX, PC BOX)."""
         self.watch("DisplayStartMenu", "HandleMenuInput")
         self.settle(stable=10)
         self.press("start")
         assert self.until_called("HandleMenuInput", None), "no start menu"
-        self.menu_select(index)
+        if isinstance(entry, str):
+            self.tick(4)
+            entries = self.start_menu_entries()
+            assert entry in entries, f"{entry} not in the START menu {entries}"
+            entry = entries.index(entry)
+        self.menu_select(entry)
         self.press("a")
 
     def options_page(self, page):
