@@ -192,57 +192,70 @@ class GX:
         unchanged. Texts waiting for a button get `button`.
         regs: registers to set on entry ({"A": 1, "HL": 0xd000...}).
         Returns the registers on exit (dict)."""
-        rf = self.pb.register_file
-        # hijack from home-bank code only (usually DelayFrame's halt), so the
-        # ROM bank can be switched for the routine and put back on return
-        for _ in range(120):
-            if rf.PC < 0x4000:
-                break
+        done = self.call_async(label, regs)
+        prompts = self.hits[PROMPT]
+        for _ in range(max_frames):
+            if done():
+                return done.result
+            if button and self.hits[PROMPT] > prompts:
+                prompts = self.hits[PROMPT]
+                self.press(button, after=0)
             self.tick()
-        saved = {r: getattr(rf, r) for r in self.REGS}
-        ret_pc, ret_bank = saved["PC"], 0
-        assert ret_pc < 0x4000, "could not stop in the home bank"
+        raise TimeoutError(label)
+
+    def call_async(self, label, regs=None):
+        """Start `call label` like call(), but return at once: the test keeps
+        driving the game (button presses...) while the routine runs. Returns a
+        function that is true once the routine has returned (its registers on
+        exit in .result); everything is restored at that point.
+
+        The call is made from DelayFrame's halt, where the game idles every
+        frame: home bank (the ROM bank can be switched for the routine and put
+        back) and interrupts enabled (from an interrupt handler, the routine
+        would never see the next VBlank). One hook on that address starts the
+        call, then catches the return (same address, same SP)."""
+        rf = self.pb.register_file
+        safe = self.sym["DelayFrame.halt"][1]
         bank, target = self.sym[label]
-        old_bank = self.r8("hLoadedROMBank")
-        entry = dict(regs or {})
+        state = {"step": 0}
         result = {}
 
         def switch(b):
             self.w8("hLoadedROMBank", b)
             self.pb.memory[0x2000] = b  # MBC3 ROM bank register (rROMB)
 
-        def returned(_):
-            if not result and self.pb.register_file.SP == saved["SP"]:
+        def at_halt(_):
+            if state["step"] == 0:
+                state["saved"] = {r: getattr(rf, r) for r in self.REGS}
+                state["bank"] = self.r8("hLoadedROMBank")
+                if bank:
+                    switch(bank)
+                for r, v in (regs or {}).items():
+                    setattr(rf, r, v)
+                sp = state["saved"]["SP"] - 2
+                self.pb.memory[sp] = safe & 0xFF
+                self.pb.memory[sp + 1] = safe >> 8
+                rf.SP = sp
+                rf.PC = target
+                state["step"] = 1
+            elif state["step"] == 1 and rf.SP == state["saved"]["SP"]:
                 result.update({r: getattr(rf, r) for r in self.REGS})
                 for r in self.REGS:
-                    setattr(rf, r, saved[r])
+                    setattr(rf, r, state["saved"][r])
                 if bank:
-                    switch(old_bank)
+                    switch(state["bank"])
+                state["step"] = 2
 
-        self.pb.hook_register(ret_bank, ret_pc, returned, None)
-        try:
-            if bank:
-                switch(bank)
-            for r, v in entry.items():
-                setattr(rf, r, v)
-            sp = saved["SP"] - 2
-            self.pb.memory[sp] = ret_pc & 0xFF
-            self.pb.memory[sp + 1] = ret_pc >> 8
-            rf.SP = sp
-            rf.PC = target
-            prompts = self.hits[PROMPT]
-            for _ in range(max_frames):
-                if result:
-                    break
-                if button and self.hits[PROMPT] > prompts:
-                    prompts = self.hits[PROMPT]
-                    self.press(button, after=0)
-                self.tick()
-            else:
-                raise TimeoutError(label)
-        finally:
-            self.pb.hook_deregister(ret_bank, ret_pc)
-        return result
+        self.pb.hook_register(0, safe, at_halt, None)
+
+        def done():
+            if result and not done.cleaned:
+                self.pb.hook_deregister(0, safe)
+                done.cleaned = True
+            return bool(result)
+        done.cleaned = False
+        done.result = result
+        return done
 
     def stub(self, label):
         """Context manager: `label` returns at once while active (e.g. skip

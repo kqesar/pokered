@@ -239,7 +239,7 @@ The user kept **1, 2, 3, 4, 7, 8, 9, 11, 12** and dropped 5 (Alpha Pokémon),
 |---|------|--------|-----|
 | 13 | **Move Relearner** next to the Move Tutor (Saffron) | S-M | re-teach level-up moves skipped or forgotten; reuses the tutor menu |
 | 14 | **Move Deleter** (forget HMs) | S | Gen 1 cannot forget HMs; same house |
-| 16 | **Pokédex: show evolution method / where to find it** on the data page (2nd page) | M | the GX evolutions use new items; players need the info in game |
+| 16 | **Pokédex: show evolution method / where to find it** on the data page (2nd page) — evolution method **done** with G6 | M | the GX evolutions use new items; players need the info in game |
 | 17 | **In-game GX guide NPC** (Celadon Dept. Store 4F) explaining the new items | S | discoverability without the docs |
 
 ## G. Community-inspired features (validated 2026-10-14)
@@ -258,7 +258,7 @@ Alpha, Mega, toggle run. "Value" = what it adds to *this* fork (Gen 1 brought up
 | G3 | **Smarter trainer AI** — **done 2026-10-14**, see [trainer-ai.md](trainer-ai.md);: type-aware move choice, no status on statused targets, switch out of bad matchups | Shin | high (makes rematches and the GX movesets matter) | M-L | extend `engine/battle/trainer_ai.asm` layers; reuse the type chart (step 11) |
 | G4 | **Move Relearner + Move Deleter** (= proposals 13 / 14) in the Move Tutor house | Shin (Saffron), PC | high with the tutor | S-M | shares the tutor list menu; relearner reads the learnset up to the current level |
 | G5 | **PC storage QoL** — **done 2026-10-14** (no question, deposit/withdraw several; the save stays, see quality-of-life.md): change box without saving, deposit / withdraw several | PC (storage redesign) | high (Gen 1's save-to-switch-box is the #1 annoyance) | M | keep box data in SRAM banks, swap on box change without the save prompt |
-| G6 | **HGSS-style Pokédex page**: base stats, evolution method, area for every method (grass / water / fishing / gift) (= proposal 16) | PC | high for 41 new species and new items | M | 3rd Pokédex page; data generated with the GX tools |
+| G6 | **HGSS-style Pokédex page** — **done 2026-10-14** (base stats + evolutions, [pokedex-pages.md](pokedex-pages.md); AREA for fishing/gifts not done);: base stats, evolution method, area for every method (grass / water / fishing / gift) (= proposal 16) | PC | high for 41 new species and new items | M | 3rd Pokédex page; data generated with the GX tools |
 | G7 | **Color correction option** for backlit screens (GBC colors are too saturated on emulator / Retroid) | Shin | medium-high (fits the palette options already done) | S-M | option row: apply a CGB→sRGB curve when writing palettes (`LoadSGBPaletteInto`) |
 | G8 | **Post-game trainers**: random-trainer generator NPC (GX species, scaled levels) and mirror match | Shin (underground paths) | high replay value after the League rematches | M | reuse trainer party loading with a generated party buffer |
 | G9 | **Daycare upgrades**: exp scaled to badges, evolve + learn missed moves on retrieval, choose moves to forget | Shin | medium | S-M | `engine/events/daycare` / retrieval script |

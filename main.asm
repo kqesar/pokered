@@ -457,3 +457,8 @@ INCLUDE "engine/events/hidden_events/pokemon_stuff.asm"
 SECTION "Quality of Life", ROMX
 
 INCLUDE "engine/events/quality_of_life.asm"
+
+
+SECTION "Pokedex GX Pages", ROMX
+
+INCLUDE "engine/menus/pokedex_gx_pages.asm"

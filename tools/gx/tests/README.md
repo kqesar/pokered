@@ -26,3 +26,4 @@ GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/c_move_tutor.py
 | `q3_quality_of_life.py` | phase 3 | reusable TMs, Repel prompt, catch exp, PC, low HP alarm, Surf speed |
 | `q3_bill_and_mart.py` | phase 3 | Bill gives the BOX LINK, one TM copy in shops |
 | `p4_exp_share.py` | EXP. SHARE option | exp of a non-fighter with the option OFF / ON |
+| `g6_pokedex_pages.py` | Pokédex pages | base stats and evolution pages of 4 species |

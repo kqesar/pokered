@@ -580,11 +580,14 @@ ShowPokedexDataInternal:
 	call TextCommandProcessor ; print pokedex description text
 	xor a
 	ldh [hClearLetterPrintingDelayFlags], a
+	farcall ShowPokedexGXPages ; GX: base stats and evolutions (waits for A / B)
+	jr .exit
 .waitForButtonPress
 	call JoypadLowSensitivity
 	ldh a, [hJoy5]
 	and PAD_A | PAD_B
 	jr z, .waitForButtonPress
+.exit
 	pop af
 	ldh [hTileAnimations], a
 	call GBPalWhiteOut
