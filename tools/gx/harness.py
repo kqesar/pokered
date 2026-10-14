@@ -70,6 +70,8 @@ class GX:
         self.pb.set_emulation_speed(0)
         self.caption = ""
         self._in_list = 0
+        # False: no wild / trainer battle can start while walking (step())
+        self.encounters = True
         self.hits = {}
         self.watch(PROMPT)
         self._prompts_done = 0  # text waits already answered by a press
@@ -212,6 +214,18 @@ class GX:
     def _hit(self, label):
         self.hits[label] += 1
 
+    def until(self, cond, button="a", max_frames=1800):
+        """Wait for cond(), pressing `button` once for each text that waits
+        for a button meanwhile."""
+        for _ in range(max_frames):
+            if cond():
+                return True
+            if button and self.hits[PROMPT] > self._prompts_done:
+                self.tick(6)
+                self.press(button, after=0)
+            self.tick()
+        return cond()
+
     def until_called(self, label, button="a", blind=False, max_frames=1800, gap=30):
         """Wait until `label` is called again (e.g. the next YES/NO box).
         By default `button` is pressed once for each text waiting for a button
@@ -267,6 +281,9 @@ class GX:
     def step(self, direction, timeout=40):
         """One tile in a direction. False if blocked (wall, NPC, map change)."""
         start, m = self.pos(), self.cur_map()
+        no_battles = self.const("BIT_NO_BATTLES")
+        if not self.encounters:
+            self.set_bit("wStatusFlags4", no_battles)
         self.pb.button_press(direction)
         moved = False
         for _ in range(timeout):
@@ -278,45 +295,66 @@ class GX:
         # let the walk animation finish before the next input
         self.wait_until(lambda: self.r8("wWalkCounter") == 0, 30)
         self.tick(2)
+        if not self.encounters:
+            self.set_bit("wStatusFlags4", no_battles, False)
         return moved
 
-    def _walk_grid(self):
-        """Walkable map cells visible on screen: {(map_x, map_y): bool}.
-        A cell is walkable when its bottom-left tile is in the tileset collision
-        list (the same test the game does) and no sprite stands on it."""
+    def _passable_tiles(self):
         ptr = self.r8("wTilesetCollisionPtr") | self.r8("wTilesetCollisionPtr", 1) << 8
         passable = set()
         while self.pb.memory[ptr] != 0xFF:
             passable.add(self.pb.memory[ptr])
             ptr += 1
-        px, py = self.pos()
-        grid = {}
-        for by in range(9):
-            for bx in range(10):
-                tile = self.r8("wTileMap", (2 * by + 1) * 20 + 2 * bx)
-                grid[(px - 4 + bx, py - 4 + by)] = tile in passable
+        return passable
+
+    def map_tiles(self):
+        """{(x, y): tile id} for every cell of the current map: the bottom-left
+        tile of the cell, the one the game tests for collisions. Read from the
+        map blocks in wOverworldMap (MAP_BORDER = 3 blocks around the map) and
+        the tileset blocks in ROM."""
+        w, h = self.r8("wCurMapWidth"), self.r8("wCurMapHeight")
+        bank = self.r8("wTilesetBank")
+        blocks = self.r8("wTilesetBlocksPtr") | self.r8("wTilesetBlocksPtr", 1) << 8
+        stride = w + 6
+        tiles = {}
+        for cy in range(2 * h):
+            for cx in range(2 * w):
+                block = self.r8("wOverworldMap", (cy // 2 + 3) * stride + cx // 2 + 3)
+                addr = blocks + block * 16 + ((cy % 2) * 2 + 1) * 4 + (cx % 2) * 2
+                tiles[(cx, cy)] = self.pb.memory[bank, addr]
+        return tiles
+
+    def _sprite_cells(self):
+        cells = set()
         for n in range(1, 16):
             if self.r8("wSpriteStateData1", n * 16) and self.r8("wSpriteStateData1", n * 16 + 2) != 0xFF:
-                cell = (self.r8("wSpriteStateData2", n * 16 + 5) - 4,
-                        self.r8("wSpriteStateData2", n * 16 + 4) - 4)
-                if cell in grid:
-                    grid[cell] = False
+                cells.add((self.r8("wSpriteStateData2", n * 16 + 5) - 4,
+                           self.r8("wSpriteStateData2", n * 16 + 4) - 4))
+        return cells
+
+    def _walk_grid(self):
+        """{(x, y): walkable} for the whole map: tile in the tileset collision
+        list (the game's own test) and no sprite on it."""
+        passable = self._passable_tiles()
+        grid = {c: t in passable for c, t in self.map_tiles().items()}
+        for c in self._sprite_cells():
+            if c in grid:
+                grid[c] = False
         return grid
 
-    def walk_to(self, tx, ty, max_legs=40):
-        """Walk to a map cell. Plans a BFS over the cells seen so far on this map,
-        treating unseen cells as walkable, and replans after each step as the
-        screen reveals more (so mazes and counters are handled).
-        Returns True once there, or as soon as a warp changes the map."""
+    def walk_to(self, tx, ty, max_steps=400):
+        """Walk to a map cell: BFS over the whole map (collision tiles + sprites),
+        replanned after every step (NPCs move, ledges and invisible walls are
+        marked when a step fails). Returns True once there, or as soon as a
+        warp changes the map."""
         from collections import deque
         moves = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
         start_map = self.cur_map()
-        known = {}
-        w, h = self.r8("wCurMapWidth") * 2, self.r8("wCurMapHeight") * 2
-        for _ in range(max_legs * 10):
+        blocked = set()
+        for _ in range(max_steps):
             if self.pos() == (tx, ty):
                 return True
-            known.update(self._walk_grid())
+            grid = self._walk_grid()
             src = self.pos()
             prev = {src: None}
             queue = deque([src])
@@ -324,10 +362,10 @@ class GX:
                 c = queue.popleft()
                 for d in moves:
                     n = (c[0] + d[0], c[1] + d[1])
-                    if n in prev or not (0 <= n[0] < w and 0 <= n[1] < h):
+                    if n in prev or n in blocked:
                         continue
-                    # the target itself may be a warp: always allow it
-                    if known.get(n, True) or n == (tx, ty):
+                    # the target itself may be a warp / counter: always allow it
+                    if grid.get(n) or n == (tx, ty):
                         prev[n] = c
                         queue.append(n)
             if (tx, ty) not in prev:
@@ -335,14 +373,38 @@ class GX:
             cell = (tx, ty)
             while prev[cell] != src:
                 cell = prev[cell]
+            if self.in_battle():
+                return False  # a wild battle: let the caller handle it
             if not self.ready():
-                self.settle(stable=10)
+                self.settle(stable=10, max_frames=600)
                 continue
             if not self.step(moves[(cell[0] - src[0], cell[1] - src[1])]) and self.ready():
-                known[cell] = False  # blocked: mark and replan
+                blocked.add(cell)
             if self.cur_map() != start_map:
                 return True
         return False
+
+    def find_water_spot(self, water=(0x14,)):
+        """Nearest reachable cell facing water: returns (x, y, direction)."""
+        from collections import deque
+        tiles = self.map_tiles()
+        grid = self._walk_grid()
+        moves = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
+        src = self.pos()
+        seen = {src}
+        queue = deque([src])
+        while queue:
+            c = queue.popleft()
+            for d, name in moves.items():
+                n = (c[0] + d[0], c[1] + d[1])
+                if tiles.get(n) in water:
+                    return c[0], c[1], name
+            for d in moves:
+                n = (c[0] + d[0], c[1] + d[1])
+                if n not in seen and grid.get(n):
+                    seen.add(n)
+                    queue.append(n)
+        return None
 
     def walk(self, path):
         """path: 'u3 l2 d1 r4' (direction letter + tile count)."""
@@ -425,6 +487,26 @@ class GX:
         ok = self.wait_until(lambda: self.cur_map() == target, 900)
         return self.wait_ready(extra=40) and ok
 
+    def warp_door(self, index, dest_map, dest_warp):
+        """Teleport helper: rewrite warp `index` (0-based) of the current map in
+        RAM so it leads to warp `dest_warp` (1-based, as in warp_event) of
+        `dest_map`, and return its (x, y) to walk into. Reloaded on map change,
+        so nothing persists."""
+        base = index * 4
+        y, x = self.r8("wWarpEntries", base), self.r8("wWarpEntries", base + 1)
+        self.w8("wWarpEntries", dest_warp - 1, base + 2)
+        self.w8("wWarpEntries", self.const(dest_map), base + 3)
+        return x, y
+
+    def give_item(self, item, qty=1):
+        """Append an item to the bag (memory edit)."""
+        n = self.r8("wNumBagItems")
+        self.w8("wBagItems", self.const(item), 2 * n)
+        self.w8("wBagItems", qty, 2 * n + 1)
+        self.w8("wBagItems", 0xFF, 2 * n + 2)
+        self.w8("wNumBagItems", n + 1)
+        return n  # index in the bag list
+
     def enter(self, direction, max_frames=300):
         """Step through a door / warp and wait until the new map is playable."""
         m = self.cur_map()
@@ -444,6 +526,20 @@ class GX:
             level = self.r8("wEnemyMon1Level", i * 44)
             out.append((self.species.get(species, hex(species)), level))
         return out
+
+    def run_away(self, tries=3):
+        """Wild battle: select RUN in the battle menu until the battle is over."""
+        for _ in range(tries):
+            self.until_called("DisplayBattleMenu")
+            self.until_called("HandleMenuInput", None, max_frames=120)
+            self.tick(10)
+            self.press("right", after=10)
+            self.press("down", after=10)
+            self.press("a", after=30)
+            self.settle(stable=30, max_frames=900)
+            if not self.in_battle():
+                return True
+        return False
 
     def ko_enemy_party(self):
         """Faint the whole enemy party so the end of the player's next turn ends

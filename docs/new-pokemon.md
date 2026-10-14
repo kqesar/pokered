@@ -115,6 +115,23 @@ The icon is loaded when its OAM is written (`WriteMonPartySpriteOAMByPartyIndex`
 show the right species. With the LCD on, a load costs two frames per party member
 (`CopyVideoData`), about 0.2 s for a full party.
 
+## Fishing
+
+The rod tables give more variety and a late-game source of the GX water evolutions
+(`data/wild/good_rod.asm`, `data/wild/super_rod.asm`).
+
+| Rod | Gen 1 | Now |
+|-----|-------|-----|
+| Good Rod (everywhere) | Goldeen, Poliwag (lv 10) | Goldeen, Poliwag, Horsea, Krabby (lv 10) — `ItemUseGoodRod` picks 1 of 4 instead of rerolling to 1 of 2 |
+| Super Rod, groups 1-5 | 2-3 species | 4 species each (Horsea, Psyduck, Poliwag or Tentacool added) |
+| Super Rod, Cerulean Cave (new group 11, post-game) | Slowbro, Seaking, Kingler, Seadra lv 23 (shared with Route 23) | **Kingdra, Politoed, Slowking**, Seadra lv 60 |
+
+A group holds 1 to 4 species with equal odds (the game draws a 2-bit number and
+rerolls above the count). Kingdra, Politoed and Slowking otherwise need an evolution
+item (Dragon Scale, King's Rock); the cave levels match its wild Pokémon (60-67).
+
+Test: `tools/gx/tests/g14_fishing.py` (10 casts per rod, video `g14_fishing.mp4`).
+
 ## Trainers
 
 Trainers use the GX species once they are obtainable at their level. Their moves come

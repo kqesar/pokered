@@ -1854,9 +1854,7 @@ ItemUseGoodRod:
 	call Random
 	srl a
 	jr c, .SetBite
-	and %11
-	cp 2
-	jr nc, .RandomLoop
+	and %11 ; one of the 4 GoodRodMons
 	; choose which monster appears
 	ld hl, GoodRodMons
 	add a

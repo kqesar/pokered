@@ -31,39 +31,48 @@ SuperRodData:
 	dbw SAFARI_ZONE_NORTH,   .Group6
 	dbw SAFARI_ZONE_WEST,    .Group6
 	dbw SAFARI_ZONE_CENTER,  .Group6
-	dbw CERULEAN_CAVE_2F,    .Group9
-	dbw CERULEAN_CAVE_B1F,   .Group9
-	dbw CERULEAN_CAVE_1F,    .Group9
+	dbw CERULEAN_CAVE_2F,    .Group11
+	dbw CERULEAN_CAVE_B1F,   .Group11
+	dbw CERULEAN_CAVE_1F,    .Group11
 	db -1 ; end
 
 ; fishing groups
-; number of monsters, followed by level/monster pairs
+; number of monsters (1-4, equal odds), followed by level/monster pairs
 
 .Group1:
-	db 2
+	db 4
 	db 15, TENTACOOL
 	db 15, POLIWAG
+	db 15, HORSEA
+	db 15, GOLDEEN
 
 .Group2:
-	db 2
+	db 4
 	db 15, GOLDEEN
 	db 15, POLIWAG
+	db 15, PSYDUCK
+	db 15, HORSEA
 
 .Group3:
-	db 3
+	db 4
 	db 15, PSYDUCK
 	db 15, GOLDEEN
 	db 15, KRABBY
+	db 15, POLIWAG
 
 .Group4:
-	db 2
+	db 4
 	db 15, KRABBY
 	db 15, SHELLDER
+	db 15, HORSEA
+	db 15, TENTACOOL
 
 .Group5:
-	db 2
+	db 4
 	db 23, POLIWHIRL
 	db 15, SLOWPOKE
+	db 15, PSYDUCK
+	db 15, HORSEA
 
 .Group6:
 	db 4
@@ -99,3 +108,11 @@ SuperRodData:
 	db 15, KRABBY
 	db 15, GOLDEEN
 	db 15, MAGIKARP
+
+; Cerulean Cave (post-game): the GX water evolutions
+.Group11:
+	db 4
+	db 60, KINGDRA
+	db 60, POLITOED
+	db 60, SLOWKING
+	db 60, SEADRA

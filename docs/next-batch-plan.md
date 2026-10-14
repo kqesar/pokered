@@ -266,7 +266,7 @@ Alpha, Mega, toggle run. "Value" = what it adds to *this* fork (Gen 1 brought up
 | G11 | **Owned indicator in wild battles** (Poké Ball icon next to the enemy name) | Gen 3+, Shin (owned check) | medium | S | HUD tile + `wPokedexOwned` test |
 | G12 | **TM item names show the move** (e.g. "TM24 TBOLT") | Shin | medium | S | `GetMachineName` |
 | G13 | **Low HP alarm stops after 3 beeps** | Shin | medium (comfort) | S | low-health alarm counter |
-| G14 | **Fishing tables with the GX water species** (Horsea/Kingdra line, Politoed line) | Shin (expanded rod lists) | medium | S | `data/wild/` super rod / good rod tables |
+| G14 | **Fishing tables with the GX water species** — **done 2026-10-14** (see new-pokemon.md, Fishing); (Horsea/Kingdra line, Politoed line) | Shin (expanded rod lists) | medium | S | `data/wild/` super rod / good rod tables |
 | G15 | **Running speed on Surf** (B while surfing) | Shin | low-medium | S | `DoBikeSpeedup`: allow the surf state |
 | G16 | **60 fps overworld** | PC, Shin (experimental) | medium | L, risky | long-term only |
 
