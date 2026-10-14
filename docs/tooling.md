@@ -66,3 +66,13 @@ See [tools/gx/tests/README.md](../tools/gx/tests/README.md). Tests live in
 `tools/gx/tests/<feature>/` (the folder is named after the `docs/` page of the
 feature) and write their screenshots and videos (with sound) to
 `~/Images/pokemon-gx-tests/<feature>/`.
+
+### Pitfall: switchable WRAM
+
+On the GBC, `$d000-$dfff` is switchable WRAM: the game data lives in bank 1 and the
+color code maps bank 2 (palettes) for a while, sometimes across a frame boundary. The
+harness used to read RAM through the mapped bank: once a frame ended inside
+`ColorNonOverworldSprites`, `wIsInBattle` read 0 (it shares its address with the
+sprite palettes of bank 2) and a battle test thought the battle was over. `r8`,
+`w8`, `r16`, `w16` and `mem()` now always access bank 1 for that range; use
+`gx.mem(addr)` instead of `gx.pb.memory[addr]` in tests.

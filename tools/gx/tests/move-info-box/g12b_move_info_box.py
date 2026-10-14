@@ -168,7 +168,7 @@ gx.press("a")
 gx.until_called(LIST)
 gx.tick(20)
 mart = (gx.r8("wListPointer") | gx.r8("wListPointer", 1) << 8)
-shop = [gx.pb.memory[mart + 1 + i] for i in range(gx.pb.memory[mart])]
+shop = [gx.mem(mart + 1 + i) for i in range(gx.mem(mart))]
 for i in range(3):
     gx.list_select(i)
     gx.tick(12)
@@ -200,11 +200,11 @@ gx.press("a")                                      # YES
 assert gx.until_called(LIST, None)
 gx.tick(20)
 tutor = (gx.r8("wListPointer") | gx.r8("wListPointer", 1) << 8)
-count = gx.pb.memory[tutor]
+count = gx.mem(tutor)
 for i in (0, 1, count - 1):
     gx.list_select(i)
     gx.tick(12)
-    move = consts[gx.pb.memory[tutor + 1 + i]]
+    move = consts[gx.mem(tutor + 1 + i)]
     check_box("tutor", move)
     gx.snap(f"tutor_{move.lower()}")
 gx.list_select(count)                              # CANCEL

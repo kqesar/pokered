@@ -150,20 +150,33 @@ class GX:
     def addr(self, name):
         return self.sym[name][1] if isinstance(name, str) else name
 
+    # $d000-$dfff is switchable WRAM on the GBC: the game data lives in bank 1, but
+    # the color code maps bank 2 (palettes) for a while, sometimes across a frame
+    # boundary. Reading through the mapped bank then returned palette bytes (a battle
+    # looked over: wIsInBattle read 0), so game RAM is always read in bank 1.
+    def mem(self, a):
+        return self.pb.memory[1, a] if 0xD000 <= a < 0xE000 else self.pb.memory[a]
+
+    def set_mem(self, a, val):
+        if 0xD000 <= a < 0xE000:
+            self.pb.memory[1, a] = val & 0xFF
+        else:
+            self.pb.memory[a] = val & 0xFF
+
     def r8(self, name, off=0):
-        return self.pb.memory[self.addr(name) + off]
+        return self.mem(self.addr(name) + off)
 
     def w8(self, name, val, off=0):
-        self.pb.memory[self.addr(name) + off] = val & 0xFF
+        self.set_mem(self.addr(name) + off, val)
 
     def r16(self, name, off=0):
         a = self.addr(name) + off
-        return self.pb.memory[a] << 8 | self.pb.memory[a + 1]
+        return self.mem(a) << 8 | self.mem(a + 1)
 
     def w16(self, name, val, off=0):
         a = self.addr(name) + off
-        self.pb.memory[a] = (val >> 8) & 0xFF
-        self.pb.memory[a + 1] = val & 0xFF
+        self.set_mem(a, val >> 8)
+        self.set_mem(a + 1, val)
 
     def screen_text(self, col, row, length=20):
         """Text of the tile map (wTileMap) from (col, row), decoded with the
