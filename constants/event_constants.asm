@@ -6,7 +6,7 @@
 	const_skip 2
 	const EVENT_HALL_OF_FAME_DEX_RATING
 	const EVENT_BEAT_ELITE_FOUR
-	const_skip
+	const EVENT_GOT_KEY_STONE ; GX: from Prof. Oak in the Indigo Plateau lobby, post-game (was unused)
 	const EVENT_PALLET_AFTER_GETTING_POKEBALLS
 	const_skip 17
 	const EVENT_GOT_TOWN_MAP

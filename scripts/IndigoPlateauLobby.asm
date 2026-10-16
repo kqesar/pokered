@@ -103,6 +103,21 @@ IndigoPlateauLobbyOakText:
 	ld hl, .NotYetText
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	jr z, .print
+; GX: the KEY STONE first (Mega Evolution, docs/mega-evolution.md)
+	CheckEvent EVENT_GOT_KEY_STONE
+	jr nz, .challenge
+	ld hl, .KeyStoneText
+	call PrintText
+	lb bc, KEY_STONE, 1
+	call GiveItem
+	ld hl, .KeyStoneNoRoomText
+	jr nc, .print
+	SetEvent EVENT_GOT_KEY_STONE
+	ld hl, .ReceivedKeyStoneText
+	call PrintText
+	ld hl, .MegaEvolutionText
+	jr .print
+.challenge
 	ld hl, .ChallengeText
 	call PrintText
 	call YesNoChoice
@@ -120,6 +135,40 @@ IndigoPlateauLobbyOakText:
 .print
 	call PrintText
 	jp TextScriptEnd
+
+.KeyStoneText:
+	text "OAK: <PLAYER>!"
+	line "Your #MON and"
+	cont "you are one now."
+	para "This stone proves"
+	line "it. Take it!"
+	prompt
+
+.ReceivedKeyStoneText:
+	text "<PLAYER> received"
+	line "a KEY STONE!@"
+	sound_get_key_item
+	text_promptbutton
+	text_end
+
+.MegaEvolutionText:
+	text "OAK: With it and"
+	line "a #MON's own"
+	cont "MEGA STONE, it"
+	cont "can MEGA EVOLVE"
+	cont "in battle!"
+	para "Press START in"
+	line "the FIGHT menu."
+	cont "Once per battle!"
+	para "CELADON DEPT."
+	line "STORE sells the"
+	cont "MEGA STONES."
+	done
+
+.KeyStoneNoRoomText:
+	text "OAK: Oh, your"
+	line "bag is full!"
+	done
 
 .NotYetText:
 	text "OAK: The LEAGUE"

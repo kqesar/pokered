@@ -16,7 +16,7 @@ gx.boot_debug()
 gx.encounters = False
 C = gx.const
 MENU = "HandleMenuInput"
-gx.watch(MENU, "CyclePlayerMegaChoice", "MegaTurnStart", "PlaySound")
+gx.watch(MENU, "CyclePlayerMegaChoice", "MegaTurnStart", "PlaySound", "DisplayTwoOptionMenu", "DisplayListMenuID", "DisplayChooseQuantityMenu")
 ok = True
 
 
@@ -238,6 +238,83 @@ gx.press("up", after=6)
 gx.press("left", after=6)
 gx.a_until(lambda: not gx.in_battle(), 120, gap=20)
 gx.settle()
+
+# ---------------------------------------------------------------- getting the items
+def bag_count(item):
+    n = gx.r8("wNumBagItems")
+    return sum(gx.r8("wBagItems", 2 * i + 1) for i in range(n) if gx.r8("wBagItems", 2 * i) == C(item))
+
+
+def talk(at, facing):
+    gx.walk_to(*at)
+    gx.settle(stable=10)
+    gx.pb.button_press(facing)
+    gx.tick(2)
+    gx.pb.button_release(facing)
+    gx.tick(20)
+    gx.press("a")
+
+
+gx.caption = "Post-game: OAK gives the KEY STONE"
+gx.fly_to("INDIGO_PLATEAU")
+gx.walk_to(9, 5)
+gx.wait_ready(extra=30)
+check("in the lobby", gx.cur_map() == C("INDIGO_PLATEAU_LOBBY"), gx.cur_map())
+keys = bag_count("KEY_STONE")
+talk((3, 10), "left")                               # OAK stands at (2, 10)
+gx.until(lambda: "received" in gx.screen_text(1, 14, 18), "a", max_frames=1200)
+gx.tick(10)
+gx.snap("8_key_stone")
+check("KEY STONE received once, event set", bag_count("KEY_STONE") == keys + 1 and gx.event("EVENT_GOT_KEY_STONE"))
+gx.until(lambda: "MEGA STONES" in gx.screen_text(1, 14, 18) + gx.screen_text(1, 16, 18), "a", max_frames=1200)
+gx.snap("9_oak_explains")
+gx.settle()
+talk((3, 10), "left")
+gx.until_called("DisplayTwoOptionMenu", "a", max_frames=600)
+check("then OAK's challenge (no second stone)", bag_count("KEY_STONE") == keys + 1)
+gx.until_called(MENU, None, max_frames=120)
+gx.press("down", after=10)
+gx.press("a")                                       # NO
+gx.settle()
+
+gx.caption = "CELADON 4F: the MEGA STONE counters"
+gx.fly_to("CELADON_CITY")
+x, y = gx.warp_door(0, "CELADON_MART_4F", 1)
+gx.walk_to(x, y)
+gx.wait_ready(extra=30)
+for i, b in enumerate((0x05, 0x00, 0x00)):
+    gx.w8("wPlayerMoney", b, i)                     # ¥50000
+talk((0, 5), "down")                                # clerk at (0, 7), over the counter
+gx.until_called(MENU, None, max_frames=600)         # BUY / SELL / QUIT
+gx.press("a")
+gx.until_called("DisplayListMenuID", max_frames=600)
+gx.tick(20)
+p = gx.r8("wListPointer") | gx.r8("wListPointer", 1) << 8
+stock = [gx.mem(p + 1 + i) for i in range(gx.mem(p))]
+check("first counter: 10 stones from VENUSAURITE", len(stock) == 10 and stock[0] == C("VENUSAURITE"), stock)
+gx.snap("10_mega_counter")
+gx.press("a")
+gx.until_called("DisplayChooseQuantityMenu", None, max_frames=300)
+gx.tick(10)
+gx.press("a")
+gx.until_called("DisplayTwoOptionMenu", "a", max_frames=600)  # (A through "That will be...")
+gx.until_called(MENU, None, max_frames=120)
+gx.press("a")                                       # YES
+gx.until_called("DisplayListMenuID", None, max_frames=900)
+money = "".join(f"{gx.r8('wPlayerMoney', i):02x}" for i in range(3))
+check("VENUSAURITE bought for 9800", bag_count("VENUSAURITE") == 1 and money == "040200", money)
+gx.press("b", after=30)
+gx.settle(button="b")
+talk((1, 5), "down")
+gx.until_called(MENU, None, max_frames=600)
+gx.press("a")
+gx.until_called("DisplayListMenuID", max_frames=600)
+gx.tick(20)
+p = gx.r8("wListPointer") | gx.r8("wListPointer", 1) << 8
+stock = [gx.mem(p + 1 + i) for i in range(gx.mem(p))]
+check("second counter: the other 10, to SALAMENCITE", len(stock) == 10 and stock[-1] == C("SALAMENCITE"), stock)
+gx.press("b", after=30)
+gx.settle(button="b")
 
 gx.close()
 print("video:", gx.video_path)

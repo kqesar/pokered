@@ -10,7 +10,7 @@ routine, same topics.
 | Topic | Covers | Details in |
 |---|---|---|
 | ITEMS | the stones and held items sold in Celadon, the Cable Link for trade evolutions, the TM CASE (machines and their moves), the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [tm-case.md](tm-case.md), [pokedex-pages.md](pokedex-pages.md) |
-| BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, alpha Pokémon, the BATTLE RULES option | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md) |
+| BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, alpha Pokémon, the BATTLE RULES option, Mega Evolution (post-game) | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md), [mega-evolution.md](mega-evolution.md) |
 | OPTIONS | the four option pages, EXP. SHARE, OVERWORLD FPS, the follower Pokémon | [options.md](options.md), [overworld-60fps.md](overworld-60fps.md), [follower.md](follower.md) |
 | STATUS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle, the Shiny Charm | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
 | EXTRAS | Move Tutor / Reminder / Deleter in Saffron, Day Care, reusable TMs, HMs used without teaching them, the PC in the START menu, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |

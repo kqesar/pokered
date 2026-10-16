@@ -54,6 +54,7 @@ for _ in range(2):
 mine = [(gx.species.get(gx.r8("wPartySpecies", i)), gx.r8("wPartyMon1Level", i * 44))
         for i in range(gx.r8("wPartyCount"))]
 my_moves = [[gx.r8("wPartyMon1Moves", i * 44 + k) for k in range(4)] for i in range(len(mine))]
+gx.set_event("EVENT_GOT_KEY_STONE")                # (OAK gives it first: tested in b46_mega)
 party = challenge((3, 10), "left", "Mirror match")
 check("mirror: same species and levels", party == mine, f"{party} vs {mine}")
 their_moves = [[gx.r8("wEnemyMon1Moves", i * 44 + k) for k in range(4)] for i in range(len(party))]

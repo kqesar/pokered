@@ -49,6 +49,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `overworld-movement/b44_overworld_60fps.py` | 60 fps overworld | options page 4, frames per step and scroll per frame (walk, run, bike, bike + B), sprites, map scripts, ledge arc, Pewter escort, spinner, door |
 | `overworld-movement/b44b_60fps_side_by_side.py` | 60 fps overworld (video) | 30 and 60 fps side by side at 60 fps, same cell after each run |
 | `follower/b45_follower.py` | follower Pokémon | path, facing, per-frame position at 30 / 60 fps, talking, START menu, bike, fainted, option, new and shiny lead, door, connection, grass, ledge, battle |
+| `mega-evolution/b46_mega.py` | Mega Evolution | START refused / MEGA X / Y / none, Mewtwo X (stats from the formula, types, HUD, party untouched), once per battle, back in after a switch, Lance's Mega Salamence, Oak's KEY STONE, the 4F stone counters |
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
 
