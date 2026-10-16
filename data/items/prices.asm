@@ -97,6 +97,27 @@ ItemPrices::
 	bcd3 10000     ; MAGMARIZER
 	bcd3     0     ; SHINY_CHARM
 	bcd3     0     ; TM_CASE
+	bcd3     0     ; KEY_STONE
+	bcd3     0     ; VENUSAURITE
+	bcd3     0     ; CHARIZITE_X
+	bcd3     0     ; CHARIZITE_Y
+	bcd3     0     ; BLASTOISITE
+	bcd3     0     ; BEEDRILLITE
+	bcd3     0     ; PIDGEOTITE
+	bcd3     0     ; ALAKAZITE
+	bcd3     0     ; SLOWBRONITE
+	bcd3     0     ; GENGARITE
+	bcd3     0     ; KANGASKHITE
+	bcd3     0     ; PINSIRITE
+	bcd3     0     ; GYARADOSITE
+	bcd3     0     ; AERODACTITE
+	bcd3     0     ; MEWTWONITE_X
+	bcd3     0     ; MEWTWONITE_Y
+	bcd3     0     ; STEELIXITE
+	bcd3     0     ; SCIZORITE
+	bcd3     0     ; TYRANITARITE
+	bcd3     0     ; AGGRONITE
+	bcd3     0     ; SALAMENCITE
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

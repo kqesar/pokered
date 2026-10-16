@@ -495,3 +495,8 @@ SECTION "Shiny", ROMX
 
 INCLUDE "engine/gfx/shiny.asm"
 INCLUDE "engine/battle/wild_dvs.asm"
+
+
+SECTION "Mega Evolution", ROMX
+
+INCLUDE "data/pokemon/mega_forms.asm"

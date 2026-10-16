@@ -107,6 +107,29 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const MAGMARIZER    ; $5F
 	const SHINY_CHARM   ; $60 ; GX: more shiny wild Pokémon (Game Designer, Diploma)
 	const TM_CASE       ; $61 ; GX: holds the TMs and HMs (engine/items/tm_case.asm)
+	const KEY_STONE     ; $62 ; GX: Mega Evolution (docs/mega-evolution.md)
+	const VENUSAURITE   ; $63
+	const CHARIZITE_X   ; $64
+	const CHARIZITE_Y   ; $65
+	const BLASTOISITE   ; $66
+	const BEEDRILLITE   ; $67
+	const PIDGEOTITE    ; $68
+	const ALAKAZITE     ; $69
+	const SLOWBRONITE   ; $6A
+	const GENGARITE     ; $6B
+	const KANGASKHITE   ; $6C
+	const PINSIRITE     ; $6D
+	const GYARADOSITE   ; $6E
+	const AERODACTITE   ; $6F
+	const MEWTWONITE_X  ; $70
+	const MEWTWONITE_Y  ; $71
+	const STEELIXITE    ; $72
+	const SCIZORITE     ; $73
+	const TYRANITARITE  ; $74
+	const AGGRONITE     ; $75
+	const SALAMENCITE   ; $76
+DEF FIRST_MEGA_STONE EQU VENUSAURITE
+DEF LAST_MEGA_STONE EQU SALAMENCITE
 DEF NUM_ITEMS EQU const_value - 1
 
 ; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm)

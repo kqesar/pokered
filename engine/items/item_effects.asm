@@ -114,6 +114,27 @@ ItemUsePtrTable:
 	dw ItemUseEvoStone  ; MAGMARIZER
 	dw UnusableItem     ; SHINY_CHARM
 	dw ItemUseTMCase    ; TM_CASE
+	dw UnusableItem     ; KEY_STONE
+	dw UnusableItem     ; VENUSAURITE
+	dw UnusableItem     ; CHARIZITE_X
+	dw UnusableItem     ; CHARIZITE_Y
+	dw UnusableItem     ; BLASTOISITE
+	dw UnusableItem     ; BEEDRILLITE
+	dw UnusableItem     ; PIDGEOTITE
+	dw UnusableItem     ; ALAKAZITE
+	dw UnusableItem     ; SLOWBRONITE
+	dw UnusableItem     ; GENGARITE
+	dw UnusableItem     ; KANGASKHITE
+	dw UnusableItem     ; PINSIRITE
+	dw UnusableItem     ; GYARADOSITE
+	dw UnusableItem     ; AERODACTITE
+	dw UnusableItem     ; MEWTWONITE_X
+	dw UnusableItem     ; MEWTWONITE_Y
+	dw UnusableItem     ; STEELIXITE
+	dw UnusableItem     ; SCIZORITE
+	dw UnusableItem     ; TYRANITARITE
+	dw UnusableItem     ; AGGRONITE
+	dw UnusableItem     ; SALAMENCITE
 
 ItemUseBall:
 

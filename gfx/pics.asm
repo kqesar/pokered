@@ -817,3 +817,5 @@ ENDC
 INCLUDE "gfx/pics_gen1.asm"
 
 INCLUDE "gfx/pics_gx.asm"
+
+INCLUDE "gfx/pics_mega.asm"
