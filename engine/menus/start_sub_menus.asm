@@ -307,6 +307,7 @@ StartMenu_Item::
 	call PrintText
 	jr .exitMenu
 .notInCableClubRoom
+	callfar MigrateBagMachines ; GX: TMs / HMs of older saves go to the TM case
 	ld bc, wNumBagItems
 	ld hl, wListPointer
 	ld a, c

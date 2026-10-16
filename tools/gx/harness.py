@@ -643,6 +643,45 @@ class GX:
         self.w8("wNumBagItems", n + 1)
         return n  # index in the bag list
 
+    def bag_index(self, item):
+        """Index of `item` in the bag list, or None."""
+        c = self.const(item)
+        for i in range(self.r8("wNumBagItems")):
+            if self.r8("wBagItems", 2 * i) == c:
+                return i
+        return None
+
+    def _machine_bit(self, item):
+        c = self.const(item)
+        i = c - self.const("TM01") if c >= self.const("TM01") else c - self.const("HM01") + 50
+        return i // 8, i % 8
+
+    def give_machine(self, item):
+        """Put a TM / HM in the TM case (memory edit), with the TM CASE in the bag."""
+        byte, bit = self._machine_bit(item)
+        self.w8("wTMCaseFlags", self.r8("wTMCaseFlags", byte) | 1 << bit, byte)
+        if self.bag_index("TM_CASE") is None:
+            self.give_item("TM_CASE")
+
+    def has_machine(self, item):
+        byte, bit = self._machine_bit(item)
+        return bool(self.r8("wTMCaseFlags", byte) >> bit & 1)
+
+    def open_tm_case(self):
+        """From the overworld: START > ITEM > TM CASE > USE, until the case list."""
+        self.watch("DisplayListMenuID", "HandleMenuInput")
+        self.start_menu("ITEM")
+        assert self.until_called("DisplayListMenuID", None), "no bag"
+        self.tick(10)
+        assert self.bag_index("TM_CASE") is not None, "no TM CASE in the bag"
+        self.list_select(self.bag_index("TM_CASE"))
+        self.press("a")
+        assert self.until_called("HandleMenuInput", None), "no USE / TOSS"
+        lists = self.hits["DisplayListMenuID"]
+        self.press("a")
+        assert self.until(lambda: self.hits["DisplayListMenuID"] > lists, None, max_frames=600), "no TM case"
+        self.tick(20)
+
     def enter(self, direction, max_frames=300):
         """Step through a door / warp and wait until the new map is playable."""
         m = self.cur_map()

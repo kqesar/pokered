@@ -9,7 +9,7 @@ routine, same topics.
 
 | Topic | Covers | Details in |
 |---|---|---|
-| ITEMS | the stones and held items sold in Celadon, the Cable Link for trade evolutions, the move shown under the bag list for TMs, the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [pokedex-pages.md](pokedex-pages.md) |
+| ITEMS | the stones and held items sold in Celadon, the Cable Link for trade evolutions, the TM CASE (machines and their moves), the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [tm-case.md](tm-case.md), [pokedex-pages.md](pokedex-pages.md) |
 | BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, alpha Pokémon, the BATTLE RULES option | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md) |
 | OPTIONS | the three option pages, EXP. SHARE | [options.md](options.md) |
 | STATUS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle, the Shiny Charm | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |

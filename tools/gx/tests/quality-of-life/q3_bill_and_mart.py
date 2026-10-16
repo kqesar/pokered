@@ -64,7 +64,7 @@ gx.caption = "Celadon 2F: one TM copy"
 gx.w8("wPlayerMoney", 0x05)                # ¥50000
 gx.w8("wPlayerMoney", 0x00, 1)
 gx.w8("wPlayerMoney", 0x00, 2)
-gx.give_item("TM_DOUBLE_TEAM")
+gx.give_machine("TM_DOUBLE_TEAM")
 gx.fly_to("CELADON_CITY")
 gx.walk_to(8, 13)                          # Dept. Store
 gx.wait_ready(extra=30)
@@ -94,8 +94,9 @@ gx.until_called("HandleMenuInput", None, max_frames=120)
 gx.press("a")                              # yes
 gx.until_called("DisplayListMenuID")
 money = "".join(f"{gx.r8('wPlayerMoney', i):02x}" for i in range(3))
-check("bought one TM REFLECT at x2 price", bag_qty("TM_REFLECT") == 1 and money == "048000",
-      f"in bag {bag_qty('TM_REFLECT')}, money {money}")
+check("bought one TM REFLECT at x2 price, in the TM case", gx.has_machine("TM_REFLECT")
+      and bag_qty("TM_REFLECT") == 0 and money == "048000",
+      f"in case {gx.has_machine('TM_REFLECT')}, in bag {bag_qty('TM_REFLECT')}, money {money}")
 gx.press("b")
 gx.settle()
 gx.close()

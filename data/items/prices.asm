@@ -96,6 +96,7 @@ ItemPrices::
 	bcd3 10000     ; ELECTIRIZER
 	bcd3 10000     ; MAGMARIZER
 	bcd3     0     ; SHINY_CHARM
+	bcd3     0     ; TM_CASE
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

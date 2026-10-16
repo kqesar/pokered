@@ -113,6 +113,7 @@ ItemUsePtrTable:
 	dw ItemUseEvoStone  ; ELECTIRIZER
 	dw ItemUseEvoStone  ; MAGMARIZER
 	dw UnusableItem     ; SHINY_CHARM
+	dw ItemUseTMCase    ; TM_CASE
 
 ItemUseBall:
 
@@ -653,6 +654,12 @@ ItemUseBallText06:
 	sound_dex_page_added
 	text_promptbutton
 	text_end
+
+ItemUseTMCase:
+	ld a, [wIsInBattle]
+	and a
+	jp nz, ItemUseNotTime
+	farjp TMCaseMenu
 
 ItemUseTownMap:
 	ld a, [wIsInBattle]

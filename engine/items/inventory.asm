@@ -5,6 +5,22 @@
 ; [wItemQuantity] = item quantity
 ; sets carry flag if successful, unsets carry flag if unsuccessful
 AddItemToInventory_::
+; GX: TMs and HMs going to the bag go to the TM case (engine/items/tm_case.asm)
+	ld a, [wCurItem]
+	cp HM01
+	jr c, .notMachine
+	ld a, LOW(wNumBagItems)
+	cp l
+	jr nz, .notMachine
+	ld a, HIGH(wNumBagItems)
+	cp h
+	jr nz, .notMachine
+	push hl
+	callfar AddMachineToTMCase
+	pop hl
+	scf
+	ret
+.notMachine
 	ld a, [wItemQuantity] ; a = item quantity
 	push af
 	push bc

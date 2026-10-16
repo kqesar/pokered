@@ -1968,7 +1968,8 @@ wPlayerCoins:: dw ; BCD
 wToggleableObjectFlags:: flag_array $100
 wToggleableObjectFlagsEnd::
 
-	ds 7
+; GX: TMs and HMs in the TM case (TM01-TM50, HM01-HM05); was 7 unused bytes
+wTMCaseFlags:: flag_array NUM_TM_HM
 
 ; saved copy of SPRITESTATEDATA1_IMAGEINDEX (used for sprite facing/anim)
 wSavedSpriteImageIndex:: db

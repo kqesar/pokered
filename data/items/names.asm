@@ -96,6 +96,7 @@ ItemNames::
 	li "ELECTIRIZER"
 	li "MAGMARIZER"
 	li "SHINY CHARM"
+	li "TM CASE"
 	assert_list_length NUM_ITEMS
 	li "B2F"
 	li "B1F"

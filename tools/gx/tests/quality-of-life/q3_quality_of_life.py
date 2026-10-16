@@ -1,4 +1,4 @@
-"""Phase 3 (quality of life), video: reusable TMs (bag shows the move, prices),
+"""Phase 3 (quality of life), video: reusable TMs (taught from the TM case, prices),
 Repel prompt, catch experience, PC from the START menu (deposit several, change box without the
 question), low HP alarm limited to 3 beeps, running on Surf."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -52,20 +52,25 @@ def use_item(index, party_slot=None, confirm=False):
 
 # ---------------------------------------------------------------- TMs
 gx.caption = "Reusable TM"
-tm = gx.give_item("TM_DOUBLE_TEAM")
-gx.start_menu("ITEM")
-need(gx.until_called("DisplayListMenuID", None), '"DisplayListMenuID"')
-gx.list_select(tm)
-gx.tick(20)
-gx.snap("01_bag_tm_move_name")
-gx.press("b", after=20)
-gx.settle()
-use_item(tm, party_slot=5, confirm=True)   # Pidgey
-gx.until(lambda: False, max_frames=400)    # texts: booted up, teach, learned
+gx.give_machine("TM_DOUBLE_TEAM")
+gx.open_tm_case()
+gx.snap("01_tm_case")
+lists = gx.hits["DisplayListMenuID"]
+gx.press("a")                              # TM32, the only machine
+need(gx.until_called("DisplayTwoOptionMenu"), '"DisplayTwoOptionMenu"')
+gx.until_called("HandleMenuInput", None, max_frames=120)
+gx.press("a")                              # "Teach X to a POKéMON?" YES
+need(gx.until_called("DisplayPartyMenu", None), '"DisplayPartyMenu"')
+gx.until_called("HandleMenuInput", None, max_frames=120)
+gx.menu_select(5)                          # Pidgey
+gx.press("a")
+need(gx.until(lambda: gx.hits["DisplayListMenuID"] > lists, "a", max_frames=1500), "case list back")
+gx.press("b", after=30)                    # case -> bag
+gx.press("b", after=20)                    # bag -> START menu
 gx.settle()
 pidgey_moves = [gx.r8("wPartyMon1Moves", 5 * 44 + i) for i in range(4)]
-check("TM taught and kept", C("DOUBLE_TEAM") in pidgey_moves and bag_qty("TM_DOUBLE_TEAM") == 1,
-      f"Pidgey knows Double Team: {C('DOUBLE_TEAM') in pidgey_moves}, TMs left: {bag_qty('TM_DOUBLE_TEAM')}")
+check("TM taught and kept", C("DOUBLE_TEAM") in pidgey_moves and gx.has_machine("TM_DOUBLE_TEAM"),
+      f"Pidgey knows Double Team: {C('DOUBLE_TEAM') in pidgey_moves}, still in the case: {gx.has_machine('TM_DOUBLE_TEAM')}")
 for item, expect in (("TM_MEGA_PUNCH", "006000"), ("TM_SWORDS_DANCE", "004000"),
                      ("TM_HYPER_BEAM", "010000")):
     gx.w8("wCurItem", C(item))

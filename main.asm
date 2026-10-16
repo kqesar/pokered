@@ -454,6 +454,11 @@ INCLUDE "engine/events/hidden_events/town_map.asm"
 INCLUDE "engine/events/hidden_events/pokemon_stuff.asm"
 
 
+SECTION "TM Case", ROMX
+
+INCLUDE "engine/items/tm_case.asm"
+
+
 SECTION "List Menu Info", ROMX
 
 INCLUDE "engine/menus/list_menu_info.asm"

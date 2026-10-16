@@ -96,4 +96,5 @@ KeyItemFlags:
 	dbit FALSE ; ELECTIRIZER
 	dbit FALSE ; MAGMARIZER
 	dbit TRUE  ; SHINY_CHARM
+	dbit TRUE  ; TM_CASE
 	end_bit_array NUM_ITEMS

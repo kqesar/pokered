@@ -1,7 +1,7 @@
 # Move info box under lists
 
 Roadmap step G12b (batch 3). Choosing a TM or a move to learn needs the move's
-numbers; Gen 1 only shows "TM24". Under an item list (bag, PC, marts) whose cursor is
+numbers; Gen 1 only shows "TM24". Under an item list (TM case, bag, PC, marts) whose cursor is
 on a TM / HM, and under a move list (Move Tutor, Move Reminder), a text box now shows
 the move, in the style of the FireRed / LeafGreen TM case:
 

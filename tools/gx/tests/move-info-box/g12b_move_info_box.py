@@ -2,8 +2,8 @@
 character by character with the move data (data/moves/moves.asm): name, TYPE,
 PWR / ACC (rounded percent), PP and category (MODERN and GEN 1 rules), and the box
 frame. The tiles under the list must come back exactly when the cursor leaves a
-machine, on CANCEL and when the list closes: bag (overworld and battle), Celadon
-TM shop, Move Tutor."""
+machine, on CANCEL and when the list closes: TM case, bag (overworld and battle),
+Celadon TM shop, Move Tutor."""
 import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
@@ -76,50 +76,64 @@ def check_box(where, move, modern=True):
           rows if rows != exp else " / ".join(rows))
 
 
-items = {name: gx.give_item(name) for name in
-         ("TM_THUNDERBOLT", "TM_THUNDER", "TM_DOUBLE_TEAM", "TM_RAZOR_WIND", "HM_CUT")}
-BAG_TMS = [("TM_THUNDERBOLT", "THUNDERBOLT"), ("TM_THUNDER", "THUNDER"), ("TM_DOUBLE_TEAM", "DOUBLE_TEAM"),
-           ("TM_RAZOR_WIND", "RAZOR_WIND"), ("HM_CUT", "CUT")]
+CASE_TMS = [("TM_THUNDERBOLT", "THUNDERBOLT"), ("TM_THUNDER", "THUNDER"), ("TM_DOUBLE_TEAM", "DOUBLE_TEAM"),
+            ("TM_RAZOR_WIND", "RAZOR_WIND"), ("HM_CUT", "CUT")]
+for item, _ in CASE_TMS:
+    gx.give_machine(item)
+CASE_TMS.sort(key=lambda t: (t[0].startswith("HM"), C(t[0])))   # the case order: TMs, then HMs
+case_index = {item: i for i, (item, _) in enumerate(CASE_TMS)}
 
 # ---------------------------------------------------------------- bag, overworld
-gx.caption = "Bag: TMs and HMs"
+gx.caption = "Bag: plain items"
 gx.start_menu("ITEM")
 assert gx.until_called(LIST, None)
 gx.list_select(0)                                  # BICYCLE: no box
 gx.tick(12)
 base = bottom()
 check("no box on a plain item", "TYPE/" not in "".join(base), base[1])
-for item, move in BAG_TMS:
-    gx.list_select(items[item])
-    check_box("bag", move)
-    row = 4 + 2 * gx.r8("wCurrentMenuItem")
-    check(f"{item}: nothing under the name", gx.screen_text(6, row + 1, 13).strip() == "",
-          repr(gx.screen_text(6, row + 1, 13)))
-    gx.snap(f"bag_{move.lower()}")
-gx.list_select(0)                                  # back to a plain item
+gx.list_select(gx.bag_index("TM_CASE"))
 gx.tick(12)
-check("plain item: tiles under the list restored", bottom() == base)
-gx.list_select(gx.r8("wNumBagItems"))              # CANCEL
-gx.tick(12)
-check("CANCEL: tiles restored", bottom() == base)
-gx.list_select(items["TM_THUNDER"])
-gx.tick(12)
+check("no box on the TM CASE", bottom() == base)
 gx.press("b", after=30)
 gx.settle()
 
-gx.caption = "Bag: GEN 1 battle rules"
+gx.caption = "TM case: TMs and HMs"
+gx.open_tm_case()
+gx.list_select(len(CASE_TMS))                      # CANCEL: the tiles saved under the list
+gx.tick(12)
+base = bottom()
+check("CANCEL: no box", "TYPE/" not in "".join(base), base[1])
+for item, move in CASE_TMS:
+    gx.list_select(case_index[item])
+    check_box("TM case", move)
+    row = 4 + 2 * gx.r8("wCurrentMenuItem")
+    check(f"{item}: nothing under the name", gx.screen_text(6, row + 1, 13).strip() == "",
+          repr(gx.screen_text(6, row + 1, 13)))
+    gx.snap(f"case_{move.lower()}")
+gx.list_select(len(CASE_TMS))
+gx.tick(12)
+check("CANCEL again: tiles restored", bottom() == base)
+gx.list_select(case_index["TM_THUNDER"])
+gx.tick(12)
+gx.press("b", after=30)                            # case -> bag
+gx.press("b", after=30)                            # bag -> START menu
+gx.settle()
+
+gx.caption = "TM case: GEN 1 battle rules"
 gx.set_bit("wOptions2", C("BIT_GEN1_BATTLE_RULES"), True)
-gx.start_menu("ITEM")
-assert gx.until_called(LIST, None)
-gx.list_select(items["TM_RAZOR_WIND"])
-check_box("bag, GEN 1 rules", "RAZOR_WIND", modern=False)
-gx.snap("bag_gen1_razor_wind")
+gx.open_tm_case()
+gx.list_select(case_index["TM_RAZOR_WIND"])
+check_box("TM case, GEN 1 rules", "RAZOR_WIND", modern=False)
+gx.snap("case_gen1_razor_wind")
+gx.press("b", after=30)
 gx.press("b", after=30)
 gx.settle()
 gx.set_bit("wOptions2", C("BIT_GEN1_BATTLE_RULES"), False)
 
 # ---------------------------------------------------------------- bag, battle
 gx.caption = "Bag in battle"
+old_tm = gx.give_item("TM_THUNDERBOLT")            # a machine an older save left in the bag:
+                                                   # only the START menu bag moves them
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurEnemyLevel", 5)
 gx.w8("wCurOpponent", C("RATTATA"))
@@ -149,7 +163,7 @@ lists = gx.hits[LIST]
 gx.press("a")
 gx.until(lambda: gx.hits[LIST] > lists, None, max_frames=600)
 gx.tick(20)
-gx.list_select(items["TM_THUNDERBOLT"])
+gx.list_select(old_tm)
 check_box("battle bag", "THUNDERBOLT")
 gx.snap("battle_thunderbolt")
 gx.press("b")

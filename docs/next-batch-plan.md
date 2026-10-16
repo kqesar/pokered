@@ -352,7 +352,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | B4.0 | Shiny showcase video | S | **done** (`s2_shiny_showcase.mp4`) |
 | B4.0b | Gen 2 shiny animation and sound | S-M | **done** |
 | B4.1 | PC (Bill + items) from the START menu | S | **done** |
-| B4.2 | TM case | M | todo |
+| B4.2 | TM case | M | **done** |
 | B4.3 | CI on GitHub Actions | M | todo |
 | B4.4 | 60 fps overworld (option) | L, risky | todo |
 | B4.5 | Follower Pokémon | L | todo |

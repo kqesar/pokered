@@ -81,7 +81,7 @@ before = gx.call("FindPartyMonForFieldMove", {"D": C("SURF")})
 check("prompt helper: nobody without the HM", not before["F"] & 0x10, before["F"])
 
 for hm in HMS:
-    gx.give_item(f"HM_{hm}")
+    gx.give_machine(f"HM_{hm}")   # (in the TM case, as received in game)
 for slot, (sp, moves) in enumerate(PARTY):
     gx.caption = f"HMs owned: {sp}"
     got = submenu(slot)
