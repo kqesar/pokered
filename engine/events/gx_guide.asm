@@ -138,15 +138,19 @@ GXGuideOptionsText:
 	cont "surf music,"
 	cont "sprite and color"
 	cont "styles, BATTLE"
-	cont "RULES, EXP. SHARE"
-	cont "and OVERWORLD"
-	cont "FPS."
+	cont "RULES, EXP."
+	cont "SHARE, OVERWORLD"
+	cont "FPS and FOLLOWER"
+	cont "#MON."
 	para "With EXP. SHARE"
 	line "ON, the whole"
 	cont "party gets EXP."
 	para "OVERWORLD FPS 60"
 	line "makes the map"
 	cont "scroll smoothly."
+	para "Your lead #MON"
+	line "walks with you."
+	cont "Face it, press A!"
 	prompt
 
 GXGuideStatusText:

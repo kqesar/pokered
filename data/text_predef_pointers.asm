@@ -74,3 +74,4 @@ TextPredefs::
 	add_tx_pre CutTreePromptScript                  ; 44
 	add_tx_pre SurfPromptScript                     ; 45
 	add_tx_pre FlashPromptScript                    ; 46
+	add_tx_pre FollowerTalkScript                   ; 47

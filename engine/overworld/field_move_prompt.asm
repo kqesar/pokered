@@ -7,6 +7,11 @@
 ; Called by the overworld loop when A is pressed and there is no sprite, sign or
 ; hidden event in front of the player.
 FieldMoveOnA::
+	callfar IsFollowerInFront ; GX: talking to the follower Pokémon
+	jr nc, .notFollower
+	call EnableAutoTextBoxDrawing
+	tx_pre_jump FollowerTalkScript
+.notFollower
 	predef GetTileAndCoordsInFrontOfPlayer
 	call IsCutTreeInFront
 	jr nc, .notTree
@@ -258,6 +263,19 @@ FieldMoveHMs:
 
 CutTreeInfoText::
 	text_far _CutTreeInfoText
+	text_end
+
+; A in front of the follower Pokémon: its cry and a word (engine/overworld/follower.asm)
+FollowerTalkScript::
+	text_asm
+	ld a, [wPartySpecies]
+	call PlayCry
+	ld hl, FollowerTalkText
+	call PrintText
+	jp TextScriptEnd
+
+FollowerTalkText:
+	text_far _FollowerTalkText
 	text_end
 
 CutTreePromptScript::

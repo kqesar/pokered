@@ -2,7 +2,7 @@
 ;   page 1: TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE (as in the original game)
 ;   page 2: BIKE MUSIC / SURF MUSIC / POKéMON SPRITES
 ;   page 3: COLOR PALETTE / BATTLE RULES (MODERN / GEN 1) / EXP. SHARE
-;   page 4: OVERWORLD FPS (30 / 60), one row
+;   page 4: OVERWORLD FPS (30 / 60) / FOLLOWER POKéMON (ON / OFF), two rows
 ; The bottom row holds CANCEL and NEXT (pages 1-3) or BACK (page 4, back to page 1).
 ; The pages reuse the same four cursor bytes (wOptionsTextSpeedCursorX...),
 ; so they are recomputed from the options every time a page is drawn.
@@ -20,7 +20,7 @@ DEF OPTIONS_ALT_X   EQU 10 ; second choice of a 2-way row
 DEF OPTIONS_NEXT_X  EQU 11 ; NEXT/BACK
 
 DEF NUM_OPTIONS_PAGES EQU 4
-DEF SHORT_OPTIONS_PAGE EQU 3 ; page 4 has one row
+DEF SHORT_OPTIONS_PAGE EQU 3 ; page 4 has two rows
 
 DisplayOptionMenu:
 	xor a
@@ -51,13 +51,16 @@ DisplayOptionMenu:
 	jr z, .page2Text
 	dec a
 	jr z, .page3Text
-; page 4: one row
-	hlcoord 0, 5
-	ld bc, SCREEN_WIDTH * (OPTIONS_BOTTOM_Y - 5)
+; page 4: two rows
+	hlcoord 0, 10
+	ld bc, SCREEN_WIDTH * (OPTIONS_BOTTOM_Y - 10)
 	ld a, " "
 	call FillMemory
 	hlcoord 1, 1
 	ld de, OverworldFpsOptionText
+	call PlaceString
+	hlcoord 1, 6
+	ld de, FollowerOptionText
 	call PlaceString
 	ld de, OptionMenuBackText
 	jr .bottomRowText
@@ -159,25 +162,27 @@ DisplayOptionMenu:
 	cp SHORT_OPTIONS_PAGE
 	ld a, [wTopMenuItemY]
 	jr nz, .threeRows
+; two rows: down from the second one and up from the bottom row skip the third
 	bit B_PAD_DOWN, b
-	jr nz, .shortPageUpDown
-	bit B_PAD_UP, b
-	jr z, .leftOrRight
-.shortPageUpDown
-; one row: up and down go between it and the bottom row
-	ld hl, wOptionsOverworldFpsCursorX
-	ld b, OPTIONS_ROW1_Y - OPTIONS_BOTTOM_Y
-	cp OPTIONS_BOTTOM_Y
-	jp z, .updateMenuVariables
+	jr z, .notDownOnShortPage
+	cp OPTIONS_ROW2_Y
+	jr nz, .threeRows
 	ld hl, wOptionsCancelCursorX
-	ld b, OPTIONS_BOTTOM_Y - OPTIONS_ROW1_Y
+	ld b, OPTIONS_BOTTOM_Y - OPTIONS_ROW2_Y
+	jp .updateMenuVariables
+.notDownOnShortPage
+	bit B_PAD_UP, b
+	jr z, .threeRows
+	cp OPTIONS_BOTTOM_Y
+	jr nz, .threeRows
+	ld hl, wOptionsFollowerCursorX
+	ld b, OPTIONS_ROW2_Y - OPTIONS_BOTTOM_Y
 	jp .updateMenuVariables
 .threeRows
 	bit B_PAD_DOWN, b
 	jr nz, .downPressed
 	bit B_PAD_UP, b
 	jp nz, .upPressed
-.leftOrRight
 	cp OPTIONS_BOTTOM_Y
 	jr z, .cursorInBottomRow
 	ld c, a
@@ -314,6 +319,10 @@ OverworldFpsOptionText:
 	db   "OVERWORLD FPS"
 	next " 30       60@"
 
+FollowerOptionText:
+	db   "FOLLOWER #MON"
+	next " ON       OFF@"
+
 OptionMenuCancelText:
 	db "CANCEL@"
 
@@ -429,8 +438,14 @@ SetOptions4FromCursorPositions:
 	res BIT_OVERWORLD_60FPS, [hl]
 	ld a, [wOptionsOverworldFpsCursorX]
 	cp OPTIONS_LEFT_X ; 30?
-	ret z
+	jr z, .gotFps
 	set BIT_OVERWORLD_60FPS, [hl]
+.gotFps
+	res BIT_FOLLOWER_OFF, [hl]
+	ld a, [wOptionsFollowerCursorX]
+	cp OPTIONS_LEFT_X ; ON?
+	ret z
+	set BIT_FOLLOWER_OFF, [hl]
 	ret
 
 ; reads the options variables and places menu cursors in the correct positions within the options menu
@@ -570,6 +585,15 @@ SetCursorPositionsFromOptions4:
 .storeOverworldFpsCursorX
 	ld [wOptionsOverworldFpsCursorX], a
 	hlcoord 0, OPTIONS_ROW1_Y
+	call .placeUnfilledRightArrow
+	ld a, [wOptions3]
+	bit BIT_FOLLOWER_OFF, a
+	ld a, OPTIONS_LEFT_X ; ON
+	jr z, .storeFollowerCursorX
+	ld a, OPTIONS_ALT_X ; OFF
+.storeFollowerCursorX
+	ld [wOptionsFollowerCursorX], a
+	hlcoord 0, OPTIONS_ROW2_Y
 	call .placeUnfilledRightArrow
 ; cursor in front of Cancel
 	hlcoord 0, OPTIONS_BOTTOM_Y

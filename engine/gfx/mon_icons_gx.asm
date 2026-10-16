@@ -4,28 +4,10 @@
 
 ; d = species, e = party slot (0-5)
 LoadMonIconIntoSlot::
-	ld a, [wPokedexNum]
-	push af
 	push de
 	ld a, d
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
-	ld b, 0
-	ld hl, MonIconPointers
-	add hl, bc
-	add hl, bc
-	add hl, bc
+	call GetMonIconPointer
 	pop de
-	ld a, [hli]
-	ld b, a ; icon bank
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a ; icon gfx
-	pop af
-	ld [wPokedexNum], a
 	ld a, e ; slot
 	ld d, h
 	ld e, l ; de = icon gfx
@@ -75,5 +57,30 @@ ENDR
 	ld l, e
 	pop de
 	jp FarCopyData
+
+; a = species -> b = bank, hl = its icon (frame 1, then frame 2); keeps wPokedexNum
+GetMonIconPointer::
+	ld b, a
+	ld a, [wPokedexNum]
+	push af
+	ld a, b
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	dec a
+	ld c, a
+	ld b, 0
+	ld hl, MonIconPointers
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld b, a ; icon bank
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a ; icon gfx
+	pop af
+	ld [wPokedexNum], a
+	ret
 
 INCLUDE "data/pokemon/mon_icon_pointers.asm"

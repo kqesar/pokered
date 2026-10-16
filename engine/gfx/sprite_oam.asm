@@ -142,6 +142,8 @@ PrepareOAMData::
 	cp LOW($100)
 	jp nz, .spriteLoop
 
+	farcall FollowerOAM ; GX: the follower Pokémon, after the map sprites
+
 	; Clear unused OAM.
 	ldh a, [hOAMBufferOffset]
 	ld l, a

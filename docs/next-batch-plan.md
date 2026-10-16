@@ -355,7 +355,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | B4.2 | TM case | M | **done** |
 | B4.3 | CI on GitHub Actions | M | **done** (checked with actionlint and a local run; first GitHub run after the user pushes) |
 | B4.4 | 60 fps overworld (option) | L, risky | **done** (60 Hz while walking only, see docs/overworld-60fps.md) |
-| B4.5 | Follower Pokémon | L | todo |
+| B4.5 | Follower Pokémon | L | **done** (own OAM engine, not a Yellow port: see docs/follower.md) |
 | B4.6 | Mega Evolution | L | todo |
 
 ### B4.0 Shiny showcase video
@@ -471,6 +471,21 @@ reuse the toggle).
 - Talking to it: its name and a cry. Option FOLLOWER: ON / OFF.
 - Risks: sprite slots (16 per map), VRAM tiles for sprites, scripted scenes that move
   every sprite, maps with all slots used. Hidden where it cannot fit.
+
+Decision after studying pokeyellow (2026-10-16) **(default, changes the plan)**: no
+port of Yellow's engine. Pikachu is map sprite 15 there, and the engine touches
+about 100 places (spawn state per warp type, collisions, scripted scenes, Pokémon
+Center, surfing Pikachu); its maps were edited to keep slot 15 free. GX draws the
+follower itself instead, in 4 OAM entries after the map sprites (`PrepareOAMData`):
+no sprite slot, no collision, scripts never move it. It walks one cell behind the
+player on the cell the player just left (always walkable), with the player's step
+timing (30 / 60 fps), and is hidden on the player's cell (after a warp, until the
+first step), on the bike / Surf, during a ledge jump or fishing, behind text boxes,
+and when the lead is fainted. Crossing into a connected map keeps it behind the
+player. Its icon tiles live in VRAM bank 1 (unused by the game), its colors in
+object palette 6 (the overworld "tree" palette, which no map sprite uses). A in
+front of it: cry + "<NICK> is happy to walk with you!". Option FOLLOWER #MON on
+page 4 (ON by default).
 
 ### B4.6 Mega Evolution
 

@@ -216,6 +216,7 @@ ROMX $38
 	"NPC Sprites 3"
 WRAM0
 	"Audio RAM"
+	"Follower State"
 	org $c100
 	"Sprite State Data"
 	"OAM Buffer"
@@ -225,6 +226,7 @@ WRAM0
 	"Party Data"
 	"Main Data"
 	"Current Box Data"
+	"Follower Map"
 	org $df00
 	"Stack"
 VRAM

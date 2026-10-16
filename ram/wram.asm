@@ -103,6 +103,22 @@ wAudioEnd::
 ; crysaudio end
 
 
+SECTION "Follower State", WRAM0
+
+; GX follower Pokémon (engine/overworld/follower.asm), in the free bytes before
+; $c100: WRAM0 proper, readable whatever WRAM bank is mapped (the palette code
+; reads the last two with bank 2 mapped)
+wFollowerY:: db ; map cell
+wFollowerX:: db
+; bits 0-1: follower's step X, 2-3: its step Y, 4-5: the player's step X, 6-7: its
+; step Y (0, 1, or 3 for -1)
+wFollowerSteps:: db
+wFollowerLastWalkCounter:: db
+wFollowerFlags:: db ; BIT_FOLLOWER_*
+wFollowerTilesSpecies:: db ; species whose icon is in VRAM bank 1 (0: none)
+wFollowerPalette:: db ; its PAL_* (object palette 6)
+
+
 SECTION "Sprite State Data", WRAM0
 
 wSpriteDataStart::
@@ -842,8 +858,9 @@ wOptionsBattleRulesCursorX:: db
 wOptionsExpShareCursorX:: db
 
 NEXTU
-; and page 4 (one row)
+; and page 4 (two rows)
 wOptionsOverworldFpsCursorX:: db
+wOptionsFollowerCursorX:: db
 
 NEXTU
 ; tile ID of the badge number being drawn
@@ -2331,6 +2348,13 @@ wEXPBarCurEXP::       ds 3
 wEXPBarNeededEXP::    ds 3
 wEXPBarKeepFullFlag:: ds 1
 ENDC
+
+
+SECTION "Follower Map", WRAM0
+
+; GX follower Pokémon: the map wFollowerY / wFollowerX refer to (free bytes under
+; the stack)
+wFollowerMap:: db
 
 
 SECTION "Stack", WRAM0

@@ -7,11 +7,11 @@ The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has f
 | 1 | TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE | `wOptions` (original game) |
 | 2 | BIKE MUSIC / SURF MUSIC / POKéMON SPRITES | `wOptions2` |
 | 3 | COLOR PALETTE / BATTLE RULES / EXP. SHARE | `wOptions2` |
-| 4 | OVERWORLD FPS (one row) | `wOptions3` |
+| 4 | OVERWORLD FPS / FOLLOWER POKéMON (two rows) | `wOptions3` |
 
-NEXT moves forward one page. BACK on page 4 returns to page 1. Page 4 has a single
-row: its other two boxes are cleared, and up / down go between that row and the
-bottom row (`SHORT_OPTIONS_PAGE`).
+NEXT moves forward one page. BACK on page 4 returns to page 1. Page 4 has two rows:
+its third box is cleared, and down from the second row / up from the bottom row skip
+it (`SHORT_OPTIONS_PAGE`).
 
 `wOptions3` (batch 4) is a byte that was unused after `wLastRepelUsed`, so it is saved
 and is 0 in older saves. `InitOptions` clears it and `PrepareOakSpeech` keeps it across
@@ -20,6 +20,7 @@ a New Game.
 | Bit | Constant | Values |
 |-----|----------|--------|
 | 0 | `BIT_OVERWORLD_60FPS` | set = the map scrolls at 60 fps while walking ([overworld-60fps.md](overworld-60fps.md)); 0, the default, = 30 fps as in the original game |
+| 1 | `BIT_FOLLOWER_OFF` | set = no follower Pokémon ([follower.md](follower.md)); 0, the default, = the lead follows the player |
 
 `wOptions2` reuses a byte that was unused in the original save, so it is saved with the game. It survives a New Game, just like `wOptions`. `InitOptions` (title menu) sets it to music ON plus GBC sprites and colors before the save file is loaded. Without that, a game with no save would start from leftover RAM, and the page 2/3 cursors would show random values. Older saves have `0` for the style fields, i.e. the pokered-gbc look.
 

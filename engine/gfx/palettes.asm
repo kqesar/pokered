@@ -116,6 +116,13 @@ ENDC
 	ret
 	
 
+; GX follower Pokémon: [wFollowerPalette] = PAL_* of the lead party mon
+StoreFollowerPaletteID::
+	ld a, [wPartySpecies]
+	call DeterminePaletteID
+	ld [wFollowerPalette], a
+	ret
+
 DetermineBackSpritePaletteID:
 	ld [wPokedexNum], a
 	and a

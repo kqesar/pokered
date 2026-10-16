@@ -52,7 +52,8 @@ gx.tick(10)
 rows = [gx.screen_text(0, r) for r in range(18)]
 check("page 4: OVERWORLD FPS row", rows[1].startswith("│OVERWORLD FPS") and rows[3][1:13] == " 30       60"
       or rows[3][2:13] == "30       60", [rows[1], rows[3]])
-check("page 4: one row, the others cleared", all(r.strip() == "" for r in rows[5:16]), rows[5:16])
+check("page 4: FOLLOWER POKéMON second, the third box cleared",
+      rows[6].startswith("│FOLLOWER POKéMON") and all(r.strip() == "" for r in rows[10:16]), rows[6:16])
 check("page 4: CANCEL and BACK", rows[16][2:8] == "CANCEL" and rows[16][12:16] == "BACK", rows[16])
 check("30 fps by default (older saves: 0)", gx.r8("wOptions3") == 0)
 gx.snap("1_options_page4")
@@ -63,9 +64,10 @@ gx.press("left", after=10)
 check("left: 30 again", gx.r8("wOptions3") & 1 == 0, gx.r8("wOptions3"))
 gx.press("right", after=10)
 gx.press("down", after=10)
-check("down: bottom row", gx.r8("wTopMenuItemY") == 16, gx.r8("wTopMenuItemY"))
 gx.press("down", after=10)
-check("down again: back to the row", gx.r8("wTopMenuItemY") == 3, gx.r8("wTopMenuItemY"))
+check("down twice: bottom row", gx.r8("wTopMenuItemY") == 16, gx.r8("wTopMenuItemY"))
+gx.press("down", after=10)
+check("down again: back to the first row", gx.r8("wTopMenuItemY") == 3, gx.r8("wTopMenuItemY"))
 gx.press("up", after=10)
 check("up: bottom row", gx.r8("wTopMenuItemY") == 16, gx.r8("wTopMenuItemY"))
 gx.press("right", after=10)                         # BACK

@@ -60,6 +60,14 @@ DEF PALETTE_STYLE_MASK EQU %1100
 ; wOptions3 (options page 4, saved with the game; 0 in older saves)
 	const_def
 	const BIT_OVERWORLD_60FPS ; 0 (set = the map scrolls at 60 fps, see docs/overworld-60fps.md)
+	const BIT_FOLLOWER_OFF    ; 1 (set = no follower Pokémon, see docs/follower.md)
+
+; wFollowerFlags (follower Pokémon, see docs/follower.md)
+	const_def
+	const BIT_FOLLOWER_RIGHT      ; 0 (the follower faces right: its icon is flipped)
+	const BIT_FOLLOWER_SHINY      ; 1 (the lead is shiny)
+	const BIT_FOLLOWER_PALETTE_DIRTY ; 2 (its colors must be loaded again by OverworldLoop)
+DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one, used by no map sprite)
 
 ; wOverworldFpsFlags (60 fps overworld, see docs/overworld-60fps.md)
 	const_def

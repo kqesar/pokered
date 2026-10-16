@@ -47,7 +47,33 @@ LoadOverworldSpritePalettes:
 	pop bc
 	ld a, b
 	ldh [rWBK], a
-	jr LoadSpritePaletteData
+	call LoadSpritePaletteData
+; GX: object palette 6 = the follower Pokémon's colors (engine/overworld/follower.asm)
+	ld a, [wFollowerTilesSpecies]
+	and a
+	ret z
+	ld hl, wFollowerFlags
+	bit BIT_FOLLOWER_SHINY, [hl]
+	jr z, LoadFollowerPalette
+	set BIT_FOLLOWER_PALETTE_DIRTY, [hl] ; shiny colors: OverworldLoop (wram bank 1)
+	; fallthrough
+
+; object palette FOLLOWER_PALETTE = PAL_* [wFollowerPalette], whatever wram bank is
+; mapped (wFollower* are in wram0)
+LoadFollowerPalette::
+	ld a, [wFollowerPalette]
+	ld d, a
+	ld e, FOLLOWER_PALETTE
+	call LoadSGBPalette_Sprite
+	ldh a, [rWBK]
+	ld b, a
+	ld a, 2
+	ldh [rWBK], a
+	ld a, 1
+	ld [W2_ForceOBPUpdate], a
+	ld a, b
+	ldh [rWBK], a
+	ret
 
 LoadAttackSpritePalettes:
 	ld hl, AttackSpritePalettes

@@ -20,6 +20,17 @@ IsShinyDVs::
 	and a
 	ret
 
+; GX follower Pokémon: carry if the lead party mon is shiny
+IsLeadShiny::
+	ld hl, wPartyMon1DVs
+	jr IsShinyDVs
+
+; GX follower Pokémon: its shiny colors in its object palette (wram bank 1 mapped)
+ApplyFollowerShinyColors::
+	ld a, [wPartySpecies]
+	ld e, 8 + FOLLOWER_PALETTE ; (the object palettes follow the 8 background ones)
+	jr LoadShinyColors
+
 ; a = species, e = palette slot: replaces the two middle colors of that palette
 ; (wram bank 2) with the species' shiny colors. Call with wram bank 1 mapped;
 ; nothing is pushed while bank 2 is mapped (the stack is in switchable wram).

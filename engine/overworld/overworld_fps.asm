@@ -9,6 +9,7 @@
 
 ; OverworldLoop, first frame of an iteration (the second one is always waited)
 OverworldLoopDelay::
+	farcall FollowerOverworldTick ; (a new lead's icon and colors)
 	ld a, [wOptions3]
 	bit BIT_OVERWORLD_60FPS, a
 	jp z, DelayFrame

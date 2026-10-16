@@ -222,3 +222,9 @@ DelayFrameHook:
 SECTION "Overworld FPS", ROM0
 
 INCLUDE "home/overworld_fps.asm"
+
+
+; GX: follower Pokémon icon copy (outside the full Home section)
+SECTION "Follower ROM0", ROM0
+
+INCLUDE "home/follower.asm"

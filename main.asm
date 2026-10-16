@@ -440,6 +440,7 @@ INCLUDE "data/pokemon/base_stats.asm"
 SECTION "Mon Icons Engine", ROMX
 
 INCLUDE "engine/gfx/mon_icons_gx.asm"
+INCLUDE "engine/overworld/follower.asm"
 INCLUDE "gfx/mon_icons_gx.asm"
 
 

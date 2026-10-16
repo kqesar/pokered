@@ -37,3 +37,10 @@ _FlashPromptText::
 	text_start
 	line "to use FLASH?"
 	done
+
+_FollowerTalkText::
+	text_ram wPartyMonNicks
+	text " is"
+	line "happy to walk"
+	cont "with you!"
+	done
