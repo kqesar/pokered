@@ -39,7 +39,7 @@ EnterMap::
 	ld [wJoyIgnore], a
 
 OverworldLoop::
-	call DelayFrame
+	farcall OverworldLoopDelay ; GX: DelayFrame, or not when walking at 60 fps
 OverworldLoopLessDelay::
 	call DelayFrame
 	call LoadGBPal
@@ -268,17 +268,11 @@ OverworldLoopLessDelay::
 	jp c, OverworldLoop
 
 .noCollision
-	ld a, $08
-	ld [wWalkCounter], a
+	call SetWalkCounter ; GX: 8, or 16 at 60 fps
 	jr .moveAhead2
 
 .moveAhead
-	ld a, [wMovementFlags]
-	bit BIT_SPINNING, a
-	jr z, .noSpinning
-	farcall LoadSpinnerArrowTiles
-.noSpinning
-	call UpdateSprites
+	farcall OverworldWalkSprites ; GX: spinner tiles, sprites (every other iteration at 60 fps)
 
 .moveAhead2
 	ld hl, wMiscFlags
@@ -1481,8 +1475,7 @@ AdvancePlayerSprite::
 	add c
 	ld [wXCoord], a
 .afterUpdateMapCoords
-	ld a, [wWalkCounter]
-	cp $07
+	call IsFirstWalkAdvancement ; GX: [wWalkCounter] == 7 (15 at 60 fps)
 	jp nz, .scrollBackgroundAndSprites
 ; if this is the first iteration of the animation
 	ld a, c
@@ -1629,8 +1622,7 @@ AdvancePlayerSprite::
 	ld b, a
 	ld a, [wSpritePlayerStateData1XStepVector]
 	ld c, a
-	sla b
-	sla c
+	call GetWalkScrollDeltas ; GX: 2 px (1 at 60 fps)
 	ldh a, [hSCY]
 	add b
 	ldh [hSCY], a ; update background scroll Y

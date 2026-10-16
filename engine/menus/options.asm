@@ -1,9 +1,10 @@
-; Options menu, split in two pages that share the same layout:
+; Options menu, split in pages that share the same layout:
 ;   page 1: TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE (as in the original game)
 ;   page 2: BIKE MUSIC / SURF MUSIC / POKéMON SPRITES
 ;   page 3: COLOR PALETTE / BATTLE RULES (MODERN / GEN 1) / EXP. SHARE
-; The bottom row holds CANCEL and NEXT (pages 1 and 2) or BACK (page 3, back to page 1).
-; Both pages reuse the same four cursor bytes (wOptionsTextSpeedCursorX...),
+;   page 4: OVERWORLD FPS (30 / 60), one row
+; The bottom row holds CANCEL and NEXT (pages 1-3) or BACK (page 4, back to page 1).
+; The pages reuse the same four cursor bytes (wOptionsTextSpeedCursorX...),
 ; so they are recomputed from the options every time a page is drawn.
 
 ; cursor Y coordinates of the rows
@@ -18,12 +19,15 @@ DEF OPTIONS_RIGHT_X EQU 14 ; third choice of a 3-way row
 DEF OPTIONS_ALT_X   EQU 10 ; second choice of a 2-way row
 DEF OPTIONS_NEXT_X  EQU 11 ; NEXT/BACK
 
-DEF NUM_OPTIONS_PAGES EQU 3
+DEF NUM_OPTIONS_PAGES EQU 4
+DEF SHORT_OPTIONS_PAGE EQU 3 ; page 4 has one row
 
 DisplayOptionMenu:
 	xor a
 	ld [wOptionsPage], a
 .drawPage
+	xor a
+	ldh [hAutoBGTransferEnabled], a ; (a page with fewer rows clears the others)
 	hlcoord 0, 0
 	ld b, 3
 	ld c, 18
@@ -45,7 +49,19 @@ DisplayOptionMenu:
 	jr z, .page1Text
 	dec a
 	jr z, .page2Text
-; page 3
+	dec a
+	jr z, .page3Text
+; page 4: one row
+	hlcoord 0, 5
+	ld bc, SCREEN_WIDTH * (OPTIONS_BOTTOM_Y - 5)
+	ld a, " "
+	call FillMemory
+	hlcoord 1, 1
+	ld de, OverworldFpsOptionText
+	call PlaceString
+	ld de, OptionMenuBackText
+	jr .bottomRowText
+.page3Text
 	hlcoord 1, 1
 	ld de, ColorPaletteOptionText
 	call PlaceString
@@ -55,7 +71,7 @@ DisplayOptionMenu:
 	hlcoord 1, 11
 	ld de, ExpShareOptionText
 	call PlaceString
-	ld de, OptionMenuBackText
+	ld de, OptionMenuNextText
 	jr .bottomRowText
 .page1Text
 	hlcoord 1, 1
@@ -139,12 +155,29 @@ DisplayOptionMenu:
 	call PlaySound
 	ret
 .checkDirectionKeys
+	ld a, [wOptionsPage]
+	cp SHORT_OPTIONS_PAGE
 	ld a, [wTopMenuItemY]
+	jr nz, .threeRows
+	bit B_PAD_DOWN, b
+	jr nz, .shortPageUpDown
+	bit B_PAD_UP, b
+	jr z, .leftOrRight
+.shortPageUpDown
+; one row: up and down go between it and the bottom row
+	ld hl, wOptionsOverworldFpsCursorX
+	ld b, OPTIONS_ROW1_Y - OPTIONS_BOTTOM_Y
+	cp OPTIONS_BOTTOM_Y
+	jp z, .updateMenuVariables
+	ld hl, wOptionsCancelCursorX
+	ld b, OPTIONS_BOTTOM_Y - OPTIONS_ROW1_Y
+	jp .updateMenuVariables
+.threeRows
 	bit B_PAD_DOWN, b
 	jr nz, .downPressed
 	bit B_PAD_UP, b
-	jr nz, .upPressed
-; left or right was pressed
+	jp nz, .upPressed
+.leftOrRight
 	cp OPTIONS_BOTTOM_Y
 	jr z, .cursorInBottomRow
 	ld c, a
@@ -156,12 +189,17 @@ DisplayOptionMenu:
 	jr z, .gotRowCursor
 	inc hl ; third row
 .gotRowCursor
-; the 3-way row is the third one on page 2 and the first one on the other pages
+; the 3-way row is the third one on page 2, none on page 4, the first one on the
+; other pages
 	ld a, [wOptionsPage]
 	dec a
+	ld a, OPTIONS_ROW3_Y
+	jr z, .gotThreeWayRow
+	ld a, [wOptionsPage]
+	cp SHORT_OPTIONS_PAGE
 	ld a, OPTIONS_ROW1_Y
 	jr nz, .gotThreeWayRow
-	ld a, OPTIONS_ROW3_Y
+	xor a ; no row
 .gotThreeWayRow
 	cp c
 	jr z, .threeWayRow
@@ -272,6 +310,10 @@ ExpShareOptionText:
 	db   "EXP. SHARE"
 	next " ON       OFF@"
 
+OverworldFpsOptionText:
+	db   "OVERWORLD FPS"
+	next " 30       60@"
+
 OptionMenuCancelText:
 	db "CANCEL@"
 
@@ -287,7 +329,9 @@ SetOptionsFromCursorPositions:
 	dec a
 	jr z, SetOptions2FromCursorPositions
 	dec a
-	jr z, SetOptions3FromCursorPositions
+	jp z, SetOptions3FromCursorPositions
+	dec a
+	jp z, SetOptions4FromCursorPositions
 	ld hl, TextSpeedOptionData
 	ld a, [wOptionsTextSpeedCursorX] ; text speed cursor X coordinate
 	ld c, a
@@ -380,6 +424,15 @@ SetOptions3FromCursorPositions:
 	ld [wOptions2], a
 	ret
 
+SetOptions4FromCursorPositions:
+	ld hl, wOptions3
+	res BIT_OVERWORLD_60FPS, [hl]
+	ld a, [wOptionsOverworldFpsCursorX]
+	cp OPTIONS_LEFT_X ; 30?
+	ret z
+	set BIT_OVERWORLD_60FPS, [hl]
+	ret
+
 ; reads the options variables and places menu cursors in the correct positions within the options menu
 SetCursorPositionsFromOptions:
 	ld a, [wOptionsPage]
@@ -387,6 +440,8 @@ SetCursorPositionsFromOptions:
 	jr z, SetCursorPositionsFromOptions2
 	dec a
 	jp z, SetCursorPositionsFromOptions3
+	dec a
+	jp z, SetCursorPositionsFromOptions4
 	ld hl, TextSpeedOptionData + 1
 	ld a, [wOptions]
 	ld c, a
@@ -495,6 +550,26 @@ SetCursorPositionsFromOptions3:
 .storeExpShareCursorX
 	ld [wOptionsExpShareCursorX], a
 	hlcoord 0, OPTIONS_ROW3_Y
+	call .placeUnfilledRightArrow
+; cursor in front of Cancel
+	hlcoord 0, OPTIONS_BOTTOM_Y
+	ld a, OPTIONS_LEFT_X
+.placeUnfilledRightArrow
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld [hl], "▷"
+	ret
+
+SetCursorPositionsFromOptions4:
+	ld a, [wOptions3]
+	bit BIT_OVERWORLD_60FPS, a
+	ld a, OPTIONS_LEFT_X ; 30
+	jr z, .storeOverworldFpsCursorX
+	ld a, OPTIONS_ALT_X ; 60
+.storeOverworldFpsCursorX
+	ld [wOptionsOverworldFpsCursorX], a
+	hlcoord 0, OPTIONS_ROW1_Y
 	call .placeUnfilledRightArrow
 ; cursor in front of Cancel
 	hlcoord 0, OPTIONS_BOTTOM_Y

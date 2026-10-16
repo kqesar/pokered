@@ -1,5 +1,6 @@
 """G2: New Game on the release ROM (video): Oak asks for the difficulty and the
-level cap after the rival's name; choose HARD and the level cap."""
+level cap after the rival's name; choose HARD and the level cap. The options
+(pages 2-4, set from the main menu before the game) survive the New Game."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -9,6 +10,10 @@ gx.watch(MENU, YESNO, "ChoosePlayerName", "ChooseRivalName", "ChooseGameSettings
 gx.caption = "New Game"
 gx.tick(400)
 assert gx.until_called(MENU, "start", blind=True, max_frames=3000), "no main menu"
+gx.w8("wOptions3", 1)                       # 60 fps and EXP. SHARE, as if set in OPTION
+gx.set_bit("wOptions2", gx.const("BIT_EXP_SHARE"))  # before NEW GAME (the menu sets
+gx.w8("wOptionsInitialized", 1)             # wOptionsInitialized)
+options2 = gx.r8("wOptions2")
 gx.press("a")                               # NEW GAME (no save file)
 assert gx.until_called("ChoosePlayerName", max_frames=6000), "no player name"
 assert gx.until_called(MENU, None)
@@ -34,6 +39,8 @@ gx.settle()
 settings = gx.r8("wGameSettings")
 print(f"wGameSettings = {settings:#04x} (HARD = bit 0, level cap = bit 1)")
 print("OK  " if settings == 3 else "FAIL", "HARD + level cap stored")
+print("OK  " if gx.r8("wOptions3") == 1 and gx.r8("wOptions2") == options2 else "FAIL",
+      "options kept by the New Game", hex(gx.r8("wOptions2")), gx.r8("wOptions3"))
 gx.snap("03_in_game")
 gx.hold_still(1)
 gx.close()

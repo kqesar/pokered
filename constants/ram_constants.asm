@@ -57,6 +57,15 @@ DEF PALETTE_STYLE_MASK EQU %1100
 	const BIT_BIKE_MUSIC      ; 6 (set = play the bike music)
 	const BIT_SURF_MUSIC      ; 7 (set = play the surf music)
 
+; wOptions3 (options page 4, saved with the game; 0 in older saves)
+	const_def
+	const BIT_OVERWORLD_60FPS ; 0 (set = the map scrolls at 60 fps, see docs/overworld-60fps.md)
+
+; wOverworldFpsFlags (60 fps overworld, see docs/overworld-60fps.md)
+	const_def
+	const BIT_FPS_WALKED      ; 0 (the last overworld iteration was a walking one)
+	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
+
 ; wLetterPrintingDelayFlags
 	const_def
 	const BIT_FAST_TEXT_DELAY ; 0

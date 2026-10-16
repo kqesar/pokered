@@ -216,3 +216,9 @@ DelayFrameHook:
 	pop de
 	pop bc
 	ret
+
+
+; GX: outside the Home section (full); rgblink puts it in a ROM0 gap
+SECTION "Overworld FPS", ROM0
+
+INCLUDE "home/overworld_fps.asm"

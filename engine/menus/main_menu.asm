@@ -133,6 +133,8 @@ InitOptions:
 	; in the original game, GBC sprites and colors
 	ld a, (1 << BIT_BIKE_MUSIC) | (1 << BIT_SURF_MUSIC) | SPRITE_STYLE_GBC | PALETTE_STYLE_GBC
 	ld [wOptions2], a
+	xor a ; page 4: 30 fps overworld
+	ld [wOptions3], a
 	ret
 
 LinkMenu:

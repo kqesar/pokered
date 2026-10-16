@@ -34,6 +34,8 @@ def start_battle(mon, level=100):
     gx.w8("wCurOpponent", gx.const(mon))
     assert gx.battle_menu(), "no battle"
     gx.w8("wBattleMonMoves", gx.const("GROWL"))  # harmless: the enemy survives
+    gx.w8("wBattleMonPP", 40)          # (the party's PP carry over from battle to battle:
+                                       # without PP, no turn, and no thaw check)
 
 
 def end_battle():
@@ -88,7 +90,7 @@ rules(True)
 gx.caption = "Thaw out (MODERN, 20%/turn)"
 start_battle("SNORLAX")
 gx.w8("wEnemyMonStatus", 1 << gx.const("FRZ"))
-for turn in range(1, 21):
+for turn in range(1, 41):               # 20%/turn: 0.8^40 = 0.01% of no thaw
     gx.battle_turn()
     if not gx.r8("wEnemyMonStatus") & (1 << gx.const("FRZ")):
         break

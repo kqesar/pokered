@@ -133,16 +133,20 @@ GXGuideBattleText:
 	prompt
 
 GXGuideOptionsText:
-	text "OPTION has three"
+	text "OPTION has four"
 	line "pages: bike and"
 	cont "surf music,"
 	cont "sprite and color"
 	cont "styles, BATTLE"
-	cont "RULES and"
-	cont "EXP. SHARE."
+	cont "RULES, EXP. SHARE"
+	cont "and OVERWORLD"
+	cont "FPS."
 	para "With EXP. SHARE"
 	line "ON, the whole"
 	cont "party gets EXP."
+	para "OVERWORLD FPS 60"
+	line "makes the map"
+	cont "scroll smoothly."
 	prompt
 
 GXGuideStatusText:

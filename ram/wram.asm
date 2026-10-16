@@ -826,7 +826,7 @@ wOptionsTextSpeedCursorX:: db
 wOptionsBattleAnimCursorX:: db
 wOptionsBattleStyleCursorX:: db
 wOptionsCancelCursorX:: db
-; 0 = page 1, 1 = page 2, 2 = page 3
+; 0 = page 1, 1 = page 2, 2 = page 3, 3 = page 4
 wOptionsPage:: db
 
 NEXTU
@@ -840,6 +840,10 @@ NEXTU
 wOptionsPaletteStyleCursorX:: db
 wOptionsBattleRulesCursorX:: db
 wOptionsExpShareCursorX:: db
+
+NEXTU
+; and page 4 (one row)
+wOptionsOverworldFpsCursorX:: db
 
 NEXTU
 ; tile ID of the badge number being drawn
@@ -2167,7 +2171,13 @@ wUnusedCardKeyGateID:: db
 ; last Repel used, to offer another one when it wears off (GX)
 wLastRepelUsed:: db
 
-	ds 7
+; GX: options page 4 (BIT_OVERWORLD_60FPS); was unused
+wOptions3:: db
+; GX: transient state of the 60 fps overworld (BIT_FPS_*); saved, but meaningless
+; in a save; was unused
+wOverworldFpsFlags:: db
+
+	ds 5
 
 wStatusFlags1:: db
 	ds 1

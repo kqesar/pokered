@@ -489,6 +489,15 @@ RedFishingTiles:
 	fishing_gfx RedFishingRodTiles,   3, $fd
 
 _HandleMidJump::
+; GX 60 fps: the walk takes twice as many iterations, the jump follows every
+; other one (even walk counter: 16 of the 32 iterations, the last one included)
+	ld a, [wOptions3]
+	bit BIT_OVERWORLD_60FPS, a
+	jr z, .advance
+	ld a, [wWalkCounter]
+	rrca
+	ret c
+.advance
 	ld a, [wPlayerJumpingYScreenCoordsIndex]
 	ld c, a
 	inc a

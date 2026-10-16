@@ -402,6 +402,7 @@ INCLUDE "engine/gfx/gen1_mon_pics.asm"
 SECTION "Overworld Extras", ROMX
 
 INCLUDE "engine/overworld/bike_shortcut.asm"
+INCLUDE "engine/overworld/overworld_fps.asm"
 INCLUDE "engine/overworld/field_move_prompt.asm"
 INCLUDE "data/text/field_move_prompts.asm"
 

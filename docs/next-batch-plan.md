@@ -354,7 +354,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | B4.1 | PC (Bill + items) from the START menu | S | **done** |
 | B4.2 | TM case | M | **done** |
 | B4.3 | CI on GitHub Actions | M | **done** (checked with actionlint and a local run; first GitHub run after the user pushes) |
-| B4.4 | 60 fps overworld (option) | L, risky | todo |
+| B4.4 | 60 fps overworld (option) | L, risky | **done** (60 Hz while walking only, see docs/overworld-60fps.md) |
 | B4.5 | Follower Pokémon | L | todo |
 | B4.6 | Mega Evolution | L | todo |
 
