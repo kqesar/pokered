@@ -338,8 +338,9 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 ### How to resume
 
 1. Read this section; the first step whose status is not **done** is the next one.
-2. `make -j8 && make check`, then run the tests of the last done step
-   (`tools/gx/tests/README.md`, runner: `ls tools/gx/tests/*/*.py | xargs -P4 ...`).
+2. `make -j8 && make check`, then run the tests of the last done step:
+   `GX_PYTHON=<venv>/bin/python GX_WORKDIR=<scratch dir> tools/gx/run_tests.sh [tests...]`
+   (a venv with `pip install pyboy pillow numpy`; `/tmp` may be wiped between sessions).
 3. Each step = one commit (sometimes a few for the big ones), its doc page, its
    test in `tools/gx/tests/<feature>/`, then its status updated here.
 4. Decisions taken without the user are marked **(default)**: they can be changed.
@@ -349,7 +350,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | # | Step | Size | Status |
 |---|------|------|--------|
 | B4.0 | Shiny showcase video | S | **done** (`s2_shiny_showcase.mp4`) |
-| B4.0b | Gen 2 shiny animation and sound | S-M | todo |
+| B4.0b | Gen 2 shiny animation and sound | S-M | **done** |
 | B4.1 | PC (Bill + items) from the START menu | S | **done** |
 | B4.2 | TM case | M | todo |
 | B4.3 | CI on GitHub Actions | M | todo |

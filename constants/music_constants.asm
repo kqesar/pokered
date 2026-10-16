@@ -217,6 +217,7 @@ DEF NUM_MUSIC_SONGS EQU const_value
 	const SFX_SHOOTING_STAR
 
 	const SFX_POKEFLUTE_IN_BATTLE
+	const SFX_SHINE ; GX: Crystal's shiny sparkle (crysaudio Sfx_Shine)
 DEF NUM_SFX EQU const_value
 
 DEF SFX_STOP_ALL_MUSIC EQU $ff

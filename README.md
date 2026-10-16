@@ -40,7 +40,7 @@ Saves made before the 193-entry Pokédex are not compatible.
 
 ## Credits
 
-- Gen 2 sprites, palettes and cries: [pret/pokecrystal](https://github.com/pret/pokecrystal)
+- Gen 2 sprites, palettes, cries and the shiny animation: [pret/pokecrystal](https://github.com/pret/pokecrystal)
 - Gen 4+ sprites and the party menu icons: [Polished Crystal](https://github.com/Rangi42/polishedcrystal) and its artists
 - Gen 3 sprites: [pret/pokeemerald](https://github.com/pret/pokeemerald), converted to 4 shades
 - Gen 3 party icons: Gen 8 box icons from [PokeAPI/sprites](https://github.com/PokeAPI/sprites), reduced to 16x16 by hand

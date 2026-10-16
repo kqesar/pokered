@@ -13,7 +13,8 @@ screenshots and videos of a script to the folder of the same name.
 python -m venv /tmp/gxvenv && /tmp/gxvenv/bin/pip install pyboy pillow numpy
 make                                   # both ROMs
 GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/move-tutor/c_move_tutor.py
-ls tools/gx/tests/*/*.py | xargs -P 4 -I{} sh -c 'GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python {} > /tmp/gxwork/$(basename {}).log 2>&1; echo "$? {}"'
+GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh   # every test, 4 at a time, summary
+tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sheet.png 0 30 1
 ```
 
 | Script | Feature | Checks |

@@ -15,7 +15,7 @@ have fixed DVs (Attack 9, others 8): never shiny. Breeding does not exist in Gen
 | Where | How |
 |-------|-----|
 | Battle, both sides | the two middle colors of the mon's palette become its shiny colors, after the normal palette is loaded (`ApplyBattleShinyColors` at the end of `SetPal_Battle_Common`); skipped while the mon is transformed |
-| Send-out (wild intro, trainer send-out, player send-out) | the X item stars animation and the shooting star sound after the cry (`ShinySparkle`) |
+| Send-out (wild intro, trainer send-out, player send-out) | Crystal's shiny animation after the cry (`ShinySparkle`, see below) |
 | Status screen | shiny colors on the picture (`ApplyStatusScreenShinyColors` at the end of `SetPal_StatusScreen`) and a ★ in the top-right corner |
 
 The Pokédex keeps the normal colors (it shows species). Since batch 3 the status
@@ -87,3 +87,23 @@ kept at once.
 Showcase: `tools/gx/tests/shiny/s2_shiny_showcase.py` records one battle where both
 sides are shiny (a red Gyarados and the player's Mewtwo, each with its sparkle), a
 turn, and the status screen with the ★ (`~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4`).
+
+## Send-out animation (batch 4, user request: same as Gen 2)
+
+`ShinySparkleAnim` (engine/gfx/shiny.asm) replays pret/pokecrystal's `BattleAnim_Shiny`
+frame by frame, outside the Gen 1 move animation engine (it has no circle motion nor
+Crystal's objects):
+
+| Crystal | GX |
+|---------|----|
+| 8 × `anim_obj BATTLE_ANIM_OBJ_SHINY, 48, 96, $00..$38`, `anim_wait 4` between | 8 sparkles, one every 4 frames, `anim_wait 32` at the end: 60 frames |
+| `BattleAnimFunc_Shiny`: circle of radius $10 (`BattleAnim_Sine / Cosine`) | `ShinySparkleOffsets`: 16 px every 45° |
+| enemy side: `FIX_COORDS` (x = 180 - x, y = $88 - y), x offsets mirrored | centers (48, 96) / (132, 40) in OAM coordinates, dx mirrored |
+| frameset `SPARKLE`: OAMSET_74 (tile $06 mirrored 4×), 14, 15, 14, 15, 3 each | burst 16x16, big cross, small cross, big, small; 4 frames each |
+| tiles of `gfx/battle_anims/speed.png` ($06, $00, $01) | `gfx/battle/shiny_sparkle.png` (the same 3 tiles) |
+| `PAL_BATTLE_OB_YELLOW` | `ATK_PAL_YELLOW` through `W2_SpritePaletteMap` |
+| `BATTLE_BG_EFFECT_FLASH_INVERTED $0, $4, $3` | BGP inverted from frame 5 to 9 |
+| `BATTLE_BG_EFFECT_CYCLE_OBPALS_GRAY_AND_YELLOW $0, $2, $0` | OBP0 `%11100100` / `%10010000` every 3 frames |
+| `anim_sound 0, 0, SFX_SHINE` for each sparkle | `SFX_SHINE`: crysaudio already had `Sfx_Shine`, it only needed an entry in the Gen 1 sound table |
+
+`tools/gx/tests/shiny/s2_shiny_showcase.py` shows it on both sides.

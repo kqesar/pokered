@@ -107,7 +107,7 @@ StatusScreenShinyStar::
 	ret
 
 ; d = 0 for the player's mon, 1 for the enemy's: after its send-out cry, a shiny
-; mon sparkles (the X item stars) with a twinkle sound, as in Gen 2.
+; mon sparkles as in Crystal (BattleAnim_Shiny in pret/pokecrystal).
 ShinySparkle::
 	ld hl, wBattleMonDVs
 	ld a, d
@@ -119,20 +119,240 @@ ShinySparkle::
 	call IsShinyDVs
 	pop de
 	ret nc
-	ldh a, [hWhoseTurn]
+	; fallthrough
+
+; Crystal's shiny animation, frame by frame: eight sparkles appear one every 4
+; frames on a circle of radius 16 around the mon (BattleAnimFunc_Shiny), each a
+; 16x16 burst, then a big and a small cross in turn (frameset SPARKLE, 4 frames per
+; step), with SFX_SHINE for each; the background flashes inverted once (FLASH_INVERTED)
+; and the sparkles' palette alternates every 3 frames (CYCLE_OBPALS_GRAY_AND_YELLOW).
+; Coordinates are Crystal's OAM ones: the battle layout is the Gen 2 one.
+DEF SHINY_SPARKLES     EQU 8
+DEF SHINY_SPARKLE_GAP  EQU 4
+DEF SHINY_SPARKLE_STEP EQU 4 ; frames per frameset step (oamframe duration 3, + 1)
+DEF SHINY_SPARKLE_LIFE EQU 5 * SHINY_SPARKLE_STEP
+DEF SHINY_ANIM_LENGTH  EQU (SHINY_SPARKLES - 1) * SHINY_SPARKLE_GAP + 32 ; anim_wait 32
+DEF SHINY_TILE_BURST   EQU 0 ; tiles loaded at the start of the sprite tiles
+DEF SHINY_TILE_BIG     EQU 1
+DEF SHINY_TILE_SMALL   EQU 2
+
+ShinySparkleAnim:
+	push de
+	ld de, ShinySparkleGFX
+	ld hl, vSprites
+	lb bc, BANK(ShinySparkleGFX), 3
+	call CopyVideoData
+	callfar _LoadAnimationTilesetPalettes ; the attack sprite palettes
+	ld a, 2
+	ldh [rWBK], a ; (nothing pushed while bank 2 is mapped)
+	ld a, ATK_PAL_YELLOW ; PAL_BATTLE_OB_YELLOW in Crystal
+	ld hl, W2_SpritePaletteMap + SHINY_TILE_BURST
+	ld [hli], a
+	ld [hli], a
+	ld [hl], a
+	ld a, 1
+	ld [W2_ForceOBPUpdate], a
+	ldh [rWBK], a
+	pop de
+	ldh a, [rBGP]
+	push af
+	ldh a, [rOBP0]
 	push af
 	ld a, d
-	ldh [hWhoseTurn], a
-	xor a
-	ld [wAnimationType], a
-	ld a, XSTATITEM_ANIM
-	ld [wAnimationID], a
-	predef MoveAnimation
-	ld a, SFX_SHOOTING_STAR
-	call PlaySoundWaitForCurrent
-	call WaitForSoundToFinish
+	and a
+	lb de, 48, 96 ; player: d = x, e = y
+	jr z, .gotCenter
+	lb de, 132, 40 ; enemy (Crystal's FIX_COORDS: x = 180 - 48, y = $88 - 96)
+.gotCenter
+	ld c, 0 ; frame
+.frame
+	push bc
+	push de
+; background: normal, inverted from frame 5 to 9, normal (FLASH_INVERTED $0, $4, $3)
+	ld a, c
+	cp 5
+	ld b, %11100100
+	jr c, .bgp
+	cp 10
+	jr nc, .bgp
+	ld b, %00011011
+.bgp
+	ld a, b
+	ldh [rBGP], a
+; sparkle palette: %11100100 then %10010000, 3 frames each
+	ld a, c
+	ld b, -1
+.div3
+	inc b
+	sub 3
+	jr nc, .div3
+	bit 0, b
+	ld a, %11100100
+	jr z, .obp
+	ld a, %10010000
+.obp
+	ldh [rOBP0], a
+; a new sparkle (and its sound) every 4 frames
+	ld a, c
+	cp SHINY_SPARKLES * SHINY_SPARKLE_GAP
+	jr nc, .noSound
+	and SHINY_SPARKLE_GAP - 1
+	jr nz, .noSound
+	ld a, SFX_SHINE
+	call PlaySound
+.noSound
+	call .drawSparkles
+	pop de
+	pop bc
+	call DelayFrame
+	inc c
+	ld a, c
+	cp SHINY_ANIM_LENGTH
+	jr c, .frame
+	call ClearSprites
 	pop af
-	ldh [hWhoseTurn], a
+	ldh [rOBP0], a
+	pop af
+	ldh [rBGP], a
 	ret
+
+; c = frame, d / e = center x / y (OAM coordinates; x < 80 is the player's side).
+; Writes the OAM of every living sparkle.
+.drawSparkles
+	ld hl, wShadowOAM
+	ld b, SHINY_SPARKLES * 4 ; at most 4 sprites per sparkle
+	xor a
+.clear
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	dec b
+	jr nz, .clear
+	ld hl, wShadowOAM
+	ld b, 0 ; sparkle index
+.sparkle
+	ld a, b
+	add a
+	add a ; * SHINY_SPARKLE_GAP: frame where it appears
+	cp c
+	jr z, .born
+	jr nc, .next ; not born yet
+.born
+	cpl
+	inc a
+	add c ; age = frame - 4 * index
+	cp SHINY_SPARKLE_LIFE
+	jr nc, .next ; gone
+	push bc
+	push de
+	push af
+; anchor = center + circle offset (x mirrored on the enemy's side)
+	ld a, b
+	add a
+	push hl
+	ld hl, ShinySparkleOffsets
+	add l
+	ld l, a
+	jr nc, .noCarry
+	inc h
+.noCarry
+	ld a, [hli]
+	ld c, a ; dx
+	ld a, [hl] ; dy
+	pop hl
+	add e
+	ld e, a ; y
+	ld a, d
+	cp 80
+	ld a, c
+	jr c, .playerSide
+	cpl
+	inc a
+.playerSide
+	add d
+	ld d, a ; x
+	pop af ; age
+	cp SHINY_SPARKLE_STEP
+	jr nc, .cross
+; 16x16 burst: the quarter tile, mirrored four times around the anchor
+	ld a, e
+	sub 8
+	ld b, a
+	ld a, d
+	sub 8
+	ld c, 0
+	call .sprite ; (-8, -8)
+	ld a, d
+	ld c, OAM_XFLIP
+	call .sprite ; (0, -8)
+	ld a, e
+	ld b, a
+	ld a, d
+	sub 8
+	ld c, OAM_YFLIP
+	call .sprite ; (-8, 0)
+	ld a, d
+	ld c, OAM_XFLIP | OAM_YFLIP
+	call .sprite ; (0, 0)
+	jr .done
+.cross ; steps 1-4: big, small, big, small cross at (-4, -4)
+	sub SHINY_SPARKLE_STEP
+	and SHINY_SPARKLE_STEP
+	ld c, SHINY_TILE_BIG
+	jr z, .gotCross
+	ld c, SHINY_TILE_SMALL
+.gotCross
+	ld a, e
+	sub 4
+	ld b, a
+	ld a, d
+	sub 4
+	call .crossSprite
+.done
+	pop de
+	pop bc
+.next
+	inc b
+	ld a, b
+	cp SHINY_SPARKLES
+	jr c, .sparkle
+	ret
+
+; b = y, a = x, c = flags: one burst tile at [hl]
+.sprite
+	ld [hl], b
+	inc hl
+	ld [hli], a
+	ld [hl], SHINY_TILE_BURST
+	inc hl
+	ld [hl], c
+	inc hl
+	ret
+
+; b = y, a = x, c = tile: one cross, not flipped
+.crossSprite
+	ld [hl], b
+	inc hl
+	ld [hli], a
+	ld [hl], c
+	inc hl
+	ld [hl], 0
+	inc hl
+	ret
+
+; (dx, dy) on a circle of radius 16, one sparkle every 45 degrees, as Crystal's
+; BattleAnim_Sine / Cosine with params $00, $08 ... $38
+ShinySparkleOffsets:
+	db  16,   0
+	db  11,  11
+	db   0,  16
+	db -11,  11
+	db -16,   0
+	db -11, -11
+	db   0, -16
+	db  11, -11
+
+ShinySparkleGFX: INCBIN "gfx/battle/shiny_sparkle.2bpp"
 
 INCLUDE "data/pokemon/shiny_palettes.asm"

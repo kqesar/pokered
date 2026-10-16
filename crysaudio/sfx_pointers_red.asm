@@ -114,4 +114,5 @@ SFX:
 	dba SFX_Shooting_Star
 
 	dba SFX_PokefluteInBattle
+	dba Sfx_Shine ; GX
 	assert_table_length NUM_SFX
