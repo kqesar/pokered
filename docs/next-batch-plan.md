@@ -356,7 +356,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | B4.3 | CI on GitHub Actions | M | **done** (checked with actionlint and a local run; first GitHub run after the user pushes) |
 | B4.4 | 60 fps overworld (option) | L, risky | **done** (60 Hz while walking only, see docs/overworld-60fps.md) |
 | B4.5 | Follower Pokémon | L | **done** (own OAM engine, not a Yellow port: see docs/follower.md) |
-| B4.6 | Mega Evolution | L | todo |
+| B4.6 | Mega Evolution | L | **in progress** (B4.6a data + sprites generated, not wired) |
 
 ### B4.0 Shiny showcase video
 
@@ -503,3 +503,38 @@ page 4 (ON by default).
   documented); a few post-game trainers mega evolve (Lance, the Champion).
 - Steps: data + sprites, battle swap (stats, types, pic, palette, HUD name), menu
   toggle and animation, items and places, AI use, tests, doc `docs/mega-evolution.md`.
+
+#### B4.6 resume notes (2026-10-16)
+
+Done (committed, not included in the build yet):
+- `tools/gx/gen_megas.py` (run with `python -I`, input: one folder per form with
+  pokeemerald-expansion `anim_front.png`/`front.png`, `back.png`, `normal.pal`,
+  `shiny.pal` and PokeAPI `pokeapi.json`): writes `gfx/pokemon/gsfront/mega_*.png`,
+  `gfx/pokemon/gsback/mega_*b.png` and `data/pokemon/mega_forms.asm`.
+- Colors: base species GX colors (normal + shiny), except Mega Charizard X (own
+  colors); GBA indexes mapped to the nearest base color; override for Pidgeot.
+  Sprites reviewed on a contact sheet: all 20 forms acceptable.
+
+Next, in order:
+1. **B4.6a wiring**: item constants after TM_CASE: `KEY_STONE` $62, then the 20 stones
+   (VENUSAURITE, CHARIZITE_X, CHARIZITE_Y, BLASTOISITE, BEEDRILLITE, PIDGEOTITE,
+   ALAKAZITE, SLOWBRONITE, GENGARITE, KANGASKHITE, PINSIRITE, GYARADOSITE,
+   AERODACTITE, MEWTWONITE_X, MEWTWONITE_Y, STEELIXITE, SCIZORITE, TYRANITARITE,
+   AGGRONITE, SALAMENCITE; NUM_ITEMS reaches the KeyItemFlags limit of 15 bytes),
+   all key items, `UnusableItem`; `NUM_MEGA_FORMS` (20) and `MEGA_FORM_SIZE`; make
+   the generator add the front dims byte (`INCBIN ... .pic, 0, 1`) and a bank byte
+   shared by front and back; `gfx/pics_mega.asm` (2 ROMX sections, front + back of a
+   form in the same bank) included from `gfx/pics.asm`.
+2. **B4.6b player mega**: FIGHT menu **START** toggles / cycles the forms (SELECT
+   already reorders moves); KEY STONE + stone in the bag; once per battle; before
+   both moves: patch `wMonHeader` (base stats, pics, bank), `CalcStat` for atk / def /
+   spd / spa, the Sp. Def as `CalcSpDef` does (swap `wMonHBaseSpecial`), write the
+   unmodified stats, recompute the modified ones (stages, burn / paralysis), types,
+   back pic, colors 1-2 (like `LoadShinyColors`), HUD mark (a font glyph, e.g. $DD),
+   then `GetMonHeader` again. Re-apply on send-out of the mega's party slot, after an
+   in-battle level-up; clear on faint and at battle start.
+3. **B4.6c**: enemy megas (post-game Lance: Gyarados / Aerodactyl, the Champion's
+   starter / Pidgeot / Alakazam), KEY STONE and stones post-game (place to decide and
+   document), guide text, `docs/mega-evolution.md`, test
+   `tools/gx/tests/mega-evolution/b46_mega.py`.
+
