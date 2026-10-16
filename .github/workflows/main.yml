@@ -4,19 +4,33 @@ on:
   push:
     branches: [ master ]
   pull_request:
+  workflow_dispatch: # GX: run by hand from the Actions tab
+
+# GX: the token of every job can only read the repository (nothing here writes to
+# it in this fork; pret's symbols steps below only run upstream)
+permissions:
+  contents: read
+
+# GX: a new push to the same branch or pull request cancels the run in progress
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   rgbds_version: v1.0.4
+  # GX: SHA-256 of rgbds-linux-x86_64.tar.xz of that release (the tests job uses
+  # the release binaries); change both lines together
+  rgbds_linux_sha256: 3e19e50ea602e316be709160acaf0a708b1fa6d32d219ec541f244442895dbb7
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # GX: latest Ubuntu LTS runner
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Checkout rgbds
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: rgbds
           ref: ${{ env.rgbds_version }}
@@ -45,6 +59,26 @@ jobs:
           make -j$(nproc)
           .github/checkdiff.sh
 
+      # GX: text width linter (fails on a text wider than its box) and ROM space
+      # report (warnings only), see docs/tooling.md
+      - name: GX checks
+        if: ${{ github.repository_owner != 'pret' }}
+        run: make check
+
+      # GX: the ROMs and symbols for the tests job (built once, tested as built)
+      - name: Upload ROMs
+        if: ${{ github.repository_owner != 'pret' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: roms
+          path: |
+            pokered.gbc
+            pokered.sym
+            pokered_debug.gbc
+            pokered_debug.sym
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Checkout symbols
         if: ${{ github.repository_owner == 'pret' && github.event_name == 'push' }}
         uses: actions/checkout@v7
@@ -69,10 +103,10 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Checkout rgbds
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: rgbds
           ref: ${{ env.rgbds_version }}
@@ -100,3 +134,66 @@ jobs:
         run: |
           make -j$(sysctl -n hw.ncpu)
           .github/checkdiff.sh
+
+  # GX: the PyBoy scripted tests (tools/gx/tests), on the ROMs of the build job
+  tests:
+    needs: build
+    if: ${{ github.repository_owner != 'pret' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      GX_VIDEO: "0" # screenshots only: faster, and no ffmpeg needed
+      GX_JOBS: "4"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # the harness resolves assembler constants with rgbasm: the release binaries
+      # are enough (no build from source), checked against the pinned SHA-256
+      - name: Install rgbds
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/rgbds.tar.xz" \
+            "https://github.com/gbdev/rgbds/releases/download/${rgbds_version}/rgbds-linux-x86_64.tar.xz"
+          echo "${rgbds_linux_sha256}  $RUNNER_TEMP/rgbds.tar.xz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/rgbds"
+          tar -xJf "$RUNNER_TEMP/rgbds.tar.xz" -C "$RUNNER_TEMP/rgbds" rgbasm rgblink rgbfix rgbgfx
+          echo "$RUNNER_TEMP/rgbds" >> "$GITHUB_PATH"
+
+      - name: Download ROMs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: roms
+
+      # 3.14: PyBoy 2.8.1 has no wheel for 3.15 yet (see docs/tooling.md)
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tools/gx/requirements.txt
+
+      - name: Install test dependencies
+        run: pip install -r tools/gx/requirements.txt
+
+      - name: Scripted tests
+        run: |
+          rgbasm --version
+          export GX_PYTHON=python GX_WORKDIR="$RUNNER_TEMP/gx-work"
+          export GX_LOGS="$GITHUB_WORKSPACE/gx-logs" GX_OUT="$GITHUB_WORKSPACE/gx-screenshots"
+          tools/gx/run_tests.sh
+
+      - name: Upload logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-logs
+          path: gx-logs
+          retention-days: 7
+
+      - name: Upload screenshots
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-screenshots
+          path: gx-screenshots
+          retention-days: 7

@@ -353,7 +353,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | B4.0b | Gen 2 shiny animation and sound | S-M | **done** |
 | B4.1 | PC (Bill + items) from the START menu | S | **done** |
 | B4.2 | TM case | M | **done** |
-| B4.3 | CI on GitHub Actions | M | todo |
+| B4.3 | CI on GitHub Actions | M | **done** (checked with actionlint and a local run; first GitHub run after the user pushes) |
 | B4.4 | 60 fps overworld (option) | L, risky | todo |
 | B4.5 | Follower Pokémon | L | todo |
 | B4.6 | Mega Evolution | L | todo |
@@ -435,6 +435,29 @@ Plan, in this order (stop and document if a step shows too much risk):
    NPC delays and animation counters doubled where they count iterations.
 4. Tests: frames per step identical in both modes (walking, bike, surf, running),
    NPC walking, a scripted escort (Oak), ledges, spinners, warps; video side by side.
+
+Research (2026-10-16), from Shin Pokémon (jojobear13/shinpokered, `master` at
+a7a9b13, option "60FPS" stored in bit 4 of a free WRAM byte):
+- `OverworldLoop`: the first `DelayFrame` is skipped in 60 mode (`call Check60fps /
+  call z, DelayFrame`).
+- Player: `wWalkCounter` starts at 16 instead of 8, the "first iteration" test of
+  `AdvancePlayerSprite` compares with 15 instead of 7, and the scroll / sprite shift
+  deltas are not doubled (`sla b / sla c` skipped): 1 px per iteration.
+- NPCs (`UpdateNPCSprite` and friends, engine/overworld/movement.asm): a per-sprite
+  toggle in the free byte `C2xA` (`sprite60fps`) makes the animation counter, the
+  walk counter, the position update and the "delay until next movement" counter
+  advance every other iteration, so NPCs keep their 30 fps timing.
+- Scripted NPC movement (`DoScriptedNPCMovement`, Oak's escort...): deltas ±1
+  instead of ±2 and `wScriptedNPCWalkCounter` decremented every other iteration.
+- Ledge jump (`HandleMidJump`): `wPlayerJumpingYScreenCoordsIndex` advances every
+  other iteration.
+- Spinner tiles: no extra delay on the frame the spinner arrows are redrawn.
+- CPU: Shin switches to double speed for 60 mode; the pokered-gbc base already runs
+  in double speed (`InitGbcMode`, color/init.asm), so the CPU budget is there.
+To check in GX: bike / Surf run speedup (`DoBikeSpeedup` calls `AdvancePlayerSprite`
+again), the GX field move prompts, wild encounter steps (counted per step, not per
+iteration), warps, fishing, the Safari step counter, follower Pokémon (B4.5 will
+reuse the toggle).
 
 ### B4.5 Follower Pokémon
 

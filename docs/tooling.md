@@ -76,3 +76,82 @@ harness used to read RAM through the mapped bank: once a frame ended inside
 sprite palettes of bank 2) and a battle test thought the battle was over. `r8`,
 `w8`, `r16`, `w16` and `mem()` now always access bank 1 for that range; use
 `gx.mem(addr)` instead of `gx.pb.memory[addr]` in tests.
+
+## Continuous integration — `.github/workflows/main.yml`
+
+The workflow comes from pret (build on Linux and macOS, `checkdiff.sh`); batch 4
+added the GX checks and the scripted tests to it. It runs on every push to `master`,
+on every pull request, and by hand (Actions tab → CI → *Run workflow*). Pushing a
+feature branch alone does not run it: open a pull request.
+
+```mermaid
+flowchart LR
+    T["push master / pull request /<br>workflow_dispatch"] --> B & M
+    subgraph B[build · ubuntu-26.04]
+        B1[rgbds from source] --> B2[make + checkdiff.sh] --> B3[make check] --> B4[upload artifact<br>roms]
+    end
+    subgraph M[build-macos · macos-latest]
+        M1[rgbds from source] --> M2[make + checkdiff.sh]
+    end
+    B4 -->|needs: build| S
+    subgraph S[tests · ubuntu-26.04]
+        S1[rgbds release binaries<br>SHA-256 checked] --> S2[download roms] --> S3[Python 3.14 +<br>requirements.txt] --> S4[run_tests.sh] --> S5[upload logs<br>screenshots on failure]
+    end
+```
+
+### What each piece is for
+
+| Piece | Why |
+|-------|-----|
+| `make check` in `build` | The text width linter fails the job on a text wider than its box; the ROM space report only warns. Both need the `.map` / `.sym` files the build just wrote. |
+| artifact `roms` | The tests run on the ROMs the build job produced, not on a second build: *build once, test what was built*. Jobs run on separate machines, so files pass between them as artifacts (kept 7 days). |
+| `needs: build` | The tests job waits for the build and is skipped when it fails. |
+| rgbds release binaries in `tests` | The harness resolves constants with `rgbasm` (`GX.const`). Building rgbds again would cost a minute; the official Linux binaries of the same version are downloaded instead, and their SHA-256 is compared with the one pinned in the workflow (`rgbds_linux_sha256`), so a replaced file on the release page fails the job instead of running. |
+| `tools/gx/requirements.txt` | Exact versions of PyBoy, Pillow and NumPy: the CI and a local venv install the same thing. `setup-python` caches the pip downloads, keyed on this file. |
+| Python 3.14 | The latest Python with wheels for every dependency: 3.15.0 came out on 2026-10-09 and PyBoy 2.8.1 has no 3.15 wheel yet (checked on PyPI on 2026-10-16). Move to 3.15 when PyBoy publishes one. |
+| `GX_VIDEO=0`, `GX_OUT` | No videos in CI (faster, no ffmpeg); screenshots go to the workspace and are uploaded only when a test failed. The logs (one per test, with every OK / FAIL line) are always uploaded. |
+| `GX_JOBS=4` | Four tests at a time: GitHub's standard Linux runners have 4 vCPUs for public repositories (2 for private ones: lower it there). |
+| `timeout-minutes: 60` | A test stuck in a loop stops the job instead of using minutes up to the 6-hour default. |
+
+Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time): 29 tests take 0-5 s each,
+`t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
+the job lasts as long as that test. Recording videos is what makes the local runs
+slow: every other frame goes through Pillow and ffmpeg.
+
+### Security choices
+
+- **`permissions: contents: read`** at the top: the automatic `GITHUB_TOKEN` of every
+  job can only read the repository. Nothing in this fork needs more. (pret's steps
+  that push symbols run only in `pret/pokered` and would need `contents: write`.)
+- **Actions pinned by commit SHA** (`actions/checkout@3d3c42e… # v7.0.1`): a tag such
+  as `v7` can be moved to other code by whoever controls the action's repository; a
+  commit SHA cannot. The comment keeps the version readable. pret's
+  `EndBug/add-and-commit@v10` is left as is: it never runs here.
+- **No secrets** are used. Pull requests from forks get a read-only token and no
+  secrets anyway; the workflow does not use `pull_request_target`, which would run
+  fork code with the base repository's rights.
+- **`concurrency`** cancels the previous run of the same branch or pull request when
+  a new commit arrives: only the last commit is worth testing.
+
+### Reading a run
+
+The summary of the tests step is the table of `run_tests.sh`: one line per test with
+its exit status, its FAIL count and its time. On a failure, download the
+`test-logs` artifact (the test's log shows which check failed and the values it
+read) and `test-screenshots` (the PNGs the test took, `fail.png` when it stopped on
+an assertion). The same run locally:
+
+```sh
+GX_VIDEO=0 GX_PYTHON=<venv>/bin/python GX_WORKDIR=<scratch> tools/gx/run_tests.sh
+```
+
+### Updating versions
+
+Versions were checked when the workflow was written (2026-10-16): rgbds v1.0.4
+(latest release), actions/checkout v7.0.1, actions/setup-python v7.0.0,
+actions/upload-artifact v7.0.2, actions/download-artifact v8.0.2, Ubuntu 26.04
+runners (latest LTS; actionlint 1.7.12 does not know this label yet), PyBoy 2.8.1,
+Pillow 12.3.0, NumPy 2.5.4. To update an action, take the commit of its new release
+tag (`gh api repos/<owner>/<action>/commits/<tag> --jq .sha`) and change the SHA and
+the comment together. Dependabot can open these pull requests by itself (it
+understands SHA pins with a version comment) with a `.github/dependabot.yml`.

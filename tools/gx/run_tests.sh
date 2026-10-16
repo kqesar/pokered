@@ -1,10 +1,13 @@
 #!/bin/bash
-# Runs the GX scripted tests, 4 at a time, one log per test, then a summary.
+# Runs the GX scripted tests, GX_JOBS at a time, one log per test, then a summary
+# with the time of each test. Exit status 1 if a test failed (the CI relies on it).
 # usage: tools/gx/run_tests.sh [test.py ...]     (default: every tools/gx/tests/*/*.py)
-# env:   GX_PYTHON (python with pyboy, pillow, numpy), GX_WORKDIR (scratch dir for the
-#        ROM copies, never the repo), GX_LOGS (default: $GX_WORKDIR/logs)
+# env:   GX_PYTHON (python with pyboy, pillow, numpy: tools/gx/requirements.txt),
+#        GX_WORKDIR (scratch dir for the ROM copies, never the repo),
+#        GX_LOGS (default: $GX_WORKDIR/logs), GX_JOBS (default: 4),
+#        GX_OUT (screenshots and videos, default: ~/Images/pokemon-gx-tests)
 set -u
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 : "${GX_PYTHON:?set GX_PYTHON to a python with pyboy, pillow and numpy}"
 : "${GX_WORKDIR:?set GX_WORKDIR to a scratch directory}"
 LOGS=${GX_LOGS:-$GX_WORKDIR/logs}
@@ -12,14 +15,18 @@ mkdir -p "$LOGS" && rm -f "$LOGS/_status.txt"
 tests=("$@")
 [ ${#tests[@]} -eq 0 ] && tests=(tools/gx/tests/*/*.py)
 export GX_PYTHON GX_WORKDIR LOGS
-printf '%s\n' "${tests[@]}" | xargs -P 4 -I{} sh -c \
-    'n=$(basename {} .py); timeout 1800 "$GX_PYTHON" {} > "$LOGS/$n.log" 2>&1; echo "$n exit=$?" >> "$LOGS/_status.txt"'
+# shellcheck disable=SC2016 # the single-quoted script is expanded by sh -c
+printf '%s\n' "${tests[@]}" | xargs -P "${GX_JOBS:-4}" -I{} sh -c \
+    'n=$(basename {} .py); s=$(date +%s); timeout 1800 "$GX_PYTHON" {} > "$LOGS/$n.log" 2>&1; rc=$?
+     echo "$n exit=$rc time=$(( $(date +%s) - s ))" >> "$LOGS/_status.txt"'
 fail=0
 for t in "${tests[@]}"; do
     n=$(basename "$t" .py)
-    st=$(grep "^$n exit=" "$LOGS/_status.txt" | cut -d= -f2)
+    line=$(grep "^$n exit=" "$LOGS/_status.txt")
+    st=${line#*exit=}; st=${st%% *}
+    secs=${line#*time=}
     fails=$(grep -c '^FAIL' "$LOGS/$n.log")
-    printf '%-28s exit %s, %s FAIL\n' "$n" "$st" "$fails"
+    printf '%-28s exit %s, %s FAIL, %4ss\n' "$n" "$st" "$fails" "$secs"
     [ "$st" != 0 ] || [ "$fails" != 0 ] && fail=1
 done
 exit $fail

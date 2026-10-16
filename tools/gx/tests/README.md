@@ -3,17 +3,18 @@
 Headless PyBoy runs built on [`../harness.py`](../harness.py). Each script drives the
 debug ROM through a feature and prints the values it checks; with `video=True` it
 records `~/Images/pokemon-gx-tests/<feature>/<name>.mp4` (with sound) plus PNG
-snapshots.
+snapshots. `GX_OUT` replaces `~/Images/pokemon-gx-tests`, `GX_VIDEO=0` turns the
+videos off (the CI does both).
 
 Scripts live in one folder per feature, named after the `docs/` page that describes
 it (`daycare/` → [docs/daycare.md](../../../docs/daycare.md)); the harness writes the
 screenshots and videos of a script to the folder of the same name.
 
 ```sh
-python -m venv /tmp/gxvenv && /tmp/gxvenv/bin/pip install pyboy pillow numpy
+python -m venv /tmp/gxvenv && /tmp/gxvenv/bin/pip install -r tools/gx/requirements.txt
 make                                   # both ROMs
 GX_WORKDIR=/tmp/gxwork /tmp/gxvenv/bin/python tools/gx/tests/move-tutor/c_move_tutor.py
-GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh   # every test, 4 at a time, summary
+GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh   # every test, 4 at a time (GX_JOBS), summary with times
 tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sheet.png 0 30 1
 ```
 

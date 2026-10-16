@@ -9,7 +9,7 @@ Usage (from a venv with `pip install pyboy pillow numpy`):
     gx.boot_debug()                     # Pallet Town, debug party
     gx.set_event("EVENT_BEAT_ELITE_FOUR", False)
     ...
-    gx.snap("01_something")             # PNG in ~/Images/pokemon-gx-tests/<feature>/
+    gx.snap("01_something")             # PNG in ~/Images/pokemon-gx-tests/<feature>/ (or $GX_OUT)
     gx.close()                          # writes the MP4 next to the PNGs
 
 <feature> is the folder of the running script (tools/gx/tests/<feature>/x.py),
@@ -31,7 +31,8 @@ from PIL import Image, ImageDraw
 from pyboy import PyBoy
 
 REPO = Path(__file__).resolve().parents[2]
-OUT_DIR = Path.home() / "Images" / "pokemon-gx-tests"
+# GX_OUT overrides it (the CI writes into its workspace and uploads the folder)
+OUT_DIR = Path(os.environ.get("GX_OUT") or Path.home() / "Images" / "pokemon-gx-tests")
 
 # called each time a text waits for A/B (para, prompt, cont scroll)
 PROMPT = "WaitForTextScrollButtonPress"
@@ -67,6 +68,9 @@ class GX:
     def __init__(self, name, debug=True, video=False, workdir=None, sav=None, feature=None):
         self.name = name
         self.out_dir = OUT_DIR / (feature or _script_feature())
+        # GX_VIDEO=0 turns the recording off (CI: faster, no ffmpeg needed)
+        video = video and os.environ.get("GX_VIDEO", "1") != "0"
+        self.video_path = None
         rom = "pokered_debug" if debug else "pokered"
         # scratch dir: $GX_WORKDIR (e.g. the session scratchpad) or the system temp
         self.work = Path(workdir or tempfile.mkdtemp(prefix=f"gx_{name}_",
