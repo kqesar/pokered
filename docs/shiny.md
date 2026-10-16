@@ -15,7 +15,7 @@ have fixed DVs (Attack 9, others 8): never shiny. Breeding does not exist in Gen
 | Where | How |
 |-------|-----|
 | Battle, both sides | the two middle colors of the mon's palette become its shiny colors, after the normal palette is loaded (`ApplyBattleShinyColors` at the end of `SetPal_Battle_Common`); skipped while the mon is transformed |
-| Send-out (wild intro, trainer send-out, player send-out) | Crystal's shiny animation after the cry (`ShinySparkle`, see below) |
+| Send-out (wild intro, trainer send-out, player send-out) | Crystal's shiny animation after the cry (`ShinySparkle`, see below). The cry itself is the species' own, bit for bit (checked on the emulated audio: identical until the cry ends); a 20-frame pause separates it from the sparkles' `SFX_SHINE`, which players heard as part of the cry when it followed at once. |
 | Status screen | shiny colors on the picture (`ApplyStatusScreenShinyColors` at the end of `SetPal_StatusScreen`) and a ★ in the top-right corner |
 
 The Pokédex keeps the normal colors (it shows species). Since batch 3 the status

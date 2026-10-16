@@ -8,7 +8,10 @@
 
 DEF ALPHA_ENCOUNTER_CHANCE EQU 3 ; out of 256
 DEF ALPHA_LEVEL_BONUS EQU 5
-DEF ALPHA_CRY_PITCH_DOWN EQU $40
+; the alpha's cry: a little deeper and longer than its species', still recognizable
+; ($40 and +25 % shifted high notes by up to 7 semitones: players could not tell
+; the species any more)
+DEF ALPHA_CRY_PITCH_DOWN EQU $10
 DEF SHINY_CHARM_ROLLS EQU 3
 
 ; DetermineWildOpponent, once a random encounter happens: decide whether it is an
@@ -84,8 +87,12 @@ IsAlphaWildMon::
 ; uses a blank tile of the font, $de; the HUD area is cleared at each redraw)
 PlaceAlphaMark::
 	call IsAlphaWildMon
-	ret nc
 	ld a, 'α'
+	jr c, .place
+	callfar IsEnemyMegaOnField ; GX: ◆ for the enemy's mega
+	ret nc
+	ld a, '◆'
+.place
 	ldcoord_a 10, 1
 	ret
 
@@ -120,7 +127,9 @@ ENDR
 	srl b
 	rr c
 	srl b
-	rr c ; length / 4
+	rr c
+	srl b
+	rr c ; length / 8
 	ld a, e
 	add c
 	ld [wCryLength], a

@@ -70,8 +70,14 @@ LoadShinyColors:
 	ldh [rWBK], a ; back to bank 1
 	ret
 
-; end of SetPal_Battle_Common: shiny colors for the player's and the enemy's mon
+; end of SetPal_Battle_Common: shiny colors for the player's and the enemy's mon,
+; then a mega's colors
 ApplyBattleShinyColors::
+	call .shiny
+	callfar ApplyBattleMegaColors
+	ret
+
+.shiny
 	ld a, [wPlayerBattleStatus3]
 	bit TRANSFORMED, a
 	jr nz, .enemy
@@ -130,6 +136,9 @@ ShinySparkle::
 	call IsShinyDVs
 	pop de
 	ret nc
+; a pause after the cry, so that the sparkles' sound is not heard as part of it
+	ld c, 20
+	call DelayFrames
 	; fallthrough
 
 ; Crystal's shiny animation, frame by frame: eight sparkles appear one every 4

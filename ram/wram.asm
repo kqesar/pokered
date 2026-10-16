@@ -570,7 +570,14 @@ NEXTU
 wEnemyNumHits:: db
 ENDU
 
-	ds 8
+; GX Mega Evolution (engine/battle/mega_evolution.asm), cleared at battle start
+wPlayerMegaChoice:: db ; MEGA_* chosen in the FIGHT menu (START), 0: none
+wPlayerMegaForm:: db ; MEGA_* of the player's mega, 0: none
+wPlayerMegaSlot:: db ; its party slot + 1
+wEnemyMegaForm:: db ; MEGA_* of the enemy's mega, 0: none
+wEnemyMegaSlot:: db ; its party slot + 1
+wMegaFlags:: db ; BIT_*_MEGA_USED
+wMegaTemp:: dw ; (base Sp. Def, then the Sp. Def computed)
 wMiscBattleDataEnd::
 ENDU
 

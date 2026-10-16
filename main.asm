@@ -499,4 +499,5 @@ INCLUDE "engine/battle/wild_dvs.asm"
 
 SECTION "Mega Evolution", ROMX
 
+INCLUDE "engine/battle/mega_evolution.asm"
 INCLUDE "data/pokemon/mega_forms.asm"

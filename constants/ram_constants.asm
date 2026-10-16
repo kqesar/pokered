@@ -197,3 +197,8 @@ DEF LCDC_DEFAULT EQU LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC
 	const_def
 	const BIT_HARD_MODE ; 0
 	const BIT_LEVEL_CAP ; 1
+
+; wMegaFlags (Mega Evolution, see docs/mega-evolution.md)
+	const_def
+	const BIT_PLAYER_MEGA_USED ; 0
+	const BIT_ENEMY_MEGA_USED  ; 1

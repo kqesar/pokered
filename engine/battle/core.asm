@@ -249,6 +249,7 @@ MainInBattleLoop:
 .specialMoveNotUsed
 	callfar SwitchEnemyMon
 .noLinkBattle
+	callfar MegaTurnStart ; GX: Mega Evolution before the moves
 	ld a, [wPlayerSelectedMove]
 	cp QUICK_ATTACK
 	jr nz, .playerDidNotUseQuickAttack
@@ -1589,7 +1590,7 @@ LoadBattleMonFromParty:
 	ld de, wPlayerMonUnmodifiedLevel ; block of memory used for unmodified stats
 	ld bc, 1 + NUM_STATS * 2
 	call CopyData
-	callfar LoadBattleMonSpDef
+	callfar LoadBattleMonSpDefMega ; GX: and the stats and types of a mega
 	call ApplyBurnAndParalysisPenaltiesToPlayer
 	call ApplyBadgeStatBoosts
 	ld a, $7 ; default stat modifier
@@ -1756,7 +1757,7 @@ DrawPlayerHUDAndHPBar:
 	hlcoord 9, 7
 	lb bc, 5, 11
 	call ClearScreenArea
-	callfar PlacePlayerHUDTiles
+	callfar PlacePlayerHUDTilesMega ; GX: ◆ before a mega's name
 	hlcoord 18, 9
 	ld [hl], $73
 	ld de, wBattleMonNick
@@ -2519,7 +2520,7 @@ MoveSelectionMenu:
 	; Disable left, right, and START buttons in regular battles.
 	ld a, [wStatusFlags7]
 	bit BIT_TEST_BATTLE, a
-	ld b, ~(PAD_LEFT | PAD_RIGHT | PAD_START)
+	ld b, ~(PAD_LEFT | PAD_RIGHT) ; GX: START = Mega Evolution
 	jr z, .matchedkeyspicked
 	ld b, PAD_CTRL_PAD | PAD_BUTTONS
 .matchedkeyspicked
@@ -2573,6 +2574,8 @@ SelectMenuItem:
 	jp nz, SelectMenuItem_CursorDown
 	bit B_PAD_SELECT, a
 	jp nz, SwapMovesInMenu
+	bit B_PAD_START, a ; GX: Mega Evolution on / off
+	jr nz, .megaToggle
 	bit B_PAD_B, a
 	push af
 	xor a
@@ -2624,6 +2627,9 @@ SelectMenuItem:
 	ld [wPlayerSelectedMove], a
 	xor a
 	ret
+.megaToggle
+	callfar CyclePlayerMegaChoice
+	jp SelectMenuItem
 .disabled
 	ld hl, MoveDisabledText
 	jr .print
@@ -7051,6 +7057,7 @@ LoadMonBackPic:
 	ld b, 7
 	ld c, 8
 	call ClearScreenArea
+	callfar MegaPatchBackPic ; GX: a mega's pic
 	ld hl, wMonHBackSprite - wMonHeader
 	call UncompressMonSprite
 

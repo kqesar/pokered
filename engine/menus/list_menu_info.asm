@@ -340,6 +340,7 @@ AccuracyToPercent::
 ; Battle move box (PrintMoveAccuracy): [wNameBuffer] = accuracy of the player's
 ; move in percent, rounded. (wNameBuffer is free while the FIGHT menu waits.)
 StorePlayerMoveAccuracyPercent::
+	callfar DrawMegaIndicator ; GX: FIGHT menu, Mega Evolution chosen (START)
 	ld a, [wPlayerMoveAccuracy]
 	call AccuracyToPercent
 	ld [wNameBuffer], a

@@ -356,7 +356,7 @@ request: a showcase video with a shiny wild Pokémon and a shiny player Pokémon
 | B4.3 | CI on GitHub Actions | M | **done** (checked with actionlint and a local run; first GitHub run after the user pushes) |
 | B4.4 | 60 fps overworld (option) | L, risky | **done** (60 Hz while walking only, see docs/overworld-60fps.md) |
 | B4.5 | Follower Pokémon | L | **done** (own OAM engine, not a Yellow port: see docs/follower.md) |
-| B4.6 | Mega Evolution | L | **in progress** (B4.6a done: items, data, pics wired) |
+| B4.6 | Mega Evolution | L | **in progress** (B4.6a items, data, pics; B4.6b battle engine, player + enemy: done) |
 
 ### B4.0 Shiny showcase video
 

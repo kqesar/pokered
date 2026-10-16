@@ -93,7 +93,7 @@ dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
 check("all DVs 15", dvs == 0xFFFF, hex(dvs))
 cry, pitch, length = cry_header(species)
 got = cries[0] if cries else None
-exp = ((pitch - 0x40) & 0xFFFF, length + length // 4, cry)
+exp = ((pitch - 0x10) & 0xFFFF, length + length // 8, cry)
 check(f"deeper cry for {name}", got == exp, f"got {got}, header {(pitch, length)} -> {exp}")
 alpha = gx.call("IsAlphaWildMon")
 check("IsAlphaWildMon in battle", alpha["F"] & 0x10, alpha["F"])
