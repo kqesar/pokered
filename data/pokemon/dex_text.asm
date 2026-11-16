@@ -1497,5 +1497,5 @@ _SteelixDexEntry::
 	next "particules d'acier"
 
 	page "qui reflètent la"
-	next "lumière"
+	next "lumière."
 	dex

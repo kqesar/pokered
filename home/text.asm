@@ -100,7 +100,6 @@ PlaceNextChar::
 	dict '<DONE>',    DoneText
 	dict '<PROMPT>',  PromptText
 	dict '<PKMN>',    PlacePKMN
-	dict '<DEXEND>',  PlaceDexEnd
 	dict '<TARGET>',  PlaceMoveTargetsName
 	dict '<USER>',    PlaceMoveUsersName
 
@@ -199,11 +198,6 @@ ContText::
 ContCharText::
 	text_far _ContCharText
 	text_end
-
-PlaceDexEnd::
-	ld [hl], '.'
-	pop hl
-	ret
 
 PromptText::
 	ld a, [wLinkState]

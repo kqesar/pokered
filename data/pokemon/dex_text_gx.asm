@@ -7,7 +7,7 @@ _PichuDexEntry::
 
 	page "envoie des"
 	next "décharges par jeu"
-	next "ou par peur"
+	next "ou par peur."
 	dex
 
 _CleffaDexEntry::
@@ -17,7 +17,7 @@ _CleffaDexEntry::
 
 	page "est venu sur terre"
 	next "accroché à une"
-	next "météorite"
+	next "météorite."
 	dex
 
 _IgglybuffDexEntry::
@@ -27,7 +27,7 @@ _IgglybuffDexEntry::
 
 	page "rebondir, il est"
 	next "impossible de"
-	next "l'arrêter"
+	next "l'arrêter."
 	dex
 
 _CrobatDexEntry::
@@ -37,7 +37,7 @@ _CrobatDexEntry::
 
 	page "ailes. Même très"
 	next "proche, on ne"
-	next "l'entend pas"
+	next "l'entend pas."
 	dex
 
 _BellossomDexEntry::
@@ -47,7 +47,7 @@ _BellossomDexEntry::
 
 	page "que c'est un rituel"
 	next "pour appeler le"
-	next "soleil"
+	next "soleil."
 	dex
 
 _PolitoedDexEntry::
@@ -57,7 +57,7 @@ _PolitoedDexEntry::
 
 	page "rassemblent pour"
 	next "venir le"
-	next "rencontrer"
+	next "rencontrer."
 	dex
 
 _EspeonDexEntry::
@@ -67,7 +67,7 @@ _EspeonDexEntry::
 
 	page "climat ou les"
 	next "mouvements de son"
-	next "adversaire"
+	next "adversaire."
 	dex
 
 _UmbreonDexEntry::
@@ -76,7 +76,7 @@ _UmbreonDexEntry::
 	next "est en colère,"
 
 	page "les anneaux sur sa"
-	next "peau brillent"
+	next "peau brillent."
 	dex
 
 _SlowkingDexEntry::
@@ -84,7 +84,7 @@ _SlowkingDexEntry::
 	next "intelligence et"
 	next "reste calme en"
 
-	page "toute situation"
+	page "toute situation."
 	dex
 
 _ScizorDexEntry::
@@ -93,7 +93,7 @@ _ScizorDexEntry::
 	next "pinces en forme"
 
 	page "d'oeil, comme s'il"
-	next "avait 3 têtes"
+	next "avait 3 têtes."
 	dex
 
 _KingdraDexEntry::
@@ -103,7 +103,7 @@ _KingdraDexEntry::
 
 	page "fonds marins, là"
 	next "où rien d'autre ne"
-	next "survit"
+	next "survit."
 	dex
 
 _Porygon2DexEntry::
@@ -113,7 +113,7 @@ _Porygon2DexEntry::
 
 	page "créée pour"
 	next "l'exploration de"
-	next "l'espace"
+	next "l'espace."
 	dex
 
 _TyrogueDexEntry::
@@ -122,7 +122,7 @@ _TyrogueDexEntry::
 	next "l'ignorer. Il"
 
 	page "frappe fort sans"
-	next "prévenir"
+	next "prévenir."
 	dex
 
 _HitmontopDexEntry::
@@ -132,7 +132,7 @@ _HitmontopDexEntry::
 
 	page "l'adversaire, il"
 	next "lance des coups de"
-	next "pied furieux"
+	next "pied furieux."
 	dex
 
 _SmoochumDexEntry::
@@ -141,7 +141,7 @@ _SmoochumDexEntry::
 	next "s'en sert pour"
 
 	page "examiner les"
-	next "objets"
+	next "objets."
 	dex
 
 _ElekidDexEntry::
@@ -150,7 +150,7 @@ _ElekidDexEntry::
 	next "créer de"
 
 	page "l'énergie, mais il"
-	next "se fatigue vite"
+	next "se fatigue vite."
 	dex
 
 _MagbyDexEntry::
@@ -160,7 +160,7 @@ _MagbyDexEntry::
 
 	page "sortent de sa"
 	next "bouche et de ses"
-	next "narines"
+	next "narines."
 	dex
 
 _BlisseyDexEntry::
@@ -170,7 +170,7 @@ _BlisseyDexEntry::
 
 	page "aimable et"
 	next "plaisant avec tout"
-	next "le monde"
+	next "le monde."
 	dex
 
 _LarvitarDexEntry::
@@ -180,7 +180,7 @@ _LarvitarDexEntry::
 
 	page "montagne, il"
 	next "s'endort pour"
-	next "évoluer"
+	next "évoluer."
 	dex
 
 _PupitarDexEntry::
@@ -190,7 +190,7 @@ _PupitarDexEntry::
 
 	page "pattes avant et"
 	next "arrière dans sa"
-	next "carapace"
+	next "carapace."
 	dex
 
 _TyranitarDexEntry::
@@ -200,7 +200,7 @@ _TyranitarDexEntry::
 
 	page "physique. Il pense"
 	next "tout le temps à se"
-	next "battre"
+	next "battre."
 	dex
 
 _AronDexEntry::
@@ -209,7 +209,7 @@ _AronDexEntry::
 	next "son corps d'acier."
 
 	page "Il avale même les"
-	next "rails"
+	next "rails."
 	dex
 
 _LaironDexEntry::
@@ -219,7 +219,7 @@ _LaironDexEntry::
 
 	page "pour leur"
 	next "territoire en se"
-	next "fonçant dessus"
+	next "fonçant dessus."
 	dex
 
 _AggronDexEntry::
@@ -229,7 +229,7 @@ _AggronDexEntry::
 
 	page "attaque sans pitié"
 	next "quiconque s'y"
-	next "aventure"
+	next "aventure."
 	dex
 
 _BagonDexEntry::
@@ -239,7 +239,7 @@ _BagonDexEntry::
 
 	page "attend que ses"
 	next "ailes poussent"
-	next "pour voler"
+	next "pour voler."
 	dex
 
 _ShelgonDexEntry::
@@ -249,7 +249,7 @@ _ShelgonDexEntry::
 
 	page "mais son poids"
 	next "l'empêche de bouger"
-	next "librement"
+	next "librement."
 	dex
 
 _SalamenceDexEntry::
@@ -259,7 +259,7 @@ _SalamenceDexEntry::
 
 	page "cellulaire a"
 	next "changé et des"
-	next "ailes ont poussé"
+	next "ailes ont poussé."
 	dex
 
 _MimeJrDexEntry::
@@ -269,7 +269,7 @@ _MimeJrDexEntry::
 
 	page "peuvent plus"
 	next "quitter ce #MON"
-	next "des yeux"
+	next "des yeux."
 	dex
 
 _HappinyDexEntry::
@@ -278,7 +278,7 @@ _HappinyDexEntry::
 	next "un oeuf dans sa"
 
 	page "poche pour l'offrir"
-	next "à ses amis"
+	next "à ses amis."
 	dex
 
 _MunchlaxDexEntry::
@@ -286,8 +286,9 @@ _MunchlaxDexEntry::
 	next "nourriture sous"
 	next "les grands poils"
 
-	page "de son corps, mais"
-	next "finit par l'oublier"
+	page "de son corps,"
+	next "mais finit par"
+	next "l'oublier."
 	dex
 
 _MagnezoneDexEntry::
@@ -297,7 +298,7 @@ _MagnezoneDexEntry::
 
 	page "Ses 3 unités"
 	next "génèrent du"
-	next "magnétisme"
+	next "magnétisme."
 	dex
 
 _LickilickyDexEntry::
@@ -305,8 +306,9 @@ _LickilickyDexEntry::
 	next "est couverte en"
 	next "permanence d'une"
 
-	page "épaisse couche de"
-	next "bave anesthésiante"
+	page "épaisse couche"
+	next "de bave"
+	next "anesthésiante."
 	dex
 
 _RhyperiorDexEntry::
@@ -316,7 +318,7 @@ _RhyperiorDexEntry::
 
 	page "pierres depuis le"
 	next "creux de ses"
-	next "paumes"
+	next "paumes."
 	dex
 
 _TangrowthDexEntry::
@@ -326,7 +328,7 @@ _TangrowthDexEntry::
 
 	page "luxuriantes"
 	next "qu'elles cachent"
-	next "ses yeux"
+	next "ses yeux."
 	dex
 
 _ElectivireDexEntry::
@@ -336,7 +338,7 @@ _ElectivireDexEntry::
 
 	page "libère une"
 	next "décharge de 20000"
-	next "volts"
+	next "volts."
 	dex
 
 _MagmortarDexEntry::
@@ -346,7 +348,7 @@ _MagmortarDexEntry::
 
 	page "degrés, son corps"
 	next "est chauffé à"
-	next "blanc"
+	next "blanc."
 	dex
 
 _LeafeonDexEntry::
@@ -356,7 +358,7 @@ _LeafeonDexEntry::
 
 	page "C'est pourquoi il"
 	next "est toujours"
-	next "entouré d'air pur"
+	next "entouré d'air pur."
 	dex
 
 _GlaceonDexEntry::
@@ -366,7 +368,7 @@ _GlaceonDexEntry::
 
 	page "rendant ses poils"
 	next "aussi durs que des"
-	next "piquants"
+	next "piquants."
 	dex
 
 _PorygonZDexEntry::
@@ -375,7 +377,7 @@ _PorygonZDexEntry::
 	next "dans d'autres"
 
 	page "dimensions, mais"
-	next "c'est un échec"
+	next "c'est un échec."
 	dex
 
 _SylveonDexEntry::
@@ -384,7 +386,8 @@ _SylveonDexEntry::
 	next "bras de son"
 
 	page "Dresseur adoré et"
-	next "marche à ses côtés"
+	next "marche à ses"
+	next "côtés."
 	dex
 
 _AnnihilapeDexEntry::
@@ -394,5 +397,5 @@ _AnnihilapeDexEntry::
 
 	page "animés par la rage"
 	next "enfouie au fond de"
-	next "lui"
+	next "lui."
 	dex

@@ -31,7 +31,7 @@ MACRO page
 ENDM
 
 MACRO dex
-	db "<DEXEND>@" ; End a Pokédex entry
+	db "@@" ; End a Pokédex entry (the text carries its own final period)
 ENDM
 
 

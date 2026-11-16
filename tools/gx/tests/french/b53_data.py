@@ -65,10 +65,10 @@ gx_texts = {k: v for k, v in texts.items() if k.upper() in {c.replace("_", "") f
 bad = []
 for k, body in gx_texts.items():
     lines = re.findall(r'\t(?:text|next|page) "([^"]*)"', body)
-    limits = [18, 18, 17, 18, 18, 17]
-    if not (4 <= len(lines) <= 6) or any(width(l) > limits[i] for i, l in enumerate(lines)):
+    limits = [18, 18, 17, 18, 18, 18]  # the last line holds the final period
+    if not (4 <= len(lines) <= 6) or not lines[-1].endswith(".") or any(width(l) > limits[i] for i, l in enumerate(lines)):
         bad.append((k, [(l, width(l)) for l in lines]))
-check("every GX Pokédex text: at most 2 pages of 3 lines, 18 tiles (17 before the ▼)", len(gx_texts) == 42 and not bad, (len(gx_texts), bad))
+check("every GX Pokédex text: at most 2 pages of 3 lines, 18 tiles (17 before the ▼), ends with a period", len(gx_texts) == 42 and not bad, (len(gx_texts), bad))
 english = re.compile(r"\b(the|and|its|it's|with|that|when|from)\b", re.I)
 check("no English in the Pokédex texts", not any(english.search(l) for b in gx_texts.values()
                                                   for l in re.findall(r'"([^"]*)"', b)), None)
