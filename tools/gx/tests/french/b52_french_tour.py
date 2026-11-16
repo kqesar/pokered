@@ -144,7 +144,12 @@ gx.start_menu("SAUVER")
 assert gx.until_called("DisplayTwoOptionMenu", None, max_frames=600), "no save question"
 gx.tick(40)
 gx.snap("16_save_box")
-check("save box (JOUEUR, BADGES, TEMPS)", has(gx, "JOUEUR", "BADGES", "EMPS"), dump(gx))
+check("save box (JOUEUR, BADGES, TEMPS)", has(gx, "JOUEUR", "BADGES", "TEMPS"), dump(gx))
+# the OUI/NON box border sits on column 5: TEMPS starts at column 6, the whole word shows
+check("save box: TEMPS fully visible beside the OUI/NON box", gx.screen_text(6, 8, 5) == "TEMPS",
+      repr(gx.screen_text(0, 8, 20)))
+check("save box: column 5 of that row is the OUI/NON border, not the T", gx.screen_text(5, 8, 1) != "T"
+      and gx.tile(5, 8) == gx.tile(5, 9), (gx.tile(5, 8), gx.tile(5, 9)))
 back(3)
 
 # PC: the START menu entry once Bill linked his PC

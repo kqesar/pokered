@@ -398,6 +398,10 @@ PrintSaveScreenText:
 	hlcoord 5, 2
 	ld de, SaveScreenInfoText
 	call PlaceString
+; the YES/NO box drawn afterwards covers column 5 of the last row: TEMPS starts one tile further
+	hlcoord 5, 8
+	ld de, SaveScreenTimeText
+	call PlaceString
 	hlcoord 12, 2
 	ld de, wPlayerName
 	call PlaceString
@@ -461,6 +465,9 @@ SaveScreenInfoText:
 	next "BADGES        "
 	next "#DEX       "
 	next "TEMPS@"
+
+SaveScreenTimeText:
+	db " TEMPS@"
 
 CheckForPlayerNameInSRAM:
 ; Check if the player name data in SRAM has a string terminator character
