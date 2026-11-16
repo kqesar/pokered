@@ -299,6 +299,11 @@ SECTION "Starter Dex", ROMX
 INCLUDE "engine/events/starter_dex.asm"
 
 
+SECTION "Wild Data", ROMX
+
+INCLUDE "data/wild/maps.asm"
+
+
 SECTION "Hidden Events 3", ROMX
 
 INCLUDE "engine/pokemon/set_types.asm"

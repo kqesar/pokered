@@ -1,5 +1,28 @@
 Route23WildMons:
-	def_grass_wildmons 40 ; encounter rate
+	def_grass_wildmons 40, 40, 40 ; encounter rates: morning, day, night
+	; morning
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 80, CHANSEY
+	db 80, CHANSEY
+	; day
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 60, CHANSEY
+	db 80, CHANSEY
+	db 80, CHANSEY
+	; night
 	db 60, CHANSEY
 	db 60, CHANSEY
 	db 60, CHANSEY

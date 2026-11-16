@@ -1,13 +1,36 @@
 SafariZoneNorthWildMons:
-	def_grass_wildmons 15 ; encounter rate
-	db 27, NIDORAN_F ; alt palette
-	db 26, RHYHORN ; alt palette
-	db 23, PARAS ; alt palette
-	db 25, EXEGGCUTE ; alt palette
-	db 30, TAUROS ; alt palette
-	db 27, EXEGGCUTE ; alt palette
-	db 30, TAUROS ; alt palette
-	db 32, VENOMOTH ; alt palette
+	def_grass_wildmons 15, 15, 15 ; encounter rates: morning, day, night
+	; morning
+	db 27, NIDORAN_F
+	db 26, RHYHORN
+	db 23, PARAS
+	db 25, EXEGGCUTE
+	db 30, TAUROS
+	db 27, EXEGGCUTE
+	db 30, TAUROS
+	db 32, VENOMOTH
+	db 26, CHANSEY
+	db 28, CHANSEY
+	; day
+	db 27, NIDORAN_F
+	db 26, RHYHORN
+	db 23, PARAS
+	db 25, EXEGGCUTE
+	db 30, TAUROS
+	db 27, EXEGGCUTE
+	db 30, TAUROS
+	db 32, VENOMOTH
+	db 26, CHANSEY
+	db 28, CHANSEY
+	; night
+	db 27, NIDORAN_F
+	db 26, RHYHORN
+	db 23, PARAS
+	db 25, EXEGGCUTE
+	db 30, TAUROS
+	db 27, EXEGGCUTE
+	db 30, TAUROS
+	db 32, VENOMOTH
 	db 26, CHANSEY
 	db 28, CHANSEY
 	end_grass_wildmons

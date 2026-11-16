@@ -1,5 +1,28 @@
 Route21WildMons:
-	def_grass_wildmons 25 ; encounter rate
+	def_grass_wildmons 25, 25, 25 ; encounter rates: morning, day, night
+	; morning
+	db 21, TANGELA
+	db 23, TANGELA
+	db 30, TANGELA
+	db 23, BELLSPROUT
+	db 21, BELLSPROUT
+	db 35, WEEPINBELL
+	db 35, VICTREEBEL
+	db 28, WEEPINBELL
+	db 30, VICTREEBEL
+	db 32, VICTREEBEL
+	; day
+	db 21, TANGELA
+	db 23, TANGELA
+	db 30, TANGELA
+	db 23, BELLSPROUT
+	db 21, BELLSPROUT
+	db 35, WEEPINBELL
+	db 35, VICTREEBEL
+	db 28, WEEPINBELL
+	db 30, VICTREEBEL
+	db 32, VICTREEBEL
+	; night
 	db 21, TANGELA
 	db 23, TANGELA
 	db 30, TANGELA

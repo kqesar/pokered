@@ -67,6 +67,15 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `happiness/h4_field_hooks.py` | happiness on the map | poison faint, step counter (512 / 1024 real steps, map change, saturation), Move Tutor |
 | `happiness/h5_base_and_storage.py` | happiness base and storage | base 70 (wild struct, capture, box, gift, in-game trade), catch rate maths, PC, Day Care, Moon Stone |
 | `happiness/h6_save_migration.py` | happiness save format | old save (version 0, catch rates, SRAM boxes) migrated to 70 and version 1, checksums, version 1 left alone |
+| `day-night/b58_data.py` | time-based wild data (B5.8) | 3 rates + 3 tables of 10 on every grass map, valid species / levels, the 4 % slot in the 3 tables, the day table = the old one, files = generator output, Crystal patterns, surf single |
+| `day-night/b58_layout.py` | wild data in the ROM | wGrassRate / wGrassMons layout and saved size unchanged, the ROM bytes of all 248 maps = the sources, both ROMs |
+| `day-night/b58_tables.py` | grass table per period | every grass map at 07:00 / 12:00 / 22:00 / 03:00: map load and `UpdateTime` reload give the period's rate and table, same period untouched, surf data and no-grass maps left alone |
+| `day-night/b58_clock_switch.py` | period change in the grass | Route 1 standing and walking across 17:59 / 3:59 / 9:59 / 23:59: the table switches (or not) without a map change |
+| `day-night/b58_encounters.py` | encounters by period | 360 engine rolls per period (night: Zubat never Pidgey, day: the reverse), slot shares, rate, real night battles incl. a forced alpha |
+| `day-night/b58_dex_area.py` | Pokédex AREA by period | FindWildLocationsOfMon of 12 species at 3 periods vs the tables, Zubat's town map |
+| `day-night/b58_water_fishing.py` | surf and fishing | the same surf tables and species at every period, Super / Good Rod |
+| `day-night/b58_old_save.py` | old save with time-based tables | a pre-Batch 5 save loads, gets the right table on Route 1; patched as a Route 1 save of the old engine it gets the night table |
+
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
 | `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |

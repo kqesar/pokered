@@ -1,10 +1,33 @@
 Route6WildMons:
-	def_grass_wildmons 25 ; encounter rate
+	def_grass_wildmons 25, 25, 25 ; encounter rates: morning, day, night
+	; morning
 	db 13, SLOWPOKE
 	db 13, PSYDUCK
 	db 15, PSYDUCK
 	db 10, PIKACHU
 	db 12, KAKUNA
+	db 15, SLOWPOKE
+	db 16, SLOWPOKE
+	db 16, PSYDUCK
+	db 14, KANGASKHAN
+	db 16, KANGASKHAN
+	; day
+	db 13, SLOWPOKE
+	db 13, PSYDUCK
+	db 15, PSYDUCK
+	db 10, PIKACHU
+	db 12, KAKUNA
+	db 15, SLOWPOKE
+	db 16, SLOWPOKE
+	db 16, PSYDUCK
+	db 14, KANGASKHAN
+	db 16, KANGASKHAN
+	; night
+	db 13, SLOWPOKE
+	db 13, PSYDUCK
+	db 15, PSYDUCK
+	db 10, PIKACHU
+	db 12, ODDISH
 	db 15, SLOWPOKE
 	db 16, SLOWPOKE
 	db 16, PSYDUCK

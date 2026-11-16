@@ -1,5 +1,28 @@
 Route9WildMons:
-	def_grass_wildmons 50 ; encounter rate
+	def_grass_wildmons 50, 50, 50 ; encounter rates: morning, day, night
+	; morning
+	db 17, ONIX
+	db 17, MAGMAR
+	db 18, ONIX
+	db 19, ONIX
+	db 18, MAGMAR
+	db 19, MAGMAR
+	db 14, CHARMANDER
+	db 15, CHARMANDER
+	db 20, MAGMAR
+	db 21, MAGMAR
+	; day
+	db 17, ONIX
+	db 17, MAGMAR
+	db 18, ONIX
+	db 19, ONIX
+	db 18, MAGMAR
+	db 19, MAGMAR
+	db 14, CHARMANDER
+	db 15, CHARMANDER
+	db 20, MAGMAR
+	db 21, MAGMAR
+	; night
 	db 17, ONIX
 	db 17, MAGMAR
 	db 18, ONIX

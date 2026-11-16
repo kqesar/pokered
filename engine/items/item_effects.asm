@@ -3003,10 +3003,8 @@ FindWildLocationsOfMon:
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-	ld a, [hli]
-	and a
-	call nz, CheckMapForMon ; land
-	ld a, [hli]
+	call CheckGrassForMon ; land: hl = the water block
+	call ReadWildByte
 	and a
 	call nz, CheckMapForMon ; water
 	pop hl
@@ -3081,19 +3079,56 @@ AddWildLocation:
 	pop hl
 	ret
 
+; GX: hl = grass block of a map in the wild data. Scans the table of the current time of
+; day only: as in Crystal, the AREA shows where the species lives now, so a night-only
+; species reads "area unknown" in the daytime. out: hl = the water block
+CheckGrassForMon:
+	call ReadWildByte
+	ld b, a
+	call ReadWildByte
+	or b
+	ld b, a
+	call ReadWildByte
+	or b
+	ret z ; no grass on this map: hl is the water block
+	push hl ; morning table
+	ld a, [wTimeOfDay]
+	ld b, a
+	inc b
+.nextTable
+	dec b
+	jr z, .gotTable
+	ld a, l
+	add NUM_WILDMONS * 2
+	ld l, a
+	jr nc, .nextTable
+	inc h
+	jr .nextTable
+.gotTable
+	call CheckMapForMon
+	pop hl
+	ld a, l
+	add 3 * NUM_WILDMONS * 2
+	ld l, a
+	ret nc
+	inc h
+	ret
+
+; hl = a table of NUM_WILDMONS "level, species" in the wild data; c = the map.
+; Lists the map if the species of wPokedexNum is in the table. out: hl = the end of the table
 CheckMapForMon:
-	inc hl
 	ld b, NUM_WILDMONS
 .loop
-	ld a, [wPokedexNum]
+	inc hl ; level
+	call ReadWildByte
+	push hl
+	ld hl, wPokedexNum
 	cp [hl]
+	pop hl
 	jr nz, .nextEntry
 	ld a, c
 	call AddWildLocation
 .nextEntry
-	inc hl
-	inc hl
 	dec b
 	jr nz, .loop
-	dec hl
 	ret

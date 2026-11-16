@@ -16,7 +16,9 @@ fighting or catching.
 
 Only random encounters can be alphas (grass, water, caves, Safari Zone): fishing,
 static encounters (Snorlax, legendaries, gifts) and trainer Pokémon never are. An
-alpha is never shiny (shiny needs Defense / Speed / Special DVs at 10).
+alpha is never shiny (shiny needs Defense / Speed / Special DVs at 10). Wild grass depends
+on the time of day ([day-night.md](day-night.md#encounters-b58)): an alpha is one of the period's
+species, at any hour.
 
 ## Design
 

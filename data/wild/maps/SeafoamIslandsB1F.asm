@@ -1,5 +1,28 @@
 SeafoamIslandsB1FWildMons:
-	def_grass_wildmons 8 ; encounter rate
+	def_grass_wildmons 8, 8, 8 ; encounter rates: morning, day, night
+	; morning
+	db 30, SLOWPOKE
+	db 26, SEEL
+	db 25, SEEL
+	db 32, WARTORTLE
+	db 24, WARTORTLE
+	db 25, KRABBY
+	db 30, KRABBY
+	db 28, SLOWBRO
+	db 38, DEWGONG
+	db 37, DEWGONG
+	; day
+	db 30, SLOWPOKE
+	db 26, SEEL
+	db 25, SEEL
+	db 32, WARTORTLE
+	db 24, WARTORTLE
+	db 25, KRABBY
+	db 30, KRABBY
+	db 28, SLOWBRO
+	db 38, DEWGONG
+	db 37, DEWGONG
+	; night
 	db 30, SLOWPOKE
 	db 26, SEEL
 	db 25, SEEL

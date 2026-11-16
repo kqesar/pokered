@@ -1,15 +1,38 @@
 SafariZoneEastWildMons:
-	def_grass_wildmons 15 ; encounter rate
-	db 28, NIDORAN_F ; alt palette
-	db 26, DODUO ; alt palette
-	db 26, PARAS ; alt palette
-	db 29, ODDISH ; alt palette
-	db 33, NIDORINA ; alt palette
-	db 28, GLOOM ; alt palette
-	db 28, NIDORINO ; alt palette
-	db 30, PARASECT ; alt palette
-	db 30, PINSIR ; alt palette
-	db 28, PINSIR ; alt palette
+	def_grass_wildmons 15, 15, 15 ; encounter rates: morning, day, night
+	; morning
+	db 28, NIDORAN_F
+	db 26, DODUO
+	db 26, PARAS
+	db 29, ODDISH
+	db 33, NIDORINA
+	db 28, GLOOM
+	db 28, NIDORINO
+	db 30, PARASECT
+	db 30, PINSIR
+	db 28, PINSIR
+	; day
+	db 28, NIDORAN_F
+	db 26, DODUO
+	db 26, PARAS
+	db 29, ODDISH
+	db 33, NIDORINA
+	db 28, GLOOM
+	db 28, NIDORINO
+	db 30, PARASECT
+	db 30, PINSIR
+	db 28, PINSIR
+	; night
+	db 28, NIDORAN_F
+	db 26, DODUO
+	db 26, PARAS
+	db 29, ODDISH
+	db 33, NIDORINA
+	db 28, GLOOM
+	db 28, NIDORINO
+	db 30, PARASECT
+	db 30, PINSIR
+	db 28, PINSIR
 	end_grass_wildmons
 
 	def_water_wildmons 7 ; encounter rate

@@ -1,5 +1,28 @@
 PokemonTower6FWildMons:
-	def_grass_wildmons 15 ; encounter rate
+	def_grass_wildmons 15, 15, 15 ; encounter rates: morning, day, night
+	; morning
+	db 23, GASTLY
+	db 24, GASTLY
+	db 25, GASTLY
+	db 26, HAUNTER
+	db 24, HAUNTER
+	db 25, HAUNTER
+	db 26, HAUNTER
+	db 21, CUBONE
+	db 23, CUBONE
+	db 29, HAUNTER
+	; day
+	db 23, GASTLY
+	db 24, GASTLY
+	db 25, GASTLY
+	db 26, HAUNTER
+	db 24, HAUNTER
+	db 25, HAUNTER
+	db 26, HAUNTER
+	db 21, CUBONE
+	db 23, CUBONE
+	db 29, HAUNTER
+	; night
 	db 23, GASTLY
 	db 24, GASTLY
 	db 25, GASTLY

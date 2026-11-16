@@ -1,11 +1,34 @@
 Route13WildMons:
-	def_grass_wildmons 40 ; encounter rate
+	def_grass_wildmons 40, 40, 40 ; encounter rates: morning, day, night
+	; morning
 	db 28, BEEDRILL
 	db 27, BUTTERFREE
 	db 29, BUTTERFREE
 	db 30, BUTTERFREE
 	db 30, BEEDRILL
 	db 35, BEEDRILL
+	db 30, SCYTHER
+	db 32, PINSIR
+	db 36, TANGELA
+	db 38, TANGELA
+	; day
+	db 28, BEEDRILL
+	db 27, BUTTERFREE
+	db 29, BUTTERFREE
+	db 30, BUTTERFREE
+	db 30, BEEDRILL
+	db 35, BEEDRILL
+	db 30, SCYTHER
+	db 32, PINSIR
+	db 36, TANGELA
+	db 38, TANGELA
+	; night
+	db 28, VENOMOTH
+	db 27, GLOOM
+	db 29, GLOOM
+	db 30, GLOOM
+	db 30, VENOMOTH
+	db 35, VENOMOTH
 	db 30, SCYTHER
 	db 32, PINSIR
 	db 36, TANGELA

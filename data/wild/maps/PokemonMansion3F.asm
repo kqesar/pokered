@@ -1,5 +1,28 @@
 PokemonMansion3FWildMons:
-	def_grass_wildmons 8 ; encounter rate
+	def_grass_wildmons 8, 8, 8 ; encounter rates: morning, day, night
+	; morning
+	db 35, VULPIX
+	db 33, NINETALES
+	db 36, NINETALES
+	db 32, PONYTA
+	db 34, WEEZING
+	db 40, PONYTA
+	db 36, MUK
+	db 38, FLAREON
+	db 36, RAPIDASH
+	db 42, RAPIDASH
+	; day
+	db 35, VULPIX
+	db 33, NINETALES
+	db 36, NINETALES
+	db 32, PONYTA
+	db 34, WEEZING
+	db 40, PONYTA
+	db 36, MUK
+	db 38, FLAREON
+	db 36, RAPIDASH
+	db 42, RAPIDASH
+	; night
 	db 35, VULPIX
 	db 33, NINETALES
 	db 36, NINETALES

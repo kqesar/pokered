@@ -1,5 +1,6 @@
 CeruleanCave1FWildMons:
-	def_grass_wildmons 7 ; encounter rate
+	def_grass_wildmons 7, 7, 7 ; encounter rates: morning, day, night
+	; morning
 	db 60, JYNX
 	db 65, JYNX
 	db 65, STARMIE
@@ -8,8 +9,30 @@ CeruleanCave1FWildMons:
 	db 65, ELECTABUZZ
 	db 55, ELECTABUZZ
 	db 65, KINGLER
-	db 54, PUPITAR ; GX (was 58, KINGLER)
-	db 49, SHELGON ; GX (was 59, KINGLER)
+	db 54, PUPITAR
+	db 49, SHELGON
+	; day
+	db 60, JYNX
+	db 65, JYNX
+	db 65, STARMIE
+	db 64, STARMIE
+	db 66, ELECTABUZZ
+	db 65, ELECTABUZZ
+	db 55, ELECTABUZZ
+	db 65, KINGLER
+	db 54, PUPITAR
+	db 49, SHELGON
+	; night
+	db 60, JYNX
+	db 65, JYNX
+	db 65, STARMIE
+	db 64, STARMIE
+	db 66, ELECTABUZZ
+	db 65, ELECTABUZZ
+	db 55, ELECTABUZZ
+	db 65, KINGLER
+	db 54, PUPITAR
+	db 49, SHELGON
 	end_grass_wildmons
 
 	def_water_wildmons 7 ; encounter rate

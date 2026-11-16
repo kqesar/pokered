@@ -1,5 +1,28 @@
 Route5WildMons:
-	def_grass_wildmons 25 ; encounter rate
+	def_grass_wildmons 25, 25, 25 ; encounter rates: morning, day, night
+	; morning
+	db 13, ODDISH
+	db 13, FARFETCHD
+	db 15, FARFETCHD
+	db 10, ODDISH
+	db 12, FARFETCHD
+	db 15, ODDISH
+	db 16, BULBASAUR
+	db 16, BULBASAUR
+	db 14, CHANSEY
+	db 16, CHANSEY
+	; day
+	db 13, ODDISH
+	db 13, FARFETCHD
+	db 15, FARFETCHD
+	db 10, ODDISH
+	db 12, FARFETCHD
+	db 15, ODDISH
+	db 16, BULBASAUR
+	db 16, BULBASAUR
+	db 14, CHANSEY
+	db 16, CHANSEY
+	; night
 	db 13, ODDISH
 	db 13, FARFETCHD
 	db 15, FARFETCHD
