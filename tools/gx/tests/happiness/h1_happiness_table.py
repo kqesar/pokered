@@ -107,15 +107,17 @@ for mine, foe, event in ((50, 50, "HAPPINESS_FAINTED"), (50, 79, "HAPPINESS_FAIN
 
 # ---------------------------------------------------------------- gym leader battle start
 gx.caption = "HappinessGymBattle"
-leaders = ["BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "BLAINE", "SABRINA"]
-others = ["YOUNGSTER", "LASS", "JR_TRAINER_M", "ROCKET", "LORELEI", "BRUNO", "AGATHA", "LANCE", "PROF_OAK",
-          "RIVAL1", "RIVAL3", "CHIEF", "SCIENTIST", "BIRD_KEEPER", "CHANNELER"]
+# Crystal's GymLeaders list (data/trainers/leaders.asm) has the Elite Four and the Champion too
+leaders = ["BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "BLAINE", "SABRINA",
+           "LORELEI", "BRUNO", "AGATHA", "LANCE", "RIVAL3"]
+others = ["YOUNGSTER", "LASS", "JR_TRAINER_M", "ROCKET", "PROF_OAK", "RIVAL1", "RIVAL2", "CHIEF",
+          "SCIENTIST", "BIRD_KEEPER", "CHANNELER", "GENTLEMAN", "COOLTRAINER_M", "BLACKBELT"]
 for name in leaders:
     for value in H.BANDS:
         H.set_all_happy(gx, value)
         gx.w8("wTrainerClass", C(name))
         gx.call("HappinessGymBattle")
-        check(f"gym leader {name} at {value}: every mon", H.all_happy(gx) == [H.expected("HAPPINESS_GYMBATTLE", value)] * n,
+        check(f"gym leader / Elite Four / Champion {name} at {value}: every mon", H.all_happy(gx) == [H.expected("HAPPINESS_GYMBATTLE", value)] * n,
               H.all_happy(gx))
 for name in others:
     H.set_all_happy(gx, 150)

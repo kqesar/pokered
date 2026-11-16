@@ -50,7 +50,7 @@ parameters travel in `d` and `e`; Crystal passes the event in `c`.
 | `GAINLEVEL` | +5 | +3 | +2 | level up in battle, Rare Candy |
 | `USEDITEM` | +5 | +3 | +2 | vitamins (HP Up, Protein, Iron, Carbos, Calcium) |
 | `USEDXITEM` | +1 | +1 | 0 | X Attack / Defend / Speed / Special in battle |
-| `GYMBATTLE` | +3 | +2 | +1 | a gym leader's battle starts |
+| `GYMBATTLE` | +3 | +2 | +1 | a battle against a gym leader, the Elite Four or the Champion starts |
 | `LEARNMOVE` | +1 | +1 | 0 | TM taught, Move Tutor |
 | `FAINTED` | -1 | -1 | -1 | the player's mon faints in battle |
 | `POISONFAINT` | -5 | -5 | -10 | faints from poison on the map |
@@ -71,14 +71,17 @@ Crystal's other rows (Heal Powder, Energy Root, Revival Herb "bitter" medicines,
 | TM | after `LearnMove` returns "learned" (not when the player gives up); HMs excluded as in Crystal's `TeachTMHM` | `engine/items/item_effects.asm` (`ItemUseTMHM`, also the TM case's path) |
 | Move Tutor | after `LearnMove`, before the payment; the free Move Reminder gives nothing (Crystal has none) | `engine/events/move_tutor.asm` |
 | faint | `HappinessPlayerMonFainted`, after `RemoveFaintedPlayerMon`; the foe's level against the mon's level + 30 picks `FAINTED` or `BEATENBYSTRONGFOE` (Crystal: `>=`) | `engine/battle/core.asm` |
-| gym leader | `HappinessGymBattle`, at the start of a trainer battle: every party mon that is not fainted gets `GYMBATTLE` (Crystal does it at the start too, not at the win) | `engine/battle/core.asm` |
+| gym leader, Elite Four, Champion | `HappinessGymBattle`, at the start of a trainer battle: every party mon that is not fainted gets `GYMBATTLE` (Crystal does it at the start too, not at the win) | `engine/battle/core.asm` |
 | poison faint | in `ApplyOutOfBattlePoisonDamage`, for each mon that falls | `engine/events/poison.asm` |
 | steps | `HappinessStep`, called per step from `ApplyOutOfBattlePoisonDamage` (the routine the Day Care step also uses) | `engine/events/poison.asm` |
 
-Gym leaders are the trainer classes `BROCK` to `SABRINA` (the seven other leaders,
-contiguous) and `GIOVANNI` only in `VIRIDIAN_GYM` (his class is also the Rocket boss
-of the Hideout and Silph Co.). A generated trainer (post-game random battles) of one
-of those classes counts too.
+The classes are those of Crystal's `GymLeaders` list (`data/trainers/leaders.asm`, which
+also decides the battle music there): the gym leaders, **the Elite Four and the
+Champion**. Here `HappinessGymLeaders`: `BROCK` .. `SABRINA`, `LORELEI`, `BRUNO`,
+`AGATHA`, `LANCE`, `RIVAL3` (the Champion), and `GIOVANNI` only in `VIRIDIAN_GYM` (his
+class is also the Rocket boss of the Hideout and Silph Co.). A generated trainer
+(post-game random battles) of one of those classes counts too. The first B5.5 build
+left the Elite Four and the Champion out; the review of the merge (B5.6) added them.
 
 No "level up where it was caught" bonus: Gen 1 has no catch location.
 

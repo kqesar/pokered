@@ -98,8 +98,10 @@ HappinessPlayerMonFainted::
 	jp ChangeHappiness
 
 ; A trainer battle starts (InitBattleCommon, wTrainerClass is set): against a gym
-; leader (Giovanni only in his gym: the class is also the Rocket boss), every
-; party mon that is not fainted gains HAPPINESS_GYMBATTLE, as in Crystal.
+; leader, an Elite Four member or the Champion (Crystal's GymLeaders list holds its
+; Elite Four and Champion too), every party mon that is not fainted gains
+; HAPPINESS_GYMBATTLE, as in Crystal. Giovanni counts only in his gym: his class is
+; also the Rocket boss of the Hideout and Silph Co.
 HappinessGymBattle::
 	ld a, [wTrainerClass]
 	cp GIOVANNI
@@ -109,9 +111,9 @@ HappinessGymBattle::
 	ret nz
 	jr .gymLeader
 .notGiovanni
-	cp BROCK
-	ret c
-	cp SABRINA + 1 ; BROCK .. SABRINA are the seven other leaders
+	ld hl, HappinessGymLeaders
+	ld de, 1
+	call IsInArray
 	ret nc
 .gymLeader
 	xor a
@@ -135,6 +137,11 @@ HappinessGymBattle::
 	cp [hl]
 	jr c, .loop
 	ret
+
+HappinessGymLeaders:
+	db BROCK, MISTY, LT_SURGE, ERIKA, KOGA, SABRINA, BLAINE
+	db LORELEI, BRUNO, AGATHA, LANCE, RIVAL3 ; the Elite Four and the Champion
+	db -1
 
 ; Called after every step the player walks (ApplyOutOfBattlePoisonDamage). Every 256 steps
 ; the phase bit of wGXSaveVersion flips; when it falls back to 0 (every 512 steps)
