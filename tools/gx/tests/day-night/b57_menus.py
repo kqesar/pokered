@@ -70,7 +70,7 @@ for style, sname in enumerate(CLASSIC):
     gx.settle(stable=10)
 
     # ---- a dialogue: the SAVE question in the bottom box (tile rows 12-17)
-    gx.start_menu("SAVE")
+    gx.start_menu("SAUVER")
     gx.tick(30)
     inside = box_colors(8, 104, 152, 136)
     check(f"{sname} dialogue box: the SAVE question shows only text-palette colours", inside <= text and len(inside) >= 2,
@@ -84,7 +84,7 @@ for style, sname in enumerate(CLASSIC):
 set_palette_style(gx, 0)
 
 # ---- the bag over the map (a list in a box, same palette as the map)
-gx.start_menu("ITEM")
+gx.start_menu("OBJET")
 gx.tick(40)
 check("bag: tint on, text palette untouched", P.tint_on() == 1 and P.bg()[28:] == P.bg_data()[28:] and invariant())
 check("bag: the list box shows only text-palette colours", box_colors(48, 32, 144, 80) <= text_colors(),

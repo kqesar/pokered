@@ -574,8 +574,8 @@ Docs and commit messages stay in English.
 | B5.4 | Tests in French | M | **done** |
 | B5.5 | Happiness core | M | **done** |
 | B5.6 | MBC3 RTC clock (+ Opus review) | L, risky | **done** (reviewed at the merge) |
-| B5.7 | Time-of-day palette filter | M | |
-| B5.8 | Time-based wild encounters | M | |
+| B5.7 | Time-of-day palette filter | M | **done** |
+| B5.8 | Time-based wild encounters | M | **done** |
 | B5.9 | Happiness evolutions (+ Espeon / Umbreon by time) | M | |
 | B5.10 | Return / Frustration (move tutor) | S-M | |
 | B5.11 | Rater, haircut brothers, grooming, follower talk, clock on trainer card | M | |
@@ -790,12 +790,23 @@ morning slightly warm, day unchanged, night dark and blue; palette 7 (text) unto
 all 3 styles and the follower palette. Outdoor maps only (`CheckIfInOutsideMap`); an
 overworld-loop check fades in 7 steps when the time of day changes.
 
+Done (`color/time_of_day.asm`, `docs/day-night.md` "Colors"). Decisions (default): tinted tilesets
+are OVERWORLD, FOREST (Viridian Forest, open air) and PLATEAU; houses, shops,
+gyms and caves stay at day colors; the other palette commands clear the tint. `UpdateTimeAndPals`
+replaces `UpdateTime` in `OverworldLoopDelay`: it fades only between two steps, on a tinted map.
+
 ### B5.8 Time-based encounters
 
 `def_grass_wildmons` takes 3 rates and 3 tables of 10 slots (morning, day, night);
 the engine picks by `wTimeOfDay`. Data from `tools/gx/gen_timed_wild.py`, derived from
 pokecrystal's `kanto_grass.asm` (same route, filtered to our species). GX 4 % slot and
 alphas unchanged; Surf and fishing are not time-based (as in Crystal).
+
+Done (`ReloadGrassWildData`, called by `UpdateTime` when `wTimeOfDay` changes, so the fade of
+B5.7 and the table reload happen once, in that order: reload inside `UpdateTime`, then fade).
+Wild records moved to a "Wild Data" ROMX section. Decisions (default): the Pokédex AREA page
+shows the tables of the current period; `SeaRoutes.asm` had lost its surf table in the 2023
+commit `bf49a3d3`, so it was restored with rate 7, the value the file had before that commit.
 
 ### B5.9 – B5.11
 

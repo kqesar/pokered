@@ -2,7 +2,7 @@ SeaRoutesWildMons:
 	def_grass_wildmons 0, 0, 0 ; encounter rates: morning, day, night
 	end_grass_wildmons
 
-	def_water_wildmons 5 ; encounter rate
+	def_water_wildmons 7 ; encounter rate
 	db 32, TENTACOOL
 	db 30, TENTACOOL
 	db 28, HORSEA

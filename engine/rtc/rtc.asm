@@ -47,7 +47,7 @@ ResetClock:
 	ldh [hMinutes], a
 	ldh [hHours], a
 	ld [wCurDay], a
-	jr SetClock
+	jp SetClock
 
 ; Refresh the in-game time: hHours, hMinutes, hSeconds, wCurDay and wTimeOfDay.
 ; Call with farcall / callfar from any bank (the overworld loop does it every

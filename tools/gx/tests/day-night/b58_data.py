@@ -115,7 +115,7 @@ check("encounter rates differ between the periods only in Diglett's Cave (Crysta
 bad = [m for m, r in maps.items() if len(r["water"]) not in (0, 10) or (r["water_rate"] == 0) != (not r["water"])]
 check("water (Surf): a single rate and table per map, not time-based", not bad, bad)
 check("Routes 19 / 20 (SeaRoutes) have their surf table: it was missing before B5.8 and the engine read the next record's bytes",
-      len(maps["ROUTE_19"]["water"]) == 10 and maps["ROUTE_19"]["water_rate"] == 5)
+      len(maps["ROUTE_19"]["water"]) == 10 and maps["ROUTE_19"]["water_rate"] == 7)
 check("some maps have surf data", sum(1 for r in maps.values() if r["water_rate"]) >= 5)
 
 # changed maps (the doc table lists them): some night tables differ from the day one

@@ -113,7 +113,7 @@ def encounter(a_value):
             break
     gx.encounters = False
     assert gx.in_battle(), "no encounter"
-    gx.until(lambda: "appeared" in gx.screen_text(1, 16, 18), None, max_frames=1500)
+    gx.until(lambda: "apparaît" in gx.screen_text(1, 16, 18), None, max_frames=1500)
     gx.tick(10)
     return gx.screen_text(1, 14, 18).rstrip(), gx.screen_text(1, 16, 17).rstrip()
 
@@ -121,8 +121,8 @@ def encounter(a_value):
 text = encounter(255)
 sp = gx.species.get(gx.r8("wEnemyMonSpecies2"))
 lv = gx.r8("wEnemyMonLevel")
-check("night, plain encounter: 'Wild X appeared!' with a night species at its table level",
-      text[0].startswith("Wild ") and (sp, lv) in night_levels, (text, sp, lv))
+check("night, plain encounter: 'Un X sauvage apparaît!' with a night species at its table level",
+      not text[0].startswith("ALPHA") and text[1] == "sauvage apparaît!" and (sp, lv) in night_levels, (text, sp, lv))
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
 gx.win_battle()
@@ -133,7 +133,7 @@ sp = gx.species.get(gx.r8("wEnemyMonSpecies2"))
 lv = gx.r8("wEnemyMonLevel")
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
 check("night, alpha (forced roll): ALPHA text, a night species, table level + 5, DVs $ffff",
-      text[0].startswith("ALPHA ") and text[1] == "appeared!" and sp in night_species
+      text[0].startswith("ALPHA ") and text[1] == "sauvage apparaît!" and sp in night_species
       and any(s == sp and lv == min(100, l + 5) for s, l in night_levels) and dvs == 0xFFFF, (text, sp, lv, hex(dvs)))
 check("night, alpha: IsAlphaWildMon", gx.call("IsAlphaWildMon")["F"] & 0x10)
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)

@@ -453,8 +453,9 @@ table of every period: a species is obtainable if it appears at some time of day
 too). The engine therefore copied the 20 bytes that follow in the ROM, the first bytes of the
 next record (Seafoam Islands 1F), as the surf table: nonsense species. With the new record
 layout those bytes would have changed again, so the original Gen 1 table (Tentacool, Horsea,
-Staryu, Magikarp, Gyarados, Tentacruel) was restored, keeping the rate of 5 (default: to be
-confirmed).
+Staryu, Magikarp, Gyarados, Tentacruel) was restored, with the rate of 7 the file had before
+`bf49a3d3` (`git show bf49a3d3^:data/wild/maps/SeaRoutes.asm`); the 5 left in place was an
+artefact of that commit (default, decided by the merge).
 
 ### Tests (`tools/gx/tests/day-night/`)
 

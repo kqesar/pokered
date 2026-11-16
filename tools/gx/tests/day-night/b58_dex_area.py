@@ -92,7 +92,7 @@ gx.watch(MENU, "DisplayWildLocations")
 
 def nests(dex, hour):
     gx.set_rtc(0, hour, 0)
-    gx.tick(8)
+    gx.tick(60)                                        # the period fade (B5.7) must be over
     gx.start_menu("POKéDEX")
     assert gx.until_called(MENU, None, max_frames=900)
     gx.tick(20)

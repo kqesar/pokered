@@ -31,7 +31,7 @@ home = gx.cur_map()          # Pallet Town: the map number is only switched whil
 # ---- the buffers
 water_maps = {c: r for c, r in maps.items() if r["water_rate"]}
 bad = []
-with gx.stub("OverworldLoopDelay"):
+with gx.stub("OverworldLoopDelay"), gx.stub("RunMapScript"):  # wCurMap is a map the player is not on
     for const, rec in sorted(water_maps.items()):
         gx.w8("wCurMap", C(const))
         for hour, tod, name in PERIODS:
@@ -47,7 +47,7 @@ check(f"{len(water_maps)} maps with surf data: the same rate and table at 07:00,
 rec = maps["ROUTE_21"]
 surf_species = {sp for _, sp in rec["water"]}
 seen = {}
-with gx.stub("OverworldLoopDelay"):
+with gx.stub("OverworldLoopDelay"), gx.stub("RunMapScript"):  # wCurMap is a map the player is not on
     gx.w8("wCurMap", C("ROUTE_21"))
     gx.w8("wTimeOfDay", DAY)
     gx.call("LoadWildData")
@@ -82,7 +82,7 @@ for const in ("ROUTE_12", "ROUTE_22"):
         gx.set_rtc(0, hour, 0)
         gx.tick(8)
         cnt = Counter()
-        with gx.stub("OverworldLoopDelay"):
+        with gx.stub("OverworldLoopDelay"), gx.stub("RunMapScript"):  # wCurMap is a map the player is not on
             gx.w8("wCurMap", C(const))
             for _ in range(60):
                 r = gx.call("ReadSuperRodData")

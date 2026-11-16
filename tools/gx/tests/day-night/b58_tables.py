@@ -46,7 +46,7 @@ def expected(rec, tod):
 
 home = gx.r8("wCurMap")
 bad_load, bad_reload, bad_same, calls = [], [], [], 0
-with gx.stub("OverworldLoopDelay"):                  # no automatic UpdateTime: the test calls what it checks
+with gx.stub("OverworldLoopDelay"), gx.stub("RunMapScript"):  # wCurMap is a map the player is not on; no automatic UpdateTime: the test calls what it checks
     for const, rec in sorted(grass_maps.items()):
         gx.w8("wCurMap", C(const))
         for hour, tod in HOURS:
@@ -92,7 +92,7 @@ SPOT = {"ROUTE_1": {"morning": "PIDGEY", "day": "PIDGEY", "night": "ZUBAT"},
         "ROUTE_11": {"morning": "SPEAROW", "day": "SPEAROW", "night": "RATTATA"},
         "ROUTE_13": {"morning": "BUTTERFREE", "day": "BUTTERFREE", "night": "GLOOM"},
         "ROUTE_25": {"morning": "METAPOD", "day": "METAPOD", "night": "ODDISH"}}
-with gx.stub("OverworldLoopDelay"):
+with gx.stub("OverworldLoopDelay"), gx.stub("RunMapScript"):  # wCurMap is a map the player is not on
     for const, want in SPOT.items():
         gx.w8("wCurMap", C(const))
         seen = {}
@@ -108,7 +108,7 @@ with gx.stub("OverworldLoopDelay"):
     gx.w8("wCurMap", home)
 
 # a map with no grass: a reload does not write wGrassRate (the Old Man's / a link name lives there), a load writes 0
-with gx.stub("OverworldLoopDelay"):
+with gx.stub("OverworldLoopDelay"), gx.stub("RunMapScript"):  # wCurMap is a map the player is not on
     gx.w8("wCurMap", C("VIRIDIAN_CITY"))
     junk()
     gx.w8("wTimeOfDay", DAY)
