@@ -146,10 +146,12 @@ RedrawPartyMenu_::
 	jr z, .placeEvolutionStoneString ; if so, place the "NOT ABLE" string
 	inc hl
 	inc hl
-	inc hl ; 3-byte entries (level, trade)
+	inc hl ; 3-byte entries (level, trade, happiness)
 	cp EVOLVE_LEVEL
 	jr z, .checkEvolutionsLoop
 	cp EVOLVE_TRADE
+	jr z, .checkEvolutionsLoop
+	cp EVOLVE_HAPPINESS
 	jr z, .checkEvolutionsLoop
 	inc hl ; 4-byte entries (item, stat)
 	cp EVOLVE_ITEM
@@ -168,7 +170,7 @@ RedrawPartyMenu_::
 	add hl, bc
 	call PlaceString
 	pop hl
-	jr .printLevel
+	jp .printLevel
 .ableToEvolveText
 	db "APTE@"
 .notAbleToEvolveText

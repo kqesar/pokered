@@ -72,16 +72,18 @@ Evolution_PartyMonLoop: ; loop over party mons
 ; not trade evolution
 	ld a, [wLinkState]
 	cp LINK_STATE_TRADING
-	jr z, Evolution_PartyMonLoop ; if trading, go the next mon
+	jp z, .skipEntry ; if trading, only the trade entries count
 	ld a, b
 	cp EVOLVE_ITEM
 	jr z, .checkItemEvo
 	ld a, [wForceEvolution]
 	and a
-	jr nz, Evolution_PartyMonLoop
+	jp nz, .skipEntry ; a stone is used: only the item entries count
 	ld a, b
 	cp EVOLVE_LEVEL
 	jr z, .checkLevel
+	cp EVOLVE_HAPPINESS
+	jp z, .checkHappinessEvo
 	cp EVOLVE_STAT
 	jp z, .checkStatEvo
 .checkTradeEvo
@@ -264,6 +266,42 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld a, [hli] ; required comparison
 	cp b
 	jp nz, .nextEvoEntry2 ; skip the species
+	ld a, [wLoadedMonLevel]
+	jp .doEvolution
+
+; skip the rest of an entry of type b (item and stat entries are 4 bytes, the others
+; 3): the entries after it still count (Eevee's stones come after Espeon and Umbreon)
+.skipEntry
+	ld a, b
+	cp EVOLVE_ITEM
+	jr z, .skipFourByteEntry
+	cp EVOLVE_STAT
+	jp nz, .nextEvoEntry1
+.skipFourByteEntry
+	inc hl
+	jp .nextEvoEntry1
+
+; EVOLVE_HAPPINESS (Crystal): happiness at the threshold, then the time of day
+; (TR_ANYTIME, TR_MORNDAY = not at night, TR_NITE = night only), then the species
+.checkHappinessEvo
+	ld a, [wLoadedMonHappiness]
+	cp HAPPINESS_TO_EVOLVE
+	jp c, .nextEvoEntry1 ; skip the time and the species
+	ld a, [hli] ; time condition
+	ld b, a
+	cp TR_ANYTIME
+	jr z, .happinessTimeOK
+	ld a, [wTimeOfDay]
+	cp NITE_F
+	ld a, b
+	jr z, .happinessAtNight
+	cp TR_NITE
+	jp z, .nextEvoEntry2 ; needs the night
+	jr .happinessTimeOK
+.happinessAtNight
+	cp TR_MORNDAY
+	jp z, .nextEvoEntry2 ; needs the day
+.happinessTimeOK
 	ld a, [wLoadedMonLevel]
 	jp .doEvolution
 

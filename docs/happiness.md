@@ -3,8 +3,8 @@
 Crystal's friendship, in a Gen 1 engine: every Pokémon has a happiness value (0 to
 255) that starts at 70 and moves with what the player does. This step is the core:
 storage, the Crystal table, the hooks, the save format. What *reads* the value comes
-later (B5.9 evolutions, B5.10 Return / Frustration, B5.11 the rater, the haircut
-brothers, grooming and the follower's talk).
+later (B5.9 evolutions, done: see [Evolutions](#evolutions-b59); B5.10 Return /
+Frustration, B5.11 the rater, the haircut brothers, grooming and the follower's talk).
 
 Sources: pret/pokecrystal `data/events/happiness_changes.asm`,
 `engine/events/happiness_egg.asm` (`ChangeHappiness`, `StepHappiness`),
@@ -99,6 +99,57 @@ Both are saved, so the counter survives a save, a map change and a reset. Only r
 steps count (the hook sits after the "walking animation finished" test, which is
 skipped while the game simulates button presses); walking, biking and surfing all count.
 
+## Evolutions (B5.9)
+
+`EVOLVE_HAPPINESS` is the fifth evolution type: `db EVOLVE_HAPPINESS, TR_x, species`, 3
+bytes (the entry format table is in [new-pokemon.md](new-pokemon.md#constraints-met-on-the-way)).
+`TR_ANYTIME` / `TR_MORNDAY` / `TR_NITE` are 1 / 2 / 3, as in Crystal (never 0: the learnset
+code skips evolutions up to the first 0 byte). The rule is Crystal's `EvolveAfterBattle`:
+
+```mermaid
+flowchart TD
+    E[evolution entry of type HAPPINESS] --> H{happiness >= 220?}
+    H -- no --> X[next entry]
+    H -- yes --> T{time condition}
+    T -- TR_ANYTIME --> Y[evolve]
+    T -- TR_MORNDAY --> M{wTimeOfDay is night?}
+    M -- no --> Y
+    M -- yes --> X
+    T -- TR_NITE --> N{wTimeOfDay is night?}
+    N -- yes --> Y
+    N -- no --> X
+```
+
+| Line | Entry |
+|------|-------|
+| Golbat to Crobat, Chansey to Blissey, Pichu to Pikachu, Cleffa to Clefairy, Igglybuff to Jigglypuff, Munchlax to Snorlax | `TR_ANYTIME` (they were level evolutions, which are gone) |
+| Eevee to Espeon | `TR_MORNDAY` (04:00-17:59) |
+| Eevee to Umbreon | `TR_NITE` (18:00-03:59) |
+
+Sun Stone and Moon Stone no longer evolve Eevee (they keep Gloom, Clefairy, Jigglypuff,
+Nidorina, Nidorino). Everstone does not exist in this game.
+
+**When it is checked.** The evolution runs after a level up: in `EvolutionAfterBattle`
+for a won battle and for the Rare Candy (`TryEvolvingMon`), with the happiness of
+the mon *after* the `GAINLEVEL` of that level up (Crystal order). So a Golbat at 218 or 219
+evolves on its next level up (220 / 221), one at 217 gets 219 and does not. A stone, the
+trade and the link ignore these entries. The Day Care's `TryEvolvingMon` on withdrawal
+reads them too (it only looks at the species, level and happiness, as for a level
+evolution). `wTimeOfDay` is the clock's period as the overworld loop last set it
+([day-night.md](day-night.md)); battles and menus do not refresh it, so the time is that of
+the last overworld frame, which is also what Crystal does.
+
+**Parsers.** Every place that walks evolution data knows the new entry:
+
+| Where | What |
+|-------|------|
+| `engine/pokemon/evos_moves.asm`, `.checkHappinessEvo` | the rule above. An entry that does not apply (stone used, link trade) is **skipped by size** (`.skipEntry`: 3 or 4 bytes), not the whole mon: Eevee's stones come after Espeon and Umbreon. Found by the tests: the first version left the mon at the first entry that did not apply and Leaf, Ice and Shiny Stones stopped working on Eevee |
+| `engine/menus/party_menu.asm` | "APTE" / "PAS APTE" next to each mon when a stone is used: 3-byte entries now include happiness; entries are read one at a time (`wEvoDataBuffer` holds 3 entries, Eevee has 8). A happiness entry never makes a stone usable |
+| `engine/menus/pokedex_gx_pages.asm` | the evolution page prints `BONHEUR`, `BONHEUR JOUR` or `BONHEUR NUIT` in the "how" row (two entries per page, so Eevee still takes 4 pages) |
+| `engine/events/gx_guide.asm` | the guide's items topic mentions the happiness evolutions of Espeon and Umbreon |
+| learnset readers (`LearnMoveFromLevelUp`, `WriteMonMoves`, Day Care, Move Tutor) | skip to the first 0 byte: unchanged, they need the no-zero rule |
+| `tools/gx/gen_mons.py`, `audit_dex.py`, `gen_random_pool.py` | `H` entries in the generator; the audit and the random pool only look at the target species / the `EVOLVE_` prefix |
+
 ## Saved data
 
 The 7 bytes that were `ds 7` before `wPlayTimeHours` in `wMainData` (padding, always 0:
@@ -165,6 +216,19 @@ holds an independent copy of Crystal's table):
 | `h4_field_hooks.py` | poison faint (two mons at once, no faint), the step counter (10 steps, 256, 512, saturation, smaller party, map change, 1024 real steps), the paid Move Tutor, a mon that cannot learn |
 | `h5_base_and_storage.py` | base 70 for wild battle structs, captures into the party and the box, gifts, in-game trade; catch maths unchanged; PC deposit / withdraw (engine and Bill's PC menu), Day Care (engine and the Gentleman), Moon Stone evolution |
 | `h6_save_migration.py` | an "old" save (version 0, catch rates everywhere, 4 SRAM boxes, one full, one invalid) migrated, SRAM checksums, nothing else touched; a version 1 save left alone, values / step counter / phase saved |
+
+B5.9 adds shared helpers in `tools/gx/evolution_tools.py` and six scripts, played through
+the real menus and battles (the clock is set on the MBC3 and the overworld loop refreshes
+`wTimeOfDay`; Crystal's rule is written again in the test, not read from the game):
+
+| Script | What |
+|--------|------|
+| `b59_evolution_data.py` | the ROM image itself: constants, the six restored lines, Eevee's 8 entries (no Sun / Moon Stone), the other uses of the stones, every one of the 196 species walked by entry size and by "skip to the first 0" (same end), valid targets and times, learnsets equal to the source |
+| `b59_level_up_evolution.py` | Golbat at 0 / 99 / 150 / 199 / 200 / 215-221 / 255 with a Rare Candy (gain applied first), the threshold alone in a battle with the evolution flag and no level up (219 no, 220 yes), Fire Stone on happy Golbat, Pichu, Chansey (nothing), the six lines at 150 / 217 / 218 / 255, a level evolution and a final form unchanged, the same in won battles, exp without a level up |
+| `b59_eevee_time.py` | Eevee at 220 at twelve hours around the boundaries (04:00, 09:59, 10:00, 17:59, 18:00, 03:59...), the happiness bands at noon and 22:00, the clock changing between two level ups, won battles at several hours, the six stones at 70 and 255 at noon and at night, Sun and Moon Stone doing nothing, the other uses of those stones |
+| `b59_stone_menu.py` | "APTE" / "PAS APTE" for every stone and every party mon of three parties (Eevee first, last and in the middle, happy mons, final forms): exactly the species whose data lists the stone |
+| `b59_dex_pages.py` | Pokédex evolution pages (captures in `happiness/`): Eevee (4 pages, "BONHEUR JOUR" under the stones, "BONHEUR NUIT"), Golbat, Chansey, Pichu, Cleffa, Igglybuff, Munchlax, "N'EVOLUE PAS." for Crobat and Blissey |
+| `b59_learnsets.py` | after an evolution by Rare Candy the new species' moves of that level are learned (8 evolutions, 3 levels each), and wild mons of 25 species of these lines at levels 10 and 50 have exactly the Gen 1 move set |
 
 A save written by the release build of `b54ff977` (before Batch 5) is loaded by
 `tools/gx/tests/save-compat/b5_old_save.py`: zeros in the 7 bytes, happiness 70 and

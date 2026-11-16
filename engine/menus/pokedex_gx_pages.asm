@@ -215,6 +215,8 @@ PokedexGXEvolutionPages:
 	jr z, .item
 	cp EVOLVE_TRADE
 	jr z, .trade
+	cp EVOLVE_HAPPINESS
+	jr z, .happiness
 	push af
 	call .readByte ; level
 	ld [wDexValue], a
@@ -252,6 +254,20 @@ PokedexGXEvolutionPages:
 	ld c, 1
 	call .rowCoord
 	ld de, wNameBuffer
+	call PlaceString
+	jr .species
+.happiness
+	call .readByte ; time condition
+	ld de, .HappinessDayText
+	cp TR_MORNDAY
+	jr z, .placeHappiness
+	ld de, .HappinessNightText
+	cp TR_NITE
+	jr z, .placeHappiness
+	ld de, .HappinessText
+.placeHappiness
+	ld c, 1
+	call .rowCoord
 	call PlaceString
 	jr .species
 .trade
@@ -317,6 +333,9 @@ PokedexGXEvolutionPages:
 .NoEvolutionText: db "N'EVOLUE PAS.@"
 .LevelText:       db "NIV. @"
 .TradeText:       db "ECHANGE@"
+.HappinessText:    db "BONHEUR@"
+.HappinessDayText: db "BONHEUR JOUR@"
+.HappinessNightText: db "BONHEUR NUIT@"
 .IfAttackText:    db "SI FOR@"
 .IfDefenseText:   db "SI DEF@"
 .IfEvenText:      db "SI EGAL@"

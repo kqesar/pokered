@@ -79,6 +79,13 @@ DEF HOF_TEAM_CAPACITY EQU 50
 	const EVOLVE_ITEM  ; 2
 	const EVOLVE_TRADE ; 3
 	const EVOLVE_STAT  ; 4 (Tyrogue: level, ATK_*_DEF, species)
+	const EVOLVE_HAPPINESS ; 5 (TR_*, species; 3 bytes, happiness >= HAPPINESS_TO_EVOLVE)
+
+; EVOLVE_HAPPINESS time conditions, as in pokecrystal (the time of day is wTimeOfDay)
+	const_def 1
+	const TR_ANYTIME ; 1
+	const TR_MORNDAY ; 2 (morning or day, not at night)
+	const TR_NITE    ; 3 (night only)
 
 ; EVOLVE_STAT comparisons of Attack and Defense
 	const_def 1

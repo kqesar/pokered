@@ -14,14 +14,14 @@ lives in a separate table (see [special-split.md](special-split.md)).
 
 | Dex | Species | Types | How to get it |
 |-----|---------|-------|---------------|
-| 153 | Pichu | Electric | Viridian Forest, lv 3 (4 %) → Pikachu lv 15 |
-| 154 | Cleffa | Fairy | Mt. Moon 1F, lv 8 (4 %) → Clefairy lv 15 |
-| 155 | Igglybuff | Normal/Fairy | Route 3, lv 4 (4 %) → Jigglypuff lv 15 |
-| 156 | Crobat | Poison/Flying | Golbat lv 35 |
+| 153 | Pichu | Electric | Viridian Forest, lv 3 (4 %) → Pikachu by happiness |
+| 154 | Cleffa | Fairy | Mt. Moon 1F, lv 8 (4 %) → Clefairy by happiness |
+| 155 | Igglybuff | Normal/Fairy | Route 3, lv 4 (4 %) → Jigglypuff by happiness |
+| 156 | Crobat | Poison/Flying | Golbat by happiness |
 | 157 | Bellossom | Grass | Gloom + Sun Stone |
 | 158 | Politoed | Water | Poliwhirl + King's Rock |
-| 159 | Espeon | Psychic | Eevee + Sun Stone |
-| 160 | Umbreon | Dark | Eevee + Moon Stone |
+| 159 | Espeon | Psychic | Eevee by happiness, morning or day |
+| 160 | Umbreon | Dark | Eevee by happiness, at night |
 | 161 | Slowking | Water/Psychic | Slowpoke + King's Rock |
 | 162 | Scizor | Bug/Steel | Scyther + Metal Coat |
 | 163 | Kingdra | Water/Dragon | Seadra + Dragon Scale |
@@ -31,7 +31,7 @@ lives in a separate table (see [special-split.md](special-split.md)).
 | 167 | Smoochum | Ice/Psychic | Seafoam Islands 1F, lv 27 (4 %) → Jynx lv 30 |
 | 168 | Elekid | Electric | Power Plant, lv 28 (4 %) → Electabuzz lv 30 |
 | 169 | Magby | Fire | Pokémon Mansion 1F, lv 29 (4 %) → Magmar lv 30 |
-| 170 | Blissey | Normal | Chansey lv 40 |
+| 170 | Blissey | Normal | Chansey by happiness |
 | 171 | Larvitar | Rock/Ground | Victory Road 2F, lv 29 (4 %) → lv 30 |
 | 172 | Pupitar | Rock/Ground | Cerulean Cave 1F, lv 54 (4 %) → lv 55 |
 | 173 | Tyranitar | Rock/Dark | Pupitar |
@@ -43,7 +43,7 @@ lives in a separate table (see [special-split.md](special-split.md)).
 | 179 | Salamence | Dragon/Flying | Shelgon |
 | 180 | Mime Jr. | Psychic/Fairy | Route 11, lv 12 (4 %) → Mr. Mime lv 18 |
 | 181 | Happiny | Normal | Safari Zone center, lv 24 (4 %) → Chansey + Oval Stone |
-| 182 | Munchlax | Normal | Route 12, lv 28 (4 %) → Snorlax lv 30 |
+| 182 | Munchlax | Normal | Route 12, lv 28 (4 %) → Snorlax by happiness |
 | 183 | Magnezone | Electric/Steel | Magneton + Thunder Stone |
 | 184 | Lickilicky | Normal | Lickitung lv 33 |
 | 185 | Rhyperior | Ground/Rock | Rhydon + Protector |
@@ -56,9 +56,11 @@ lives in a separate table (see [special-split.md](special-split.md)).
 | 192 | Sylveon | Fairy | Eevee + Shiny Stone |
 | 193 | Annihilape | Fighting/Ghost | Primeape lv 35 |
 
-Gen 1 has neither friendship nor a day/night cycle: friendship evolutions became level
-evolutions (Crobat, Blissey, the babies), and time-of-day / move-based ones became
-stones or levels (Espeon, Umbreon, Lickilicky, Tangrowth, Annihilape, Mime Jr.).
+Friendship and the day / night clock exist since Batch 5 ([happiness.md](happiness.md),
+[day-night.md](day-night.md)), so the friendship evolutions are the Crystal ones:
+Crobat, Blissey, Pikachu, Clefairy, Jigglypuff, Snorlax and Espeon (day) / Umbreon
+(night) by happiness. The move-based ones (Mime Jr., Lickilicky, Tangrowth, Annihilape)
+and Happiny stay levels or stones.
 Each wild species replaces the 4 % slot of its area; the species it replaced still
 appears in another slot.
 
@@ -240,8 +242,22 @@ to run twice. To change a species afterwards, edit the generated files directly.
 | Palette IDs | 1 byte, `$FF` reserved | 18 new palettes (`$ED-$FE`), the other species reuse their family's or the closest one |
 | WRAM0 | ~14 bytes left | Pokédex flags grew by 12 bytes; old saves are not compatible |
 | ROM banks | most banks full | base stats, evolution movie, battle intro slide and GX dex texts moved to their own sections |
-| `wEvoDataBuffer` | 3 evolutions | the party menu ABLE / NOT ABLE check reads entries one at a time (Eevee has 8) |
+| `wEvoDataBuffer` | 3 evolutions | the party menu "APTE" / "PAS APTE" check reads entries one at a time (Eevee has 8) |
 
-New evolution type `EVOLVE_STAT` (`db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF /
-ATK_EQ_DEF, species`) is handled in `engine/pokemon/evos_moves.asm` and skipped as a
-4-byte entry everywhere evolution data is parsed.
+Two evolution types were added to the three of Gen 1. The entry size decides how every
+parser walks the data:
+
+| Type | Entry | Bytes |
+|------|-------|-------|
+| `EVOLVE_LEVEL` | `db EVOLVE_LEVEL, level, species` | 3 |
+| `EVOLVE_ITEM` | `db EVOLVE_ITEM, item, 1, species` | 4 |
+| `EVOLVE_TRADE` | `db EVOLVE_TRADE, 1, species` | 3 |
+| `EVOLVE_STAT` (Tyrogue) | `db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF / ATK_EQ_DEF, species` | 4 |
+| `EVOLVE_HAPPINESS` (B5.9) | `db EVOLVE_HAPPINESS, TR_ANYTIME / TR_MORNDAY / TR_NITE, species` | 3 |
+
+`EVOLVE_STAT` and `EVOLVE_HAPPINESS` are handled in `engine/pokemon/evos_moves.asm`; the
+party menu check, the Pokédex evolution page and the tools know the sizes. The learnset
+code (level-up moves, `WriteMonMoves`, Day Care, Move Tutor) skips the evolutions up to
+the first 0 byte, so **no byte of an entry may be 0**: the types start at 1 and so do the
+`TR_*` values (checked on the whole ROM by `b59_evolution_data.py`). See
+[happiness.md](happiness.md#evolutions-b59) for the rules.
