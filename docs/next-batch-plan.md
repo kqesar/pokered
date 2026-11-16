@@ -572,8 +572,8 @@ Docs and commit messages stay in English.
 | B5.2 | Import official French text from pokered-fr | L | **done** |
 | B5.3 | Translate GX-added text (~800 strings) | L | **done** (3 agents: data, ui, scripts) |
 | B5.4 | Tests in French | M | **done** |
-| B5.5 | Happiness core | M | |
-| B5.6 | MBC3 RTC clock (+ Opus review) | L, risky | |
+| B5.5 | Happiness core | M | **done** |
+| B5.6 | MBC3 RTC clock (+ Opus review) | L, risky | **done** (reviewed at the merge) |
 | B5.7 | Time-of-day palette filter | M | |
 | B5.8 | Time-based wild encounters | M | |
 | B5.9 | Happiness evolutions (+ Espeon / Umbreon by time) | M | |
@@ -742,6 +742,17 @@ Merged tree green (`make check`, full suite). Findings and fixes:
   has no catch location): documented.
 - Save version byte; an older save sets every mon (party, boxes, daycare) to 70.
 
+**Result (done).** [docs/happiness.md](happiness.md), tests `tools/gx/tests/happiness/` (h1-h6).
+`Happiness` = struct byte 7, `ChangeHappiness` (d = party index, e = event) with Crystal's
+table, every hook above; `wGXSaveVersion` (version 1, bit 7 = 512-step phase) and
+`UpgradeGXSave` (party, box, Day Care, SRAM boxes + checksums; idempotent). Rare Candy
+read the wrong mon after `GetLevelCapFar` (fixed). Decisions:
+- the gym bonus at the start of the battle, as Crystal, for the gym leaders, **the Elite
+  Four and the Champion** (`RIVAL3`), as Crystal's `GymLeaders` list (the first build left
+  them out; fixed at the merge review); Giovanni only in his gym (default);
+- the 512-step phase in bit 7 of the version byte, no new saved byte (default);
+- the free Move Reminder gives nothing, HMs give nothing (Crystal) (default).
+
 ### B5.6 RTC
 
 Header `MBC3+TIMER+RAM+BATTERY`; drop the `rBMODE` writes (a `$6000` write latches
@@ -752,6 +763,25 @@ Clock-set screen before Oak's speech (hours, minutes, weekday, as Crystal's
 `InitClock`); an older save asks once on CONTINUE; Down+Select+B on the title screen
 resets the clock (no password). Harness: `gx.set_rtc(day, h, m)` (PyBoy enables the
 RTC for cart types `$0F` / `$10` only).
+
+**Result (done).** [docs/day-night.md](day-night.md), tests `tools/gx/tests/day-night/` and
+`save-compat/b5_old_save.py` (the one old-save test: clock asked once, file written at
+once, happiness 70, version raised). Header `$10`, zero `$6000` write but the latch (also
+in `UpgradeGXSave`), PyBoy 2.9.0 (latest on PyPI, 2026-11-16; 2.8.1 mis-ran the end of ROM0).
+Decisions:
+- saved clock bytes in the old `ds` filler of `wMainData` (old saves load unchanged),
+  `hHours` / `hMinutes` / `hSeconds` in the last 3 HRAM bytes, `wCurDay` /
+  `wRTCBootStatus` under the stack (4 WRAM0 bytes left) (default);
+- CONTINUE on a save without a clock asks the time and writes the save at once, so it
+  is asked once (default); default answer Monday 10:00 (default); the debug ROM skips
+  the clock screens (default);
+- review fixes: a lost clock (halted, overflowed, or impossible values) is reset to 0 and
+  **kept halted until the time is set**, so turning off before answering still asks next
+  time (replaces Crystal's SRAM `RTC_RESET` flag) (default); `LatchClock` waits 4 µs
+  between its writes (CGB double speed), checked from the machine code by
+  `b56_rtc_timing.py`;
+- left as is: the debug ROM never sets the clock, so on a real cartridge with a lost clock
+  its time stays frozen (developer build only); Battle Core has 13 bytes left, ROM0 76.
 
 ### B5.7 Time-of-day colors
 
