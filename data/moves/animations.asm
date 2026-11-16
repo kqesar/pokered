@@ -189,6 +189,8 @@ AttackAnimationPointers:
 	dw SlashAnim ; SHADOW_CLAW
 	dw SlashAnim ; X_SCISSOR
 	dw HeadbuttAnim ; ZEN_HEADBUTT
+	dw TackleAnim ; RETURN
+	dw ThrashAnim ; FRUSTRATION
 	assert_table_length NUM_ATTACKS
 	dw ShowPicAnim
 	dw EnemyFlashAnim

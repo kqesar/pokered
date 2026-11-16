@@ -190,4 +190,6 @@ MoveNames::
 	li "GRIFFE OMBRE"
 	li "PLAIE CROIX"
 	li "PSYKOUD'BOUL"
+	li "RETOUR"
+	li "FRUSTRATION"
 	assert_list_length NUM_ATTACKS

@@ -190,5 +190,7 @@ MoveSoundTable:
 	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; SHADOW_CLAW
 	db SFX_NOT_VERY_EFFECTIVE, $01, $ff ; X_SCISSOR
 	db SFX_BATTLE_18,          $00, $80 ; ZEN_HEADBUTT
+	db SFX_SUPER_EFFECTIVE,    $10, $a0 ; RETURN
+	db SFX_BATTLE_22,          $11, $c0 ; FRUSTRATION
 	assert_table_length NUM_ATTACKS
 	db SFX_BATTLE_0B,          $00, $80

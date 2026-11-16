@@ -5126,15 +5126,20 @@ MirrorMoveFailedText:
 	text_far _MirrorMoveFailedText
 	text_end
 
-; function used to reload move data for moves like Mirror Move and Metronome
-ReloadMoveData:
-	ld [wNamedObjectIndex], a
+; a = move, de = where to copy its stats (wPlayerMoveNum / wEnemyMoveNum)
+LoadMoveStats:
 	dec a
 	ld hl, Moves
 	ld bc, MOVE_LENGTH
 	call AddNTimes
 	ld a, BANK(Moves)
-	call FarCopyData ; copy the move's stats
+	call FarCopyData
+	jpfar SetHappinessMovePower ; GX: Return / Frustration take their power from the happiness
+
+; function used to reload move data for moves like Mirror Move and Metronome
+ReloadMoveData:
+	ld [wNamedObjectIndex], a
+	call LoadMoveStats
 	call IncrementMovePP
 ; the follow two function calls are used to reload the move name
 	call GetMoveName
@@ -6146,12 +6151,7 @@ GetCurrentMove:
 	ld a, [wPlayerSelectedMove]
 .selected
 	ld [wNameListIndex], a
-	dec a
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
-	ld a, BANK(Moves)
-	call FarCopyData
+	call LoadMoveStats
 
 	ld a, BANK(MoveNames)
 	ld [wPredefBank], a

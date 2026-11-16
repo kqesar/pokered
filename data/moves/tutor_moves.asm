@@ -27,6 +27,8 @@ TutorMovePrices::
 	bcd3 3000 ; SHADOW_CLAW
 	bcd3 3000 ; X_SCISSOR
 	bcd3 3000 ; ZEN_HEADBUTT
+	bcd3 5000 ; RETURN
+	bcd3 1500 ; FRUSTRATION
 	assert_table_length NUM_TUTOR_MOVES
 
 ; 25 bytes per move: bit (index - 1) set = species index can learn it
@@ -56,4 +58,6 @@ TutorCompatibility:
 	db $47, $e0, $10, $00, $00, $40, $00, $05, $00, $10, $00, $80, $01, $00, $30, $c0, $60, $89, $06, $08, $c0, $a0, $0a, $00, $08 ; SHADOW_CLAW
 	db $00, $00, $10, $12, $00, $20, $80, $00, $10, $20, $00, $84, $01, $10, $02, $00, $00, $02, $00, $00, $00, $00, $00, $80, $00 ; X_SCISSOR
 	db $88, $1e, $14, $08, $b0, $c2, $82, $48, $89, $80, $46, $00, $18, $04, $44, $80, $8f, $28, $9a, $c8, $31, $0a, $05, $00, $02 ; ZEN_HEADBUTT
+	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; RETURN
+	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; FRUSTRATION
 	assert_table_length NUM_TUTOR_MOVES
