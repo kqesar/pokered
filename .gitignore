@@ -30,3 +30,4 @@
 *.sa*
 *.sg1
 !tools/gx/tests/save-compat/fixtures/*.sav
+.claude/worktrees/
