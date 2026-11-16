@@ -65,7 +65,7 @@ def _species_names():
 
 
 class GX:
-    def __init__(self, name, debug=True, video=False, workdir=None, sav=None, feature=None):
+    def __init__(self, name, debug=True, video=False, workdir=None, sav=None, feature=None, rom_dir=None):
         self.name = name
         self.out_dir = OUT_DIR / (feature or _script_feature())
         # GX_VIDEO=0 turns the recording off (CI: faster, no ffmpeg needed)
@@ -76,10 +76,12 @@ class GX:
         self.work = Path(workdir or tempfile.mkdtemp(prefix=f"gx_{name}_",
                                                      dir=os.environ.get("GX_WORKDIR")))
         self.work.mkdir(parents=True, exist_ok=True)
-        shutil.copy(REPO / f"{rom}.gbc", self.work / f"{rom}.gbc")
-        shutil.copy(REPO / f"{rom}.sym", self.work / f"{rom}.sym")
+        # rom_dir: another build (e.g. an older release for save-compat tests), else the repo's
+        src = self.src = Path(rom_dir) if rom_dir else REPO
+        shutil.copy(src / f"{rom}.gbc", self.work / f"{rom}.gbc")
+        shutil.copy(src / f"{rom}.sym", self.work / f"{rom}.sym")
         if sav:
-            shutil.copy(sav, self.work / f"{rom}.sav")
+            shutil.copy(sav, self.work / f"{rom}.gbc.ram")  # PyBoy loads <rom>.ram
         self.sym = _parse_sym(self.work / f"{rom}.sym")
         self.species = _species_names()
         self._consts = {}
@@ -90,6 +92,7 @@ class GX:
         # False: no wild / trainer battle can start while walking (step())
         self.encounters = True
         self.hits = {}
+        self._stopped = False
         self.watch(PROMPT)
         self._prompts_done = 0  # text waits already answered by a press
         self._mark = {}
@@ -148,7 +151,15 @@ class GX:
                  "-i", str(self._audio_path), "-c:v", "copy", "-c:a", "aac",
                  "-b:a", "128k", "-shortest", str(self.video_path)], check=True)
             self._ff = None
-        self.pb.stop(save=False)
+        if not self._stopped:
+            self.pb.stop(save=False)
+
+    def stop_save(self, path):
+        """Stop the emulator and write the cartridge RAM (the .sav) to `path`;
+        call close() afterwards for the video."""
+        with open(path, "wb") as f:
+            self.pb.stop(save=True, ram_file=f)
+        self._stopped = True
 
     # ---------------------------------------------------------------- memory
     def addr(self, name):
@@ -211,7 +222,7 @@ class GX:
             src = self.work / "const.asm"
             src.write_text('INCLUDE "includes.asm"\n' + "".join(
                 f'PRINTLN "{n}=", {n}\n' for n in missing))
-            out = subprocess.run(["rgbasm", "-I", str(REPO), "-o", str(self.work / "const.o"),
+            out = subprocess.run(["rgbasm", "-I", str(self.src), "-o", str(self.work / "const.o"),
                                   str(src)], capture_output=True, text=True, check=True).stdout
             for line in out.splitlines():
                 k, v = line.split("=")
@@ -564,6 +575,42 @@ class GX:
         ok = self.wait_until(lambda: self.r8("wCurMap") == 0 and self.r8("wJoyIgnore") == 0, 900)
         self.tick(30)
         return ok
+
+    def on_screen(self, text):
+        """True if `text` appears on one line of the screen (tile map)."""
+        return any(text in self.screen_text(0, r) for r in range(18))
+
+    def continue_game(self, max_frames=3600):
+        """Release ROM with a save: title screen, CONTINUE, then A through whatever
+        follows (the player box, and any one-time screen a later build adds on
+        CONTINUE, e.g. setting the clock: A confirms its default) until the
+        overworld is playable. Returns False on timeout."""
+        start = self._frame
+        while not self.on_screen("CONTINUE") and self._frame - start < max_frames:
+            self.press("a", after=40)  # logo, title screen
+        calm = 0
+        while self._frame - start < max_frames:
+            if self.ready() and not self.on_screen("CONTINUE") and not self.on_screen("PLAYER"):
+                calm += 1
+                if calm >= 30:
+                    return True
+                self.tick()
+            else:
+                calm = 0
+                self.press("a", after=60)
+        return False
+
+    def save_game(self):
+        """START > SAVE: A through every prompt (YES, overwrite) until the game
+        data is written (SaveGameData called). Returns True once it was."""
+        self.watch("SaveGameData")
+        n = self.hits["SaveGameData"]
+        self.start_menu("SAVE")
+        self.a_until(lambda: self.hits["SaveGameData"] > n, 12, gap=90)
+        self.tick(180)
+        self.press("b", after=30)
+        self.settle()
+        return self.hits["SaveGameData"] > n
 
     def ready(self):
         """Player controllable on the overworld (no script, text or walk running).

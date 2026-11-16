@@ -29,3 +29,4 @@
 *.sn*
 *.sa*
 *.sg1
+!tools/gx/tests/save-compat/fixtures/*.sav

@@ -55,6 +55,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `french/b52_french_tour.py` | Official French text (B5.2) | screen tour with captures: title, New Game (player names, naming screen), START menu, bag, party, status screen (2 pages), Pokédex entry (TAI / PDS, m / kg tiles), trainer card, save box, PC, battle menu and "ennemi" after the name, shop with "¥" after the price |
 | `french/b52_english_scan.py` | No English left (B5.2) | every game string of the sources scanned for common English words, except the B5.3 list (`tools/gx/fr_todo.txt`); the charmap has no English contraction nor feet / inches tile |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
+| `save-compat/b5_old_save.py` | old-save compatibility (B5) | save made by the build before Batch 5 (`fixtures/b54ff977.sav` + `.json`, rebuilt by `make_old_save.py --regenerate`): CONTINUE (a one-time clock screen is confirmed), 20 RAM regions byte for byte (catch rate / happiness byte skipped, play time and event / pokédex bits loose), map and coordinates, a step, START > SAVE, reload and compare again. Release ROM only: the debug ROM has no CONTINUE |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).
