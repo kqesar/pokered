@@ -176,12 +176,24 @@ HappinessStep::
 ; holds the species' catch rate in the happiness byte of every mon; sets
 ; BASE_HAPPINESS in the party, the current box, the day care mon and the boxes in
 ; SRAM, then the current version. A later format change adds its step here and
-; raises GX_SAVE_VERSION.
+; raises GX_SAVE_VERSION. Version 2 renames the default English nicknames
+; (rename_english_nicks.asm).
 UpgradeGXSave::
 	ld a, [wGXSaveVersion]
 	and GX_SAVE_VERSION_MASK
-	cp 1
+	cp GX_SAVE_VERSION
 	ret nc
+	cp 1
+	call c, .happinessStep
+	callfar RenameEnglishNicknames ; version < 2
+	ld a, [wGXSaveVersion]
+	and 1 << BIT_HAPPINESS_STEP_PHASE
+	or GX_SAVE_VERSION
+	ld [wGXSaveVersion], a
+	ret
+
+; version 0 to 1
+.happinessStep
 	ld a, [wPartyCount]
 	ld c, PARTY_LENGTH + 1
 	ld hl, wPartyMon1Happiness
@@ -206,10 +218,6 @@ UpgradeGXSave::
 	xor a ; RAMG_SRAM_DISABLE
 	ld [rRAMG], a
 .done
-	ld a, [wGXSaveVersion]
-	and 1 << BIT_HAPPINESS_STEP_PHASE
-	or GX_SAVE_VERSION
-	ld [wGXSaveVersion], a
 	ret
 
 ; a = number of mons (ignored if not below c), hl = happiness of the first,

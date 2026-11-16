@@ -26,6 +26,8 @@ How the comparison is loose, on purpose:
   rate before Batch 5 and is asserted to be 70 instead;
 - play time: hours and minutes may only grow (the clock runs while the test plays);
 - pokedex and event flags: every old bit must still be set (later builds may add bits).
+Nicknames are compared byte for byte too: every nickname of this fixture is a custom one, so
+the save version 2 rename (b5_nick_rename.py) leaves them alone.
 Everything else (names, species, levels, moves, HP, DVs, exp, items, money, badges,
 options, box, map, coordinates) must be byte for byte the same."""
 import json
