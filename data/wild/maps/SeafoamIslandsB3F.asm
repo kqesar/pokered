@@ -1,5 +1,28 @@
 SeafoamIslandsB3FWildMons:
-	def_grass_wildmons 8 ; encounter rate
+	def_grass_wildmons 8, 8, 8 ; encounter rates: morning, day, night
+	; morning
+	db 31, JYNX
+	db 31, JYNX
+	db 33, JYNX
+	db 35, JYNX
+	db 29, DEWGONG
+	db 31, DEWGONG
+	db 31, KINGLER
+	db 29, KINGLER
+	db 39, VAPOREON
+	db 37, VAPOREON
+	; day
+	db 31, JYNX
+	db 31, JYNX
+	db 33, JYNX
+	db 35, JYNX
+	db 29, DEWGONG
+	db 31, DEWGONG
+	db 31, KINGLER
+	db 29, KINGLER
+	db 39, VAPOREON
+	db 37, VAPOREON
+	; night
 	db 31, JYNX
 	db 31, JYNX
 	db 33, JYNX

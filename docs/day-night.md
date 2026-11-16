@@ -149,6 +149,7 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 | Weekday | `callfar GetWeekday`: `a` = `wCurDay % 7`, 0 = Sunday. Names: `callfar GetWeekdayName` (`a` = weekday, `de` = 9-byte buffer, `@` terminated; trainer card) |
 | "Once a day" (grooming, B5.11) | store `wCurDay` in a saved byte and compare. It wraps at 140 days, so a stored day equals the current one again after 140 days: cheap and good enough, or add a saved flag |
 | Hour edges | `MORN_HOUR` 4, `DAY_HOUR` 10, `NITE_HOUR` 18 |
+| Wild grass (B5.8) | `wGrassRate` / `wGrassMons` hold the current period's table: see Encounters below |
 
 ## Left out of Crystal
 
@@ -158,6 +159,197 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 - The `RestartClock` screen (day / hour / minute with LEFT / RIGHT) is replaced by the
   same screens as New Game.
 - The 12-hour display and the DST questions of the Pokégear.
+
+## Encounters (B5.8)
+
+Wild grass encounters follow the time of day, as in Crystal: the same route holds
+different species in the morning, by day and at night, and some maps change their
+encounter rate too. Surf and fishing do not change (Crystal neither).
+
+### Data
+
+`def_grass_wildmons` now takes **three encounter rates** (morning, day, night) and is followed by
+**three tables of 10 slots** (`db level, species`), in that order. A map with no grass is
+`def_grass_wildmons 0, 0, 0` and has no table. The ten slot odds
+(`data/wild/probabilities.asm`) are unchanged: slot 8 is still the 4 % one.
+
+```
+Route1WildMons:
+	def_grass_wildmons 25, 25, 25 ; encounter rates: morning, day, night
+	; morning
+	db  3, PIDGEY
+	...
+	; day
+	...
+	; night
+	...
+	end_grass_wildmons
+
+	def_water_wildmons 0 ; encounter rate     (not time-based)
+	end_water_wildmons
+```
+
+The macros assert the size of each block (3 bytes, or `GRASSDATA_LENGTH` = 63). The records
+moved out of bank 3, which was full, into their own section `Wild Data`
+(`data/wild/maps.asm`, included by `main.asm`); `WildDataPointers` (`data/wild/grass_water.asm`)
+stays in bank 3 and the code there reads the records with `GetFarByte`
+(`ReadWildByte`, `engine/overworld/wild_mons.asm`).
+
+**Generated, then reviewed by hand.** `tools/gx/gen_timed_wild.py` rewrites the grass block of
+`data/wild/maps/*.asm`. Our table that existed before the step is the **day** table (the
+script reads the middle table of a file that already has three, so it can be run again and
+changes nothing); the morning and night tables are made from it with per-species rules taken
+from pokecrystal's `data/wild/kanto_grass.asm`. Levels never change, the species pairs follow
+the evolution stage the level calls for (Zubat below level 22, Golbat from it...), and the
+**GX 4 % slot** (slot 8: Pichu, Cleffa, Igglybuff, Tyrogue, ... from `new-pokemon.md`) holds the
+same species in the three tables. `gen_timed_wild.py --verify` fetches Crystal's file (or reads one)
+and prints the rates and the swaps Crystal makes, to compare with the rules.
+
+| Rule (day species to night species) | Crystal evidence (day to night, same slot) |
+|---|---|
+| Pidgey, Pidgeotto, Fearow, Doduo, Dodrio to Zubat (below level 22) / Golbat | Route 1, 2, 5, 11, 25: Pidgey / Pidgeotto to Hoothoot / Noctowl (not in this game: the bat takes the night bird's place); Route 9: Fearow to Zubat; Route 26-28: Doduo to Noctowl / Golbat |
+| Spearow to Rattata (below 20) / Raticate; Ekans, Sandshrew to the same; Arbok, Sandslash to Raticate | Route 3, 4, 22: Spearow to Rattata, Ekans to Raticate, Arbok to Rattata; Route 26: Sandslash to Raticate |
+| Caterpie, Weedle to Venonat / Venomoth; Metapod, Kakuna to Oddish / Gloom; Butterfree to Gloom; Beedrill to Venomoth | Route 24, 25: Caterpie to Venonat / Oddish, Butterfree to Gloom |
+| Nidorino, Nidorina to Venonat / Venomoth | Route 13-15: Nidorino to Venonat, Nidorina to Quagsire |
+| Ponyta to Meowth (below 28) / Persian; Rapidash to Persian | Meowth / Persian are Crystal's night mons on Route 5-8 (Rattata to Meowth, Raticate to Persian); Route 22: Ponyta to Rattata; Route 28: Ponyta to Poliwhirl |
+| Growlithe to Gastly / Haunter (from level 25); Arcanine to Haunter | Route 8: Growlithe to Haunter |
+| Rock Tunnel: Cubone to Zubat, Machop to Geodude, Graveler to Haunter | Rock Tunnel 1F / B1F: Cubone to Zubat, Machop to Geodude, Zubat / Marowak to Haunter |
+| Victory Road: Graveler to Golbat, Rhydon to Golem | Victory Road: Graveler to Golbat, Rhyhorn / Rhydon / Sandslash to Graveler |
+| Morning, Route 2 only: Pidgey to Caterpie, Pidgeotto to Butterfree | Route 2: Pidgey to Ledyba, Pidgeotto to Ledian (morning only) |
+| Encounter rates 4 : 2 : 8 in Diglett's Cave | Diglett's Cave: 4 % / 2 % / 8 % |
+
+Crystal's other morning differences are a lower level or a species absent here (Sunkern,
+Slugma); the morning table is therefore the day table everywhere but Route 2. Maps with no
+pattern in Crystal (towers, mansion, Power Plant, Seafoam, Safari Zone, Cerulean Cave,
+Viridian Forest) keep one table for the three periods, and so do Mt. Moon (Crystal's one
+change, Sandshrew to Clefairy, has nothing to act on here) and the routes whose species have no
+rule (Route 3, 5, 8, 9, 10, 14, 21, 23, 24). Route 12 (no grass in Crystal) follows Route 13
+and Route 23 (no such route) Route 26.
+
+Per map, as generated (`gen_timed_wild.py --table`; "same" = the day table):
+
+| Map | Pattern from | Rates (M / D / N) | Morning vs day | Night vs day |
+|-----|--------------|-------------------|----------------|--------------|
+| CeruleanCave1F | none (same table) | 7 / 7 / 7 | same | same |
+| CeruleanCave2F | none (same table) | 8 / 8 / 8 | same | same |
+| CeruleanCaveB1F | none (same table) | 10 / 10 / 10 | same | same |
+| DiglettsCave | DIGLETTS_CAVE | 20 / 10 / 40 | same | same |
+| MtMoon1F | MOUNT_MOON | 5 / 5 / 5 | same | same |
+| MtMoonB1F | MOUNT_MOON | 7 / 7 / 7 | same | same |
+| MtMoonB2F | MOUNT_MOON | 7 / 7 / 7 | same | same |
+| PokemonMansion1F | none (same table) | 8 / 8 / 8 | same | same |
+| PokemonMansion2F | none (same table) | 8 / 8 / 8 | same | same |
+| PokemonMansion3F | none (same table) | 8 / 8 / 8 | same | same |
+| PokemonMansionB1F | none (same table) | 10 / 10 / 10 | same | same |
+| PokemonTower3F | none (same table) | 10 / 10 / 10 | same | same |
+| PokemonTower4F | none (same table) | 10 / 10 / 10 | same | same |
+| PokemonTower5F | none (same table) | 10 / 10 / 10 | same | same |
+| PokemonTower6F | none (same table) | 15 / 15 / 15 | same | same |
+| PokemonTower7F | none (same table) | 15 / 15 / 15 | same | same |
+| PowerPlant | none (same table) | 10 / 10 / 10 | same | same |
+| RockTunnel1F | ROCK_TUNNEL_1F | 5 / 5 / 5 | same | CUBONE to ZUBAT, GRAVELER to HAUNTER, MACHOP to GEODUDE |
+| RockTunnelB1F | ROCK_TUNNEL_B1F | 5 / 5 / 5 | same | CUBONE to ZUBAT, MACHOP to GEODUDE |
+| Route1 | ROUTE_1 | 25 / 25 / 25 | same | PIDGEY to ZUBAT |
+| Route10 | ROUTE_10_NORTH | 30 / 30 / 30 | same | same |
+| Route11 | ROUTE_11 | 20 / 20 / 20 | same | PIDGEY to ZUBAT, SPEAROW to RATTATA |
+| Route12 | ROUTE_13 (no grass in Crystal) | 40 / 40 / 40 | same | ARBOK to RATICATE, EKANS to RATICATE |
+| Route13 | ROUTE_13 | 40 / 40 / 40 | same | BEEDRILL to VENOMOTH, BUTTERFREE to GLOOM |
+| Route14 | ROUTE_14 | 40 / 40 / 40 | same | same |
+| Route15 | ROUTE_15 | 20 / 20 / 20 | same | SANDSHREW to RATICATE, SANDSLASH to RATICATE |
+| Route16 | ROUTE_16 | 40 / 40 / 40 | same | DODUO to GOLBAT, DODUO to ZUBAT |
+| Route17 | ROUTE_17 | 25 / 25 / 25 | same | DODRIO to GOLBAT, DODUO to GOLBAT, PONYTA to MEOWTH, PONYTA to PERSIAN |
+| Route18 | ROUTE_18 | 25 / 25 / 25 | same | FEAROW to GOLBAT, PONYTA to MEOWTH, SPEAROW to RATICATE |
+| Route2 | ROUTE_2 | 40 / 40 / 40 | PIDGEY to CATERPIE | CATERPIE to VENONAT, EKANS to RATTATA, GROWLITHE to GASTLY, PIDGEY to ZUBAT, SPEAROW to RATTATA |
+| Route21 | ROUTE_21 | 25 / 25 / 25 | same | same |
+| Route22 | ROUTE_22 | 40 / 40 / 40 | same | DODUO to ZUBAT, SPEAROW to RATTATA |
+| Route23 | ROUTE_26 (no Route 23 in Crystal) | 40 / 40 / 40 | same | same |
+| Route24 | ROUTE_24 | 30 / 30 / 30 | same | same |
+| Route25 | ROUTE_25 | 40 / 40 / 40 | same | METAPOD to ODDISH |
+| Route3 | ROUTE_3 | 40 / 40 / 40 | same | same |
+| Route4 | ROUTE_4 | 30 / 30 / 30 | same | PIDGEOTTO to ZUBAT, SANDSHREW to RATTATA |
+| Route5 | ROUTE_5 | 25 / 25 / 25 | same | same |
+| Route6 | ROUTE_6 | 25 / 25 / 25 | same | KAKUNA to ODDISH |
+| Route7 | ROUTE_7 | 40 / 40 / 40 | same | GROWLITHE to GASTLY, GROWLITHE to HAUNTER |
+| Route8 | ROUTE_8 | 50 / 50 / 50 | same | same |
+| Route9 | ROUTE_9 | 50 / 50 / 50 | same | same |
+| SafariZoneCenter | none (same table) | 20 / 20 / 20 | same | same |
+| SafariZoneEast | none (same table) | 15 / 15 / 15 | same | same |
+| SafariZoneNorth | none (same table) | 15 / 15 / 15 | same | same |
+| SafariZoneWest | none (same table) | 30 / 30 / 30 | same | same |
+| SeafoamIslands1F | none (same table) | 8 / 8 / 8 | same | same |
+| SeafoamIslandsB1F | none (same table) | 8 / 8 / 8 | same | same |
+| SeafoamIslandsB2F | none (same table) | 8 / 8 / 8 | same | same |
+| SeafoamIslandsB3F | none (same table) | 8 / 8 / 8 | same | same |
+| SeafoamIslandsB4F | none (same table) | 8 / 8 / 8 | same | same |
+| VictoryRoad1F | VICTORY_ROAD | 6 / 6 / 6 | same | GRAVELER to GOLBAT |
+| VictoryRoad2F | VICTORY_ROAD | 6 / 6 / 6 | same | RHYDON to GOLEM |
+| VictoryRoad3F | VICTORY_ROAD | 6 / 6 / 6 | same | same |
+| ViridianForest | none (same table) | 8 / 8 / 8 | same | same |
+
+### Engine
+
+`wGrassRate` / `wGrassMons` keep their Gen 1 layout and size (1 + 20 bytes, saved in
+`wMainData`): they always hold the rate and the table **of the current period**, so nothing
+that reads them changed (`TryDoWildEncounter`, the Old Man glitch, the link code) and **no
+saved byte was added**: a save made before Batch 5 loads as before. Two events fill them:
+
+```mermaid
+flowchart LR
+    MAP["map loads<br/>LoadWildData"] -->|wTimeOfDay| BUF["wGrassRate, wGrassMons<br/>(period's rate + table)"]
+    CLK["UpdateTime: wTimeOfDay<br/>changed since last call"] -->|ReloadGrassWildData| BUF
+    BUF --> ENC["TryDoWildEncounter<br/>(unchanged)"]
+    ROM[("Wild Data bank<br/>3 rates + 3 tables per map")] --> MAP
+    ROM --> CLK
+```
+
+- `LoadWildData` (every map load) reads the record of the map: the rate of the current
+  `wTimeOfDay`, then the 20 bytes of its table into `wGrassMons`; the surf block as before.
+- `UpdateTime` remembers `wTimeOfDay` before the refresh; when the period changed it calls
+  `ReloadGrassWildData`, the same load for the map the player stands in. No stamp byte is
+  needed: the old value is the one on the stack for the length of the call. It happens once at
+  each of 04:00, 10:00 and 18:00, standing still or walking, with no map change.
+- A map with **no grass** is skipped by the reload, so what lives in `wGrassRate` there (the
+  Old Man's name, a link trainer's name: the `wLinkEnemyTrainerName` union) is not overwritten.
+- After CONTINUE the save's `wTimeOfDay` is stale (0 in an old save): the map loads with it
+  and the first refresh of the loop reloads when the real period differs.
+- Alphas are rolled after `TryDoWildEncounter` picked the species: they work at every time of
+  day and are a species of the period's table (+5 levels).
+
+Why not a Crystal-style lookup in ROM at every roll: the buffers are read by other code (the
+Old Man glitch, the link code) and `TryDoWildEncounter` would have needed far reads at each
+step; a reload at the three daily changes costs nothing.
+
+### Pokédex AREA
+
+As in Crystal (`.ScanMapForMon` indexes the nest table with `wTimeOfDay`), the AREA screen shows a
+grass nest only where the species lives **now**; surf and fishing nests are always shown.
+A night-only species (a Zubat on Route 1) reads "area unknown" on that route by day. This is
+`CheckGrassForMon` in `engine/items/item_effects.asm`; `FindWildLocationsOfMon` reads the new
+format with `ReadWildByte`. `tools/gx/audit_dex.py` (which species can be obtained) reads every
+table of every period: a species is obtainable if it appears at some time of day.
+
+### A bug found on the way
+
+`data/wild/maps/SeaRoutes.asm` (Routes 19 and 20) had `def_water_wildmons 5` and **no table**
+(the fix `bf49a3d3` meant to remove the MissingNo. *grass* entries and removed the surf ones
+too). The engine therefore copied the 20 bytes that follow in the ROM, the first bytes of the
+next record (Seafoam Islands 1F), as the surf table: nonsense species. With the new record
+layout those bytes would have changed again, so the original Gen 1 table (Tentacool, Horsea,
+Staryu, Magikarp, Gyarados, Tentacruel) was restored, keeping the rate of 5 (default: to be
+confirmed).
+
+### Tests (`tools/gx/tests/day-night/`)
+
+| Script | Checks |
+|---|---|
+| `b58_data.py` | the sources: 3 rates + 3 x 10 slots with valid species / levels on every grass map, the 4 % slot, levels equal, the day table = the one before the step (git), the files = the generator's output, rates 1 : 1 : 1 but Diglett's Cave, surf single, the Crystal patterns (Route 1, 2) |
+| `b58_layout.py` | wGrassRate / wGrassMons layout and saved size (1941 bytes), the ROM bytes of all 248 maps = the sources, both ROMs |
+| `b58_tables.py` | for every grass map at 07:00, 12:00, 22:00 and 03:00: `LoadWildData` and the `UpdateTime` reload give the period's rate and table; the same period leaves the buffer alone; surf data and no-grass maps untouched; seven named routes |
+| `b58_clock_switch.py` | on Route 1, standing and walking: 17:59 to 18:00, 3:59 to 4:00, 9:59 to 10:00, 23:59 to 0:00 switch (or not) the table without leaving the map; a marker survives inside a period |
+| `b58_encounters.py` | 360 `TryDoWildEncounter` calls per period: night species only (Zubat, never Pidgey) and the reverse by day, shares within 12 points of the slot odds, the rate; real battles at night (plain and forced alpha) |
+| `b58_dex_area.py` | `FindWildLocationsOfMon` of 12 species at 3 periods against the tables; the town map of Zubat |
+| `b58_water_fishing.py` | surf tables identical at every period (21 maps), surf encounters, Super / Good Rod |
+| `b58_old_save.py` | a save of the game before Batch 5 (release ROM): loads, Route 1 tables and encounters; the same save patched as made on Route 1 by the old engine gets the night table after CONTINUE |
 
 ## Header and the banking mode
 

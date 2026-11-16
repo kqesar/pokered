@@ -1,15 +1,38 @@
 SafariZoneWestWildMons:
-	def_grass_wildmons 30 ; encounter rate
-	db 25, NIDORAN_M ; alt palette
-	db 26, DODUO ; alt palette
-	db 23, VENONAT ; alt palette
-	db 24, ODDISH ; alt palette
-	db 33, TAUROS ; alt palette
-	db 26, GLOOM ; alt palette
-	db 25, TAUROS ; alt palette
-	db 31, VENOMOTH ; alt palette
-	db 26, KANGASKHAN 
-	db 28, KANGASKHAN 
+	def_grass_wildmons 30, 30, 30 ; encounter rates: morning, day, night
+	; morning
+	db 25, NIDORAN_M
+	db 26, DODUO
+	db 23, VENONAT
+	db 24, ODDISH
+	db 33, TAUROS
+	db 26, GLOOM
+	db 25, TAUROS
+	db 31, VENOMOTH
+	db 26, KANGASKHAN
+	db 28, KANGASKHAN
+	; day
+	db 25, NIDORAN_M
+	db 26, DODUO
+	db 23, VENONAT
+	db 24, ODDISH
+	db 33, TAUROS
+	db 26, GLOOM
+	db 25, TAUROS
+	db 31, VENOMOTH
+	db 26, KANGASKHAN
+	db 28, KANGASKHAN
+	; night
+	db 25, NIDORAN_M
+	db 26, DODUO
+	db 23, VENONAT
+	db 24, ODDISH
+	db 33, TAUROS
+	db 26, GLOOM
+	db 25, TAUROS
+	db 31, VENOMOTH
+	db 26, KANGASKHAN
+	db 28, KANGASKHAN
 	end_grass_wildmons
 
 	def_water_wildmons 7 ; encounter rate

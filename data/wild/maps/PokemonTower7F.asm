@@ -1,5 +1,28 @@
 PokemonTower7FWildMons:
-	def_grass_wildmons 15 ; encounter rate
+	def_grass_wildmons 15, 15, 15 ; encounter rates: morning, day, night
+	; morning
+	db 24, GASTLY
+	db 25, GASTLY
+	db 23, HAUNTER
+	db 24, HAUNTER
+	db 25, HAUNTER
+	db 28, HAUNTER
+	db 22, MAROWAK
+	db 24, MAROWAK
+	db 29, HAUNTER
+	db 30, HAUNTER
+	; day
+	db 24, GASTLY
+	db 25, GASTLY
+	db 23, HAUNTER
+	db 24, HAUNTER
+	db 25, HAUNTER
+	db 28, HAUNTER
+	db 22, MAROWAK
+	db 24, MAROWAK
+	db 29, HAUNTER
+	db 30, HAUNTER
+	; night
 	db 24, GASTLY
 	db 25, GASTLY
 	db 23, HAUNTER

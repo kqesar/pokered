@@ -1,5 +1,28 @@
 Route14WildMons:
-	def_grass_wildmons 40 ; encounter rate
+	def_grass_wildmons 40, 40, 40 ; encounter rates: morning, day, night
+	; morning
+	db 25, MEOWTH
+	db 26, PERSIAN
+	db 28, JIGGLYPUFF
+	db 29, WIGGLYTUFF
+	db 29, JIGGLYPUFF
+	db 30, WIGGLYTUFF
+	db 28, PERSIAN
+	db 30, PERSIAN
+	db 28, TAUROS
+	db 32, TAUROS
+	; day
+	db 25, MEOWTH
+	db 26, PERSIAN
+	db 28, JIGGLYPUFF
+	db 29, WIGGLYTUFF
+	db 29, JIGGLYPUFF
+	db 30, WIGGLYTUFF
+	db 28, PERSIAN
+	db 30, PERSIAN
+	db 28, TAUROS
+	db 32, TAUROS
+	; night
 	db 25, MEOWTH
 	db 26, PERSIAN
 	db 28, JIGGLYPUFF

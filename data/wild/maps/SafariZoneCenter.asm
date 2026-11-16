@@ -1,15 +1,38 @@
 SafariZoneCenterWildMons:
-	def_grass_wildmons 20 ; encounter rate
-	db 28, NIDORAN_M ; alt palette
-	db 25, RHYHORN ; alt palette
-	db 26, VENONAT ; alt palette
-	db 24, EXEGGCUTE ; alt palette
-	db 31, NIDORINA ; alt palette
-	db 25, EXEGGCUTE ; alt palette
-	db 31, NIDORINO ; alt palette
-	db 30, PARASECT ; alt palette
-	db 24, HAPPINY ; GX (was 28, SCYTHER ; alt palette)
-	db 27, SCYTHER ; alt palette
+	def_grass_wildmons 20, 20, 20 ; encounter rates: morning, day, night
+	; morning
+	db 28, NIDORAN_M
+	db 25, RHYHORN
+	db 26, VENONAT
+	db 24, EXEGGCUTE
+	db 31, NIDORINA
+	db 25, EXEGGCUTE
+	db 31, NIDORINO
+	db 30, PARASECT
+	db 24, HAPPINY
+	db 27, SCYTHER
+	; day
+	db 28, NIDORAN_M
+	db 25, RHYHORN
+	db 26, VENONAT
+	db 24, EXEGGCUTE
+	db 31, NIDORINA
+	db 25, EXEGGCUTE
+	db 31, NIDORINO
+	db 30, PARASECT
+	db 24, HAPPINY
+	db 27, SCYTHER
+	; night
+	db 28, NIDORAN_M
+	db 25, RHYHORN
+	db 26, VENONAT
+	db 24, EXEGGCUTE
+	db 31, NIDORINA
+	db 25, EXEGGCUTE
+	db 31, NIDORINO
+	db 30, PARASECT
+	db 24, HAPPINY
+	db 27, SCYTHER
 	end_grass_wildmons
 
 	def_water_wildmons 7 ; encounter rate

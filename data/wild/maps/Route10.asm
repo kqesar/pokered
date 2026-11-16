@@ -1,5 +1,28 @@
 Route10WildMons:
-	def_grass_wildmons 30 ; encounter rate
+	def_grass_wildmons 30, 30, 30 ; encounter rates: morning, day, night
+	; morning
+	db 16, VOLTORB
+	db 16, MAGNEMITE
+	db 17, VOLTORB
+	db 18, MAGNEMITE
+	db 17, KOFFING
+	db 19, MAGNEMITE
+	db 17, VOLTORB
+	db 18, KOFFING
+	db 20, MAGNEMITE
+	db 21, MAGNEMITE
+	; day
+	db 16, VOLTORB
+	db 16, MAGNEMITE
+	db 17, VOLTORB
+	db 18, MAGNEMITE
+	db 17, KOFFING
+	db 19, MAGNEMITE
+	db 17, VOLTORB
+	db 18, KOFFING
+	db 20, MAGNEMITE
+	db 21, MAGNEMITE
+	; night
 	db 16, VOLTORB
 	db 16, MAGNEMITE
 	db 17, VOLTORB

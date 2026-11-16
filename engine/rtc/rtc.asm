@@ -56,10 +56,20 @@ ClearRTCCarry::
 ; iteration; the encounter, palette and evolution code can call it for a fresh value
 ; before reading wTimeOfDay). Preserves nothing: save what you need.
 UpdateTime::
+	ld a, [wTimeOfDay]
+	push af
 	call GetClock
 	call FixDays
 	call FixTime
-	; fall through
+	call GetTimeOfDay
+	pop bc ; b = the period before
+	ld a, [wTimeOfDay]
+	cp b
+	ret z
+	; the period changed: the grass table of the map follows it (B5.8, docs/day-night.md)
+	callfar ReloadGrassWildData
+	ret
+
 GetTimeOfDay:
 ; wTimeOfDay from hHours: 0400-0959 morning, 1000-1759 day, 1800-0359 night
 	ldh a, [hHours]

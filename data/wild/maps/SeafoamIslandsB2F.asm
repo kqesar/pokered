@@ -1,5 +1,28 @@
 SeafoamIslandsB2FWildMons:
-	def_grass_wildmons 8 ; encounter rate
+	def_grass_wildmons 8, 8, 8 ; encounter rates: morning, day, night
+	; morning
+	db 25, SEEL
+	db 26, SEEL
+	db 25, WARTORTLE
+	db 26, WARTORTLE
+	db 28, JYNX
+	db 30, JYNX
+	db 35, JYNX
+	db 37, JYNX
+	db 33, VAPOREON
+	db 37, VAPOREON
+	; day
+	db 25, SEEL
+	db 26, SEEL
+	db 25, WARTORTLE
+	db 26, WARTORTLE
+	db 28, JYNX
+	db 30, JYNX
+	db 35, JYNX
+	db 37, JYNX
+	db 33, VAPOREON
+	db 37, VAPOREON
+	; night
 	db 25, SEEL
 	db 26, SEEL
 	db 25, WARTORTLE

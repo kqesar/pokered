@@ -126,21 +126,23 @@ MACRO? end_bit_array
 ENDM
 
 MACRO? def_grass_wildmons
-;\1: encounter rate
-	DEF CURRENT_GRASS_WILDMONS_RATE = \1
-	REDEF CURRENT_GRASS_WILDMONS_LABEL EQUS "._def_grass_wildmons_\1"
+;\1, \2, \3: encounter rate in the morning, the day and the night (0, 0, 0: no grass).
+; Followed by three tables of NUM_WILDMONS "db level, species", in that order
+; (GX, docs/day-night.md; wTimeOfDay picks the table and the rate).
+	DEF CURRENT_GRASS_WILDMONS_RATES = (\1) | (\2) | (\3)
+	REDEF CURRENT_GRASS_WILDMONS_LABEL EQUS "._def_grass_wildmons_\1_\2_\3"
 {CURRENT_GRASS_WILDMONS_LABEL}:
-	db \1
+	db \1, \2, \3
 ENDM
 
 MACRO? end_grass_wildmons
 	DEF x = @ - {CURRENT_GRASS_WILDMONS_LABEL}
-	IF CURRENT_GRASS_WILDMONS_RATE == 0
-		ASSERT 1 == x, \
-			"def_grass_wildmons {d:CURRENT_GRASS_WILDMONS_RATE}: expected 1 byte, got {d:x}"
+	IF CURRENT_GRASS_WILDMONS_RATES == 0
+		ASSERT 3 == x, \
+			"def_grass_wildmons 0, 0, 0: expected 3 bytes, got {d:x}"
 	ELSE
-		ASSERT WILDDATA_LENGTH == x, \
-			"def_grass_wildmons {d:CURRENT_GRASS_WILDMONS_RATE}: expected {d:WILDDATA_LENGTH} bytes, got {d:x}"
+		ASSERT GRASSDATA_LENGTH == x, \
+			"def_grass_wildmons: expected {d:GRASSDATA_LENGTH} bytes, got {d:x}"
 	ENDC
 ENDM
 

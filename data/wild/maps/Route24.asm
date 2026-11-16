@@ -1,5 +1,28 @@
 Route24WildMons:
-	def_grass_wildmons 30 ; encounter rate
+	def_grass_wildmons 30, 30, 30 ; encounter rates: morning, day, night
+	; morning
+	db  7, ABRA
+	db  8, STARYU
+	db 12, ABRA
+	db 12, KRABBY
+	db 13, KRABBY
+	db 10, ABRA
+	db 14, KRABBY
+	db 13, STARYU
+	db  8, LICKITUNG
+	db 12, LICKITUNG
+	; day
+	db  7, ABRA
+	db  8, STARYU
+	db 12, ABRA
+	db 12, KRABBY
+	db 13, KRABBY
+	db 10, ABRA
+	db 14, KRABBY
+	db 13, STARYU
+	db  8, LICKITUNG
+	db 12, LICKITUNG
+	; night
 	db  7, ABRA
 	db  8, STARYU
 	db 12, ABRA

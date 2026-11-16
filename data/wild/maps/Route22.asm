@@ -1,5 +1,6 @@
 Route22WildMons:
-	def_grass_wildmons 40 ; encounter rate
+	def_grass_wildmons 40, 40, 40 ; encounter rates: morning, day, night
+	; morning
 	db  3, NIDORAN_M
 	db  3, NIDORAN_F
 	db  4, MEOWTH
@@ -8,6 +9,28 @@ Route22WildMons:
 	db  2, SPEAROW
 	db  3, DODUO
 	db  5, DODUO
+	db  3, NIDORAN_F
+	db  4, NIDORAN_F
+	; day
+	db  3, NIDORAN_M
+	db  3, NIDORAN_F
+	db  4, MEOWTH
+	db  4, NIDORAN_M
+	db  2, MEOWTH
+	db  2, SPEAROW
+	db  3, DODUO
+	db  5, DODUO
+	db  3, NIDORAN_F
+	db  4, NIDORAN_F
+	; night
+	db  3, NIDORAN_M
+	db  3, NIDORAN_F
+	db  4, MEOWTH
+	db  4, NIDORAN_M
+	db  2, MEOWTH
+	db  2, RATTATA
+	db  3, ZUBAT
+	db  5, ZUBAT
 	db  3, NIDORAN_F
 	db  4, NIDORAN_F
 	end_grass_wildmons

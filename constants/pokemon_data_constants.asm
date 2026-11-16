@@ -103,6 +103,8 @@ DEF NUM_GROWTH_RATES EQU const_value
 ; wild data (see data/wild/maps/*.asm)
 DEF NUM_WILDMONS EQU 10
 DEF WILDDATA_LENGTH EQU 1 + NUM_WILDMONS * 2
+; grass (GX): 3 encounter rates (morning, day, night), then 3 tables of NUM_WILDMONS * 2 bytes
+DEF GRASSDATA_LENGTH EQU 3 + 3 * NUM_WILDMONS * 2
 
 ; PP in box_struct (see macros/ram.asm)
 DEF PP_UP_MASK EQU %11000000 ; number of PP Up used

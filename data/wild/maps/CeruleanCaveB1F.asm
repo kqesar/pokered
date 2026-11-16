@@ -1,5 +1,28 @@
 CeruleanCaveB1FWildMons:
-	def_grass_wildmons 10 ; encounter rate
+	def_grass_wildmons 10, 10, 10 ; encounter rates: morning, day, night
+	; morning
+	db 80, CHANSEY
+	db 85, CHANSEY
+	db 80, CHANSEY
+	db 85, CHANSEY
+	db 90, CHANSEY
+	db 100, CHANSEY
+	db 100, CHANSEY
+	db 90, CHANSEY
+	db 80, CLEFABLE
+	db 85, CLEFABLE
+	; day
+	db 80, CHANSEY
+	db 85, CHANSEY
+	db 80, CHANSEY
+	db 85, CHANSEY
+	db 90, CHANSEY
+	db 100, CHANSEY
+	db 100, CHANSEY
+	db 90, CHANSEY
+	db 80, CLEFABLE
+	db 85, CLEFABLE
+	; night
 	db 80, CHANSEY
 	db 85, CHANSEY
 	db 80, CHANSEY

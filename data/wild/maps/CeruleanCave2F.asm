@@ -1,5 +1,28 @@
 CeruleanCave2FWildMons:
-	def_grass_wildmons 8 ; encounter rate
+	def_grass_wildmons 8, 8, 8 ; encounter rates: morning, day, night
+	; morning
+	db 65, DITTO
+	db 75, DITTO
+	db 55, DITTO
+	db 60, ARCANINE
+	db 55, GENGAR
+	db 57, GENGAR
+	db 62, ARCANINE
+	db 54, MAGMAR
+	db 65, MAGMAR
+	db 70, MAGMAR
+	; day
+	db 65, DITTO
+	db 75, DITTO
+	db 55, DITTO
+	db 60, ARCANINE
+	db 55, GENGAR
+	db 57, GENGAR
+	db 62, ARCANINE
+	db 54, MAGMAR
+	db 65, MAGMAR
+	db 70, MAGMAR
+	; night
 	db 65, DITTO
 	db 75, DITTO
 	db 55, DITTO

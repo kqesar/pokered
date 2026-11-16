@@ -53,6 +53,14 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
 | `french/b51_french_glyphs.py` | French font (B5.1) | code points of the accents / elisions, VRAM tiles = `font.png` in the START menu, party, bag, Pokédex, status screen, trainer card and battle, no clash with the EXP bar, sheet decoded back by `screen_text`, Pokédex m / k / g tiles |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
+| `day-night/b58_data.py` | time-based wild data (B5.8) | 3 rates + 3 tables of 10 on every grass map, valid species / levels, the 4 % slot in the 3 tables, the day table = the old one, files = generator output, Crystal patterns, surf single |
+| `day-night/b58_layout.py` | wild data in the ROM | wGrassRate / wGrassMons layout and saved size unchanged, the ROM bytes of all 248 maps = the sources, both ROMs |
+| `day-night/b58_tables.py` | grass table per period | every grass map at 07:00 / 12:00 / 22:00 / 03:00: map load and `UpdateTime` reload give the period's rate and table, same period untouched, surf data and no-grass maps left alone |
+| `day-night/b58_clock_switch.py` | period change in the grass | Route 1 standing and walking across 17:59 / 3:59 / 9:59 / 23:59: the table switches (or not) without a map change |
+| `day-night/b58_encounters.py` | encounters by period | 360 engine rolls per period (night: Zubat never Pidgey, day: the reverse), slot shares, rate, real night battles incl. a forced alpha |
+| `day-night/b58_dex_area.py` | Pokédex AREA by period | FindWildLocationsOfMon of 12 species at 3 periods vs the tables, Zubat's town map |
+| `day-night/b58_water_fishing.py` | surf and fishing | the same surf tables and species at every period, Super / Good Rod |
+| `day-night/b58_old_save.py` | old save with time-based tables | a pre-Batch 5 save loads, gets the right table on Route 1; patched as a Route 1 save of the old engine it gets the night table |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).

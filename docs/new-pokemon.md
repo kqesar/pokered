@@ -59,7 +59,8 @@ lives in a separate table (see [special-split.md](special-split.md)).
 Gen 1 has neither friendship nor a day/night cycle: friendship evolutions became level
 evolutions (Crobat, Blissey, the babies), and time-of-day / move-based ones became
 stones or levels (Espeon, Umbreon, Lickilicky, Tangrowth, Annihilape, Mime Jr.).
-Each wild species replaces the 4 % slot of its area; the species it replaced still
+Each wild species replaces the 4 % slot of its area (the same species in the morning, day and
+night tables, see [day-night.md](day-night.md#encounters-b58)); the species it replaced still
 appears in another slot.
 
 ## Items

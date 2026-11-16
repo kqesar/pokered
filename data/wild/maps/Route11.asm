@@ -1,5 +1,6 @@
 Route11WildMons:
-	def_grass_wildmons 20 ; encounter rate
+	def_grass_wildmons 20, 20, 20 ; encounter rates: morning, day, night
+	; morning
 	db 14, SPEAROW
 	db 15, DROWZEE
 	db 13, PIDGEY
@@ -8,7 +9,29 @@ Route11WildMons:
 	db 14, DROWZEE
 	db 15, SCYTHER
 	db 16, SCYTHER
-	db 12, MIME_JR ; GX (was 11, TAUROS)
+	db 12, MIME_JR
+	db 15, TAUROS
+	; day
+	db 14, SPEAROW
+	db 15, DROWZEE
+	db 13, PIDGEY
+	db 10, DROWZEE
+	db 13, DROWZEE
+	db 14, DROWZEE
+	db 15, SCYTHER
+	db 16, SCYTHER
+	db 12, MIME_JR
+	db 15, TAUROS
+	; night
+	db 14, RATTATA
+	db 15, DROWZEE
+	db 13, ZUBAT
+	db 10, DROWZEE
+	db 13, DROWZEE
+	db 14, DROWZEE
+	db 15, SCYTHER
+	db 16, SCYTHER
+	db 12, MIME_JR
 	db 15, TAUROS
 	end_grass_wildmons
 

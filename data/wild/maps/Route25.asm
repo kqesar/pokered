@@ -1,5 +1,6 @@
 Route25WildMons:
-	def_grass_wildmons 40 ; encounter rate
+	def_grass_wildmons 40, 40, 40 ; encounter rates: morning, day, night
+	; morning
 	db  8, ABRA
 	db  9, BELLSPROUT
 	db 11, ABRA
@@ -8,6 +9,28 @@ Route25WildMons:
 	db 12, ABRA
 	db 14, BELLSPROUT
 	db 10, METAPOD
+	db  7, PINSIR
+	db  8, PINSIR
+	; day
+	db  8, ABRA
+	db  9, BELLSPROUT
+	db 11, ABRA
+	db 12, BELLSPROUT
+	db 13, BELLSPROUT
+	db 12, ABRA
+	db 14, BELLSPROUT
+	db 10, METAPOD
+	db  7, PINSIR
+	db  8, PINSIR
+	; night
+	db  8, ABRA
+	db  9, BELLSPROUT
+	db 11, ABRA
+	db 12, BELLSPROUT
+	db 13, BELLSPROUT
+	db 12, ABRA
+	db 14, BELLSPROUT
+	db 10, ODDISH
 	db  7, PINSIR
 	db  8, PINSIR
 	end_grass_wildmons

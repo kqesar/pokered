@@ -1,5 +1,6 @@
 SeafoamIslandsB4FWildMons:
-	def_grass_wildmons 8 ; encounter rate
+	def_grass_wildmons 8, 8, 8 ; encounter rates: morning, day, night
+	; morning
 	db 31, KINGLER
 	db 31, KINGLER
 	db 33, KINGLER
@@ -8,7 +9,29 @@ SeafoamIslandsB4FWildMons:
 	db 31, DEWGONG
 	db 31, VAPOREON
 	db 29, VAPOREON
-	db 29, BAGON ; GX (was 39, VAPOREON)
+	db 29, BAGON
+	db 32, VAPOREON
+	; day
+	db 31, KINGLER
+	db 31, KINGLER
+	db 33, KINGLER
+	db 33, KINGLER
+	db 29, DEWGONG
+	db 31, DEWGONG
+	db 31, VAPOREON
+	db 29, VAPOREON
+	db 29, BAGON
+	db 32, VAPOREON
+	; night
+	db 31, KINGLER
+	db 31, KINGLER
+	db 33, KINGLER
+	db 33, KINGLER
+	db 29, DEWGONG
+	db 31, DEWGONG
+	db 31, VAPOREON
+	db 29, VAPOREON
+	db 29, BAGON
 	db 32, VAPOREON
 	end_grass_wildmons
 

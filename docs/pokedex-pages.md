@@ -27,7 +27,7 @@ set): A or B then closes it as before, so catching stays quick.
 
 ## AREA: super rod spots
 
-Gen 1's AREA entry shows the grass and surf nests found in `WildDataPointers`. GX
+Gen 1's AREA entry shows the grass and surf nests found in `WildDataPointers` (the grass ones of the current time of day only, as in Crystal: see [day-night.md](day-night.md#encounters-b58)). GX
 adds the **Super Rod** spots (`SuperRodData`, data/wild/super_rod.asm), where the GX
 water species (Kingdra, Politoed, Slowking) and most fish come from.
 
