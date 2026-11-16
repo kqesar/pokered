@@ -77,6 +77,10 @@
 	; needed for ShowPokedexDataInternal (see engine/menus/pokedex.asm)
 	charmap "′",         $60 ; gfx/pokedex/pokedex.png
 	charmap "″",         $61 ; gfx/pokedex/pokedex.png
+	; French height / weight units (m, k and the g tile): same tiles, gone with ′ ″ in B5.2
+	charmap "<M>",       $60 ; gfx/pokedex/pokedex.png
+	charmap "<K>",       $61 ; gfx/pokedex/pokedex.png
+	charmap "<G>",       $62 ; gfx/pokedex/pokedex.png
 
 	; needed for StatusScreen (see engine/pokemon/status_screen.asm)
 	charmap "<BOLD_P>",  $72 ; gfx/font/P.1bpp
@@ -151,11 +155,40 @@
 	charmap "z",         $b9
 
 	charmap "é",         $ba
-	charmap "'d",        $bb
-	charmap "'l",        $bc
-	charmap "'s",        $bd
+	charmap "+",         $bb ; ATTAQUE +; took the tile of the English "'d" (token removed)
+	charmap "'l",        $bc ; English contractions: they go when the French text replaces
+	charmap "'s",        $bd ; the English one (B5.2), except "'s": "J'suis" is J + "'s"
 	charmap "'t",        $be
 	charmap "'v",        $bf
+
+	; French glyphs, drawn by tools/gx/gen_french_glyphs.py in gfx/gs/font.png.
+	; Free tiles of the GS font: $c0-$c8 stay the EXP bar (color/load_hp_and_exp_bar.asm),
+	; $dd-$df the GX marks below; the trainer card overwrites $d6-$df (it prints no French
+	; text with these). pokered-fr's code points differ, only the tokens matter.
+	; An elision is a letter and its apostrophe in one tile ("l'eau" is 4 tiles).
+	; Uppercase "J'" is not a token: J and the apostrophe $e0 (2 tiles).
+	charmap "à",         $c9
+	charmap "è",         $ca
+	charmap "ù",         $cb
+	charmap "ç",         $cc
+	charmap "â",         $cd
+	charmap "ê",         $ce
+	charmap "î",         $cf
+	charmap "ô",         $d0
+	charmap "û",         $d1
+	charmap "ï",         $d2
+	charmap "c'",        $d3
+	charmap "d'",        $d4
+	charmap "j'",        $d5
+	charmap "l'",        $d6
+	charmap "m'",        $d7
+	charmap "n'",        $d8
+	charmap "p'",        $d9
+	charmap "s'",        $da
+	charmap "t'",        $db
+	charmap "u'",        $dc ; "qu'", "jusqu'"
+	charmap "ë",         $e9 ; (a katakana, unused, before)
+	charmap "y'",        $eb ; (a katakana, unused, before)
 	charmap "α",         $de ; GX: alpha mark (same blank tiles)
 	charmap "◆",         $dd ; GX: Mega Evolution mark (same blank tiles)
 	charmap "★",         $df ; GX: shiny mark (a blank tile of the English font;
@@ -173,9 +206,7 @@
 	charmap "!",         $e7
 	charmap ".",         $e8
 
-	charmap "ァ",         $e9 ; katakana small a, unused
 	charmap "%",         $ea ; katakana small u, unused
-	charmap "ェ",         $eb ; katakana small e, unused
 
 	charmap "▷",         $ec
 	charmap "▶",         $ed

@@ -17,7 +17,7 @@ every text of the repository in a second.
 
 | Rule | Detail |
 |------|--------|
-| widths | charmap tiles (`'s` is one tile), `#` = "POKé" (4), `<PLAYER>` / `<RIVAL>` = 7, `<USER>` / `<TARGET>` = 10 |
+| widths | charmap tiles (`'s`, French elisions such as `l'` and `<M>` are one tile), `#` = "POKé" (4), `<PLAYER>` / `<RIVAL>` = 7, `<USER>` / `<TARGET>` = 10 |
 | state machine | a label starts a text on the top row; `text` continues the current line (after `text_ram`...), `line` goes to the bottom row, `cont` / `para` / `prompt` / `text_promptbutton` are waits |
 | variables | `text_ram` uses `RAM_WIDTHS` (nicknames 10, item / move names 12, player 7), `text_decimal` its digit count, `text_bcd` 2 digits per byte |
 | trailing spaces | ignored (a space under the ▼ is invisible) |

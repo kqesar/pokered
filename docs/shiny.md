@@ -22,11 +22,13 @@ The Pokédex keeps the normal colors (it shows species). Since batch 3 the statu
 screen also shows a **★** in its top-right corner, where Crystal puts it
 (`StatusScreenShinyStar`, engine/gfx/shiny.asm).
 
-The glyph lives in the font, in tile `$df` (`charmap "★"`): codes `$c0-$df` have no
+The glyph lives in the font, in tile `$df` (`charmap "★"`): codes `$c0-$df` had no
 glyph in the English font (`gfx/gs/font.png`, the font used with `GEN_2_GRAPHICS`;
 `gfx/font/font.png` is not built). The status screen reuses tiles `$c0-$c8` for its
-own graphics (EXP bar...), so the star takes the last one. The other blank tiles stay
-free for future marks.
+own graphics (EXP bar...), so the star takes the last one. Since the French font
+(batch 5, B5.1) `$c9-$dc` hold accents and elisions: `$dd-$df` (◆ α ★) are the last
+blank tiles, and a future mark needs a tile freed from the English contractions
+(see the "French glyphs" table in `constants/charmap.asm`).
 
 ## Colors
 

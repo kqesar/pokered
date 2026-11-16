@@ -61,7 +61,7 @@ def width(s):
                 continue
             m = re.match(r"<[^>]*>", s[i:])
             if m:                                   # other control / tile chars
-                w += 1 if m.group(0) in ("<PK>", "<MN>", "<LV>", "<to>", "<ID>", "№", "<DOT>") else 0
+                w += 1 if m.group(0) in ("<PK>", "<MN>", "<LV>", "<to>", "<ID>", "№", "<DOT>", "<M>", "<K>", "<G>") else 0
                 i += len(m.group(0))
                 continue
             for key in CHARMAP:

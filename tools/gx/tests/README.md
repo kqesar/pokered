@@ -51,6 +51,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `follower/b45_follower.py` | follower Pokémon | path, facing, per-frame position at 30 / 60 fps, talking, START menu, bike, fainted, option, new and shiny lead, door, connection, grass, ledge, battle |
 | `mega-evolution/b46_mega.py` | Mega Evolution | START refused / MEGA X / Y / none, Mewtwo X (stats from the formula, types, HUD, party untouched), once per battle, back in after a switch, Lance's Mega Salamence, Oak's KEY STONE, the 4F stone counters |
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
+| `french/b51_french_glyphs.py` | French font (B5.1) | code points of the accents / elisions, VRAM tiles = `font.png` in the START menu, party, bag, Pokédex, status screen, trainer card and battle, no clash with the EXP bar, sheet decoded back by `screen_text`, Pokédex m / k / g tiles |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
