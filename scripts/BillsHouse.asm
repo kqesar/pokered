@@ -201,17 +201,17 @@ BillsHouseBillSSTicketText:
 	text_end
 
 .BoxLinkText:
-	text "Oh, and I linked"
-	line "my PC to your"
-	cont "START menu!"
-	para "Pick PC there to"
-	line "use a PC from"
-	cont "anywhere!"
+	text "Ah, et j'ai relié"
+	line "mon PC à ton"
+	cont "menu START!"
+	para "Choisis PC pour"
+	line "utiliser un PC"
+	cont "de n'importe où!"
 	prompt
 
 .BoxLinkReceivedText:
-	text "PC was added to"
-	line "the menu!@"
+	text "PC a été ajouté"
+	line "au menu!@"
 	sound_get_key_item
 	text_promptbutton
 	text_end

@@ -66,36 +66,37 @@ IndigoPlateauLobbyBattleManiacText:
 	db OPP_COOLTRAINER_M, OPP_COOLTRAINER_F, OPP_BLACKBELT, OPP_PSYCHIC_TR
 
 .NotYetText:
-	text "I battle only the"
-	line "strongest. Come"
-	cont "back when you are"
-	cont "the CHAMPION!"
+	text "Je ne combats que"
+	line "les plus forts."
+	cont "Reviens quand tu"
+	cont "seras CHAMPION!"
 	done
 
 .ChallengeText:
-	text "CHAMPION! I know"
-	line "trainers from all"
-	cont "over KANTO."
-	para "Want to battle"
-	line "one of them?"
+	text "CHAMPION! Je"
+	line "connais des"
+	cont "dresseurs de tout"
+	cont "KANTO."
+	para "Veux-tu en"
+	line "affronter un?"
 	done
 
 .ComeBackText:
-	text "Come back any"
-	line "time!"
+	text "Reviens quand"
+	line "tu veux!"
 	done
 
 .GoText:
-	text "Here comes one!"
+	text "En voici un!"
 	done
 
 .WinText:
-	text "What a battle!"
+	text "Quel combat!"
 	prompt
 
 .LoseText:
-	text "Too strong for"
-	line "you?"
+	text "Trop fort pour"
+	line "toi?"
 	prompt
 
 IndigoPlateauLobbyOakText:
@@ -137,72 +138,75 @@ IndigoPlateauLobbyOakText:
 	jp TextScriptEnd
 
 .KeyStoneText:
-	text "OAK: <PLAYER>!"
-	line "Your #MON and"
-	cont "you are one now."
-	para "This stone proves"
-	line "it. Take it!"
+	text "CHEN: <PLAYER>!"
+	line "Toi et tes"
+	cont "#MON ne faites"
+	cont "qu'un."
+	para "Cette gemme le"
+	line "prouve. Tiens!"
 	prompt
 
 .ReceivedKeyStoneText:
-	text "<PLAYER> received"
-	line "a KEY STONE!@"
+	text "<PLAYER> reçoit"
+	line "une GEMME SESAME!@"
 	sound_get_key_item
 	text_promptbutton
 	text_end
 
 .MegaEvolutionText:
-	text "OAK: With it and"
-	line "a #MON's own"
-	cont "MEGA STONE, it"
-	cont "can MEGA EVOLVE"
-	cont "in battle!"
-	para "Press START in"
-	line "the FIGHT menu."
-	cont "Once per battle!"
-	para "CELADON DEPT."
-	line "STORE sells the"
-	cont "MEGA STONES."
+	text "CHEN: Avec elle et"
+	line "la MEGA-GEMME d'un"
+	cont "#MON, il peut"
+	cont "MEGA-EVOLUER en"
+	cont "combat!"
+	para "Appuie sur START"
+	line "dans les attaques"
+	cont "Une fois/combat!"
+	para "Le centre"
+	line "commercial de"
+	cont "CELADON vend les"
+	cont "MEGA-GEMMES."
 	done
 
 .KeyStoneNoRoomText:
-	text "OAK: Oh, your"
-	line "bag is full!"
+	text "CHEN: Oh, ton"
+	line "sac est plein!"
 	done
 
 .NotYetText:
-	text "OAK: The LEAGUE"
-	line "awaits you,"
+	text "CHEN: La LIGUE"
+	line "t'attend,"
 	cont "<PLAYER>!"
 	done
 
 .ChallengeText:
-	text "OAK: <PLAYER>!"
-	line "Let me test the"
-	cont "team that beat"
-	cont "the LEAGUE..."
-	para "with the very"
-	line "same #MON!"
-	cont "Ready?"
+	text "CHEN: <PLAYER>!"
+	line "Laisse-moi tester"
+	cont "l'équipe qui a"
+	cont "battu la LIGUE..."
+	para "avec les mêmes"
+	line "#MON!"
+	cont "Prêt?"
 	done
 
 .MaybeLaterText:
-	text "OAK: Whenever you"
-	line "are ready!"
+	text "CHEN: Quand tu"
+	line "veux!"
 	done
 
 .GoText:
-	text "OAK: Here I come!"
+	text "CHEN: J'arrive!"
 	done
 
 .WinText:
-	text "Your team is"
-	line "truly a marvel!"
+	text "Ton équipe est"
+	line "une merveille!"
 	prompt
 
 .LoseText:
-	text "Even your own"
-	line "team can lose!"
+	text "Même ta propre"
+	line "équipe peut"
+	cont "perdre!"
 	prompt
 
 ; a = trainer number, hl / de = texts when the player wins / loses (in this bank).

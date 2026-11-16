@@ -70,27 +70,29 @@ CeladonMansion3FGameDesignerText:
 	jp TextScriptEnd
 
 .ShinyCharmText:
-	text "Here, take this"
-	line "SHINY CHARM too!"
+	text "Tiens, prends"
+	line "aussi ce CHARME"
+	cont "CHROMA!"
 	prompt
 
 .ReceivedShinyCharmText:
-	text "<PLAYER> received"
-	line "a SHINY CHARM!@"
+	text "<PLAYER> reçoit"
+	line "un CHARME CHROMA!@"
 	sound_get_key_item
 	text_promptbutton
 	text_end
 
 .ShinyCharmInfoText:
-	text "Shiny #MON will"
-	line "show up more"
-	cont "often for you!"
+	text "Les #MON"
+	line "chromatiques"
+	cont "apparaîtront plus"
+	cont "souvent pour toi!"
 	prompt
 
 .ShinyCharmNoRoomText:
-	text "Your bag is full!"
-	line "Come back later"
-	cont "for a gift."
+	text "Ton sac est plein!"
+	line "Reviens plus tard"
+	cont "pour un cadeau."
 	prompt
 
 CeladonMansion3FGameProgramPCText:

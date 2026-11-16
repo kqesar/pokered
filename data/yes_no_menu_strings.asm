@@ -20,7 +20,7 @@ TwoOptionMenuStrings:
 
 .NormalHardMenu:
 	db   "NORMAL"
-	next "HARD@"
+	next "DIFFICILE@"
 
 .NorthWestMenu
 	db   "NORD"

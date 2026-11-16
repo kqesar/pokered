@@ -89,7 +89,7 @@ _FireDefrostedText::
 
 _ThawedOutText:: ; modern battle rules
 	text "<USER>"
-	line "thawed out!"
+	line "est dégelé!"
 	prompt
 
 _MonsStatsRoseText::

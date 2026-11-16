@@ -177,14 +177,14 @@ turned = turn_in_place("right", "SPRITE_FACING_RIGHT")
 check("turned towards it without moving (short tap)", turned and follower_cell() == (gx.pos()[0] + 1, gx.pos()[1]),
       (gx.pos(), follower_cell()))
 gx.press("a")
-gx.until(lambda: "happy" in gx.screen_text(1, 16, 18), None, max_frames=300)
+gx.until(lambda: "ravi de" in gx.screen_text(1, 16, 18), None, max_frames=300)
 gx.tick(10)
 nick = gx.screen_text(1, 14, 18).rstrip()
 check("its cry", gx.hits["PlayCry"] > cries)
-check("text: <nickname> is / happy to walk / with you!", nick.endswith(" is") and gx.screen_text(1, 16, 13) == "happy to walk",
+check("text: <nickname> est / ravi de marcher / avec toi!", nick.endswith(" est") and gx.screen_text(1, 16, 15) == "ravi de marcher",
       [nick, gx.screen_text(1, 16, 18)])
 gx.snap("4_talk")
-gx.a_until(lambda: "with you" in gx.screen_text(1, 16, 18), 5, gap=30)
+gx.a_until(lambda: "avec toi" in gx.screen_text(1, 16, 18), 5, gap=30)
 gx.snap("5_talk2")
 gx.press("a", after=30)
 gx.settle()

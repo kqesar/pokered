@@ -115,17 +115,18 @@ CinnabarLabFossilRoomScientist1Text:
 	text_end
 
 .OtherFossilText:
-	text "Oh, by the way!"
-	para "Our team dug up"
-	line "another fossil in"
-	cont "MT.MOON."
-	para "You should be the"
-	line "one to revive it."
-	cont "Here, take it!"
+	text "Ah, au fait!"
+	para "Notre équipe a"
+	line "trouvé un autre"
+	cont "fossile au MONT"
+	cont "SELENITE."
+	para "C'est à toi de le"
+	line "ressusciter."
+	cont "Tiens, prends-le!"
 	prompt
 
 .ReceivedOtherFossilText:
-	text "<PLAYER> received"
+	text "<PLAYER> reçoit"
 	line "@"
 	text_ram wStringBuffer
 	text "!@"
@@ -133,8 +134,8 @@ CinnabarLabFossilRoomScientist1Text:
 	text_end
 
 .OtherFossilNoRoomText:
-	text "Your bag is full!"
-	line "Come back for it."
+	text "Ton sac est plein!"
+	line "Reviens plus tard."
 	done
 
 .GoForAWalkText:
