@@ -900,6 +900,7 @@ HandlePlayerMonFainted:
 	ld a, 1
 	ld [wInHandlePlayerMonFainted], a
 	call RemoveFaintedPlayerMon
+	callfar HappinessPlayerMonFainted ; GX: happiness (batch 5)
 	call AnyPartyAlive     ; test if any more mons are alive
 	ld a, d
 	and a
@@ -6236,7 +6237,7 @@ LoadEnemyMonData:
 	ld a, [hli]            ; copy type 2
 	ld [de], a
 	inc de
-	ld a, [hli]            ; copy catch rate
+	ld a, BASE_HAPPINESS   ; GX: the catch rate byte is the happiness (batch 5)
 	ld [de], a
 	inc de
 	ld a, [wIsInBattle]
@@ -6848,6 +6849,7 @@ InitBattleCommon:
 	ld [wEnemyMonPartyPos], a
 	ld a, TRAINER_BATTLE
 	ld [wIsInBattle], a
+	callfar HappinessGymBattle ; GX: happiness (batch 5)
 	jp _InitBattleCommon
 
 InitWildBattle:

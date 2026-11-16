@@ -7,6 +7,7 @@ ApplyOutOfBattlePoisonDamage:
 	and a
 	jp z, .noBlackOut
 	call IncrementDayCareMonExp
+	callfar HappinessStep ; GX: +1 happiness every 512 steps (batch 5)
 	ld a, [wStepCounter]
 	and $3 ; is the counter a multiple of 4?
 	jp nz, .noBlackOut ; only apply poison damage every fourth step
@@ -46,6 +47,10 @@ ApplyOutOfBattlePoisonDamage:
 	ld a, [de]
 	ld [wPokedexNum], a
 	push de
+	ld a, [wWhichPokemon]
+	ld d, a
+	ld e, HAPPINESS_POISONFAINT ; GX: happiness (batch 5)
+	callfar ChangeHappiness
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMonNicks
 	call GetPartyMonName

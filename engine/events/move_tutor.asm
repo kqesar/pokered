@@ -108,6 +108,10 @@ MoveTutor::
 	ld a, b
 	and a
 	jp z, .listLoop
+	ld a, [wWhichPokemon]
+	ld d, a
+	ld e, HAPPINESS_LEARNMOVE ; GX: happiness (batch 5)
+	callfar ChangeHappiness
 	call SubtractAmountPaidFromMoney
 	ld a, SFX_PURCHASE
 	call PlaySoundWaitForCurrent

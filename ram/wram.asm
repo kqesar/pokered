@@ -2296,7 +2296,14 @@ wOpponentAfterWrongAnswer:: db
 ; mostly copied from map-specific map script pointer and written back later
 wCurMapScript:: db
 
-	ds 7
+; GX: these 7 bytes were unused padding, always 0 in a save made before batch 5
+; (WRAM is zeroed at boot and nothing wrote here). See docs/happiness.md.
+; Format version of the save (GX_SAVE_VERSION, 0 in a save from before batch 5);
+; bit 7 is the happiness step phase (BIT_HAPPINESS_STEP_PHASE).
+wGXSaveVersion:: db
+; steps since the last happiness phase flip (counts to 256, over every map)
+wHappinessStepCount:: db
+	ds 5 ; reserved for B5.6 (wTimeOfDay, wCurTimeOfDay) and B5.11
 
 wPlayTimeHours:: db
 wPlayTimeMaxed:: db

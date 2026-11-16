@@ -208,6 +208,8 @@ gx.pb.hook_deregister(bank, addr)
 check("LANCE's rematch team has SALAMENCE", swapped and C("SALAMENCE") in swapped[0], swapped)
 check("SALAMENCE out", gx.r8("wEnemyMonSpecies") == C("SALAMENCE"), gx.r8("wEnemyMonSpecies"))
 gx.w8("wBattleMonMoves", C("GROWL"))
+for i, m in enumerate((C("GROWL"), 0, 0, 0)):   # the debug party's DVs are random: Mewtwo must survive Salamence
+    gx.w8("wEnemyMonMoves", m, i)
 n = gx.hits["DisplayBattleMenu"]
 gx.press("a", after=10)
 gx.until_called(MENU, None, max_frames=120)

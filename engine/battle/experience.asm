@@ -258,6 +258,10 @@ ENDC
 	callfar PrintEmptyString
 	call SaveScreenTilesToBuffer1
 .printGrewLevelText
+	ld a, [wWhichPokemon]
+	ld d, a
+	ld e, HAPPINESS_GAINLEVEL ; GX: happiness (batch 5)
+	callfar ChangeHappiness
 	ld hl, GrewLevelText
 	call PrintText
 	xor a ; PLAYER_PARTY_DATA

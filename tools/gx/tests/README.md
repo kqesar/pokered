@@ -53,6 +53,12 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
 | `french/b51_french_glyphs.py` | French font (B5.1) | code points of the accents / elisions, VRAM tiles = `font.png` in the START menu, party, bag, Pokédex, status screen, trainer card and battle, no clash with the EXP bar, sheet decoded back by `screen_text`, Pokédex m / k / g tiles |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
+| `happiness/h1_happiness_table.py` | happiness (B5.5, unit) | every Crystal event at 50 / 150 / 220 and at the thresholds, saturation, battle copy, faint and gym events |
+| `happiness/h2_battle_hooks.py` | happiness in battle | level up (once per level-up), X item, faint (foe 15 and 45 levels above), gym leader battle, other trainer |
+| `happiness/h3_item_hooks.py` | happiness from the bag | Rare Candy (and evolution), vitamins, TM (HM and refusal give nothing) |
+| `happiness/h4_field_hooks.py` | happiness on the map | poison faint, step counter (512 / 1024 real steps, map change, saturation), Move Tutor |
+| `happiness/h5_base_and_storage.py` | happiness base and storage | base 70 (wild struct, capture, box, gift, in-game trade), catch rate maths, PC, Day Care, Moon Stone |
+| `happiness/h6_save_migration.py` | happiness save format | old save (version 0, catch rates, SRAM boxes) migrated to 70 and version 1, checksums, version 1 left alone |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).
