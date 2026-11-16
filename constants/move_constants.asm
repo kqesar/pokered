@@ -195,6 +195,8 @@
 	const SHADOW_CLAW  ; bb
 	const X_SCISSOR    ; bc
 	const ZEN_HEADBUTT ; bd
+	const RETURN       ; be
+	const FRUSTRATION  ; bf
 DEF NUM_ATTACKS EQU const_value - 1
 
 ; Move Tutor (engine/events/move_tutor.asm): every move after STRUGGLE

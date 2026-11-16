@@ -244,7 +244,14 @@ gx.press("left", after=6)
 gx.press("a", after=10)                    # FIGHT, then the first (damaging) move
 gx.until_called("HandleMenuInput", None, max_frames=120)
 gx.menu_select(0)
-gx.a_until(lambda: not gx.in_battle(), 120, gap=20)
+# Lance's AI may heal the fainted foe with its Hyper Potion (a roll on the RNG, so it depends on
+# the timing of the build): faint the party again until the battle ends
+for _ in range(120):
+    if not gx.in_battle():
+        break
+    if gx.r16("wEnemyMonHP"):
+        gx.ko_enemy_party()
+    gx.press("a", after=20)
 gx.settle()
 
 # ---------------------------------------------------------------- getting the items

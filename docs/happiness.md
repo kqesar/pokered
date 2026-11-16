@@ -3,8 +3,8 @@
 Crystal's friendship, in a Gen 1 engine: every Pokémon has a happiness value (0 to
 255) that starts at 70 and moves with what the player does. This step is the core:
 storage, the Crystal table, the hooks, the save format. What *reads* the value comes
-later (B5.9 evolutions, done: see [Evolutions](#evolutions-b59); B5.10 Return /
-Frustration, B5.11 the rater, the haircut brothers, grooming and the follower's talk).
+later (B5.9 evolutions, done: see [Evolutions](#evolutions-b59); [B5.10 Return / Frustration](#return-and-frustration-b510);
+B5.11 the rater, the haircut brothers, grooming and the follower's talk).
 
 Sources: pret/pokecrystal `data/events/happiness_changes.asm`,
 `engine/events/happiness_egg.asm` (`ChangeHappiness`, `StepHappiness`),
@@ -218,6 +218,58 @@ are idempotent (70 again). The SRAM boxes are reached by bank number only (`rRAM
   stats box, the learned moves and the evolution check read the wrong mon. Found by
   these tests (a Pidgey at level 17 did not evolve with a Rare Candy); the code now
   reads `wUsedItemOnWhichPokemon` and `wCurSpecies`.
+
+## Return and Frustration (B5.10)
+
+Two new moves after `ZEN_HEADBUTT`: `RETURN` (`$BE`, French RETOUR) and `FRUSTRATION`
+(`$BF`), Normal, physical (both in Crystal and in the split table), 100 % accuracy, 20 PP,
+no side effect. `NUM_ATTACKS` is `$BF`; every table keyed by move ID got its two rows (move
+data, names, animation, sound, `tutor_moves.asm`; `special_moves.asm` keeps its 24 bytes,
+the bits are 0). Metronome's pool is `1..NUM_ATTACKS` so it can pick them with no change;
+Mimic and Mirror Move copy them like any move. Nothing teaches them but the Move Tutor
+([move-tutor.md](move-tutor.md): 5000 and 1500 ¥, 186 species), and no trainer has them.
+
+**Power** (Crystal's `BattleCommand_HappinessPower` / `FrustrationPower`): Return
+`happiness * 10 / 25`, Frustration `(255 - happiness) * 10 / 25`, i.e. 2/5 of the value,
+rounded down, so 0 to 102. At 0 / 70 / 255 Return is 1 / 28 / 102 and Frustration 102 / 74 / 1.
+**The power is never below 1**: Crystal deals no damage with Return at happiness 0..2 and
+Frustration at 253..255 (a bug, listed in its `docs/bugs_and_glitches.md`); here the move
+always hits for at least power 1.
+
+```mermaid
+flowchart LR
+    A[GetCurrentMove<br/>each turn, FIGHT menu cursor] --> L[LoadMoveStats<br/>copy the 6 data bytes]
+    B[ReloadMoveData<br/>Mirror Move, Metronome] --> L
+    L -->|jpfar| P[SetHappinessMovePower<br/>move is RETURN / FRUSTRATION?]
+    P -->|player: wBattleMonHappiness<br/>enemy: wEnemyMonHappiness| W[wPlayerMovePower /<br/>wEnemyMovePower]
+    W --> D[GetDamageVars...Attack<br/>reads the power as for any move]
+```
+
+The table holds power 1 for both moves (so the move counts as damaging for the category
+letter, "---" in the info boxes and every "power 0 = status" test) and the loader replaces
+the byte in WRAM right after copying the move. The Battle Core bank had 18 bytes of room, too
+little for two `callfar`: the copy code that `GetCurrentMove` and `ReloadMoveData` both had
+(`dec a`, `AddNTimes`, `FarCopyData`) is now one `LoadMoveStats` that ends in a `jpfar` to the
+routine in the happiness section (14 bytes left). Doing it at the loader rather than in the
+damage code means the FIGHT menu also shows the *real* power of the move under the cursor
+("28" for Return at 70; a power of 1 reads `---` there, as for the fixed-damage moves, since the menu cannot tell them apart), and Metronome / Mirror Move need no special case.
+
+Whose happiness: the side whose turn it is (`hWhoseTurn`). The player uses the battle mon's
+`wBattleMonHappiness` (a copy of the party struct made at send-out; `ChangeHappiness` keeps it in
+step), the enemy `wEnemyMonHappiness`, which is 70 for every wild and trainer mon (set when the
+battle mon is built) and the real byte of the opponent's party in a link battle. A Transformed mon
+keeps its own happiness (as Crystal).
+
+Animations are borrowed (Crystal draws two unique ones): Return plays Tackle's, Frustration
+Thrash's, with their sounds.
+
+Tests (`r1`-`r3`, names kept apart from the B5.9 / B5.11 `h*` scripts):
+
+| Script | What |
+|--------|------|
+| `r1_return_unit.py` | move data (effect, power 1, type, accuracy, PP), French names, animation / sound / split tables; the power routine for every happiness 0-255, both moves, both sides (2048 calls), minimum 1, other moves untouched; `GetCurrentMove` / `ReloadMoveData` per side; damage maths against an independent formula (control Tackle) with GEN 1 and MODERN rules; physical on both |
+| `r2_return_battle.py` | real battles: damage of both moves at 0 / 70 / 255 (MODERN and GEN 1), FIGHT menu power and French names, the enemy using them, Mirror Move copying Return with the copier's happiness, Metronome forced onto the two IDs (and refusing the IDs above), 60 random Metronome turns |
+| `r3_return_tutor.py` | compatibility of every species (the 7 refused), prices, list of 26, info box (`RETOUR`, `PUI/---`, `PHYSIQUE`), the paid flow, Metapod refused, already known, LEARNMOVE happiness |
 
 ## Tests
 

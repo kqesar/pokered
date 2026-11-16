@@ -200,4 +200,6 @@ Moves:
 	move SHADOW_CLAW,  NO_ADDITIONAL_EFFECT,        70, GHOST,       100, 15
 	move X_SCISSOR,    NO_ADDITIONAL_EFFECT,        80, BUG,         100, 15
 	move ZEN_HEADBUTT, FLINCH_SIDE_EFFECT2,         80, PSYCHIC_TYPE, 90, 15
+	move RETURN,       NO_ADDITIONAL_EFFECT,           1, NORMAL,      100, 20
+	move FRUSTRATION,  NO_ADDITIONAL_EFFECT,           1, NORMAL,      100, 20
 	assert_table_length NUM_ATTACKS

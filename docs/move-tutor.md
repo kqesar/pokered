@@ -5,7 +5,7 @@ modern move services to Gen 1:
 
 | NPC | Sprite / position | Service | Cost |
 |-----|-------------------|---------|------|
-| Move Tutor | Gentleman (2, 1) | Teaches the 24 GX moves (`CRUNCH` … `ZEN_HEADBUTT`) to compatible species | 1500 / 3000 / 5000 ¥ |
+| Move Tutor | Gentleman (2, 1) | Teaches the 26 tutor moves (`CRUNCH` … `ZEN_HEADBUTT`, then `RETURN` and `FRUSTRATION`) to compatible species | 1500 / 3000 / 5000 ¥ |
 | Move Reminder | Super Nerd (0, 4) | Re-teaches a level-up move the mon could know at its level | free |
 | Move Deleter | Gramps (7, 5) | Forgets any move, **HMs included**, as long as one move remains | free |
 
@@ -20,7 +20,7 @@ Code: [engine/events/move_tutor.asm](../engine/events/move_tutor.asm) (section
 
 ```mermaid
 flowchart TD
-    T[Talk to the tutor] --> L[List of the 24 moves with prices<br/>MOVESLISTMENU]
+    T[Talk to the tutor] --> L[List of the 26 moves with prices<br/>MOVESLISTMENU]
     L -- B --> Bye
     L -- move --> P{Pay the price?}
     P -- no --> L
@@ -57,7 +57,7 @@ flowchart TD
 
 WRAM0 is full, so the lists live in the 30-byte `wBuffer` union, from `wBuffer + 1`:
 `FarCopyData` stores its bank byte in `wBuffer + 0` and is called by the list engine's
-callees. A list holds at most 27 moves (count + moves + `$ff`).
+callees. A list holds at most 27 moves (count + moves + `$ff`); the tutor's has 26.
 
 ### Reminder list
 
@@ -77,7 +77,7 @@ on purpose, which is its whole point.
 
 `tools/gx/gen_tutor.py <pokeapi csv dir>` writes `data/moves/tutor_moves.asm`:
 
-- **Prices** by power tier: 1500 ¥ (power ≤ 60, status moves), 3000 ¥ (≤ 85),
+- **Prices** by power tier (Return and Frustration are overridden, below): 1500 ¥ (power ≤ 60, status moves), 3000 ¥ (≤ 85),
   5000 ¥ (> 85, and Outrage).
 - **Compatibility**: one `TUTOR_FLAGS_LENGTH`-byte (25) bit array per move, bit
   `index - 1` = internal species index, so the game tests `wCurPartySpecies` directly
@@ -90,11 +90,21 @@ Re-run it whenever species or tutor moves are added (needs `pokemon.csv`,
 `moves.csv`, `pokemon_moves.csv` from
 `https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv`).
 
+Return and Frustration (B5.10) are the last two entries (IDs `$BE`, `$BF`, the TM item IDs
+being full). They are in `NEW_MOVES` of `add_moves.py` like the others (added by hand, not by
+`main()`), with one price override in `gen_tutor.py`: **5000 ¥ for Return** (up to 102 power,
+a top-tier move) and **1500 ¥ for Frustration** (strong only on an unhappy mon, so
+entry level). Their power is variable, see [happiness.md](happiness.md#return-and-frustration-b510);
+the info box shows `PUI/---` for them (table power 1), like the other fixed or variable
+moves. Compatibility follows the same rule as every tutor move (PokeAPI, any method, any game):
+186 species; the 7 that cannot are Ditto, Weedle, Kakuna, Caterpie, Metapod, Magikarp and
+Annihilape.
+
 Species per move (2026-10-14): Iron Tail 90, Shadow Ball 60, Zen Headbutt 54, Charm 52,
 Outrage 40, Crunch 35, Shadow Claw 33, Iron Head 32, Dazzling Gleam 30, Dragon Pulse
 29, Dark Pulse 26, Dragonbreath 21, Play Rough 19, Draining Kiss 19, Metal Claw 16,
 Feint Attack 15, Flash Cannon 15, Sweet Kiss 14, X-Scissor 14, Night Slash 12, Dragon
-Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2.
+Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2, Return 186, Frustration 186 (2026-11-16).
 
 ## Pitfalls found while building it
 

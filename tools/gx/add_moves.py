@@ -42,6 +42,10 @@ NEW_MOVES = [
     ("SHADOW_CLAW",  "SHADOW CLAW",  "shadow-claw",    "NO_ADDITIONAL_EFFECT",     "SLASH"),
     ("X_SCISSOR",    "X-SCISSOR",    "x-scissor",      "NO_ADDITIONAL_EFFECT",     "SLASH"),
     ("ZEN_HEADBUTT", "ZEN HEADBUTT", "zen-headbutt",   "FLINCH_SIDE_EFFECT2",      "HEADBUTT"),
+    # B5.10: added by hand, not by main() (their power comes from the happiness,
+    # engine/pokemon/happiness.asm; the table holds 1: "---" in the info box)
+    ("RETURN",       "RETURN",       "return",         "NO_ADDITIONAL_EFFECT",     "TACKLE"),
+    ("FRUSTRATION",  "FRUSTRATION",  "frustration",    "NO_ADDITIONAL_EFFECT",     "THRASH"),
 ]
 HIGH_CRIT = ["NIGHT_SLASH", "SHADOW_CLAW"]
 

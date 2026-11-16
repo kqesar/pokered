@@ -60,6 +60,57 @@ ChangeHappiness::
 	ld [wBattleMonHappiness], a
 	ret
 
+; Return and Frustration (B5.10): once the move data is in wPlayerMoveNum / wEnemyMoveNum,
+; the power byte is replaced by happiness * 10 / 25 (Return) or (255 - happiness) * 10 / 25
+; (Frustration), of the mon whose turn it is. Crystal's formula, except that the power is
+; at least 1 (Crystal deals no damage at 0 / 255: documented bug). The data table holds 1.
+; Called with callfar from GetCurrentMove and ReloadMoveData; clobbers everything.
+SetHappinessMovePower::
+	ld hl, wPlayerMoveNum
+	ld a, [wBattleMonHappiness]
+	ld b, a
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .gotMon
+	ld hl, wEnemyMoveNum
+	ld a, [wEnemyMonHappiness]
+	ld b, a
+.gotMon
+	ld a, [hli] ; move number
+	inc hl ; hl = the power byte
+	sub RETURN
+	ret c
+	cp 2
+	ret nc
+	rra ; carry = Frustration
+	ld a, b
+	jr nc, .gotValue
+	cpl ; 255 - happiness
+.gotValue
+	ld e, a
+	ld d, 0
+	sla e
+	rl d ; de = value * 2, and value * 10 / 25 = value * 2 / 5
+	ld b, 0 ; b = quotient
+.divide
+	ld a, e
+	sub 5
+	ld e, a
+	ld a, d
+	sbc 0
+	ld d, a
+	jr c, .done
+	inc b
+	jr .divide
+.done
+	ld a, b
+	and a
+	jr nz, .store
+	inc a ; at least 1
+.store
+	ld [hl], a
+	ret
+
 HappinessChanges:
 ; entries correspond to the HAPPINESS_* constants
 	table_width 3

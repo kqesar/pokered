@@ -18,7 +18,7 @@ the move, in the style of the FireRed / LeafGreen TM case:
 |-------|--------|-------|
 | name | `GetMoveName` | |
 | TYPE | `MOVE_TYPE`, `TypeNames` | |
-| PWR | `MOVE_POWER` | `---` for status moves and for fixed damage / OHKO moves (power 0 or 1 in the data) |
+| PWR | `MOVE_POWER` | `---` for status moves and for fixed damage / OHKO moves (power 0 or 1 in the data) and for Return / Frustration (power 1 in the data, computed from the happiness in battle) |
 | ACC | `MOVE_ACC` → `AccuracyToPercent` | rounded: the data stores `percent * 255 / 100` truncated |
 | PP | `MOVE_PP` | base PP |
 | category | effect, power, type, `SpecialMoveFlags` | `STATUS` for power 0 (except Night Shade and Bide), then PHYSICAL / SPECIAL with the current BATTLE RULES: by type (GEN 1) or by move (MODERN), the same split as `IsSpecialAttack` |

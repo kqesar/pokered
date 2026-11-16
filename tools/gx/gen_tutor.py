@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate data/moves/tutor_moves.asm: the Move Tutor prices and, for each tutor
-move (the GX moves, CRUNCH..ZEN_HEADBUTT), which species can learn it.
+move (the GX moves, CRUNCH..FRUSTRATION), which species can learn it.
 
 Rule (same as the TM flags): a species is compatible if PokeAPI lists the move
 for its default form by any method in any game. Bits are indexed by the
@@ -23,8 +23,15 @@ def read(csv_dir, name):
     return list(csv.DictReader(open(csv_dir / f"{name}.csv", encoding="utf-8")))
 
 
+# Return and Frustration have a variable power (1 in the table, up to 102): Return is a
+# top-tier move, Frustration only pays off with a mon that is not happy (entry level)
+PRICE_OVERRIDE = {"RETURN": 5000, "FRUSTRATION": 1500}
+
+
 def price(power, const):
     # by power tier; Outrage is priced as a top-tier move
+    if const in PRICE_OVERRIDE:
+        return PRICE_OVERRIDE[const]
     if power > 85 or const == "OUTRAGE":
         return 5000
     if power > 60:
