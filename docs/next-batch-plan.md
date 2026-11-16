@@ -538,3 +538,150 @@ Next, in order:
    document), guide text, `docs/mega-evolution.md`, test
    `tools/gx/tests/mega-evolution/b46_mega.py`.
 
+
+## Batch 5 (validated 2026-11-16)
+
+User request: switch the whole game to **French** (English dropped; option A), add
+Gen 2 **happiness** exactly as in Crystal (friendship evolutions restored) and the Gen 2
+**day / night cycle** exactly as in Crystal (MBC3 real-time clock, clock set at new
+game, morning / day / night, time-based wild encounters, Espeon by day / Umbreon by
+night). Choices: time-of-day colors by a **computed filter** (not hand-drawn palettes);
+extras: Return / Frustration, happiness rater, haircut brothers + Daisy's grooming,
+day and time on the trainer card. User request during planning: **many tests** to
+check that everything works (see "Testing" below).
+
+Community sources: einstein95/pokered-fr (French Red/Blue disassembly, same 211
+`text/` files and labels as pret), pret/pokecrystal (`home/time.asm`, `engine/rtc/*`,
+`home/time_palettes.asm`, `data/events/happiness_changes.asm`,
+`engine/events/happiness_egg.asm`, `data/wild/kanto_grass.asm`), pret/pokeyellow
+(`engine/events/pikachu_happiness.asm`: happiness hooks in a Gen 1 engine).
+
+### How to resume
+
+Same as Batch 4: the first step whose status is not **done** is the next one; one
+commit per step, its doc, its tests in `tools/gx/tests/<feature>/`, status updated
+here. Order matters: French first, so every later text is written once, in French.
+Docs and commit messages stay in English.
+
+### Steps
+
+| # | Step | Size | Status |
+|---|------|------|--------|
+| B5.0 | This plan | S | **done** |
+| B5.1 | French charmap + font glyphs | M | |
+| B5.2 | Import official French text from pokered-fr | L | |
+| B5.3 | Translate GX-added text (~800 strings) | L | |
+| B5.4 | Tests in French | M | |
+| B5.5 | Happiness core | M | |
+| B5.6 | MBC3 RTC clock (+ Opus review) | L, risky | |
+| B5.7 | Time-of-day palette filter | M | |
+| B5.8 | Time-based wild encounters | M | |
+| B5.9 | Happiness evolutions (+ Espeon / Umbreon by time) | M | |
+| B5.10 | Return / Frustration (move tutor) | S-M | |
+| B5.11 | Rater, haircut brothers, grooming, follower talk, clock on trainer card | M | |
+| B5.12 | Docs, Opus review, full verification | M | |
+
+### B5.1 French charmap and font
+
+- Accents à â ç è é ê ë î ï ô ù û and pokered-fr's single-tile elisions (c' d' j' l'
+  m' n' s' t' qu'…). Code points are ours (text is UTF-8, `constants/charmap.asm` maps
+  it): reuse the tiles of the English contractions ('d 'l 's 't 'v 'r 'm). Never touch
+  `$c0-$c8` (EXP bar, `color/load_hp_and_exp_bar.asm`) nor `$dd-$df` (◆ α ★).
+- Glyphs drawn in `gfx/gs/font.png` (GS font, the one we build), preview sheet in
+  `~/Images/pokemon-gx-tests/french/`.
+
+### B5.2 Official French text
+
+- `tools/gx/import_fr.py`: label-for-label replacement from pokered-fr (`text/`,
+  `data/text/`, names of Pokémon / moves / items / trainer classes / maps / types, dex
+  entries, engine strings); strings GX changed are listed for manual translation.
+- Port the French engine layout changes, ignoring pret version noise: battle menu 2
+  columns left and `USE_TOSS`, "¥" after amounts (`CurrencyString`), save / PC / player
+  info boxes, "ennemi" after the name, CT / DRES., default names (SACHA, REGIS…),
+  credits, `'s` possessives. `engine/events/evolve_trade.asm` compares English name
+  initials: use species IDs.
+
+### B5.3 GX text
+
+Official French names (PokeAPI CSV, `language_id` 5) for the 41 species, 24 moves,
+36 items; dex texts adapted from official French flavor texts; guide, tutor, options,
+mega, Indigo lobby, field move prompts, trades, modified scripts. `make check` clean
+(linter baseline regenerated).
+
+### B5.5 Happiness
+
+- The box / party / battle struct `CatchRate` byte becomes `Happiness` (Gen 1 only
+  wrote it at capture; no save layout change). Base 70 (`BASE_HAPPINESS`) in
+  `AddPartyMon` and for the wild battle mon.
+- `ChangeHappiness` + Crystal's table (thresholds 100 / 200, saturating) in a floating
+  ROMX section (`callfar`). Hooks: level up (battle, Rare Candy), vitamins, X items,
+  gym leader win, TM / HM / tutor move learned, faint, poison faint, beaten by a foe
+  30+ levels higher, +1 every 512 steps. No "level up at the catch place" bonus (Gen 1
+  has no catch location): documented.
+- Save version byte; an older save sets every mon (party, boxes, daycare) to 70.
+
+### B5.6 RTC
+
+Header `MBC3+TIMER+RAM+BATTERY`; drop the `rBMODE` writes (a `$6000` write latches
+the MBC3 clock). Port `GetClock`, `FixDays` (140-day cycle), `FixTime`,
+`GetTimeOfDay` (morning 4-10, day 10-18, night 18-4), `StartClock`, `SetClock`,
+`StageRTCTimeForSave` / `SaveRTC`; the start offset lives in `wMainData` (checksummed).
+Clock-set screen before Oak's speech (hours, minutes, weekday, as Crystal's
+`InitClock`); an older save asks once on CONTINUE; Down+Select+B on the title screen
+resets the clock (no password). Harness: `gx.set_rtc(day, h, m)` (PyBoy enables the
+RTC for cart types `$0F` / `$10` only).
+
+### B5.7 Time-of-day colors
+
+A routine tints the BG and OBJ palette buffers at the end of `SetPal_Overworld`:
+morning slightly warm, day unchanged, night dark and blue; palette 7 (text) untouched;
+all 3 styles and the follower palette. Outdoor maps only (`CheckIfInOutsideMap`); an
+overworld-loop check fades in 7 steps when the time of day changes.
+
+### B5.8 Time-based encounters
+
+`def_grass_wildmons` takes 3 rates and 3 tables of 10 slots (morning, day, night);
+the engine picks by `wTimeOfDay`. Data from `tools/gx/gen_timed_wild.py`, derived from
+pokecrystal's `kanto_grass.asm` (same route, filtered to our species). GX 4 % slot and
+alphas unchanged; Surf and fishing are not time-based (as in Crystal).
+
+### B5.9 – B5.11
+
+- `EVOLVE_HAPPINESS` + time byte (`TR_ANYTIME` / `TR_MORNDAY` / `TR_NITE`), 220,
+  checked on level up; party menu ABLE check and `wEvoDataBuffer` handle it. Restored:
+  Crobat, Blissey, Pichu, Cleffa, Igglybuff, Munchlax, Espeon (day) / Umbreon (night);
+  Sun / Moon Stone no longer evolve Eevee. Move-based ones (Mime Jr., Lickilicky,
+  Tangrowth, Annihilape) and Happiny stay as they are.
+- Return (`happiness * 10 / 25`) and Frustration (`(255 - happiness) * 10 / 25`)
+  through the move tutor (item IDs are full: no new TM).
+- Happiness rater (Vermilion Fan Club, Crystal's 6 tiers), haircut brothers in the
+  Kanto underground paths (Crystal days and gains), Daisy's grooming (Blue's house,
+  3-4 PM, once a day), follower talk text by happiness, weekday + HH:MM on the trainer
+  card.
+
+### Testing (user request: many tests)
+
+Every step adds its own scripts in `tools/gx/tests/<feature>/` (videos and captures
+in `~/Images/pokemon-gx-tests/<feature>/`) and the **whole suite** runs green before
+its commit, so regressions from the French switch or the header change show at once.
+Minimum coverage:
+
+- **French**: font sheet; a screen tour (title, START menu, bag, party, status, dex,
+  battle menu and messages, PC, save box, shop with "¥", naming screen, trainer card,
+  options, guide, tutor, TM case, mega); linter clean on every text; no English string
+  left (a scan of the ROM text for common English words); trade evolutions by species.
+- **Happiness**: each hook with its exact Crystal delta at < 100, < 200 and ≥ 200;
+  saturation at 0 / 255; 512-step gain; base 70 for wild, gift, trade, box; value kept
+  through PC, daycare, evolution, save / load; old save migration.
+- **RTC**: clock-set screen (new game and old save), each hour boundary (3:59 / 4:00,
+  9:59 / 10:00, 17:59 / 18:00), day rollover and weekday, 140-day wrap, save / load
+  keeps the time, title-screen reset.
+- **Colors**: captures morning / day / night in the 3 styles, indoor unchanged, fade
+  on the boundary, follower tinted, text palette untouched.
+- **Encounters**: table chosen per time of day, statistical check on a route at night
+  (loose bounds, RNG reads `rDIV`), water and fishing unchanged, 4 % slot and alphas
+  still appear.
+- **Evolutions and extras**: Golbat at 219 / 220, Eevee at noon / 10 PM, Sun Stone no
+  longer evolves Eevee, Return / Frustration power at 0, 70, 255, rater tiers, haircut
+  days and once-per-day limit, grooming window, follower text tiers, trainer card
+  clock.
