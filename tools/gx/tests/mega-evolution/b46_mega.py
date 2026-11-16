@@ -233,6 +233,9 @@ check("enemy stats: MEGA SALAMENCE's base stats through the Gen 1 formula", got_
 gx.until_called("DisplayBattleMenu", "a", max_frames=3000)
 gx.tick(20)
 gx.snap("7_enemy_mega_turn")
+# the enemy hits hard and its damage rolls depend on the RNG (DIV timing): refill, so that MEWTWO
+# cannot faint before the last turn and send the game to the party menu
+gx.w16("wBattleMonHP", gx.r16("wBattleMonMaxHP"))
 gx.ko_enemy_party()
 gx.press("up", after=6)
 gx.press("left", after=6)
