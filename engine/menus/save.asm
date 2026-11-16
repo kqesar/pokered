@@ -8,6 +8,7 @@ TryLoadSaveFile:
 	jr c, .badsum
 	call LoadPartyAndDexData
 	jr c, .badsum
+	callfar UpgradeGXSave ; GX: an older save gets the current format (batch 5)
 	ld a, $2 ; good checksum
 	jr .done
 .badsum
@@ -302,6 +303,15 @@ CalcCheckSum:
 	ld a, d
 	cpl
 	ret
+
+; GX: writes the checksums of the 6 boxes of the SRAM bank in use again, after
+; UpgradeGXSave edited them (same as the end of CopyBoxToOrFromSRAM)
+RecalcBoxChecksums::
+	ld hl, sBox1 ; sBox7
+	ld bc, sBank2AllBoxesChecksum - sBox1
+	call CalcCheckSum
+	ld [sBank2AllBoxesChecksum], a ; sBank3AllBoxesChecksum
+	; fallthrough
 
 CalcIndividualBoxCheckSums:
 	ld hl, sBox1 ; sBox7

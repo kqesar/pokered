@@ -11,6 +11,8 @@ InitPlayerData2:
 
 	xor a ; NORMAL, no level cap (Oak asks during his speech)
 	ld [wGameSettings], a
+	ld a, GX_SAVE_VERSION ; a new game is in the current save format (docs/happiness.md);
+	ld [wGXSaveVersion], a ; PrepareOakSpeech zeroed the rest of wMainData (the step count too)
 
 	ld hl, wPartyCount
 	call InitializeEmptyList

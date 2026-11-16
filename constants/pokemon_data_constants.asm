@@ -33,7 +33,7 @@ DEF MON_TYPE       rw
 rsset MON_TYPE
 DEF MON_TYPE1      rb
 DEF MON_TYPE2      rb
-DEF MON_CATCH_RATE rb
+DEF MON_HAPPINESS  rb
 DEF MON_MOVES      rb NUM_MOVES
 DEF MON_OTID       rw
 DEF MON_EXP        rb 3
@@ -107,3 +107,30 @@ DEF WILDDATA_LENGTH EQU 1 + NUM_WILDMONS * 2
 ; PP in box_struct (see macros/ram.asm)
 DEF PP_UP_MASK EQU %11000000 ; number of PP Up used
 DEF PP_MASK    EQU %00111111 ; currently remaining PP
+
+; happiness (GX, batch 5: Crystal's friendship, see docs/happiness.md)
+; ChangeHappiness events (rows of HappinessChanges, Crystal's order minus the
+; items and the "level up where it was caught" row Gen 1 cannot have)
+	const_def 1
+	const HAPPINESS_GAINLEVEL         ; 01
+	const HAPPINESS_USEDITEM          ; 02 (vitamins)
+	const HAPPINESS_USEDXITEM         ; 03
+	const HAPPINESS_GYMBATTLE         ; 04
+	const HAPPINESS_LEARNMOVE         ; 05
+	const HAPPINESS_FAINTED           ; 06
+	const HAPPINESS_POISONFAINT       ; 07
+	const HAPPINESS_BEATENBYSTRONGFOE ; 08
+	const HAPPINESS_OLDERCUT1         ; 09 (haircut brothers, B5.11)
+	const HAPPINESS_OLDERCUT2         ; 0a
+	const HAPPINESS_OLDERCUT3         ; 0b
+	const HAPPINESS_YOUNGCUT1         ; 0c
+	const HAPPINESS_YOUNGCUT2         ; 0d
+	const HAPPINESS_YOUNGCUT3         ; 0e
+	const HAPPINESS_GROOMING          ; 0f (Daisy, B5.11)
+DEF NUM_HAPPINESS_CHANGES EQU const_value - 1
+
+; significant happiness values
+DEF BASE_HAPPINESS        EQU 70
+DEF HAPPINESS_TO_EVOLVE   EQU 220
+DEF HAPPINESS_THRESHOLD_1 EQU 100
+DEF HAPPINESS_THRESHOLD_2 EQU 200

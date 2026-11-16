@@ -1367,6 +1367,10 @@ ItemUseMedicine:
 	call PlaySound
 	ld hl, VitaminStatRoseText
 	call PrintText
+	ld a, [wUsedItemOnWhichPokemon]
+	ld d, a
+	ld e, HAPPINESS_USEDITEM ; GX: happiness (batch 5)
+	callfar ChangeHappiness
 	jp RemoveUsedItem
 .vitaminNoEffect
 	pop hl
@@ -1451,10 +1455,16 @@ ItemUseMedicine:
 	ld [wPartyMenuTypeOrMessageID], a
 	call RedrawPartyMenu
 	pop de
-	ld a, d
+	; GX: de holds the level cap and the level (GetLevelCapFar), no longer the party
+	; index and the species: the level-up code below (stats box, moves, evolution)
+	; read garbage from them
+	ld a, [wUsedItemOnWhichPokemon]
 	ld [wWhichPokemon], a
-	ld a, e
+	ld d, a
+	ld a, [wCurSpecies]
 	ld [wPokedexNum], a
+	ld e, HAPPINESS_GAINLEVEL ; GX: happiness (batch 5)
+	callfar ChangeHappiness
 	xor a ; PLAYER_PARTY_DATA
 	ld [wMonDataLocation], a
 	call LoadMonData
@@ -1721,6 +1731,10 @@ ItemUseXStat:
 	xor a
 	ldh [hWhoseTurn], a ; set turn to player's turn
 	farcall StatModifierUpEffect ; do stat increase move
+	ld a, [wPlayerMonNumber]
+	ld d, a
+	ld e, HAPPINESS_USEDXITEM ; GX: happiness (batch 5)
+	callfar ChangeHappiness
 	pop hl
 	pop af
 	ld [hld], a ; restore [wPlayerMoveEffect]
@@ -2300,10 +2314,20 @@ ItemUseTMHM:
 	callfar CheckIfMoveIsKnown ; check if the pokemon already knows the move
 	jr c, .chooseMon
 	predef LearnMove ; teach move
+	ld a, [wWhichPokemon]
+	ld d, a ; GX: the party index, for the happiness below (batch 5)
 	pop af
 	ld [wCurItem], a
 	pop af
 	ld [wWhichPokemon], a
+	ld a, b
+	and a
+	ret z ; the player gave up on the move
+	ld a, [wCurItem]
+	cp TM01
+	ret c ; GX: HMs give no happiness, as in Crystal
+	ld e, HAPPINESS_LEARNMOVE
+	callfar ChangeHappiness
 	; GX: TMs are reusable, like HMs: nothing to remove (docs/quality-of-life.md)
 	ret
 

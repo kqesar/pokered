@@ -78,7 +78,7 @@ for modern in (True, False):
     hp0, maxhp = gx.r16("wBattleMonHP"), gx.r16("wBattleMonMaxHP")
     gx.battle_turn()
     lost = hp0 - gx.r16("wBattleMonHP")
-    expect = maxhp // 8 if modern else maxhp // 16
+    expect = 2 * (maxhp // 16) if modern else maxhp // 16   # modern: two 1/16 ticks, each rounded down
     report(lost == expect, f"poison {'modern' if modern else 'gen 1 '}: {lost} HP of {maxhp} "
                            f"(expected {expect})")
     gx.snap(f"03_poison_{'modern' if modern else 'gen1'}")

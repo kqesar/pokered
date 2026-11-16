@@ -61,6 +61,12 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `french/b53_data.py` | French GX data (B5.3) | names fit their fields (species 10, items and moves 12, Pokédex categories 10), Pokédex texts 2 pages of 3 lines within 18 / 17 tiles, no English left; screens: Pokédex entry (name, category, both pages) of Crobat, Blissey, Espeon, Tyranitar and Annihilape, the bag, a battle against a GX species and the FIGHT menu of a mega-evolved Mewtwo with the GX moves |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
 | `save-compat/b5_old_save.py` | old-save compatibility (B5) | save made by the build before Batch 5 (`fixtures/b54ff977.sav` + `.json`, rebuilt by `make_old_save.py --regenerate`): CONTINUE (a one-time clock screen is confirmed), 20 RAM regions byte for byte (catch rate / happiness byte skipped, play time and event / pokédex bits loose), map and coordinates, a step, START > SAVE, reload and compare again. Release ROM only: the debug ROM has no CONTINUE |
+| `happiness/h1_happiness_table.py` | happiness (B5.5, unit) | every Crystal event at 50 / 150 / 220 and at the thresholds, saturation, battle copy, faint and gym events |
+| `happiness/h2_battle_hooks.py` | happiness in battle | level up (once per level-up), X item, faint (foe 15 and 45 levels above), gym leader battle, other trainer |
+| `happiness/h3_item_hooks.py` | happiness from the bag | Rare Candy (and evolution), vitamins, TM (HM and refusal give nothing) |
+| `happiness/h4_field_hooks.py` | happiness on the map | poison faint, step counter (512 / 1024 real steps, map change, saturation), Move Tutor |
+| `happiness/h5_base_and_storage.py` | happiness base and storage | base 70 (wild struct, capture, box, gift, in-game trade), catch rate maths, PC, Day Care, Moon Stone |
+| `happiness/h6_save_migration.py` | happiness save format | old save (version 0, catch rates, SRAM boxes) migrated to 70 and version 1, checksums, version 1 left alone |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).

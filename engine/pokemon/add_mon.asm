@@ -188,7 +188,7 @@ ENDC
 	ld a, [hli]       ; type 2
 	ld [de], a
 	inc de
-	ld a, [hli]       ; catch rate (held item in gen 2)
+	ld a, BASE_HAPPINESS ; GX: the catch rate byte is the happiness (batch 5)
 	ld [de], a
 	ld hl, wMonHMoves
 	ld a, [hli]

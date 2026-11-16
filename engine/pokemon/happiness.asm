@@ -1,0 +1,247 @@
+; Happiness (GX, batch 5), Crystal's friendship with the same table and thresholds.
+; The box / party / battle struct byte `Happiness` was the species' catch rate
+; (written at capture, never read); AddPartyMon and the wild battle mon set it to
+; BASE_HAPPINESS, ChangeHappiness moves it. See docs/happiness.md.
+
+; Adds the delta of event e (HAPPINESS_*) to the happiness of party mon d, from the
+; HappinessChanges row and the column of its current value (< 100, < 200, >= 200).
+; Saturates at 0 and 255. In battle, the battle mon's copy follows when mon d is out.
+; Called with callfar (d = party index, e = event); clobbers everything.
+ChangeHappiness::
+	push de
+	ld hl, wPartyMon1Happiness
+	ld bc, PARTYMON_STRUCT_LENGTH
+	ld a, d
+	call AddNTimes
+	ld a, [hl]
+	ld c, 0
+	cp HAPPINESS_THRESHOLD_1
+	jr c, .gotColumn
+	inc c
+	cp HAPPINESS_THRESHOLD_2
+	jr c, .gotColumn
+	inc c
+.gotColumn
+	ld a, e
+	dec a
+	ld d, a
+	add a
+	add d ; a = 3 * (event - 1)
+	add c
+	push hl
+	ld hl, HappinessChanges
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld b, [hl] ; signed delta
+	pop hl
+	ld a, [hl]
+	bit 7, b
+	jr nz, .negative
+	add b
+	jr nc, .store
+	ld a, $ff
+	jr .store
+.negative
+	add b
+	jr c, .store
+	xor a
+.store
+	ld [hl], a
+	pop de
+	ld c, a
+	ld a, [wIsInBattle]
+	and a
+	ret z
+	ld a, [wPlayerMonNumber]
+	cp d
+	ret nz
+	ld a, c
+	ld [wBattleMonHappiness], a
+	ret
+
+HappinessChanges:
+; entries correspond to the HAPPINESS_* constants
+	table_width 3
+	; change if happiness < 100, change if happiness < 200, change otherwise
+	db  +5,  +3,  +2 ; Gained a level
+	db  +5,  +3,  +2 ; Vitamin
+	db  +1,  +1,  +0 ; X Item
+	db  +3,  +2,  +1 ; Battled a Gym Leader
+	db  +1,  +1,  +0 ; Learned a move
+	db  -1,  -1,  -1 ; Lost to an enemy
+	db  -5,  -5, -10 ; Fainted due to poison
+	db  -5,  -5, -10 ; Lost to a much stronger enemy
+	db  +1,  +1,  +1 ; Haircut (older brother) 1
+	db  +3,  +3,  +1 ; Haircut (older brother) 2
+	db  +5,  +5,  +2 ; Haircut (older brother) 3
+	db  +1,  +1,  +1 ; Haircut (younger brother) 1
+	db  +3,  +3,  +1 ; Haircut (younger brother) 2
+	db +10, +10,  +4 ; Haircut (younger brother) 3
+	db  +3,  +3,  +1 ; Grooming
+	assert_table_length NUM_HAPPINESS_CHANGES
+
+; The player's mon fainted in battle (HandlePlayerMonFainted): "lost to an enemy",
+; or "lost to a much stronger enemy" if the foe is 30 or more levels above it.
+HappinessPlayerMonFainted::
+	ld a, [wBattleMonLevel]
+	add 30
+	ld b, a
+	ld a, [wEnemyMonLevel]
+	cp b
+	ld e, HAPPINESS_FAINTED
+	jr c, .gotEvent
+	ld e, HAPPINESS_BEATENBYSTRONGFOE
+.gotEvent
+	ld a, [wPlayerMonNumber]
+	ld d, a
+	jp ChangeHappiness
+
+; A trainer battle starts (InitBattleCommon, wTrainerClass is set): against a gym
+; leader (Giovanni only in his gym: the class is also the Rocket boss), every
+; party mon that is not fainted gains HAPPINESS_GYMBATTLE, as in Crystal.
+HappinessGymBattle::
+	ld a, [wTrainerClass]
+	cp GIOVANNI
+	jr nz, .notGiovanni
+	ld a, [wCurMap]
+	cp VIRIDIAN_GYM
+	ret nz
+	jr .gymLeader
+.notGiovanni
+	cp BROCK
+	ret c
+	cp SABRINA + 1 ; BROCK .. SABRINA are the seven other leaders
+	ret nc
+.gymLeader
+	xor a
+.loop
+	push af
+	ld hl, wPartyMon1HP
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld a, [hli]
+	or [hl]
+	jr z, .next ; fainted
+	pop af
+	push af
+	ld d, a
+	ld e, HAPPINESS_GYMBATTLE
+	call ChangeHappiness
+.next
+	pop af
+	inc a
+	ld hl, wPartyCount
+	cp [hl]
+	jr c, .loop
+	ret
+
+; Called after every step the player walks (home/overworld.asm). Every 256 steps
+; the phase bit of wGXSaveVersion flips; when it falls back to 0 (every 512 steps)
+; every party mon gains 1, as Crystal's StepHappiness.
+HappinessStep::
+	ld hl, wHappinessStepCount
+	inc [hl]
+	ret nz
+	ld hl, wGXSaveVersion
+	ld a, [hl]
+	xor 1 << BIT_HAPPINESS_STEP_PHASE
+	ld [hl], a
+	bit BIT_HAPPINESS_STEP_PHASE, a
+	ret nz
+	ld a, [wPartyCount]
+	and a
+	ret z
+	ld b, a
+	ld hl, wPartyMon1Happiness
+	ld de, PARTYMON_STRUCT_LENGTH
+.loop
+	inc [hl]
+	jr nz, .next
+	ld [hl], $ff
+.next
+	add hl, de
+	dec b
+	jr nz, .loop
+	ret
+
+; After a successful load (TryLoadSaveFile): a save made before batch 5 (version 0)
+; holds the species' catch rate in the happiness byte of every mon; sets
+; BASE_HAPPINESS in the party, the current box, the day care mon and the boxes in
+; SRAM, then the current version. A later format change adds its step here and
+; raises GX_SAVE_VERSION.
+UpgradeGXSave::
+	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp 1
+	ret nc
+	ld a, [wPartyCount]
+	ld c, PARTY_LENGTH + 1
+	ld hl, wPartyMon1Happiness
+	ld de, PARTYMON_STRUCT_LENGTH
+	call .setMons
+	ld a, [wBoxCount]
+	ld c, MONS_PER_BOX + 1
+	ld hl, wBoxMon1Happiness
+	ld de, BOXMON_STRUCT_LENGTH
+	call .setMons
+	ld a, BASE_HAPPINESS
+	ld [wDayCareMonHappiness], a
+	ld a, [wCurrentBoxNum]
+	bit BIT_HAS_CHANGED_BOXES, a
+	jr z, .done ; the SRAM boxes were never written
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BMODE_ADVANCED
+	ld [rBMODE], a
+	ld a, 2
+	call .setSRAMBoxes
+	ld a, 3
+	call .setSRAMBoxes
+	xor a
+	ld [rBMODE], a
+	ld [rRAMG], a
+.done
+	ld a, [wGXSaveVersion]
+	and 1 << BIT_HAPPINESS_STEP_PHASE
+	or GX_SAVE_VERSION
+	ld [wGXSaveVersion], a
+	ret
+
+; a = number of mons (ignored if not below c), hl = happiness of the first,
+; de = size of a struct
+.setMons
+	and a
+	ret z
+	cp c
+	ret nc
+	ld b, a
+.setMonsLoop
+	ld [hl], BASE_HAPPINESS
+	add hl, de
+	dec b
+	jr nz, .setMonsLoop
+	ret
+
+; a = SRAM bank of 6 boxes: sets BASE_HAPPINESS in each (a box whose count is not
+; valid is left alone), then writes the box checksums again
+.setSRAMBoxes
+	ld [rRAMB], a
+	ld hl, sBox1 ; sBox7 in bank 3
+	ld a, NUM_BOXES / 2
+.boxLoop
+	push af
+	push hl
+	ld a, [hl] ; mons in the box
+	ld de, wBoxMon1Happiness - wBoxDataStart
+	add hl, de
+	ld de, BOXMON_STRUCT_LENGTH
+	ld c, MONS_PER_BOX + 1
+	call .setMons
+	pop hl
+	ld de, wBoxDataEnd - wBoxDataStart
+	add hl, de
+	pop af
+	dec a
+	jr nz, .boxLoop
+	jpfar RecalcBoxChecksums

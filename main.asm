@@ -501,3 +501,8 @@ SECTION "Mega Evolution", ROMX
 
 INCLUDE "engine/battle/mega_evolution.asm"
 INCLUDE "data/pokemon/mega_forms.asm"
+
+
+SECTION "Happiness", ROMX
+
+INCLUDE "engine/pokemon/happiness.asm"
