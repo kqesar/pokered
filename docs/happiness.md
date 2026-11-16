@@ -106,10 +106,11 @@ for a new game, so a save made by any previous build holds zeros there) became:
 |------|---------|
 | `wGXSaveVersion` | bits 0-6: format version, 0 in a save made before Batch 5; bit 7: the step phase |
 | `wHappinessStepCount` | steps since the last phase flip |
-| 5 bytes | reserved: B5.6 (`wTimeOfDay`, `wCurTimeOfDay`) and B5.11 |
+| `wTimeOfDay`, `wCurTimeOfDay` | the clock's period of the day (B5.6, [day-night.md](day-night.md)) |
+| 3 bytes | reserved (B5.11) |
 
 No other layout changes: a save made with the ROM built before Batch 5 loads and plays.
-`wOverworldFpsFlags` and its 5 spare bytes (reserved for the clock) are untouched.
+The 5 spare bytes after `wOverworldFpsFlags` became the clock's start offset (B5.6).
 
 ### Version scheme
 
@@ -130,9 +131,12 @@ Version 0 to 1: the old games wrote the species' catch rate in the struct byte, 
   count is not valid; then `RecalcBoxChecksums` (`engine/menus/save.asm`) writes the box
   checksums again.
 
-The upgrade only touches WRAM and the SRAM boxes; the main save file is rewritten at the
-next save (version 1). The SRAM boxes are idempotent (70 again) if the player resets
-before saving.
+The upgrade only touches WRAM and the SRAM boxes. A save from before Batch 5 has no
+clock either, so CONTINUE asks the time and writes the save at once (B5.6,
+`ContinueClockCheck`): the migrated party, box and version 1 reach the file then. If the
+game is reset before that, the next load migrates again from the file, and the SRAM boxes
+are idempotent (70 again). The SRAM boxes are reached by bank number only (`rRAMB`
+2 and 3): the MBC3 has no banking mode, and `$6000` is the clock latch.
 
 ## ROM and code notes
 
@@ -159,5 +163,6 @@ holds an independent copy of Crystal's table):
 | `h5_base_and_storage.py` | base 70 for wild battle structs, captures into the party and the box, gifts, in-game trade; catch maths unchanged; PC deposit / withdraw (engine and Bill's PC menu), Day Care (engine and the Gentleman), Moon Stone evolution |
 | `h6_save_migration.py` | an "old" save (version 0, catch rates everywhere, 4 SRAM boxes, one full, one invalid) migrated, SRAM checksums, nothing else touched; a version 1 save left alone, values / step counter / phase saved |
 
-A real old ROM was also checked by hand (build of `b54ff977`): a save made by it keeps
-zeros in the 7 bytes and loads with this ROM.
+A save written by the release build of `b54ff977` (before Batch 5) is loaded by
+`tools/gx/tests/save-compat/b5_old_save.py`: zeros in the 7 bytes, happiness 70 and
+version 1 after CONTINUE, in RAM and in the file written at once.

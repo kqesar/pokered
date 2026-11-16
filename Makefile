@@ -123,7 +123,7 @@ RGBLINKFLAGS += -d
 pokered.gbc:        RGBLINKFLAGS += -p 0x00
 pokered_debug.gbc:  RGBLINKFLAGS += -p 0xff
 
-RGBFIXFLAGS += -Cjsv -n 0 -k 01 -l 0x33 -m MBC3+RAM+BATTERY -r 03
+RGBFIXFLAGS += -Cjsv -n 0 -k 01 -l 0x33 -m MBC3+TIMER+RAM+BATTERY -r 03
 pokered.gbc:        RGBFIXFLAGS += -p 0x00 -t "POKEMON RED"
 pokered_debug.gbc:  RGBFIXFLAGS += -p 0xff -t "POKEMON RED"
 

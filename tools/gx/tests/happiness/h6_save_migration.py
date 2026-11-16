@@ -96,7 +96,7 @@ print("old save written")
 
 # ================================================================ session 2: the migration
 gx = GX(NAME, workdir=work)
-ok = H.continue_game(gx)
+ok = H.load_save(gx)
 need(gx, ok, "continue did not reach the map")
 check("the file loads (checksum good)", gx.r8("wSaveFileStatus") == 2, gx.r8("wSaveFileStatus"))
 check("version 0 became 1", gx.r8("wGXSaveVersion") & VERSION_MASK == 1, gx.r8("wGXSaveVersion"))
@@ -134,7 +134,7 @@ H.quit_with_save(gx)
 
 # ================================================================ session 3: version 1 is left alone
 gx = GX(NAME, workdir=work)
-ok = H.continue_game(gx)
+ok = H.load_save(gx)
 need(gx, ok, "continue (3) did not reach the map")
 check("version 1 kept, phase bit kept", gx.r8("wGXSaveVersion") == 0x81, hex(gx.r8("wGXSaveVersion")))
 check("step counter kept", gx.r8("wHappinessStepCount") == 77, gx.r8("wHappinessStepCount"))

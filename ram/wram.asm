@@ -2201,7 +2201,16 @@ wOptions3:: db
 ; in a save; was unused
 wOverworldFpsFlags:: db
 
-	ds 5
+; GX day / night clock (engine/rtc, docs/day-night.md). Saved with wMainData, all 0 in
+; a save older than B5.6 (and after PrepareOakSpeech's FillMemory): the "clock set" bit
+; of wRTCFlags tells whether the player ever set the time.
+; The in-game time is the MBC3 real-time clock plus this start offset
+; (Crystal's wStartDay..wStartSecond, same order).
+wStartDay:: db ; 0-6: weekday offset (the 140-day RTC cycle is 20 whole weeks)
+wStartHour:: db ; 0-23
+wStartMinute:: db ; 0-59
+wStartSecond:: db ; 0-59
+wRTCFlags:: db ; BIT_RTC_CLOCK_SET
 
 wStatusFlags1:: db
 	ds 1
@@ -2297,13 +2306,19 @@ wOpponentAfterWrongAnswer:: db
 wCurMapScript:: db
 
 ; GX: these 7 bytes were unused padding, always 0 in a save made before batch 5
-; (WRAM is zeroed at boot and nothing wrote here). See docs/happiness.md.
+; (WRAM is zeroed at boot and nothing wrote here). See docs/happiness.md and
+; docs/day-night.md.
 ; Format version of the save (GX_SAVE_VERSION, 0 in a save from before batch 5);
 ; bit 7 is the happiness step phase (BIT_HAPPINESS_STEP_PHASE).
 wGXSaveVersion:: db
 ; steps since the last happiness phase flip (counts to 256, over every map)
 wHappinessStepCount:: db
-	ds 5 ; reserved for B5.6 (wTimeOfDay, wCurTimeOfDay) and B5.11
+; wTimeOfDay is the current period (MORN_F / DAY_F / NITE_F, set by UpdateTime),
+; wCurTimeOfDay the one the palettes (B5.7) were last tinted for. Both are
+; transient but live in these reserved, saved bytes (0 in an older save = morning)
+wTimeOfDay:: db
+wCurTimeOfDay:: db
+	ds 3 ; reserved (B5.11)
 
 wPlayTimeHours:: db
 wPlayTimeMaxed:: db
@@ -2369,6 +2384,18 @@ SECTION "Follower Map", WRAM0
 ; GX follower Pokémon: the map wFollowerY / wFollowerX refer to (free bytes under
 ; the stack)
 wFollowerMap:: db
+
+
+SECTION "Clock State", WRAM0
+
+; GX day / night clock (engine/rtc/rtc.asm), the free bytes under the stack, WRAM0
+; proper like wFollowerMap. Not saved: rebuilt by UpdateTime (and StartClock at boot).
+; Current day (RTC day counter + wStartDay, + the carry of the hours): the weekday
+; is wCurDay % 7, 0 = Sunday. Crystal's wCurDay.
+wCurDay:: db
+; bit 0: the RTC was halted or had overflowed (battery lost) when the game started:
+; a CONTINUE asks the time again (BIT_RTC_LOST)
+wRTCBootStatus:: db
 
 
 SECTION "Stack", WRAM0

@@ -136,7 +136,7 @@ HappinessGymBattle::
 	jr c, .loop
 	ret
 
-; Called after every step the player walks (home/overworld.asm). Every 256 steps
+; Called after every step the player walks (ApplyOutOfBattlePoisonDamage). Every 256 steps
 ; the phase bit of wGXSaveVersion flips; when it falls back to 0 (every 512 steps)
 ; every party mon gains 1, as Crystal's StepHappiness.
 HappinessStep::
@@ -192,14 +192,11 @@ UpgradeGXSave::
 	jr z, .done ; the SRAM boxes were never written
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ld a, 2
+	ld a, BANK("Saved Boxes 1")
 	call .setSRAMBoxes
-	ld a, 3
+	ld a, BANK("Saved Boxes 2")
 	call .setSRAMBoxes
-	xor a
-	ld [rBMODE], a
+	xor a ; RAMG_SRAM_DISABLE
 	ld [rRAMG], a
 .done
 	ld a, [wGXSaveVersion]

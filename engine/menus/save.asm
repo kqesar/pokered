@@ -33,9 +33,7 @@ FileDataDestroyedText:
 LoadMainData:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 ; It is defined here because it refers to the same labels as the two lines below.
 	ld hl, sGameData
@@ -85,9 +83,7 @@ LoadMainData:
 LoadCurrentBoxData:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 	ld hl, sGameData
 	ld bc, sGameDataEnd - sGameData
@@ -106,9 +102,7 @@ LoadCurrentBoxData:
 LoadPartyAndDexData:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 	ld hl, sGameData
 	ld bc, sGameDataEnd - sGameData
@@ -133,9 +127,7 @@ CheckSumFailed:
 	; fallthrough
 
 GoodCheckSum:
-	ld a, BMODE_SIMPLE ; preserve flags
-	ld [rBMODE], a
-	ASSERT RAMG_SRAM_DISABLE == BMODE_SIMPLE
+	ld a, RAMG_SRAM_DISABLE ; (not xor a: preserve flags)
 	ld [rRAMG], a
 	ret
 
@@ -203,9 +195,7 @@ OlderFileWillBeErasedText:
 SaveMainData:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 
 	ld hl, wPlayerName
@@ -234,16 +224,13 @@ SaveMainData:
 	call CalcCheckSum
 	ld [sMainDataCheckSum], a
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 
 SaveCurrentBoxData:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 	ld hl, wBoxDataStart
 	ld de, sCurBoxData
@@ -254,16 +241,13 @@ SaveCurrentBoxData:
 	call CalcCheckSum
 	ld [sMainDataCheckSum], a
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 
 SavePartyAndDexData:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 	ld hl, wPartyDataStart
 	ld de, sPartyData
@@ -278,7 +262,6 @@ SavePartyAndDexData:
 	call CalcCheckSum
 	ld [sMainDataCheckSum], a
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 
@@ -407,8 +390,6 @@ CopyBoxToOrFromSRAM:
 	push hl
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
 	ld a, b
 	ld [rRAMB], a
 	ld bc, wBoxDataEnd - wBoxDataStart
@@ -427,7 +408,6 @@ CopyBoxToOrFromSRAM:
 	ld [sBank2AllBoxesChecksum], a ; sBank3AllBoxesChecksum
 	call CalcIndividualBoxCheckSums
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 
@@ -528,8 +508,6 @@ EmptyAllSRAMBoxes:
 ; player changes the box)
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
 	ld a, BANK("Saved Boxes 1")
 	ld [rRAMB], a
 	call EmptySRAMBoxesInBank
@@ -537,7 +515,6 @@ EmptyAllSRAMBoxes:
 	ld [rRAMB], a
 	call EmptySRAMBoxesInBank
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 
@@ -574,8 +551,6 @@ GetMonCountsForAllBoxes:
 	push hl
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
 	ld a, BANK("Saved Boxes 1")
 	ld [rRAMB], a
 	call GetMonCountsForBoxesInBank
@@ -583,7 +558,6 @@ GetMonCountsForAllBoxes:
 	ld [rRAMB], a
 	call GetMonCountsForBoxesInBank
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	pop hl
 
@@ -619,9 +593,7 @@ GetMonCountsForBoxesInBank:
 CheckPreviousSaveFile:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
-	ASSERT BANK("Save Data") == BMODE_ADVANCED
+	ld a, BANK("Save Data")
 	ld [rRAMB], a
 	ld a, [sPlayerName]
 	and a
@@ -643,9 +615,7 @@ CheckPreviousSaveFile:
 	ld a, [wPlayerID + 1]
 	cp h
 .next
-	ld a, BMODE_SIMPLE
-	ld [rBMODE], a
-	ASSERT RAMG_SRAM_DISABLE == BMODE_SIMPLE
+	ld a, RAMG_SRAM_DISABLE
 	ld [rRAMG], a
 	ret
 
@@ -687,13 +657,10 @@ LoadHallOfFameTeams:
 HallOfFame_Copy:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
 	xor a
 	ld [rRAMB], a
 	call CopyData
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 
@@ -701,8 +668,6 @@ HallOfFame_Copy:
 ClearAllSRAMBanks:
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
-	ld a, BMODE_ADVANCED
-	ld [rBMODE], a
 	xor a
 	call .PadSRAM_FF
 	ld a, 1
@@ -712,7 +677,6 @@ ClearAllSRAMBanks:
 	ld a, 3
 	call .PadSRAM_FF
 	xor a
-	ld [rBMODE], a
 	ld [rRAMG], a
 	ret
 

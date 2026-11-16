@@ -148,7 +148,7 @@ def main():
     gx.walk("u4")
     gx.settle(stable=20)
     assert gx.cur_map() == C("ROUTE_1"), gx.cur_map()
-    assert gx.save_game(), "stage 1 not saved"
+    assert gx.save_game("SAVE"), "stage 1 not saved"
     tmp_sav = WORK / "mk_stage1.sav"
     gx.stop_save(tmp_sav)
     gx.close()
@@ -160,7 +160,7 @@ def main():
     assert gx.step("up"), "no step on the route"
     assert gx.pos() == (10, 28)  # the fixture stands just below a ledge
     gx.settle(stable=20)
-    assert gx.save_game(), "not saved"
+    assert gx.save_game("SAVE"), "not saved"
     gx.snap("fixture_old_release")
 
     # ------------------------------------------------ 3. record the expected values (old .sym)

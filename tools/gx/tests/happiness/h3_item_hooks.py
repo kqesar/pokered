@@ -25,7 +25,7 @@ def need(cond, what):
 
 def use_item_on(item_index, slot, button="b"):
     """START > ITEM > the item (USE) > the party mon `slot`; returns once back on the map."""
-    gx.start_menu("ITEM")
+    gx.start_menu("OBJET")
     need(gx.until_called(LIST, None), "bag")
     gx.list_select(item_index)
     gx.press("a")

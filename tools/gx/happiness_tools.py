@@ -146,7 +146,7 @@ def quit_with_save(gx):
     gx.pb.stop(save=True)
 
 
-def continue_game(gx):
+def load_save(gx):
     """Load the cartridge save the way CONTINUE does: the debug ROM starts a debug
     new game on START (no main menu), so the game's own TryLoadSaveFile (what
     MainMenu runs, migration included) is called once the debug game is up."""

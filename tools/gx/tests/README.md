@@ -60,15 +60,23 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `french/b53_ui_screens.py` | GX interface in French (B5.3) | captures and French strings of New Game settings (NORMAL / DIFFICILE box), the 4 OPTION pages, party / status (modern split and GEN 1, DV panel), Pokédex GX pages, GX guide, Move Tutor / Reminder / Deleter with the info box, TM case (empty too), Celadon mart, mega prompt, DMG error text; the PV / N / arrow HUD tiles equal the graphics files |
 | `french/b53_data.py` | French GX data (B5.3) | names fit their fields (species 10, items and moves 12, Pokédex categories 10), Pokédex texts 2 pages of 3 lines within 18 / 17 tiles, no English left; screens: Pokédex entry (name, category, both pages) of Crobat, Blissey, Espeon, Tyranitar and Annihilape, the bag, a battle against a GX species and the FIGHT menu of a mega-evolved Mewtwo with the GX moves |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
-| `save-compat/b5_old_save.py` | old-save compatibility (B5) | save made by the build before Batch 5 (`fixtures/b54ff977.sav` + `.json`, rebuilt by `make_old_save.py --regenerate`): CONTINUE (a one-time clock screen is confirmed), 20 RAM regions byte for byte (catch rate / happiness byte skipped, play time and event / pokédex bits loose), map and coordinates, a step, START > SAVE, reload and compare again. Release ROM only: the debug ROM has no CONTINUE |
+| `save-compat/b5_old_save.py` | old-save compatibility (B5) | save made by the build before Batch 5 (`fixtures/b54ff977.sav` + `.json`, rebuilt by `make_old_save.py --regenerate`; also the old save of the `day-night` tests): the 12 bytes Batch 5 took are 0 in the file, CONTINUE asks the time exactly once and writes it to the file at once (file = old one but clock, version, happiness), happiness 70 and `wGXSaveVersion` raised, 20 RAM regions byte for byte (happiness byte skipped, play time and event / pokédex bits loose), map and coordinates, a step, START > SAVE, reload RAM + clock: not asked again, time went on, compare again. Release ROM only: the debug ROM has no CONTINUE |
 | `happiness/h1_happiness_table.py` | happiness (B5.5, unit) | every Crystal event at 50 / 150 / 220 and at the thresholds, saturation, battle copy, faint and gym events |
 | `happiness/h2_battle_hooks.py` | happiness in battle | level up (once per level-up), X item, faint (foe 15 and 45 levels above), gym leader battle, other trainer |
 | `happiness/h3_item_hooks.py` | happiness from the bag | Rare Candy (and evolution), vitamins, TM (HM and refusal give nothing) |
 | `happiness/h4_field_hooks.py` | happiness on the map | poison faint, step counter (512 / 1024 real steps, map change, saturation), Move Tutor |
 | `happiness/h5_base_and_storage.py` | happiness base and storage | base 70 (wild struct, capture, box, gift, in-game trade), catch rate maths, PC, Day Care, Moon Stone |
 | `happiness/h6_save_migration.py` | happiness save format | old save (version 0, catch rates, SRAM boxes) migrated to 70 and version 1, checksums, version 1 left alone |
+| `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
+| `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
+| `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |
+| `day-night/b56_time_of_day.py` | clock | 24 hours, boundaries 3:59 / 9:59 / 17:59 / 23:59 crossed by the running clock, offset carries, 30 and 60 fps walking, `UpdateTime` called from a test |
+| `day-night/b56_days.py` | clock | midnight, weekday, `wStartDay`, 140-day wrap, 256 bit, day 511 |
+| `day-night/b56_clock_set_screen.py` | clock-set screens (video) | New Game: French texts, boxes and arrows, wrap-around, NO, offsets, Oak goes on |
+| `day-night/b56_clock_variants.py` | clock-set screens | ~50 scripted answers against awkward RTC values, all weekdays / hours, response text per period |
+| `day-night/b56_save_reload.py` | save + power cycle | time kept, 4 h off counted, day to night while off, clock keeps running |
+| `day-night/b56_title_reset.py` | Down+Select+B | clock set again from the title screen, saved; other combinations do nothing; Up+Select+B unchanged |
+| `day-night/b56_rtc_lost.py` | lost clock | halted / overflowed RTC at boot asks again, once; flags cleared by the answer |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).
-| `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
-| `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |

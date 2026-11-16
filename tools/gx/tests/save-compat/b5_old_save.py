@@ -1,4 +1,4 @@
-"""B5: a save made before Batch 5 keeps loading and playing.
+"""B5: a save made before Batch 5 keeps loading and playing (the one old-save test).
 
 fixtures/b54ff977.sav was written by the RELEASE build of commit b54ff977 (the last
 one before Batch 5: English only, no happiness, no clock), with a 6-mon party
@@ -7,18 +7,25 @@ items, TM case, money, 2 badges, options, event flags and a spot on Route 1.
 fixtures/b54ff977.json holds the values read with the OLD .sym (make_old_save.py
 rebuilds both; this test needs no old ROM).
 
-The CURRENT release ROM then: CONTINUE (the helper confirms any one-time screen a
-later build adds on CONTINUE, e.g. "set the clock", with A = its default), compares
-every saved region with the JSON, takes a step, START > SAVE, reloads that new save
-in a fresh emulator and compares again. Only the debug ROM is left out: it always
-starts a new debug game (DebugMenu) and has no CONTINUE.
+The CURRENT release ROM then:
+1. the file itself: the 12 bytes Batch 5 took in wMainData (5 after wOverworldFpsFlags
+   for the clock, 7 before wPlayTimeHours for the save version, the happiness step
+   counter and the time of day) are 0 in it;
+2. CONTINUE asks the time exactly once (InitClock, before the map runs), answered
+   Thursday 15:45; the save is migrated (every mon's happiness 70, wGXSaveVersion
+   raised) and written back at once: the file then differs from the old one only by
+   the clock, the version, the happiness bytes and what a running game changes;
+3. every saved region is compared with the JSON, a step, START > SAVE;
+4. that save is reloaded (cartridge RAM and clock) in a fresh emulator: CONTINUE does
+   not ask the time again, the time went on from Thursday 15:45, and everything is
+   compared again.
+Only the debug ROM is left out: it always starts a new debug game and has no CONTINUE.
 
 How the comparison is loose, on purpose:
-- struct byte MON_CATCH_RATE of every party / box mon is skipped: B5 turns it into the
-  happiness byte (70 on load for an old save);
+- struct byte MON_HAPPINESS of every party / box mon is skipped: it held the catch
+  rate before Batch 5 and is asserted to be 70 instead;
 - play time: hours and minutes may only grow (the clock runs while the test plays);
-- pokedex and event flags: every old bit must still be set (later builds may add bits);
-- the clock bytes a later build adds are outside every compared region.
+- pokedex and event flags: every old bit must still be set (later builds may add bits).
 Everything else (names, species, levels, moves, HP, DVs, exp, items, money, badges,
 options, box, map, coordinates) must be byte for byte the same."""
 import json
@@ -31,7 +38,11 @@ from harness import GX
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 SAV = FIX / "b54ff977.sav"
 EXP = json.loads((FIX / "b54ff977.json").read_text())
-MON_CATCH_RATE = 7
+OLD = SAV.read_bytes()
+MON_HAPPINESS = 7
+PARTY, BOX = len(EXP["summary"]["party"]), len(EXP["summary"]["box"])
+CLOCK_ANSWER = (15, 45, 4)  # Thursday 15:45
+MENU = "HandleMenuInput"
 ok = True
 
 
@@ -62,28 +73,114 @@ def compare_world(gx, tag, pos):
     h, m = gx.r8("wPlayTimeHours"), gx.r8("wPlayTimeMinutes")
     check(f"{tag}: play time only grew", (h, m) >= (EXP["play_hours"], EXP["play_minutes"])
           and h <= EXP["play_hours"] + 1, f"{h}:{m:02d} (saved {EXP['play_hours']}:{EXP['play_minutes']:02d})")
-    n = gx.r8("wPartyCount")
-    rates = [gx.r8("wPartyMons", i * 44 + MON_CATCH_RATE) for i in range(n)]
-    old = [EXP["regions"][4]["bytes"][i * 44 + MON_CATCH_RATE] for i in range(n)]
-    print(f"INFO {tag}: struct byte {MON_CATCH_RATE} (catch rate -> happiness) {old} -> {rates} (not compared)")
 
 
-def load(name, sav):
-    gx = GX(name, debug=False, sav=sav)
-    gx.encounters = False
-    check(f"{name}: CONTINUE reaches the overworld", gx.continue_game())
-    gx.settle(stable=20)
-    return gx
+def check_migrated(gx, tag):
+    party = [gx.r8("wPartyMon1Happiness", i * 44) for i in range(gx.r8("wPartyCount"))]
+    box = [gx.r8("wBoxMon1Happiness", i * 33) for i in range(gx.r8("wBoxCount"))]
+    check(f"{tag}: happiness 70 for the {PARTY} party mons and the {BOX} box mons",
+          party == [70] * PARTY and box == [70] * BOX, (party, box))
+    version = gx.r8("wGXSaveVersion")
+    check(f"{tag}: wGXSaveVersion = GX_SAVE_VERSION, step phase 0",
+          version == gx.const("GX_SAVE_VERSION"), version)
 
 
-# ---------------------------------------------------------------- 1. the old save
-gx = load("b5_old_save_1", SAV)
-gx.snap("1_continue")
+def check_time(gx, tag, since_minutes):
+    wd, h, m, s, tod = gx.clock()
+    want_h, want_m, want_wd = CLOCK_ANSWER
+    check(f"{tag}: the clock reads Thursday {want_h}:{want_m:02d} + {since_minutes} min at most",
+          wd == want_wd and 0 <= h * 60 + m - (want_h * 60 + want_m) <= since_minutes
+          and tod == gx.const("DAY_F"), f"weekday {wd} {h}:{m:02d}:{s:02d}, period {tod}")
+
+
+# ---------------------------------------------------------------- 0. the old file
+gx = GX("b5_old_save_1", debug=False, sav=SAV)
+gx.encounters = False
+A = gx.addr
+main_len = A("wMainDataEnd") - A("wMainDataStart")
+off = lambda n: A(n) - A("wMainDataStart")
+
+
+def sram(data, bank, addr, n):
+    return data[bank * 0x2000 + addr - 0xA000: bank * 0x2000 + addr - 0xA000 + n]
+
+
+def sram_now(gx, bank, addr, n):
+    return bytes(gx.pb.memory[bank, addr + i] for i in range(n))
+
+
+old_main = sram(OLD, 1, A("sMainData"), main_len)
+check("old file: the 5 bytes after wOverworldFpsFlags (clock) are 0",
+      not any(old_main[off("wOverworldFpsFlags") + 1: off("wOverworldFpsFlags") + 6]))
+check("old file: the 7 bytes before wPlayTimeHours (version, steps, time of day) are 0",
+      not any(old_main[off("wPlayTimeHours") - 7: off("wPlayTimeHours")]))
+old_rates = [OLD[0x2000 + A("sPartyData") - 0xA000 + A("wPartyMon1Happiness") - A("wPartyDataStart") + i * 44]
+             for i in range(PARTY)]
+print(f"INFO old file: struct byte {MON_HAPPINESS} of the party (catch rates): {old_rates}")
+
+# ---------------------------------------------------------------- 1. CONTINUE: the clock once
+gx.watch(MENU, "InitClock", "OverworldLoop")
+gx.set_rtc(5, 21, 0)  # the cartridge clock: day 5, 21:00 (the game's time is its own offset)
+gx.tick(400)
+assert gx.until_called(MENU, "start", blind=True, max_frames=3000), "no main menu"
+gx.tick(30)
+check("main menu with a save: CONTINUER first", gx.screen_text(2, 2, 9) == "CONTINUER", gx.screen_text(2, 2, 9))
+check("checksum good (wSaveFileStatus 2)", gx.r8("wSaveFileStatus") == 2, gx.r8("wSaveFileStatus"))
+gx.press("a")  # CONTINUE: the save info
+gx.tick(60)
+check_migrated(gx, "loaded")
+gx.press("a")
+assert gx.until_called("InitClock", max_frames=1500), "an old save is not asked the time"
+check("the time is asked before the map runs", gx.hits["OverworldLoop"] == 0, gx.hits["OverworldLoop"])
+gx.snap("1_clock_asked")
+assert gx.clock_ui(*CLOCK_ANSWER), "clock not set"
+assert gx.until_called("OverworldLoop", max_frames=3000), "the game does not start"
+gx.settle(stable=20)
+check("the clock screens appeared exactly once", gx.hits["InitClock"] == 1, gx.hits["InitClock"])
+gx.snap("2_continue")
+check_time(gx, "after CONTINUE", 2)
+
+# the answer is in the save file at once (the cartridge RAM as PyBoy holds it)
+new_main = sram_now(gx, 1, A("sMainData"), main_len)
+party_len = A("wPartyDataEnd") - A("wPartyDataStart")
+box_len = A("wBoxDataEnd") - A("wBoxDataStart")
+new_party = sram_now(gx, 1, A("sPartyData"), party_len)
+new_box = sram_now(gx, 1, A("sCurBoxData"), box_len)
+CLOCK = ["wStartDay", "wStartHour", "wStartMinute", "wStartSecond", "wRTCFlags",
+         "wGXSaveVersion", "wHappinessStepCount", "wTimeOfDay", "wCurTimeOfDay"]
+# bytes a running game changes by itself: the map tileset's "no previous map" bit set by the
+# load, the player's direction set by CONTINUE, the play time, the music channels
+VOLATILE = {off(n) for n in ("wCurMapTileset", "wPlayerDirection", "wPlayTimeMinutes",
+                             "wPlayTimeSeconds", "wPlayTimeFrames")}
+VOLATILE |= set(range(off("wChannel5"), off("wChannel5") + 0x20))
+allowed = {off(n) for n in CLOCK} | VOLATILE | {off("wDayCareMonHappiness")}
+changed = [i for i in range(main_len) if new_main[i] != old_main[i]]
+check("saved at CONTINUE: the main data differs only by the clock, the version and the running game",
+      set(changed) <= allowed, [hex(c) for c in changed if c not in allowed])
+check("saved at CONTINUE: clock set flag and version",
+      new_main[off("wRTCFlags")] & 1 and new_main[off("wGXSaveVersion")] == gx.const("GX_SAVE_VERSION"),
+      [new_main[off(n)] for n in CLOCK])
+hap_party = {A("wPartyMon1Happiness") - A("wPartyDataStart") + i * 44 for i in range(6)}
+hap_box = {A("wBoxMon1Happiness") - A("wBoxDataStart") + i * 33 for i in range(20)}
+old_party = sram(OLD, 1, A("sPartyData"), party_len)
+old_box = sram(OLD, 1, A("sCurBoxData"), box_len)
+check("saved at CONTINUE: party = the old one but the happiness bytes, which are 70",
+      all(new_party[i] == old_party[i] for i in range(party_len) if i not in hap_party)
+      and all(new_party[i] == 70 for i in sorted(hap_party)[:PARTY]))
+check("saved at CONTINUE: box = the old one but the happiness bytes, which are 70",
+      all(new_box[i] == old_box[i] for i in range(box_len) if i not in hap_box)
+      and all(new_box[i] == 70 for i in sorted(hap_box)[:BOX]))
+check("saved at CONTINUE: the PC boxes of banks 2 and 3 are untouched (never used in this save)",
+      sram_now(gx, 2, 0xA000, 0x2000) + sram_now(gx, 3, 0xA000, 0x2000) == OLD[0x4000:0x8000])
+game = sram_now(gx, 1, A("sGameData"), A("sGameDataEnd") - A("sGameData"))
+check("saved at CONTINUE: the main checksum is good",
+      gx.pb.memory[1, A("sMainDataCheckSum")] == (~sum(game)) & 0xFF)
+
 start = (EXP["x"], EXP["y"])
 compare_world(gx, "old save", start)
 compare_regions(gx, "old save")
 
-# ---------------------------------------------------------------- 2. play, save, reload
+# ---------------------------------------------------------------- 2. play, save
 gx.caption = "step + START > SAVE"
 check("a step on the route (down: up is a ledge)", gx.step("down"))
 gx.settle(stable=20)
@@ -91,17 +188,25 @@ pos = gx.pos()
 check("position moved one tile", pos == (start[0], start[1] + 1), pos)
 gx.press("start", after=20)  # the START menu opens
 check("START menu open", gx.on_screen("SAUVER"))
-gx.snap("2_start_menu")
+gx.snap("3_start_menu")
 gx.press("b", after=20)
 gx.settle()
 check("saved the game", gx.save_game())
-gx.snap("3_saved")
-resaved = gx.work / "resaved.sav"
-gx.stop_save(resaved)
+gx.snap("4_saved")
+resaved, resaved_rtc = gx.work / "resaved.sav", gx.work / "resaved.rtc"
+gx.stop_save(resaved, resaved_rtc)
 gx.close()
 
-gx = load("b5_old_save_2", resaved)
-gx.snap("4_reloaded")
+# ---------------------------------------------------------------- 3. reload
+gx = GX("b5_old_save_2", debug=False, sav=resaved, rtc=resaved_rtc)
+gx.encounters = False
+gx.watch("InitClock")
+check("re-saved: CONTINUE reaches the overworld", gx.continue_game())
+gx.settle(stable=20)
+gx.snap("5_reloaded")
+check("re-saved: the time is not asked again", gx.hits["InitClock"] == 0, gx.hits["InitClock"])
+check_time(gx, "re-saved", 10)
+check_migrated(gx, "re-saved")
 compare_world(gx, "re-saved", pos)
 compare_regions(gx, "re-saved")
 gx.close()
