@@ -13,43 +13,41 @@
 ; Nothing else may touch rRAMB / rRAMG between two RTC accesses: all of this runs in
 ; the main thread, never from an interrupt (the VBlank handler never uses SRAM).
 
-; Initial call, once at boot (Init): start the clock if it was halted and remember
-; whether it is trustworthy. A halted or overflowed clock means the cartridge battery
-; was lost or the cartridge was left off for over a year: the stored start offset no
-; longer matches, a CONTINUE asks the time again (wRTCBootStatus, see timeset.asm).
+; Initial call, once at boot (Init). A halted clock (the cartridge battery was lost),
+; one whose day counter overflowed (left off for over 511 days) or one that shows a
+; time no running clock can show (registers never set: S or M >= 60, H >= 24) no longer
+; matches the saved start offset: wRTCBootStatus notes it, a CONTINUE asks the time
+; again (timeset.asm). Such a clock is reset to day 0, 00:00:00 and left halted until
+; the player sets the time (InitTime starts it), so a game turned off before that is
+; still asked at the next boot (Crystal keeps an SRAM flag, sRTCStatusFlags, instead).
 StartClock::
 	call GetClock
 	ld a, b
 	and RTCREG_DH_CARRY | RTCREG_DH_HALT
-	jr z, .valid
+	jr nz, .lost
+	ldh a, [hSeconds]
+	cp 60
+	jr nc, .lost
+	ldh a, [hMinutes]
+	cp 60
+	jr nc, .lost
+	ldh a, [hHours]
+	cp MAX_HOUR
+	jp c, FixDays
+.lost
 	ld hl, wRTCBootStatus
 	set BIT_RTC_LOST, [hl]
-.valid
-	call FixDays
-	; fall through: StartRTC
-StartRTC:
-; clear the halt bit (the clock runs from now on)
-	ld a, RAMG_SRAM_ENABLE
-	ld [rRAMG], a
-	call LatchClock
-	ld a, RAMB_RTC_DH
-	ld [rRAMB], a
-	ld a, [rRTCREG]
-	res B_RTCREG_DH_HALT, a
-	ld [rRTCREG], a
-	jr CloseClock
+	ld b, RTCREG_DH_HALT
+	; fall through
 
-ClearRTCCarry::
-; the player has just set the clock: forget an old overflow (Crystal's SaveRTC)
-	ld a, RAMG_SRAM_ENABLE
-	ld [rRAMG], a
-	call LatchClock
-	ld a, RAMB_RTC_DH
-	ld [rRAMB], a
-	ld a, [rRTCREG]
-	res B_RTCREG_DH_CARRY, a
-	ld [rRTCREG], a
-	jr CloseClock
+ResetClock:
+; the RTC to day 0, 00:00:00; b = DH (RTCREG_DH_HALT: halted, 0: running)
+	xor a
+	ldh [hSeconds], a
+	ldh [hMinutes], a
+	ldh [hHours], a
+	ld [wCurDay], a
+	jr SetClock
 
 ; Refresh the in-game time: hHours, hMinutes, hSeconds, wCurDay and wTimeOfDay.
 ; Call with farcall / callfar from any bank (the overworld loop does it every
@@ -94,8 +92,14 @@ GetWeekday::
 	ret
 
 LatchClock:
+; $00 then $01: the rising edge copies the counters. The MBC3 wants about 4 us between
+; two accesses (Pan Docs): 8 M-cycles in CGB double speed, where this game runs
+; (tools/gx/tests/day-night/b56_rtc_timing.py checks every RTC access of this file)
 	xor a
 	ld [rRTCLATCH], a
+	nop
+	nop
+	nop
 	inc a
 	ld [rRTCLATCH], a
 	ret
@@ -135,9 +139,9 @@ GetClock:
 	jr CloseClock
 
 SetClock:
-; write hSeconds, hMinutes, hHours, wCurDay and b (DH) to the RTC, clock running.
-; The clock is halted while the registers are written so no tick (or carry) lands in
-; the middle of the update.
+; write hSeconds, hMinutes, hHours, wCurDay and b (DH: halt and overflow bits as given)
+; to the RTC. The clock is halted while the registers are written so no tick (or
+; carry) lands in the middle of the update (Pan Docs: set the halt bit before writing).
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 	ld hl, rRAMB
@@ -160,7 +164,8 @@ SetClock:
 	ld [de], a
 	ld [hl], RAMB_RTC_DH
 	ld a, b
-	res B_RTCREG_DH_HALT, a
+	nop ; (4 us after the DL write)
+	nop
 	ld [de], a
 	jr CloseClock
 
@@ -242,6 +247,10 @@ FixTime:
 ; borrow, so FixTime gives the wanted time back. Weekday borrows add 140 days, then are
 ; reduced to 0-6 (wStartDay).
 InitTime::
+	ld a, [wRTCBootStatus]
+	bit BIT_RTC_LOST, a
+	ld b, 0
+	call nz, ResetClock ; a lost clock starts again from day 0, 00:00:00
 	call GetClock
 	call FixDays
 	ld hl, hSeconds
@@ -285,4 +294,4 @@ InitTime::
 	ld [de], a
 	ld hl, wRTCFlags
 	set BIT_RTC_CLOCK_SET, [hl]
-	jp ClearRTCCarry
+	ret

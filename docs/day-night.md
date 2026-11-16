@@ -37,7 +37,7 @@ Transient bytes (not saved) went to free space:
 |-------|-------|-----|
 | HRAM `$fffc-$fffe` (the `ds 3` at the end) | `hHours`, `hMinutes`, `hSeconds` | the in-game time (Crystal's names; also where the raw RTC reading is staged) |
 | WRAM0 `$defa` | `wCurDay` | in-game day number; weekday = `wCurDay % 7`, 0 = Sunday |
-| WRAM0 `$defb` | `wRTCBootStatus` | bit 0 `BIT_RTC_LOST`: the clock was halted / overflowed at power-on |
+| WRAM0 `$defb` | `wRTCBootStatus` | bit 0 `BIT_RTC_LOST`: the clock was halted / overflowed / impossible at power-on |
 
 These are the last free bytes of HRAM (0 left) and nearly of WRAM0 (4 left) in this
 build. `wCurDay` and `wRTCBootStatus` live in section `"Clock State"` (`layout.link`,
@@ -72,7 +72,14 @@ Hardware notes (also as comments in `engine/rtc/rtc.asm`):
   access sets `rRAMB` itself and leaves `rRAMG` disabled.
 - DH: bit 0 day counter bit 8, bit 6 halt, bit 7 overflow (more than 511 days).
 - `SetClock` halts the clock while it writes the registers, so no tick or carry lands in
-  the middle of an update (Crystal does not; it is cheap and safe).
+  the middle of an update (Crystal does not; Pan Docs ask for it), then writes DH as given
+  (halted or running).
+- **Access timing.** Pan Docs recommend 4 µs between two RTC accesses, "4 M-cycles in
+  Normal Speed Mode". This game runs in CGB double speed (the colour hack), where 4 µs are
+  8 M-cycles, while Crystal's code was timed for normal speed: its latch writes were 5
+  M-cycles apart here (2.4 µs). `LatchClock` has 3 `nop`s and every access of `GetClock` /
+  `SetClock` is 8+ M-cycles after the previous one; `b56_rtc_timing.py` walks the machine
+  code and checks it (no emulator models this).
 - Only the main thread touches this. VBlank never uses SRAM, but `UpdateTime` must not
   run while a SRAM-based copy is pending (sprite buffers are copied within their own call).
 
@@ -94,7 +101,7 @@ sequenceDiagram
     participant World as Overworld loop
     participant Save as Save file (SRAM)
 
-    Boot->>Boot: StartClock: read the RTC, halted or overflowed?<br/>set wRTCBootStatus, clear the halt bit
+    Boot->>Boot: StartClock: read the RTC, halted, overflowed or impossible?<br/>set wRTCBootStatus, reset it to 0 and keep it halted
     Title->>Title: Down+Select+B held: ResetClockCombo
     Title->>Save: load, InitClock, SaveGameData
     New->>New: InitClock (hour, minute, weekday), before Oak's first word
@@ -105,8 +112,14 @@ sequenceDiagram
 ```
 
 - **`StartClock`** (`home/init.asm`, after the WRAM clear): reads the clock; a halted
-  clock (battery lost) or the overflow bit (left off for over 511 days) sets
-  `BIT_RTC_LOST`: the stored offset no longer matches. It then starts the clock.
+  clock (battery lost), the overflow bit (left off for over 511 days) or a time no clock
+  can show (S or M 60-63, H 24-31: registers of a blank chip) sets `BIT_RTC_LOST`: the
+  stored offset no longer matches. Such a clock is reset to day 0, 00:00:00 and **left
+  halted** until the player sets the time (`InitTime` starts it). The halt bit is what
+  carries the loss to the next boot if the game is turned off before the question (Crystal
+  writes `RTC_RESET` in `sRTCStatusFlags`, SRAM, for that); the reset gives the new offset
+  valid registers to count from (an hour register at 30 would wrap to 0 without a day).
+  A healthy clock is only folded by `FixDays`.
 - **New Game** (`engine/movie/oak_speech/oak_speech.asm`, after the debug-mode check):
   `InitClock` before Oak's picture. The debug ROM skips it.
 - **CONTINUE** (`engine/menus/main_menu.asm`, after the "A" on the save info):
@@ -126,7 +139,8 @@ sequenceDiagram
 
 `InitTime` solves `offset = wanted - RTC` field by field with borrows (seconds, minutes,
 hours, days: a day borrow adds 140, then the weekday offset is reduced to 0-6, as
-Crystal's `_InitTime`), then clears the overflow bit (Crystal's `SaveRTC`). The screens
+Crystal's `_InitTime`). On a lost clock it first resets the RTC to day 0, 00:00:00,
+running, which also clears the overflow bit (Crystal's `SaveRTC`). The screens
 edit `wStartDay..wStartSecond` in place as the chosen weekday / hour / minute / 0; `InitTime`
 replaces them by the offsets, each field read before it is written.
 
@@ -155,7 +169,8 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 
 - `sRTCStatusFlags`, `ClockContinue`, `ClearDailyTimers`, `wRTC` staging at save: they feed
   Crystal's daily timers (Mom's call, the Bug-Catching Contest, haircuts...) which this
-  game does not have. A lost clock is handled by asking the time again.
+  game does not have. A lost clock is handled by asking the time again; it stays halted
+  until then, which replaces `sRTCStatusFlags`' `RTC_RESET` bit.
 - The `RestartClock` screen (day / hour / minute with LEFT / RIGHT) is replaced by the
   same screens as New Game.
 - The 12-hour display and the DST questions of the Pokégear.
@@ -172,8 +187,8 @@ latched the clock for nothing. All were removed (`ld a, BANK("Save Data")` repla
 
 A cartridge needs the RTC battery for the clock to run while off. Emulators that do not
 save the clock (a core without RTC support) restart it at each launch; the question is
-then asked at every CONTINUE only if the emulator reports it halted, otherwise the time
-simply restarts from the offset.
+then asked at every CONTINUE only if the emulator reports it halted (or with impossible
+values), otherwise the time simply restarts from the offset.
 
 ## Tests
 
@@ -188,7 +203,9 @@ on the PyBoy harness, deterministic: the RTC counts emulated cycles.
   around, NO, offsets, Oak goes on.
 - `b56_clock_variants.py`: ~50 scripted answers against awkward RTC values, all weekdays
   and hours, the response text by period.
-- `b56_save_reload.py`, `b56_title_reset.py`, `b56_rtc_lost.py`; the old save itself:
+- `b56_rtc_timing.py`: the 4 µs between two RTC accesses, from the machine code.
+- `b56_save_reload.py`, `b56_title_reset.py`, `b56_rtc_lost.py` (halted, overflowed and
+  impossible clocks, off before the answer); the old save itself:
   `save-compat/b5_old_save.py`.
 
 PyBoy facts the tests rely on (read from `pyboy/core/cartridge/rtc.py`, 2.9.0):
