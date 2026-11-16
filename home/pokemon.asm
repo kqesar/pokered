@@ -319,8 +319,8 @@ PrintStatusCondition::
 	or b ; is the pokemon's HP zero?
 	pop de
 	jr nz, PrintStatusConditionNotFainted
-; if the pokemon's HP is 0, print "FNT"
-	ld_hli_a_string "FNT"
+; if the pokemon's HP is 0, print "KO"
+	ld_hli_a_string "KO"
 	and a
 	ret
 

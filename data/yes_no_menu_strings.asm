@@ -12,7 +12,7 @@ TwoOptionMenuStrings:
 	two_option_menu 6, 3, FALSE, .SouthEastMenu
 	two_option_menu 6, 3, FALSE, .YesNoMenu
 	two_option_menu 6, 3, FALSE, .NorthEastMenu
-	two_option_menu 7, 3, FALSE, .TradeCancelMenu
+	two_option_menu 8, 3, FALSE, .TradeCancelMenu
 	two_option_menu 7, 4, TRUE,  .HealCancelMenu
 	two_option_menu 4, 3, FALSE, .NoYesMenu
 	two_option_menu 7, 3, FALSE, .NormalHardMenu
@@ -22,30 +22,30 @@ TwoOptionMenuStrings:
 	db   "NORMAL"
 	next "HARD@"
 
-.NoYesMenu:
-	db   "NO"
-	next "YES@"
+.NorthWestMenu
+	db   "NORD"
+	next "OUEST@"
 
-.YesNoMenu:
-	db   "YES"
-	next "NO@"
+.SouthEastMenu
+	db   "SUD"
+	next "EST@"
 
-.NorthWestMenu:
-	db   "NORTH"
-	next "WEST@"
+.NorthEastMenu
+	db   "NORD"
+	next "EST@"
 
-.SouthEastMenu:
-	db   "SOUTH"
-	next "EAST@"
+.NoYesMenu
+	db   "NON"
+	next "OUI@"
 
-.NorthEastMenu:
-	db   "NORTH"
-	next "EAST@"
+.YesNoMenu
+	db   "OUI"
+	next "NON@"
 
-.TradeCancelMenu:
-	db   "TRADE"
-	next "CANCEL@"
+.TradeCancelMenu
+	db   "ECHANGE"
+	next "RETOUR@"
 
-.HealCancelMenu:
-	db   "HEAL"
-	next "CANCEL@"
+.HealCancelMenu
+	db   "SOIN"
+	next "RETOUR@"

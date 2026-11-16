@@ -475,14 +475,13 @@ def main():
         cm = camel(c)
         g = GENUS_FIX.get(c) or genus[national].replace(" Pokémon", "").upper()
         assert len(g) <= 10, (c, g)
-        inches = round(int(pokemon[national]["height"]) * 3.93701)
-        lbs10 = round(int(pokemon[national]["weight"]) * 2.20462)
+        height_dm, weight_hg = int(pokemon[national]["height"]), int(pokemon[national]["weight"])  # French dex units
         texts_all = [t for _, t in sorted(flavor[national], reverse=True)]
         lines = pick_dex_text(texts_all)
         if lines[-1].endswith("."):  # <DEXEND> prints the final period itself
             lines[-1] = lines[-1][:-1]
         p1, p2 = lines[:3], lines[3:]  # a short entry fits on one page
-        entries += f'{cm}DexEntry:\n\tdb "{g}@"\n\tdb {inches // 12},{inches % 12}\n\tdw {lbs10}\n' \
+        entries += f'{cm}DexEntry:\n\tdb "{g}@"\n\tdb {height_dm}\n\tdw {weight_hg}\n' \
                    f"\ttext_far _{cm}DexEntry\n\ttext_end\n\n"
         body = f'\ttext "{p1[0]}"\n' + "".join(f'\tnext "{l}"\n' for l in p1[1:])
         if p2:

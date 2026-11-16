@@ -11,9 +11,9 @@ DisplayLinkBattleVersusTextBox:
 	hlcoord 4, 10
 	ld de, wLinkEnemyTrainerName
 	call PlaceString
-; place bold "VS" tiles between the names
-	hlcoord 9, 8
-	ld_hli_a_string "<BOLD_V><BOLD_S>"
+; place "CONTRE" tiles between the names
+	hlcoord 7, 8
+	ld_hli_a_string "CONTRE"
 	xor a
 	ld [wUpdateSpritesEnabled], a
 	callfar SetupPlayerAndEnemyPokeballs

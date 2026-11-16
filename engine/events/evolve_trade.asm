@@ -1,18 +1,12 @@
 InGameTrade_CheckForTradeEvo:
-; In Japanese Blue, TradeMons include a Graveler and a Haunter,
-; both of which have Japanese names that start with "ゴ",
-; which is what this routine originally checked in that game.
-; For English Red and Blue, this routine was adjusted for
-; Graveler's English name and Haunter's early English name "Spectre".
-; The final release replaced Graveler and Haunter in TradeMons.
-	ld a, [wInGameTradeReceiveMonName]
-	cp 'G' ; GRAVELER
+; In Japanese Blue, TradeMons include a Graveler and a Haunter, which
+; evolve on receipt. The check was on the received Pokemon's name initials
+; (English / Japanese); it compares the species now, so that it does not
+; depend on the language of the names.
+	ld a, [wInGameTradeReceiveMonSpecies]
+	cp GRAVELER
 	jr z, .nameMatched
-	; "SPECTRE" (HAUNTER)
-	cp 'S'
-	ret nz
-	ld a, [wInGameTradeReceiveMonName + 1]
-	cp 'P'
+	cp HAUNTER
 	ret nz
 .nameMatched
 	ld a, [wPartyCount]

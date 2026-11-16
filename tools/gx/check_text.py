@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {"tools", ".git", "gfx", "audio", "crysaudio"}
+SKIP_DIRS = {"tools", ".git", ".claude", "gfx", "audio", "crysaudio"}
 SPECIAL = {"#": 4, "<PLAYER>": 7, "<RIVAL>": 7, "<PKMN>": 2, "<USER>": 10, "<TARGET>": 10,
            "<CURRENCY>": 1}
 # widest content of the buffers texts print (names are 10 tiles, players 7)

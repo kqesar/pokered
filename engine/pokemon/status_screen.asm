@@ -216,12 +216,12 @@ NamePointers2:
 TypesIDNoOTText:
 	db   "TYPE1/"
 	next "TYPE2/"
-	next "<ID>№/"
-	next "OT/"
+	next "№<ID>/"
+	next "DO/"
 	next "@"
 
 StatusText:
-	db "STATUS/@"
+	db "STATUT/@"
 
 OKText:
 	db "OK@"
@@ -295,10 +295,10 @@ PrintStatsBox:
 	ret
 
 .StatsText:
-	db   "ATTACK"
-	next "DEFENSE"
-	next "SPEED"
-	next "SPECIAL@"
+	db   "FOR"
+	next "DEF"
+	next "VIT"
+	next "SPE@"
 
 ; Special split: five stats, one per line, value on the same line as its name.
 PrintStatsBoxSplit:
@@ -396,7 +396,7 @@ ENDC
 	ld b, a ; number of blank moves
 	hlcoord 11, 10
 	ld de, SCREEN_WIDTH * 2
-	ld a, '<BOLD_P>'
+	ld a, 'P'
 	call StatusScreen_PrintPP ; Print "PP"
 	ld a, b
 	and a
@@ -534,8 +534,8 @@ CalcExpToLevelUp:
 	ret
 
 StatusScreenExpText:
-	db   "EXP POINTS"
-	next "LEVEL UP@"
+	db   "PTS EXP."
+	next "PROCH.NIV.@"
 
 StatusScreen_ClearName:
 	ld bc, NAME_LENGTH - 1

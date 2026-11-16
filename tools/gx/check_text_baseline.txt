@@ -1,9 +1,4 @@
 # Known check_text.py findings: path | "first string of the line" | reason
-data/text/text_1.asm | "least @" | original game: "least 150 kinds of" (Oak's aides) touches the ▼
-data/text/text_2.asm | "Scored @" | wStringBuffer holds the coins won (3 digits), not a name
-data/text/text_2.asm | "<PLAYER> got ¥@" | original game: 19 tiles only with a 7-letter name and 6-digit prize money
-data/text/text_5.asm | "BOX @" | wStringBuffer holds the box number (2 digits)
-data/text/text_6.asm | "@" | wStringBuffer holds a stat name (7 letters at most): "SPECIAL rose."
-text/CinnabarLabFossilRoom.asm | "It was @" | wStringBuffer holds the revived Pokémon (10 letters at most)
-text/pokedex_ratings.asm | "least 100 species!" | original game: the "!" is under the ▼
-text/pokedex_ratings.asm | "entirely complete!" | original game: the "!" is under the ▼
+data/text/text_2.asm | "Contre @" | wStringBuffer holds a Pokémon name (up to 10 letters), as in the official game
+data/text/text_2.asm | "@" | wStringBuffer holds the coins won (3 digits), not a name
+data/text/text_5.asm | "BOITE @" | wStringBuffer holds the box number (2 digits)

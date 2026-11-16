@@ -48,11 +48,14 @@ LETTERS = {  # accented letters: (code, base letter code, accent rows)
     0xD0: (0xAE, CIRC),     # ô (o)
     0xD1: (0xB4, CIRC),     # û
     0xD2: (0xA8, TREMA_I),  # ï
-    0xE9: (0xA4, TREMA_E),  # ë
+    0xBC: (0xA4, TREMA_E),  # ë
 }
 ELISION_CODES = {0xD3: "c'", 0xD4: "d'", 0xD5: "j'", 0xD6: "l'", 0xD7: "m'", 0xD8: "n'",
                  0xD9: "p'", 0xDA: "s'", 0xDB: "t'", 0xDC: "u'", 0xEB: "y'"}
 PLUS_CODE = 0xBB
+# the "owned" Poke Ball of the wild enemy HUD (color/draw_hud_pokeball_gfx.asm, tile $e9)
+OWNED_BALL = ["", ".####...", "##.###..", "######..", "#....#..", "#....#..", ".####...", ""]
+BALL_CODE = 0xE9
 
 
 def read(im, code, per_row=16):
@@ -93,6 +96,7 @@ def main():
                 tile[y][x] = True
         write(im, code, tile)
     write(im, PLUS_CODE, from_strings(PLUS))
+    write(im, BALL_CODE, from_strings(OWNED_BALL))
     im.save(FONT)
 
     # Pokedex: <M> / <K> / <G> ($60-$62) are the GS letters m, k and the existing g

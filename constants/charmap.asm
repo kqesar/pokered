@@ -75,9 +75,7 @@
 ; Actual characters (from other graphics files)
 
 	; needed for ShowPokedexDataInternal (see engine/menus/pokedex.asm)
-	charmap "′",         $60 ; gfx/pokedex/pokedex.png
-	charmap "″",         $61 ; gfx/pokedex/pokedex.png
-	; French height / weight units (m, k and the g tile): same tiles, gone with ′ ″ in B5.2
+	; French height / weight units: m, k and g (tiles of gfx/pokedex/pokedex.png)
 	charmap "<M>",       $60 ; gfx/pokedex/pokedex.png
 	charmap "<K>",       $61 ; gfx/pokedex/pokedex.png
 	charmap "<G>",       $62 ; gfx/pokedex/pokedex.png
@@ -156,10 +154,8 @@
 
 	charmap "é",         $ba
 	charmap "+",         $bb ; ATTAQUE +; took the tile of the English "'d" (token removed)
-	charmap "'l",        $bc ; English contractions: they go when the French text replaces
-	charmap "'s",        $bd ; the English one (B5.2), except "'s": "J'suis" is J + "'s"
-	charmap "'t",        $be
-	charmap "'v",        $bf
+	charmap "ë",         $bc ; not in the official text, drawn for the GX text
+	charmap "'s",        $bd ; "J'suis" is J + "'s"
 
 	; French glyphs, drawn by tools/gx/gen_french_glyphs.py in gfx/gs/font.png.
 	; Free tiles of the GS font: $c0-$c8 stay the EXP bar (color/load_hp_and_exp_bar.asm),
@@ -187,7 +183,6 @@
 	charmap "s'",        $da
 	charmap "t'",        $db
 	charmap "u'",        $dc ; "qu'", "jusqu'"
-	charmap "ë",         $e9 ; (a katakana, unused, before)
 	charmap "y'",        $eb ; (a katakana, unused, before)
 	charmap "α",         $de ; GX: alpha mark (same blank tiles)
 	charmap "◆",         $dd ; GX: Mega Evolution mark (same blank tiles)
@@ -199,13 +194,12 @@
 	charmap "<MN>",      $e2
 	charmap "-",         $e3
 
-	charmap "'r",        $e4
-	charmap "'m",        $e5
 
 	charmap "?",         $e6
 	charmap "!",         $e7
 	charmap ".",         $e8
 
+	charmap "ァ",         $e9 ; the "owned" Poke Ball of the wild enemy HUD (color/draw_hud_pokeball_gfx.asm)
 	charmap "%",         $ea ; katakana small u, unused
 
 	charmap "▷",         $ec
