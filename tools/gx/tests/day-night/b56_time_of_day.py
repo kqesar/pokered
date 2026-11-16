@@ -78,7 +78,7 @@ wd, h, m, s, tod = gx.clock()
 check("offset +5:40 on 12:20 = 18:00, night", (h, m) == (18, 0) and tod == NITE, (h, m, NAMES.get(tod)))
 gx.w8("wStartSecond", 45)
 gx.set_rtc(0, 20, 20, 30)             # 20:20:30 + 5:40:45 = 26:01:15 -> 02:01:15 next day
-gx.tick(2)
+gx.tick(6)                            # (a colour fade may be running: it refreshes the clock every 4 frames)
 wd, h, m, s, tod = gx.clock()
 check("seconds, minutes and hours all carry (20:20:30 + 5:40:45 = 02:01:15)", (h, m) == (2, 1) and tod == NITE
       and abs(s - 15) <= 2, (h, m, s, NAMES.get(tod)))

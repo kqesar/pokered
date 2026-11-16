@@ -10,7 +10,7 @@
 ; OverworldLoop, first frame of an iteration (the second one is always waited)
 OverworldLoopDelay::
 	farcall FollowerOverworldTick ; (a new lead's icon and colors)
-	farcall UpdateTime ; GX: the day / night clock (wTimeOfDay), see docs/day-night.md
+	farcall UpdateTimeAndPals ; GX: the day / night clock (wTimeOfDay) and its colours, see docs/day-night.md
 	ld a, [wOptions3]
 	bit BIT_OVERWORLD_60FPS, a
 	jp z, DelayFrame

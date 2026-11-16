@@ -10,6 +10,8 @@ _RunPaletteCommand:
 .not_default
 	cp SET_PAL_PARTY_MENU_HP_BARS
 	jp z, UpdatePartyMenuBlkPacket
+	cp SET_PAL_OVERWORLD
+	call nz, ClearTimeTint ; GX: only the overworld palettes follow the time of day
 	ld l, a
 	ld h, 0
 	add hl, hl

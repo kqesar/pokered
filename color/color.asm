@@ -611,8 +611,26 @@ SetPal_Generic:
 	ldh [rWBK], a
 	ret
 
+; Any palette command but the overworld one: the time-of-day tint is off (battle, menus,
+; Pokédex...). Called by _RunPaletteCommand; keeps a, bc, de and hl.
+ClearTimeTint:
+	push bc
+	ld b, a
+	ldh a, [rWBK]
+	ld c, a
+	ld a, 2
+	ldh [rWBK], a
+	xor a
+	ld [W2_TintOn], a
+	ld a, c
+	ldh [rWBK], a
+	ld a, b
+	pop bc
+	ret
+
 ; Loading a map. Called when first loading, and when transitioning between maps.
 SetPal_Overworld:
+	farcall SetOverworldTint ; GX: time-of-day colours of this map (color/time_of_day.asm)
 	ld a, 2
 	ldh [rWBK], a
 	dec a ; ld a, 1
@@ -1085,6 +1103,7 @@ INCLUDE "color/refreshmaps.asm"
 INCLUDE "color/loadpalettes.asm"
 
 INCLUDE "color/vblank.asm"
+INCLUDE "color/time_of_day.asm"
 INCLUDE "color/sprites.asm"
 INCLUDE "color/ssanne.asm"
 INCLUDE "color/boulder.asm"

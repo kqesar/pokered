@@ -378,6 +378,17 @@ SetColor:
 	ld d, W2_BgPaletteData >> 8
 	ld e, a ; de points to W2_BgPaletteData (or SprPaletteData)
 
+; GX: time-of-day colours (color/time_of_day.asm). Text (BG palette 7) is never tinted.
+	ld a, [W2_TintOn]
+	and a
+	jr z, .plain
+	ld a, b
+	cp 7
+	jr z, .plain
+	call TintColor
+	pop de
+	ret
+.plain
 	ld a, [de]
 	inc de
 	ld [hli], a

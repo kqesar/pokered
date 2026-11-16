@@ -145,10 +145,112 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 |------|-----|
 | Fresh time | `farcall UpdateTime` (clobbers all registers). Sets `hHours`, `hMinutes`, `hSeconds`, `wCurDay`, `wTimeOfDay` |
 | Period of the day | `wTimeOfDay` (`MORN_F` / `DAY_F` / `NITE_F`); `MORN`, `DAY`, `NITE` are the bit masks |
-| Palettes (B5.7) | `wCurTimeOfDay`: the period the palettes were last tinted for (saved, 0 = morning). Owned by B5.7: nothing writes it yet |
+| Palettes (B5.7) | `wCurTimeOfDay`: the period the outdoor palettes were last tinted for (saved, 0 = morning); written by `SetOverworldTint` and the fade, see Colors |
 | Weekday | `callfar GetWeekday`: `a` = `wCurDay % 7`, 0 = Sunday. Names: `callfar GetWeekdayName` (`a` = weekday, `de` = 9-byte buffer, `@` terminated; trainer card) |
 | "Once a day" (grooming, B5.11) | store `wCurDay` in a saved byte and compare. It wraps at 140 days, so a stored day equals the current one again after 140 days: cheap and good enough, or add a saved flag |
 | Hour edges | `MORN_HOUR` 4, `DAY_HOUR` 10, `NITE_HOUR` 18 |
+
+## Colors (B5.7)
+
+Outdoor maps are tinted by a **computed filter**, not by hand-drawn palettes: morning a
+little warm, day unchanged, night dark and blue, as in Crystal. One mechanism covers the 3
+COLOR PALETTE styles (GBC, RED, YELLOW), every object palette (so the follower's, OBJ 6,
+and the emotes) and the 7 map palettes (BG 0-6); BG palette 7, the text box, is never
+touched (RED / YELLOW copy the town's palette into it, so the text keeps the day colours
+there too). Code: `color/time_of_day.asm`, in `bank2C` next to the palette refresh.
+
+```
+new = ((old * k) >> 5) + o        per channel, on the 5-bit RGB555 value, one (k, o) per channel
+```
+
+| Period | kR, oR | kG, oG | kB, oB | White 31,31,31 becomes |
+|--------|--------|--------|--------|------------------------|
+| Morning | 32, 0 | 31, 0 | 27, 0 | 31,30,26 (warm) |
+| Day | 32, 0 | 32, 0 | 32, 0 | unchanged (the tint is off) |
+| Night | 17, 0 | 16, 0 | 21, 5 | 16,15,25 |
+
+The night is calibrated on pokecrystal's `gfx/tilesets/bg_tiles.pal` (white 27,31,27 ->
+15,14,24; grey 21 -> 11,11,19; dark grey 13 -> 7,7,12): red and green halved, blue kept
+and lifted by 5 (a black becomes 0,0,5, a night-blue ink). Our filter gives 16,15,25 /
+11,10,18 / 6,6,13 on those inputs. The morning is deliberately slighter than Crystal's
+(which drops blue to 16): the blue only goes to 84 %.
+
+```mermaid
+flowchart LR
+    data[W2_BgPaletteData / W2_SprPaletteData<br/>never modified] --> sc[SetColor<br/>pre-VBlank, only on a refresh]
+    tab[W2_TintTables<br/>3 x 32 bytes] -.->|W2_TintOn, BG 0-6 + OBJ| sc
+    sc --> buf[W2_*PaletteDataBuffer] --> hw[BGPD / OBPD in VBlank]
+    cmd[_RunPaletteCommand] -->|any command but<br/>SET_PAL_OVERWORLD| off[ClearTimeTint: W2_TintOn = 0]
+    ow[SetPal_Overworld] -->|SetOverworldTint| tab
+    loop[OverworldLoopDelay<br/>UpdateTimeAndPals] -->|period changed,<br/>standing, outdoors| fade[7 steps, 4 frames each]
+    fade --> tab
+```
+
+**Where it hooks, and why there.** `SetColor` builds the hardware palette buffers from
+the palette data, **only when something asks for a refresh** (a map load, a fade, a
+`W2_Force*Update`). Tinting there means the data is never rewritten, so anything that
+reloads colours later (the follower's palette, the shiny palette, `LoadClassicOverworldPalettes`)
+is tinted for free, and a fade only has to rebuild 96 bytes of tables and ask for a
+refresh. In the steady state (walking at 30 or 60 fps, standing) **nothing runs**: no
+refresh is requested, so the 60 fps overworld pays nothing. The white / black fades of
+`rBGP` (warps, battle start) bypass `SetColor`'s colour path (`SetWhiteColor` /
+`SetBlackColor`), so they still end on pure white / black, and their steps use the
+tinted colours of the screen they leave or enter.
+
+**Which maps.** `IsTintedMap`: tileset `OVERWORLD` (towns and routes), `FOREST` (Viridian
+Forest, which is open air) and `PLATEAU` (Route 23, Indigo Plateau). `CheckIfInOutsideMap`
+(the Fly / Dig test) lists only the first and last; the forest is added here. Everything
+else keeps the day colours, as in Crystal: houses, shops, Pokémon Centers, gyms, gates,
+caves (they have their own dark palettes), the Pokémon Tower, ships, the mansion, the
+museum and the lobby of the Plateau (tileset `MART`).
+
+**Off outside the overworld.** `_RunPaletteCommand` calls `ClearTimeTint` for every command
+but `SET_PAL_OVERWORLD` (battle, Pokédex, party menu, status screen, trainer card,
+town map, slots...). Overlays drawn on the map (START menu, bag, OPTION, dialogue) never
+run a palette command: they stay over the tinted map, and show only palette 7, untouched.
+The tint is applied back by `SetPal_Overworld`.
+
+**Map load and warps.** `SetPal_Overworld` starts with `SetOverworldTint`: it refreshes the
+clock (`UpdateTime`, a save's or a battle's `wTimeOfDay` may be hours old), stores
+`wCurTimeOfDay = wTimeOfDay` and sets the tables and `W2_TintOn` for this map (off at day or
+indoors) **before** the palette data is reloaded, and the refresh is requested only at the
+end of `SetPal_Overworld`, as it already was. A warp fades to white in the old colours,
+loads the map while the screen is white, and fades back in the new ones: into a house at
+night the screen never shows the street in day colours nor the house in night colours (checked
+frame by frame, `b57_transitions.py`). Map connections (walking from Viridian City to Route 1)
+reload the palette without a white fade and stay tinted all along.
+
+**The fade.** `UpdateTimeAndPals` replaces `UpdateTime` in `OverworldLoopDelay`. When
+`wTimeOfDay != wCurTimeOfDay` it fades if the player stands (`wWalkCounter` = 0, so
+between two steps, never mid-step) on a tinted map: 7 steps, each the filter `step / 8` of
+the way from the old period to the new (`TintFadeRows`, built by the assembler:
+`(old * (8 - step) + new * step) / 8` per parameter), 4 frames per step, then the new
+filter itself (the day turns the tint off): 32 frames, about half a second, as Crystal
+(7 steps). It blocks the loop, as Crystal's (it calls `UpdateTime` after each step, so the clock and `wTimeOfDay` stay fresh and a second change of period is picked up at the end). On an untinted map the new period is just
+noted (`wCurTimeOfDay`), nothing is faded, and the street is right when the player comes
+out. Several steps can be equal when two filters are close (morning to day moves only the
+blue); that is rounding, not a missing step.
+
+| Cost | |
+|------|---|
+| Steady state | 0: `UpdateTimeAndPals` adds a 2-byte compare to the clock refresh already done each iteration |
+| Tinting one colour | ~160 cycles (`TintColor`), only while a refresh runs: up to 64 colours, ~10 k cycles, inside the pre-VBlank time that the refresh already uses |
+| A fade step | rebuilding the tables: ~3 k cycles, 8 times per period change |
+| ROM / WRAM | ~740 bytes in `bank2C` (378 of them the fade rows; the bank has room), 1 + 96 bytes in WRAM bank 2 (`$d800`, `$d900`) |
+
+**Pitfall: the stack lives in switchable WRAM** (see `docs/options.md`). `ApplyTintParams`
+pushes `bc` after mapping bank 2 and pops it before mapping the caller's bank back, and
+`BuildTintTables` and its `push` / `call` all run with bank 2 mapped.
+
+**Tests** (`tools/gx/tests/day-night/b57_*.py`, the model of the formula is
+`tools/gx/tint.py`): `b57_filter` (ROM = formula, buffers, palette 7, data), `b57_styles`,
+`b57_fade` (per-frame sampling, every boundary and period pair), `b57_transitions`,
+`b57_menus`, `b57_follower`, `b57_fps60`, `b57_maps`, `b57_palette_commands`,
+`b57_showcase` (45 captures and a contact sheet in `~/Images/pokemon-gx-tests/day-night/`).
+
+**Left out.** Crystal's `DARKNESS` palette (Flash caves), a fade when the time changes
+under a text box or a menu (it happens when the loop resumes), and tinting during a battle
+(Crystal does not).
 
 ## Left out of Crystal
 
