@@ -94,6 +94,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `follower/b511_follower_talk.py` | follower remark (B5.11) | six happiness tiers at their edges, cry, new lead |
 | `day-night/b511_trainer_card_clock.py` | trainer card clock (B5.11) | weekday + HH:MM, 7 days, 25 times, offset, wrap, static while open |
 | `save-compat/b511_old_save_daily.py` | daily flags on an old save (B5.11) | 3 bytes 0, Daisy grooms, SAVE, reload keeps flag and day, next day again |
+| `happiness/b5_merge_interactions.py` | Batch 5 steps together | Espeon / Umbreon with the colors on (3 palette styles, 4 hours), the old save's Return 28 / Frustration 74 at happiness 70, the trainer card untinted at night / morning, daily flags with a day + period change (and the 139 -> 0 wrap) |
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
 | `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |

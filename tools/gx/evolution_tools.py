@@ -131,9 +131,10 @@ def candy(gx, slot):
 
 
 def at_time(gx, hour, minute=0):
-    """Set the clock and let the overworld loop refresh wTimeOfDay."""
+    """Set the clock and let the overworld loop refresh wTimeOfDay and finish the colors'
+    fade of a period change (B5.7: it blocks the loop and swallows a START pressed too soon)."""
     gx.set_rtc(0, hour, minute, 0)
-    gx.tick(10)
+    gx.tick(120)
 
 
 def party_menu_rows(gx, item):

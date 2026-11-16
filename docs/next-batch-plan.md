@@ -576,9 +576,10 @@ Docs and commit messages stay in English.
 | B5.6 | MBC3 RTC clock (+ Opus review) | L, risky | **done** (reviewed at the merge) |
 | B5.7 | Time-of-day palette filter | M | **done** |
 | B5.8 | Time-based wild encounters | M | **done** |
-| B5.9 | Happiness evolutions (+ Espeon / Umbreon by time) | M | |
-| B5.10 | Return / Frustration (move tutor) | S-M | |
-| B5.11 | Rater, haircut brothers, grooming, follower talk, clock on trainer card | M | |
+| B5.9 | Happiness evolutions (+ Espeon / Umbreon by time) | M | **done** (`EVOLVE_HAPPINESS`, 3-byte `TR_*` entries; Pokédex page BONHEUR / JOUR / NUIT) |
+| B5.10 | Return / Frustration (move tutor) | S-M | **done** (moves `$BE` / `$BF`, tutor with 26 moves; Return min power 1, Crystal gives 0 (default)) |
+| B5.11 | Rater, haircut brothers, grooming, follower talk, clock on trainer card | M | **done** (`wDailyFlags` / `wDailyFlagsDay` in the saved `ds 3`, 1 byte left) |
+| B5.11b | Extra: default English nicknames become French (save version 2) | S | **done** (`RenameEnglishNicks` on CONTINUE for older saves) |
 | B5.12 | Docs, Opus review, full verification | M | |
 
 ### B5.1 French charmap and font
@@ -821,6 +822,16 @@ commit `bf49a3d3`, so it was restored with rate 7, the value the file had before
   Kanto underground paths (Crystal days and gains), Daisy's grooming (Blue's house,
   3-4 PM, once a day), follower talk text by happiness, weekday + HH:MM on the trainer
   card.
+
+Done in B5.9 to B5.11 (merged from four parallel branches; `b5_merge_interactions.py`
+checks the steps together). Decisions (default): Day Care withdrawal evolves the mon (Gen 1
+behavior, as the Day Care level-up already did); Return has a minimum power of 1 (Crystal
+gives 0); Move Tutor prices 5000 for Return / Frustration and 1500 for the others; the FIGHT
+menu shows "---" for a power of 1; the haircut brothers stay visible on their closed days
+(they only say so); Daisy always gives the gain; one daily bit per brother. The nickname
+migration (save version 2, `engine/pokemon/rename_english_nicks.asm`) renames a party, box
+or Day Care nickname that is exactly its species' English name, so a pre-French save does not
+keep "PIKACHU" next to French names; see [happiness.md](happiness.md#version-scheme).
 
 ### Testing (user request: many tests)
 
