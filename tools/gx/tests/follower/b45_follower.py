@@ -37,6 +37,14 @@ def player_oam():
     return oam()[0]
 
 
+def remove_npcs():
+    """Empty the map's NPC slots (picture ID 0: no sprite, no collision). They wander at
+    random and the RNG follows the ROM's timing, so any code change could put one in the
+    way of a step this test counts on."""
+    for i in range(15):
+        gx.w8("wSprite01StateData1PictureID", 0, 16 * i)
+
+
 def follower_cell():
     return gx.r8("wFollowerX"), gx.r8("wFollowerY")
 
@@ -101,6 +109,7 @@ def open_spot(radius=2):
     return None
 
 
+remove_npcs()
 spot = open_spot(1)
 print("open spot", spot)
 gx.walk_to(*spot)
