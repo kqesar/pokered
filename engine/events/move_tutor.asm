@@ -494,25 +494,26 @@ CanLearnTutorMove:
 INCLUDE "data/moves/tutor_moves.asm"
 
 MoveTutorIntroText:
-	text "I'm the MOVE"
-	line "TUTOR! I teach"
-	cont "moves from far-"
-	cont "away regions."
-	para "Want to learn"
-	line "one?"
+	text "Je suis le MAITRE"
+	line "des ATTAQUES! Je"
+	cont "t'apprends des"
+	cont "attaques venues"
+	cont "de contrées"
+	cont "lointaines."
+	para "Tu en veux une?"
 	done
 
 MoveTutorWhichMoveText:
-	text "Which move?"
+	text "Quelle attaque?"
 	done
 
 MoveTutorPriceText:
 	text_ram wStringBuffer
 	text "?"
-	line "That will be"
-	cont "¥@"
+	line "Cela fera"
+	cont "@"
 	text_bcd hMoney, 3 | LEADING_ZEROES | LEFT_ALIGN
-	text ". OK?"
+	text "¥. OK?"
 	done
 
 MoveTutorNotEnoughMoneyText:
@@ -524,75 +525,77 @@ MoveTutorCannotLearnText:
 	text_end
 
 MoveTutorThanksText:
-	text "There you go!"
-	line "Anything else?"
+	text "Voilà!"
+	line "Autre chose?"
 	prompt
 
 MoveTutorByeText:
-	text "Come back any"
-	line "time!"
+	text "Reviens quand"
+	line "tu veux!"
 	done
 
 MoveTutorWhichMonText:
-	text "Which #MON?"
+	text "Quel #MON?"
 	done
 
 MoveReminderIntroText:
-	text "I'm the MOVE"
-	line "REMINDER!"
-	para "I can make a"
-	line "#MON remember"
-	cont "a move it once"
-	cont "knew. For free!"
-	para "Shall I?"
+	text "Je suis le"
+	line "RAPPELEUR!"
+	para "Je rappelle à un"
+	line "#MON une"
+	cont "attaque connue"
+	cont "autrefois."
+	cont "Gratuitement!"
+	para "On y va?"
 	done
 
 MoveReminderNothingText:
 	text_ram wNameBuffer
-	text " has no"
-	line "move to remember."
+	text " n'a"
+	line "rien à rappeler."
 	prompt
 
 MoveReminderWhichMoveText:
-	text "Which move should"
-	line "it remember?"
+	text "Quelle attaque"
+	line "faut-il rappeler?"
 	done
 
 MoveDeleterIntroText:
-	text "I'm the MOVE"
-	line "DELETER!"
-	para "I can make a"
-	line "#MON forget"
-	cont "any move, even"
-	cont "an HM. For free!"
-	para "Shall I?"
+	text "Je suis"
+	line "l'EFFACEUR!"
+	para "Je fais oublier"
+	line "à un #MON"
+	cont "n'importe quelle"
+	cont "attaque, même une"
+	cont "CS. Gratuit!"
+	para "On y va?"
 	done
 
 MoveDeleterOnlyOneMoveText:
 	text_ram wNameBuffer
-	text " knows"
-	line "only one move!"
+	text " ne sait"
+	line "qu'une attaque!"
 	prompt
 
 MoveDeleterWhichMoveText:
-	text "Which move should"
-	line "it forget?"
+	text "Quelle attaque"
+	line "faut-il oublier?"
 	done
 
 MoveDeleterConfirmText:
-	text "Should @"
 	text_ram wNameBuffer
 	text_start
-	line "forget the move"
+	line "doit oublier"
 	cont "@"
-	text_ram wStringBuffer ; (a 12-character move does not fit after "forget")
+	text_ram wStringBuffer ; (a 12-character move does not fit after a verb)
 	text "?"
 	done
 
 MoveDeleterForgotText:
 	text_ram wNameBuffer
-	text " forgot"
-	line "@"
+	text_start
+	line "a oublié"
+	cont "@"
 	text_ram wStringBuffer
 	text "!@"
 	sound_get_item_1

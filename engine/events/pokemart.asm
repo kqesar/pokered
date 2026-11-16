@@ -245,8 +245,8 @@ DisplayPokemartDialogue_::
 	jp .buyMenuLoop
 
 PokemartAlreadyHaveTMText:
-	text "You already have"
-	line "that machine!"
+	text "Tu as déjà cette"
+	line "machine!"
 	prompt
 
 PokemartBuyingGreetingText:

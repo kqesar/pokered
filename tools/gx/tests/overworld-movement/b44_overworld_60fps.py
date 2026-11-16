@@ -50,11 +50,11 @@ gx.caption = "Options page 4"
 assert gx.options_page(3), "no page 4"
 gx.tick(10)
 rows = [gx.screen_text(0, r) for r in range(18)]
-check("page 4: OVERWORLD FPS row", rows[1].startswith("│OVERWORLD FPS") and rows[3][1:13] == " 30       60"
+check("page 4: OVERWORLD FPS row", rows[1].startswith("│FPS EXPLORATION") and rows[3][1:13] == " 30       60"
       or rows[3][2:13] == "30       60", [rows[1], rows[3]])
 check("page 4: FOLLOWER POKéMON second, the third box cleared",
-      rows[6].startswith("│FOLLOWER POKéMON") and all(r.strip() == "" for r in rows[10:16]), rows[6:16])
-check("page 4: CANCEL and BACK", rows[16][2:8] == "CANCEL" and rows[16][12:16] == "BACK", rows[16])
+      rows[6].startswith("│POKéMON SUIVEUR") and all(r.strip() == "" for r in rows[10:16]), rows[6:16])
+check("page 4: CANCEL and BACK", rows[16][2:8] == "RETOUR" and rows[16][12:18] == "PAGE 1", rows[16])
 check("30 fps by default (older saves: 0)", gx.r8("wOptions3") == 0)
 gx.snap("1_options_page4")
 gx.press("right", after=10)
@@ -72,7 +72,7 @@ gx.press("up", after=10)
 check("up: bottom row", gx.r8("wTopMenuItemY") == 16, gx.r8("wTopMenuItemY"))
 gx.press("right", after=10)                         # BACK
 gx.press("a", after=30)
-check("BACK: page 1", gx.r8("wOptionsPage") == 0 and gx.screen_text(1, 1, 10) == "TEXT SPEED", gx.screen_text(1, 1, 10))
+check("BACK: page 1", gx.r8("wOptionsPage") == 0 and gx.screen_text(1, 1, 10) == "VIT. TEXTE", gx.screen_text(1, 1, 10))
 gx.press("b", after=30)
 gx.settle()
 check("option kept: 60", gx.r8("wOptions3") & 1)

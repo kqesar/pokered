@@ -11,8 +11,8 @@ ChooseGameSettings::
 	call PrintText
 	ld a, NORMAL_HARD_MENU
 	ld [wTwoOptionMenuID], a
-	hlcoord 11, 7
-	lb bc, 8, 12
+	hlcoord 8, 7 ; ("DIFFICILE" is the widest choice)
+	lb bc, 8, 9
 	ld a, TWO_OPTION_MENU
 	ld [wTextBoxID], a
 	call DisplayTextBoxID
@@ -39,27 +39,31 @@ ChooseGameSettings::
 	ret
 
 .HardModeInfoText:
-	text "Before you go, a"
-	line "word of warning."
-	para "On HARD, trainers"
-	line "are stronger and"
-	cont "smarter, battles"
-	cont "use the SET style"
-	cont "and you can't use"
-	cont "items against"
-	cont "trainers."
+	text "Avant de partir,"
+	line "un avertissement."
+	para "En DIFFICILE, les"
+	line "dresseurs sont"
+	cont "plus forts et"
+	cont "plus malins, le"
+	cont "style DEFINI est"
+	cont "imposé et tu ne"
+	cont "peux pas utiliser"
+	cont "d'objets contre"
+	cont "eux."
 	prompt
 
 .DifficultyText:
-	text "How tough should"
-	line "your journey be?"
+	text "Quelle difficulté"
+	line "pour ton aventure?"
 	done
 
 .LevelCapText:
-	text "And should your"
-	line "#MON stop at"
-	cont "the level of the"
-	cont "next LEADER's ace?"
+	text "Et tes #MON"
+	line "doivent-ils être"
+	cont "limités au niveau"
+	cont "de l'as du"
+	cont "prochain CHAMPION"
+	cont "d'ARENE?"
 	done
 
 ; Level cap per number of badges: the level of the next gym leader's strongest

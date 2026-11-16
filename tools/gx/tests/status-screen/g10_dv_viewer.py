@@ -24,7 +24,7 @@ gx.w8("wPartyMon1DVs", 0x57, 1)
 STAT_EXP = (65535, 0, 1234, 300, 12345)
 for i, v in enumerate(STAT_EXP):
     gx.w16("wPartyMon1HPExp", v, 2 * i)
-EXPECTED = [f"     {n:<3}  {dv:>2}" for n, dv in zip(("HP", "ATK", "DEF", "SPE", "SPC"), (11, 9, 14, 5, 7))]
+EXPECTED = [f"     {n:<3}  {dv:>2}" for n, dv in zip(("PV", "FOR", "DEF", "VIT", "SPE"), (11, 9, 14, 5, 7))]
 
 
 def bottom():

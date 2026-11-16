@@ -1,6 +1,6 @@
 """G12b: move info box under item and move lists (video). Every box is compared
 character by character with the move data (data/moves/moves.asm): name, TYPE,
-PWR / ACC (rounded percent), PP and category (MODERN and GEN 1 rules), and the box
+PUI / PRE (rounded percent), PP and category (MODERN and GEN 1 rules), and the box
 frame. The tiles under the list must come back exactly when the cursor leaves a
 machine, on CANCEL and when the list closes: TM case, bag (overworld and battle),
 Celadon TM shop, Move Tutor."""
@@ -31,12 +31,12 @@ def expected(move, modern=True):
     pwr = "---" if d["power"] < 2 else f"{d['power']:>3}"
     acc = (d["acc"] * 255 // 100 * 100 + 127) // 255
     if d["power"] == 0 and d["effect"] not in ("SPECIAL_DAMAGE_EFFECT", "BIDE_EFFECT"):
-        cat = "STATUS"
+        cat = "STATUT"
     elif modern:
-        cat = "SPECIAL" if move in SPECIAL_MOVES else "PHYSICAL"
+        cat = "SPECIAL" if move in SPECIAL_MOVES else "PHYSIQUE"
     else:
-        cat = "SPECIAL" if d["type"] in SPECIAL_TYPES else "PHYSICAL"
-    return [NAME[move], "TYPE/" + type_name(d["type"]), f"PWR/{pwr}  ACC/{acc:>3}%",
+        cat = "SPECIAL" if d["type"] in SPECIAL_TYPES else "PHYSIQUE"
+    return [NAME[move], "TYPE/" + type_name(d["type"]), f"PUI/{pwr}  PRE/{acc:>3}%",
             f"PP/  {d['pp']:>2}  {cat}"]
 
 
@@ -232,7 +232,7 @@ for i in (0, 1, count - 1):
     gx.snap(f"tutor_{move.lower()}")
 gx.list_select(count)                              # CANCEL
 gx.tick(12)
-check("tutor CANCEL: question back", gx.screen_text(1, 14, 11) == "Which move?", bottom()[2])
+check("tutor CANCEL: question back", gx.screen_text(1, 14, 15) == "Quelle attaque?", bottom()[2])
 gx.press("b", after=30)
 gx.settle(button="b")
 

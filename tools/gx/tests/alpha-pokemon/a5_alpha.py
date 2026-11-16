@@ -1,5 +1,5 @@
 """5: alpha Pokémon (video). Random encounters in Mt. Moon with the alpha roll
-forced: "ALPHA X appeared!", α in the HUD, 5 levels higher, DVs $ffff, deeper cry,
+forced: "ALPHA X sauvage apparaît!", α in the HUD, 5 levels higher, DVs $ffff, deeper cry,
 x1.5 exp (one more BoostExp than a plain encounter), caught with its DVs. A plain
 roll and a static encounter (even with $ffff left in wEnemyMonDVs) stay plain."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -85,7 +85,7 @@ cries.clear()
 text = encounter(0)
 species = gx.r8("wEnemyMonSpecies2")
 name = gx.species.get(species, "?")
-check("intro text", text[0].startswith("ALPHA ") and text[1] == "appeared!", text)
+check("intro text", text[0].startswith("ALPHA ") and text[1] == "sauvage apparaît!", text)
 gx.snap("alpha_intro")
 check("5 levels higher", gx.r8("wEnemyMonLevel") == min(100, rolled["level"] + 5),
       f"{rolled['level']} -> {gx.r8('wEnemyMonLevel')}")

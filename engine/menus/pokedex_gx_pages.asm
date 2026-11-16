@@ -115,14 +115,14 @@ PokedexGXBaseStatsPage:
 	call PrintNumber
 	jp PokedexGXShowPage
 
-; hl = screen position, de = label, a = value: label, value at +4 (3 digits),
+; hl = screen position, de = label, a = value: label, value at +5 (3 digits),
 ; and adds the value to the total
 .statField
 	ld [wDexValue], a
 	push hl
 	call PlaceString
 	pop hl
-	ld bc, 4
+	ld bc, 5
 	add hl, bc
 	push hl
 	ld hl, wDexTotal + 1
@@ -137,14 +137,14 @@ PokedexGXBaseStatsPage:
 	lb bc, 1, 3
 	jp PrintNumber
 
-.BaseStatsText: db "BASE STATS@"
-.HPText:        db "HP@"
-.AttackText:    db "ATK@"
+.BaseStatsText: db "STATS DE BASE@"
+.HPText:        db "PV@"
+.AttackText:    db "FOR@"
 .DefenseText:   db "DEF@"
-.SpeedText:     db "SPE@"
-.SpAtkText:     db "SPA@"
-.SpDefText:     db "SPD@"
-.SpecialText:   db "SPC@"
+.SpeedText:     db "VIT@"
+.SpAtkText:     db "A.SP@"
+.SpDefText:     db "D.SP@"
+.SpecialText:   db "SPE@"
 .TotalText:     db "TOTAL@"
 
 PokedexGXShowPage:
@@ -314,9 +314,9 @@ PokedexGXEvolutionPages:
 	ret
 
 .EvolutionText:   db "EVOLUTION@"
-.NoEvolutionText: db "DOES NOT EVOLVE.@"
-.LevelText:       db "LEVEL @"
-.TradeText:       db "TRADE@"
-.IfAttackText:    db "IF ATK@"
-.IfDefenseText:   db "IF DEF@"
-.IfEvenText:      db "IF EVEN@"
+.NoEvolutionText: db "N'EVOLUE PAS.@"
+.LevelText:       db "NIV. @"
+.TradeText:       db "ECHANGE@"
+.IfAttackText:    db "SI FOR@"
+.IfDefenseText:   db "SI DEF@"
+.IfEvenText:      db "SI EGAL@"

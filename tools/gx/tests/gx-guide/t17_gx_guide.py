@@ -1,5 +1,5 @@
 """17: GX guide in Celadon Dept. Store 4F (video): every topic of the menu, every
-page of text (no line may run into the text box border), then CANCEL."""
+page of text (no line may run into the text box border), then RETOUR."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, PROMPT
 
@@ -9,7 +9,7 @@ gx.encounters = False
 MENU = "HandleMenuInput"
 gx.watch(MENU, "GXGuide")
 ok = True
-TOPICS = ["ITEMS", "BATTLE", "OPTIONS", "STATUS", "EXTRAS", "LEAGUE"]
+TOPICS = ["OBJETS", "COMBAT", "OPTIONS", "STATS", "EXTRAS", "LIGUE"]
 
 
 def check(name, cond, detail=""):
@@ -33,7 +33,7 @@ gx.press("a", after=20)
 assert gx.until_called(MENU), "no topic menu"
 gx.tick(20)
 menu = [gx.screen_text(12, row, 7).rstrip() for row in range(1, 8)]
-check("topic menu", menu == TOPICS + ["CANCEL"], menu)
+check("topic menu", menu == TOPICS + ["RETOUR"], menu)
 gx.snap("menu")
 
 for i, topic in enumerate(TOPICS):
@@ -53,7 +53,8 @@ for i, topic in enumerate(TOPICS):
             bad.append(f"cursor on rows {cursor}")
         lines = text_lines()
         print("   ", " / ".join(l[1:19].rstrip() for l in lines))
-        bad += [l for l in lines if len(l[1:18].rstrip()) > 17 or l[18] not in " ▼"]
+        # (tiles, not screen_text: an elision like d' is one tile but two characters)
+        bad += [l for r, l in zip((14, 16), lines) if gx.tile(18, r) not in (0x7F, 0xEE)]
         if not gx.box_borders_intact():
             bad.append("border overwritten: " + " / ".join(lines))
         gx.snap(f"{i}_{pages}")
@@ -61,7 +62,7 @@ for i, topic in enumerate(TOPICS):
     check(f"{topic}: {pages} pages, nothing under the ▼", 2 <= pages < 40 and not bad, bad)
     gx.tick(10)
 
-gx.caption = "GX guide: CANCEL"
+gx.caption = "GX guide: RETOUR"
 gx.menu_select(len(TOPICS))
 gx.press("a", after=30)
 gx.settle()

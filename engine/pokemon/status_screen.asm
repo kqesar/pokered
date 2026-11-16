@@ -350,11 +350,11 @@ PrintStatsBoxSplit:
 	ret
 
 .StatsText:
-	db   "ATK"
+	db   "FOR"
 	next "DEF"
-	next "SPE"
-	next "SPA"
-	next "SPD@"
+	next "VIT"
+	next "A.SP"
+	next "D.SP@"
 
 StatusScreen2:
 	ldh a, [hTileAnimations]
