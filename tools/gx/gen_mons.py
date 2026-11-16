@@ -33,11 +33,11 @@ ROOT = Path(__file__).resolve().parents[2]
 #   cry: ("gen2",) = Crystal cry of the same species, or (base species, dpitch, dlength)
 #   evos: evolutions of this species
 # --------------------------------------------------------------------------
-L, I, S = "LEVEL", "ITEM", "STAT"
+L, I, S, H = "LEVEL", "ITEM", "STAT", "HAPPINESS"
 SPECIES = {
-    "PICHU":      dict(name="PICHU", icon="ICON_FAIRY", pal="PAL_PIKACHU", cry=("gen2",), evos=[(L, 15, "PIKACHU")]),
-    "CLEFFA":     dict(name="CLEFFA", icon="ICON_FAIRY", pal="PAL_CLEFAIRY", cry=("gen2",), evos=[(L, 15, "CLEFAIRY")]),
-    "IGGLYBUFF":  dict(name="IGGLYBUFF", icon="ICON_FAIRY", pal="PAL_JIGGLYPUFF", cry=("gen2",), evos=[(L, 15, "JIGGLYPUFF")]),
+    "PICHU":      dict(name="PICHU", icon="ICON_FAIRY", pal="PAL_PIKACHU", cry=("gen2",), evos=[(H, "TR_ANYTIME", "PIKACHU")]),
+    "CLEFFA":     dict(name="CLEFFA", icon="ICON_FAIRY", pal="PAL_CLEFAIRY", cry=("gen2",), evos=[(H, "TR_ANYTIME", "CLEFAIRY")]),
+    "IGGLYBUFF":  dict(name="IGGLYBUFF", icon="ICON_FAIRY", pal="PAL_JIGGLYPUFF", cry=("gen2",), evos=[(H, "TR_ANYTIME", "JIGGLYPUFF")]),
     "CROBAT":     dict(name="CROBAT", icon="ICON_MON", pal="new", cry=("gen2",), evos=[]),
     "BELLOSSOM":  dict(name="BELLOSSOM", icon="ICON_GRASS", pal="new", cry=("gen2",), evos=[]),
     "POLITOED":   dict(name="POLITOED", icon="ICON_MON", pal="new", cry=("gen2",), evos=[]),
@@ -66,7 +66,7 @@ SPECIES = {
     "SALAMENCE":  dict(name="SALAMENCE", icon="ICON_SNAKE", pal="new", cry=("CHARIZARD", -64, 64), evos=[]),
     "MIME_JR":    dict(name="MIME JR.", icon="ICON_MON", pal="new", cry=("MR_MIME", 96, -32), evos=[(L, 18, "MR_MIME")]),
     "HAPPINY":    dict(name="HAPPINY", icon="ICON_FAIRY", pal="PAL_CHANSEY", cry=("CHANSEY", 80, -32), evos=[(I, "OVAL_STONE", "CHANSEY")]),
-    "MUNCHLAX":   dict(name="MUNCHLAX", icon="ICON_MON", pal="PAL_SNORLAX", cry=("SNORLAX", 64, -32), evos=[(L, 30, "SNORLAX")]),
+    "MUNCHLAX":   dict(name="MUNCHLAX", icon="ICON_MON", pal="PAL_SNORLAX", cry=("SNORLAX", 64, -32), evos=[(H, "TR_ANYTIME", "SNORLAX")]),
     "MAGNEZONE":  dict(name="MAGNEZONE", icon="ICON_BALL", pal="PAL_MAGNETON", cry=("MAGNETON", -32, 32), evos=[]),
     "LICKILICKY": dict(name="LICKILICKY", icon="ICON_MON", pal="PAL_LICKITUNG", cry=("LICKITUNG", -32, 32), evos=[]),
     "RHYPERIOR":  dict(name="RHYPERIOR", icon="ICON_MON", pal="PAL_RHYDON", cry=("RHYDON", -48, 48), evos=[]),
@@ -139,6 +139,8 @@ def evo_line(e):
         return f"\tdb EVOLVE_LEVEL, {e[1]}, {e[2]}\n"
     if e[0] == I:
         return f"\tdb EVOLVE_ITEM, {e[1]}, 1, {e[2]}\n"
+    if e[0] == H:
+        return f"\tdb EVOLVE_HAPPINESS, {e[1]}, {e[2]}\n"
     return f"\tdb EVOLVE_STAT, {e[1]}, {e[2]}, {e[3]}\n"
 
 

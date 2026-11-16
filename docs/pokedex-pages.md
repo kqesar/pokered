@@ -9,7 +9,7 @@ the description text.
 | Page | Content |
 |------|---------|
 | Base stats | HP, ATK, DEF, SPE, then SPA / SPD with the modern battle rules (Sp. Def from `BaseSpecialDefense`) or SPC with the GEN 1 rules; TOTAL of the stats shown |
-| Evolution (one page per two evolutions) | how, then into what: `LEVEL 16` / IVYSAUR, an item (`FIRE STONE`, `CABLE LINK` for the former trade evolutions, the GX items), `LEVEL 20 IF ATK` / `IF DEF` / `IF EVEN` for Tyrogue (Attack higher, Defense higher, equal); `DOES NOT EVOLVE.` otherwise. Eevee's 8 evolutions take 4 pages |
+| Evolution (one page per two evolutions) | how, then into what: `LEVEL 16` / IVYSAUR, an item (`FIRE STONE`, `CABLE LINK` for the former trade evolutions, the GX items), `LEVEL 20 IF ATK` / `IF DEF` / `IF EVEN` for Tyrogue (Attack higher, Defense higher, equal); `BONHEUR`, `BONHEUR JOUR` (morning or day) or `BONHEUR NUIT` for the happiness evolutions; `DOES NOT EVOLVE.` otherwise. Eevee's 8 evolutions take 4 pages |
 
 The font has no `<`, `>`, `=` or `+`, hence the words for Tyrogue's condition.
 
@@ -19,7 +19,7 @@ The font has no `<`, `>`, `=` or `+`, hence the words for Tyrogue's condition.
   `BaseSpecialDefense` (indexed by Pokédex number, `IndexToPokedex`).
 - Evolutions: `EvosMovesPointerTable` entries read one byte at a time with
   `GetFarByte`; the pointer is kept in `wBuffer + 4` across page waits. Entry sizes:
-  level 3 bytes, item 4 (item, minimum level, species), trade 3, stat 4.
+  level 3 bytes, item 4 (item, minimum level, species), trade 3, stat 4, happiness 3 (time condition, species).
 - Names: `GetItemName` / `GetMonName` into `wNameBuffer`.
 
 The pages are skipped when the screen opens right after a capture (`wIsInBattle`

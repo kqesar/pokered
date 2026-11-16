@@ -586,7 +586,7 @@ SteelixEvosMoves:
 
 PichuEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 15, PIKACHU
+	db EVOLVE_HAPPINESS, TR_ANYTIME, PIKACHU
 	db 0
 ; Learnset
 	db 8, SWEET_KISS
@@ -688,7 +688,7 @@ GravelerEvosMoves:
 
 ChanseyEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 40, BLISSEY
+	db EVOLVE_HAPPINESS, TR_ANYTIME, BLISSEY
 	db 0
 ; Learnset
 	db 24, SING
@@ -809,7 +809,7 @@ GolemEvosMoves:
 
 CleffaEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 15, CLEFAIRY
+	db EVOLVE_HAPPINESS, TR_ANYTIME, CLEFAIRY
 	db 0
 ; Learnset
 	db 4, SING
@@ -832,7 +832,7 @@ MagmarEvosMoves:
 
 IgglybuffEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 15, JIGGLYPUFF
+	db EVOLVE_HAPPINESS, TR_ANYTIME, JIGGLYPUFF
 	db 0
 ; Learnset
 	db 4, DEFENSE_CURL
@@ -1401,8 +1401,8 @@ EeveeEvosMoves:
 	db EVOLVE_ITEM, FIRE_STONE, 1, FLAREON
 	db EVOLVE_ITEM, THUNDER_STONE, 1, JOLTEON
 	db EVOLVE_ITEM, WATER_STONE, 1, VAPOREON
-	db EVOLVE_ITEM, SUN_STONE, 1, ESPEON
-	db EVOLVE_ITEM, MOON_STONE, 1, UMBREON
+	db EVOLVE_HAPPINESS, TR_MORNDAY, ESPEON
+	db EVOLVE_HAPPINESS, TR_NITE, UMBREON
 	db EVOLVE_ITEM, LEAF_STONE, 1, LEAFEON
 	db EVOLVE_ITEM, ICE_STONE, 1, GLACEON
 	db EVOLVE_ITEM, SHINY_STONE, 1, SYLVEON
@@ -1733,7 +1733,7 @@ HypnoEvosMoves:
 
 GolbatEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 35, CROBAT
+	db EVOLVE_HAPPINESS, TR_ANYTIME, CROBAT
 	db 0
 ; Learnset
 	db 10, SUPERSONIC
@@ -2094,7 +2094,7 @@ HappinyEvosMoves:
 
 MunchlaxEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, SNORLAX
+	db EVOLVE_HAPPINESS, TR_ANYTIME, SNORLAX
 	db 0
 ; Learnset
 	db 4, DEFENSE_CURL

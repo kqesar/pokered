@@ -76,6 +76,12 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `day-night/b58_dex_area.py` | Pokédex AREA by period | FindWildLocationsOfMon of 12 species at 3 periods vs the tables, Zubat's town map |
 | `day-night/b58_water_fishing.py` | surf and fishing | the same surf tables and species at every period, Super / Good Rod |
 | `day-night/b58_old_save.py` | old save with time-based tables | a pre-Batch 5 save loads, gets the right table on Route 1; patched as a Route 1 save of the old engine it gets the night table |
+| `happiness/b59_evolution_data.py` | happiness evolutions (B5.9, ROM data) | constants, the six restored lines, Eevee's 8 entries, the whole table walked by entry size, learnsets equal to the source |
+| `happiness/b59_level_up_evolution.py` | happiness evolutions | Golbat 0-255 by Rare Candy (gain first), the 219 / 220 threshold alone, stones ignore happiness, every restored line, won battles |
+| `happiness/b59_eevee_time.py` | Eevee by time of day | Espeon / Umbreon at 12 hours around 04:00, 10:00, 18:00, happiness bands, the six stones at any hour, Sun / Moon Stone doing nothing |
+| `happiness/b59_stone_menu.py` | party menu APTE / PAS APTE | every stone on three parties: APTE exactly when the data lists the stone |
+| `happiness/b59_dex_pages.py` | Pokédex evolution pages | BONHEUR / BONHEUR JOUR / BONHEUR NUIT for Eevee, Golbat, Chansey and the other lines (captures) |
+| `happiness/b59_learnsets.py` | learnsets after the evolutions | moves learned after an evolution, wild move sets of 25 species |
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
 | `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |
