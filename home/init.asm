@@ -86,6 +86,8 @@ Init::
 
 	predef LoadSGB
 
+	farcall StartClock ; GX: start the MBC3 real-time clock (after the WRAM clear)
+
 ;	ld a, 0 ; BANK(SFX_Shooting_Star)
 ;	ld [wAudioROMBank], a
 ;	ld [wAudioSavedROMBank], a

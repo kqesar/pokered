@@ -15,6 +15,9 @@ gx.set_bit("wOptions2", gx.const("BIT_EXP_SHARE"))  # before NEW GAME (the menu 
 gx.w8("wOptionsInitialized", 1)             # wOptionsInitialized)
 options2 = gx.r8("wOptions2")
 gx.press("a")                               # NEW GAME (no save file)
+gx.watch("InitClock")
+assert gx.until_called("InitClock", max_frames=3000), "no clock screen"
+assert gx.clock_ui(10, 0, 1), "clock not set"  # B5.6: the clock is set before Oak's speech
 assert gx.until_called("ChoosePlayerName", max_frames=6000), "no player name"
 assert gx.until_called(MENU, None)
 gx.menu_select(1)                           # a preset name

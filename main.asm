@@ -444,6 +444,13 @@ INCLUDE "engine/overworld/follower.asm"
 INCLUDE "gfx/mon_icons_gx.asm"
 
 
+SECTION "Clock", ROMX
+
+; Day / night clock (batch 5): MBC3 RTC, clock-set screens, see docs/day-night.md
+INCLUDE "engine/rtc/rtc.asm"
+INCLUDE "engine/rtc/timeset.asm"
+
+
 SECTION "Bookshelf Texts", ROMX
 
 ; moved out of bank3 (full): only reached through farcall (PrintBookshelfText)

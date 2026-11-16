@@ -58,3 +58,12 @@ Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/to
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
+| `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |
+| `day-night/b56_time_of_day.py` | clock | 24 hours, boundaries 3:59 / 9:59 / 17:59 / 23:59 crossed by the running clock, offset carries, 30 and 60 fps walking, `UpdateTime` called from a test |
+| `day-night/b56_days.py` | clock | midnight, weekday, `wStartDay`, 140-day wrap, 256 bit, day 511 |
+| `day-night/b56_clock_set_screen.py` | clock-set screens (video) | New Game: French texts, boxes and arrows, wrap-around, NO, offsets, Oak goes on |
+| `day-night/b56_clock_variants.py` | clock-set screens | ~50 scripted answers against awkward RTC values, all weekdays / hours, response text per period |
+| `day-night/b56_old_save.py` | old saves | save from `b54ff977` loads, asks the time once, saves it, rest byte for byte identical |
+| `day-night/b56_save_reload.py` | save + power cycle | time kept, 4 h off counted, day to night while off, clock keeps running |
+| `day-night/b56_title_reset.py` | Down+Select+B | clock set again from the title screen, saved; other combinations do nothing; Up+Select+B unchanged |
+| `day-night/b56_rtc_lost.py` | lost clock | halted / overflowed RTC at boot asks again, once; flags cleared by the answer |

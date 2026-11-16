@@ -227,6 +227,7 @@ WRAM0
 	"Main Data"
 	"Current Box Data"
 	"Follower Map"
+	"Clock State"
 	org $df00
 	"Stack"
 VRAM

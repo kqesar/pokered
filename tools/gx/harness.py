@@ -16,7 +16,14 @@ Usage (from a venv with `pip install pyboy pillow numpy`):
 named after the docs/ page of the feature, or the `feature` argument.
 
 The ROM is always copied to a scratch work dir: PyBoy writes the cartridge RAM
-(.sav) next to the ROM it runs, and once overwrote the user's debug save.
+(<rom>.ram) and the MBC3 clock (<rom>.rtc) next to the ROM it runs, and once
+overwrote the user's debug save.
+
+The cartridge is MBC3+TIMER: PyBoy's real-time clock counts emulated CPU cycles (1 s =
+4194304 cycles), so tests are deterministic and need no real waiting; gx.wait_seconds()
+runs the game for some clock seconds (the game is in CGB double speed: about 30 frames
+per clock second, see there). gx.set_rtc() / gx.get_rtc() read and write the clock,
+gx.reboot() power-cycles the cartridge keeping RAM and clock.
 """
 
 import os
@@ -65,7 +72,8 @@ def _species_names():
 
 
 class GX:
-    def __init__(self, name, debug=True, video=False, workdir=None, sav=None, feature=None):
+    def __init__(self, name, debug=True, video=False, workdir=None, sav=None, rtc=None, feature=None,
+                 rom_dir=None):
         self.name = name
         self.out_dir = OUT_DIR / (feature or _script_feature())
         # GX_VIDEO=0 turns the recording off (CI: faster, no ffmpeg needed)
@@ -76,15 +84,24 @@ class GX:
         self.work = Path(workdir or tempfile.mkdtemp(prefix=f"gx_{name}_",
                                                      dir=os.environ.get("GX_WORKDIR")))
         self.work.mkdir(parents=True, exist_ok=True)
-        shutil.copy(REPO / f"{rom}.gbc", self.work / f"{rom}.gbc")
-        shutil.copy(REPO / f"{rom}.sym", self.work / f"{rom}.sym")
+        # rom_dir / $GX_ROM_DIR: another build of the game (an older commit: to make a save
+        # with it, or to tell a regression from a failure that was already there)
+        src = Path(rom_dir or os.environ.get("GX_ROM_DIR") or REPO)
+        shutil.copy(src / f"{rom}.gbc", self.work / f"{rom}.gbc")
+        shutil.copy(src / f"{rom}.sym", self.work / f"{rom}.sym")
+        self.rom_path = self.work / f"{rom}.gbc"
+        # PyBoy loads <rom file>.ram (cartridge RAM) and <rom file>.rtc (clock) if present
+        self.ram_path = self.work / f"{rom}.gbc.ram"
+        self.rtc_path = self.work / f"{rom}.gbc.rtc"
         if sav:
-            shutil.copy(sav, self.work / f"{rom}.sav")
+            shutil.copy(sav, self.ram_path)
+        if rtc:
+            shutil.copy(rtc, self.rtc_path)
         self.sym = _parse_sym(self.work / f"{rom}.sym")
         self.species = _species_names()
         self._consts = {}
-        self.pb = PyBoy(str(self.work / f"{rom}.gbc"), window="null", sound_emulated=video)
-        self.pb.set_emulation_speed(0)
+        self._sound = video
+        self.pb = self._new_pyboy()
         self.caption = ""
         self._in_list = 0
         # False: no wild / trainer battle can start while walking (step())
@@ -110,6 +127,133 @@ class GX:
                  "-vf", "scale=480:480:flags=neighbor", "-c:v", "libx264",
                  "-pix_fmt", "yuv420p", "-crf", "20", str(self._video_tmp)],
                 stdin=subprocess.PIPE)
+
+    def _new_pyboy(self):
+        pb = PyBoy(str(self.rom_path), window="null", sound_emulated=self._sound)
+        pb.set_emulation_speed(0)
+        return pb
+
+    def reboot(self, save=True):
+        """Power-cycle the cartridge: write the cartridge RAM and the clock
+        (ram_path, rtc_path), boot again from them. Watched labels stay watched;
+        PyBoy adds the real time spent meanwhile to the clock (a few seconds)."""
+        self.pb.stop(save=save)
+        self.pb = self._new_pyboy()
+        watched = list(self.hits)
+        self.hits = {}
+        for label in watched:
+            self.watch(label)
+        self._prompts_done = 0
+        self._mark = {}
+
+    # --------------------------------------------------------------- RTC
+    # The MBC3 clock is reached like the game does: write $0a to $0000 (enable), $08-$0c
+    # to $4000 (select S, M, H, DL, DH), $00 then $01 to $6000 (latch), read / write
+    # $a000. The game selects its own SRAM bank / register before every access, so
+    # leaving a register selected is harmless; do it between frames, not mid-save.
+    def _rtc_regs(self, write=None):
+        mem = self.pb.memory
+        mem[0x0000] = 0x0A
+        if write is None:
+            mem[0x6000] = 0
+            mem[0x6000] = 1
+            out = []
+            for reg in (0x08, 0x09, 0x0A, 0x0B, 0x0C):
+                mem[0x4000] = reg
+                out.append(mem[0xA000])
+        else:
+            out = None
+            for reg, val in zip((0x0C, 0x08, 0x09, 0x0A, 0x0B, 0x0C), write):
+                mem[0x4000] = reg
+                mem[0xA000] = val
+        mem[0x0000] = 0
+        return out
+
+    def set_rtc(self, day, hours, minutes, seconds=0):
+        """Set the MBC3 clock: day counter 0-511, hours, minutes, seconds. The clock
+        is halted while it is written and runs afterwards, overflow flag clear."""
+        self._rtc_regs(write=(0x40 | (day >> 8 & 1), seconds, minutes, hours, day & 0xFF,
+                              day >> 8 & 1))
+
+    def get_rtc(self):
+        """(day, hours, minutes, seconds) of the MBC3 clock (latched read)."""
+        sec, minute, hour, dl, dh = self._rtc_regs()
+        return ((dh & 1) << 8 | dl, hour, minute, sec)
+
+    def rtc_flags(self):
+        """(carry, halt) bits of the MBC3 day-high register."""
+        dh = self._rtc_regs()[4]
+        return bool(dh & 0x80), bool(dh & 0x40)
+
+    def set_rtc_raw_dh(self, dh):
+        """Write the day-high register as is (halt $40, overflow $80), to test a
+        lost clock."""
+        mem = self.pb.memory
+        mem[0x0000] = 0x0A
+        mem[0x4000] = 0x0C
+        mem[0xA000] = dh
+        mem[0x0000] = 0
+
+    def rtc_frames(self, seconds):
+        """Frames that make `seconds` of the MBC3 clock. PyBoy counts the clock in CPU
+        cycles of 1/4194304 s; the game runs in CGB double speed (the colour hack, KEY1
+        bit 7), where it ticks twice as fast as a real cartridge's crystal would: a clock
+        second is about 30 frames, not 60. (Real hardware and the other emulators clock
+        the RTC from its own 32 kHz crystal, whatever the CPU speed.)"""
+        double = self.pb.memory[0xFF4D] & 0x80
+        return round(seconds * 4194304 / 70224 / (2 if double else 1))
+
+    def wait_seconds(self, seconds):
+        """Run the emulator for this many seconds of the MBC3 clock."""
+        self.tick(self.rtc_frames(seconds))
+
+    def clock(self):
+        """The game's own time (UpdateTime): (weekday 0-6 Sunday first, hour, minute,
+        second, wTimeOfDay), read from RAM after the overworld loop refreshed it."""
+        return (self.r8("wCurDay") % 7, self.r8("hHours"), self.r8("hMinutes"),
+                self.r8("hSeconds"), self.r8("wTimeOfDay"))
+
+    # ------------------------------------------------------------ clock-set UI
+    def _clock_pick(self, index, target, count):
+        """UP / DOWN (shortest way round) until the clock-set value `index` (weekday,
+        hour, minute: wStartDay, wStartHour, wStartMinute, edited in place) equals
+        `target`."""
+        for _ in range(count):
+            cur = self.r8("wStartDay", index)
+            if cur == target:
+                return
+            up = (target - cur) % count
+            self.press("up" if up <= count - up else "down", hold=3, after=3)
+        assert self.r8("wStartDay", index) == target, "clock value not reached"
+
+    def _clock_text(self, text, max_frames=1200):
+        """Press A through texts until the question `text` is at the top of the
+        text box (a confirmation question, then its YES / NO box)."""
+        assert self.until(lambda: self.screen_text(1, 14, len(text)) == text, "a", max_frames), \
+            f"no {text!r}: {self.screen_text(1, 14, 18)!r}"
+
+    def clock_ui(self, hour, minute, weekday, no_first=False):
+        """Drive the clock-set screens (engine/rtc/timeset.asm): the hour, the minute
+        and the weekday (0 = Sunday) with UP / DOWN, A, YES. no_first: answer NO to
+        the hour confirmation once (back to the hour screen). Returns once the clock
+        is set (wRTCFlags bit 0); the response text may still be on screen."""
+        pick = lambda idx, val, n, question: (self._clock_pick(idx, val, n), self.press("a", after=0),
+                                              self._clock_text(question), self.tick(30))
+        self._clock_text("Quelle heure")
+        pick(1, hour, 24, "Il est ")
+        if no_first:
+            self.press("down", after=6)  # NO
+            self.press("a", after=0)
+            self._clock_text("Quelle heure")
+            pick(1, hour, 24, "Il est ")
+        self.press("a", after=0)  # YES
+        self._clock_text("Et combien de")
+        pick(2, minute, 60, "Ah, ")
+        self.press("a", after=0)
+        self._clock_text("Et quel jour")
+        pick(0, weekday, 7, "Nous sommes bien")
+        self.press("a", after=0)
+        return self.until(lambda: self.r8("wRTCFlags") & 1, None, 600)
 
     # ---------------------------------------------------------------- frames
     def _frame_image(self):
@@ -725,6 +869,16 @@ class GX:
             entry = entries.index(entry)
         self.menu_select(entry)
         self.press("a")
+
+    def save_game(self):
+        """START > SAVE, A through the questions until SaveGameData ran, then back
+        in the game."""
+        self.watch("SaveGameData")
+        done = self.hits["SaveGameData"]
+        self.start_menu("SAVE")
+        assert self.a_until(lambda: self.hits["SaveGameData"] > done, 20, gap=40), "no save"
+        self.tick(300)
+        return self.settle()
 
     def options_page(self, page):
         """From the overworld: open OPTION and move to `page` (0-2)."""

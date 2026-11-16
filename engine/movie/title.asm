@@ -253,6 +253,13 @@ DisplayTitleScreen:
 	and PAD_UP | PAD_SELECT | PAD_B
 	cp PAD_UP | PAD_SELECT | PAD_B
 	jp z, .doClearSaveDialogue
+	ld a, b
+	and PAD_DOWN | PAD_SELECT | PAD_B
+	cp PAD_DOWN | PAD_SELECT | PAD_B
+	jr nz, .noResetClock
+	farcall ResetClockCombo ; GX: set the clock of the saved game again
+	jp MainMenu
+.noResetClock
 IF DEF(_DEBUG)
 	ld a, b
 	bit B_PAD_SELECT, a

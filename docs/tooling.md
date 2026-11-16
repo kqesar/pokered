@@ -67,6 +67,15 @@ See [tools/gx/tests/README.md](../tools/gx/tests/README.md). Tests live in
 feature) and write their screenshots and videos (with sound) to
 `~/Images/pokemon-gx-tests/<feature>/`.
 
+### Pitfall: the MBC3 clock in PyBoy
+
+The cartridge has a real-time clock (`docs/day-night.md`). `gx.set_rtc` / `gx.get_rtc` /
+`gx.wait_seconds` / `gx.reboot` drive it; PyBoy counts it in CPU cycles, so with the
+game in CGB double speed a clock second is about 30 frames. PyBoy 2.8.1 also
+mis-executed code at the very end of ROM0 (`$3ff6-$3fff`) and crashed the game after a
+code shift; the requirement is 2.9.0. Cartridge RAM is `<rom>.ram` (the harness's `sav=`
+copies there), the clock `<rom>.rtc` (`rtc=`).
+
 ### Pitfall: switchable WRAM
 
 On the GBC, `$d000-$dfff` is switchable WRAM: the game data lives in bank 1 and the
@@ -108,7 +117,7 @@ flowchart LR
 | `needs: build` | The tests job waits for the build and is skipped when it fails. |
 | rgbds release binaries in `tests` | The harness resolves constants with `rgbasm` (`GX.const`). Building rgbds again would cost a minute; the official Linux binaries of the same version are downloaded instead, and their SHA-256 is compared with the one pinned in the workflow (`rgbds_linux_sha256`), so a replaced file on the release page fails the job instead of running. |
 | `tools/gx/requirements.txt` | Exact versions of PyBoy, Pillow and NumPy: the CI and a local venv install the same thing. `setup-python` caches the pip downloads, keyed on this file. |
-| Python 3.14 | The latest Python with wheels for every dependency: 3.15.0 came out on 2026-10-09 and PyBoy 2.8.1 has no 3.15 wheel yet (checked on PyPI on 2026-10-16). Move to 3.15 when PyBoy publishes one. |
+| Python 3.14 | The latest Python with wheels for every dependency: 3.15.0 came out on 2026-10-09 and PyBoy 2.9.0 has no 3.15 wheel yet (checked on PyPI on 2026-11-16). Move to 3.15 when PyBoy publishes one. |
 | `GX_VIDEO=0`, `GX_OUT` | No videos in CI (faster, no ffmpeg); screenshots go to the workspace and are uploaded only when a test failed. The logs (one per test, with every OK / FAIL line) are always uploaded. |
 | `GX_JOBS=4` | Four tests at a time: GitHub's standard Linux runners have 4 vCPUs for public repositories (2 for private ones: lower it there). |
 | `timeout-minutes: 60` | A test stuck in a loop stops the job instead of using minutes up to the 6-hour default. |

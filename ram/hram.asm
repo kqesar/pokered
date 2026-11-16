@@ -405,6 +405,11 @@ hDelayFrameHookBank:: db
 ; Used for convenience in color hack (in the _ColorOverworldSprite function)
 hColorHackTmp:: db
 
-	ds 3
+; GX day / night clock (engine/rtc/rtc.asm): the in-game time of day, set by
+; UpdateTime (the raw RTC reading is staged in these same bytes, then the start
+; offset is added in place). Crystal's hHours, hMinutes, hSeconds.
+hHours:: db
+hMinutes:: db
+hSeconds:: db
 
 ENDSECTION
