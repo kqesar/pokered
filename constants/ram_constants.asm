@@ -75,7 +75,7 @@ DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one,
 	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
 
 ; wGXSaveVersion (see docs/happiness.md)
-DEF GX_SAVE_VERSION EQU 1 ; 1: happiness byte in the mon structs (batch 5)
+DEF GX_SAVE_VERSION EQU 2 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French
 DEF GX_SAVE_VERSION_MASK EQU %01111111
 DEF BIT_HAPPINESS_STEP_PHASE EQU 7 ; flips every 256 steps, +1 happiness when it falls
 

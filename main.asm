@@ -518,3 +518,8 @@ INCLUDE "data/pokemon/mega_forms.asm"
 SECTION "Happiness", ROMX
 
 INCLUDE "engine/pokemon/happiness.asm"
+
+
+SECTION "English Nicknames", ROMX
+
+INCLUDE "engine/pokemon/rename_english_nicks.asm"
