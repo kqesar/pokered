@@ -197,9 +197,9 @@ gx.list_select(gx.bag_index("TM_CASE"))
 gx.press("a")
 need(gx.until_called(MENU, None), "USE / TOSS")
 gx.press("a")
-need(gx.until(lambda: "empty" in gx.screen_text(1, 16, 18), None, max_frames=300), "empty text")
+need(gx.until(lambda: "vide" in gx.screen_text(1, 16, 18), None, max_frames=300), "empty text")
 gx.tick(10)
-check("empty case: text", gx.screen_text(1, 14, 18).rstrip() == "The TM CASE is" and gx.screen_text(1, 16, 6) == "empty.",
+check("empty case: text", gx.screen_text(1, 14, 18).rstrip() == "La BOITE CT" and gx.screen_text(1, 16, 9) == "est vide.",
       bottom()[2:5])
 gx.snap("8_empty")
 gx.press("a", after=30)

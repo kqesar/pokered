@@ -229,7 +229,7 @@ gx.tick(4)
 assert gx.options_page(3), "no page 4"
 gx.tick(10)
 rows = [gx.screen_text(0, r) for r in range(18)]
-check("page 4: FOLLOWER POKéMON row", rows[6].startswith("│FOLLOWER POKéMON") and "ON" in rows[8] and "OFF" in rows[8],
+check("page 4: FOLLOWER POKéMON row", rows[6].startswith("│POKéMON SUIVEUR") and "OUI" in rows[8] and "NON" in rows[8],
       [rows[6], rows[8]])
 check("page 4: third box cleared", all(r.strip() == "" for r in rows[10:16]), rows[10:16])
 gx.snap("8_options")

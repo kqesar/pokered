@@ -82,7 +82,7 @@ AlphaMonAppearedText: ; GX
 	text "ALPHA @"
 	text_ram wEnemyMonNick
 	text_start
-	line "appeared!"
+	line "sauvage apparaît!"
 	prompt
 
 HookedMonAttackedText:

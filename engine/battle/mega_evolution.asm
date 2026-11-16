@@ -646,11 +646,11 @@ PlacePlayerHUDTilesMega::
 
 MegaReactingText:
 	text "<USER>"
-	line "is reacting to"
-	cont "the KEY STONE!"
+	line "réagit à la"
+	cont "GEMME SESAME!"
 	prompt
 
 MegaEvolvedText:
 	text "<USER>"
-	line "has MEGA EVOLVED!"
+	line "a méga-évolué!"
 	prompt

@@ -261,7 +261,7 @@ PartyMenuSwapMonText:
 	text_end
 
 PartyMenuTutorText:
-	text "Teach which"
+	text "Enseigner à quel"
 	line "#MON?"
 	done
 

@@ -15,12 +15,12 @@ TwoOptionMenuStrings:
 	two_option_menu 8, 3, FALSE, .TradeCancelMenu
 	two_option_menu 7, 4, TRUE,  .HealCancelMenu
 	two_option_menu 4, 3, FALSE, .NoYesMenu
-	two_option_menu 7, 3, FALSE, .NormalHardMenu
+	two_option_menu 10, 3, FALSE, .NormalHardMenu
 	assert_table_length NUM_TWO_OPTION_MENUS
 
 .NormalHardMenu:
 	db   "NORMAL"
-	next "HARD@"
+	next "DIFFICILE@"
 
 .NorthWestMenu
 	db   "NORD"

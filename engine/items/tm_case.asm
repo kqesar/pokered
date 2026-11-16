@@ -177,8 +177,8 @@ TMCaseMenu::
 	ret
 
 .EmptyText:
-	text "The TM CASE is"
-	line "empty."
+	text "La BOITE CT"
+	line "est vide."
 	prompt
 
 ; wTileMapBackup = count, machine items (TM01-TM50, then HM01-HM05), $ff

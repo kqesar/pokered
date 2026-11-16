@@ -60,16 +60,16 @@ RepelWoreOffPrompt::
 	jp PrintText
 
 .UseAnotherText:
-	text "REPEL's effect"
-	line "wore off."
-	para "Use another"
+	text "L'effet REPOUSSE"
+	line "est terminé."
+	para "Réutiliser"
 	line "@"
 	text_ram wStringBuffer
 	text "?"
 	done
 
 .UsedText:
-	text "<PLAYER> used"
+	text "<PLAYER> utilise"
 	line "@"
 	text_ram wStringBuffer
 	text "!"

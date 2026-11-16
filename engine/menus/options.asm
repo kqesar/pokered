@@ -279,58 +279,60 @@ DisplayOptionMenu:
 	call PlaceUnfilledArrowMenuCursor
 	jp .loop
 
+; Choices line up with the cursor X coordinates (the leading space is the arrow's
+; column): 3-way rows at 1, 7 and 14, 2-way rows at 1 and 10.
 TextSpeedOptionText:
-	db   "TEXT SPEED"
-	next " FAST  MEDIUM SLOW@"
+	db   "VIT. TEXTE"
+	next " 3     2      1   @"
 
 BattleAnimationOptionText:
-	db   "BATTLE ANIMATION"
-	next " ON       OFF@"
+	db   "ANIMATION COMBAT"
+	next " OUI      NON@"
 
 BattleStyleOptionText:
-	db   "BATTLE STYLE"
-	next " SHIFT    SET@"
+	db   "STYLE COMBAT"
+	next " CHOIX    DEFINI@"
 
 BikeMusicOptionText:
-	db   "BIKE MUSIC"
-	next " ON       OFF@"
+	db   "MUSIQUE VELO"
+	next " OUI      NON@"
 
 SurfMusicOptionText:
-	db   "SURF MUSIC"
-	next " ON       OFF@"
+	db   "MUSIQUE SURF"
+	next " OUI      NON@"
 
 SpriteStyleOptionText:
-	db   "#MON SPRITES"
-	next " RED   YELLOW GBC@"
+	db   "SPRITES #MON"
+	next " ROUGE JAUNE  GBC@"
 
 ColorPaletteOptionText:
-	db   "COLOR PALETTE"
-	next " RED   YELLOW GBC@"
+	db   "PALETTE COULEURS"
+	next " ROUGE JAUNE  GBC@"
 
 BattleRulesOptionText:
-	db   "BATTLE RULES"
-	next " MODERN   GEN 1@"
+	db   "REGLES COMBAT"
+	next " MODERNE  GEN 1@"
 
 ExpShareOptionText:
-	db   "EXP. SHARE"
-	next " ON       OFF@"
+	db   "MULTI EXP."
+	next " OUI      NON@"
 
 OverworldFpsOptionText:
-	db   "OVERWORLD FPS"
+	db   "FPS EXPLORATION"
 	next " 30       60@"
 
 FollowerOptionText:
-	db   "FOLLOWER #MON"
-	next " ON       OFF@"
+	db   "#MON SUIVEUR"
+	next " OUI      NON@"
 
 OptionMenuCancelText:
-	db "CANCEL@"
+	db "RETOUR@"
 
 OptionMenuNextText:
-	db "NEXT@"
+	db "SUIVANT@"
 
 OptionMenuBackText:
-	db "BACK@"
+	db "PAGE 1@"
 
 ; sets the options variables according to the current placement of the menu cursors in the options menu
 SetOptionsFromCursorPositions:

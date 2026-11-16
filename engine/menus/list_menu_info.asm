@@ -249,16 +249,16 @@ DrawListMenuInfoBox:
 .TypeText:
 	db "TYPE/@"
 .PowerText:
-	db "PWR/@"
+	db "PUI/@"
 .AccuracyText:
-	db "ACC/@"
+	db "PRE/@"
 .PPText:
 	db "PP/@"
 .NoPowerText:
 	db "---@"
 
 ; a = move effect, [wListInfoPower] = power, [wListInfoType] = type,
-; [wNamedObjectIndex] = move -> de = "PHYSICAL", "SPECIAL" or "STATUS".
+; [wNamedObjectIndex] = move -> de = "PHYSIQUE", "SPECIAL" or "STATUT".
 ; Same split as IsSpecialAttack: by type with GEN 1 rules, by move with MODERN.
 MoveCategoryText:
 	ld b, a
@@ -309,11 +309,11 @@ MoveCategoryText:
 	ret
 
 .PhysicalText:
-	db "PHYSICAL@"
+	db "PHYSIQUE@"
 .SpecialText:
 	db "SPECIAL@"
 .StatusText:
-	db "STATUS@"
+	db "STATUT@"
 
 ; a = accuracy (0-255, as in the move data) -> a = percent, rounded: the data
 ; stores percent * 255 / 100 truncated, so rounding gives the percent back

@@ -1,5 +1,5 @@
 """17b: the second GX guide, in Viridian City's Pokémon Center (video): same topic
-menu as in Celadon, reachable from the start of the game; CANCEL closes it."""
+menu as in Celadon, reachable from the start of the game; RETOUR closes it."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -9,7 +9,7 @@ gx.encounters = False
 MENU = "HandleMenuInput"
 gx.watch(MENU, "GXGuide")
 ok = True
-TOPICS = ["ITEMS", "BATTLE", "OPTIONS", "STATUS", "EXTRAS", "LEAGUE", "CANCEL"]
+TOPICS = ["OBJETS", "COMBAT", "OPTIONS", "STATS", "EXTRAS", "LIGUE", "RETOUR"]
 
 
 def check(name, cond, detail=""):
@@ -35,7 +35,7 @@ gx.snap("menu")
 gx.menu_select(len(TOPICS) - 1)
 gx.press("a", after=30)
 gx.settle()
-check("CANCEL: back in the overworld", gx.ready())
+check("RETOUR: back in the overworld", gx.ready())
 gx.close()
 print("video:", gx.video_path)
 print("ALL OK" if ok else "FAILURES")

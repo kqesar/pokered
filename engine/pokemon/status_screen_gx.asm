@@ -34,7 +34,7 @@ StatusScreenWaitForButton:
 	ld c, a
 	jr .loop
 
-; rows: HP, ATK, DEF, SPE, SPC and their DV (0-15), centered in the box
+; rows: HP, Attack, Defense, Speed, Special and their DV (0-15), centered in the box
 StatusScreenDVPanel:
 	hlcoord 0, 8
 	lb bc, 8, 18
@@ -114,8 +114,8 @@ StatusScreenDVPanel:
 	db "DV@"
 
 .StatNamesText:
-	db   "HP"
-	next "ATK"
+	db   "PV"
+	next "FOR"
 	next "DEF"
-	next "SPE"
-	next "SPC@"
+	next "VIT"
+	next "SPE@"
