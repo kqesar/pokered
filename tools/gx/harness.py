@@ -264,6 +264,18 @@ class GX:
         self.press("a", after=0)
         return self.until(lambda: self.r8("wRTCFlags") & 1, None, 600)
 
+    def new_game_clock(self, hour=10, minute=0, weekday=1, snap=None):
+        """Release ROM, NEW GAME just chosen: the clock-set screens come before Oak's
+        speech (B5.6). Answers them (default Monday 10:00); `snap`: capture the first
+        question under that name. Returns True once the clock is set."""
+        self.watch("InitClock")
+        assert self.until_called("InitClock", max_frames=3000), "no clock screen"
+        if snap:
+            self._clock_text("Quelle heure")
+            self.tick(30)
+            self.snap(snap)
+        return self.clock_ui(hour, minute, weekday)
+
     # ---------------------------------------------------------------- frames
     def _frame_image(self):
         img = Image.new("RGB", (160, 160), (16, 16, 24))

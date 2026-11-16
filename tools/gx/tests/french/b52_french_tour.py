@@ -41,6 +41,7 @@ check("title screen reached (VERSION ROUGE tiles printed)", gx.hits["PrintGameVe
 assert gx.until_called(MENU, "start", blind=True, max_frames=3000), "no main menu"
 gx.snap("02_main_menu")
 gx.press("a")                                       # NEW GAME (no save file)
+assert gx.new_game_clock(snap="02b_clock"), "clock not set"  # B5.6: before Oak's speech
 assert gx.until_called("ChoosePlayerName", max_frames=6000), "no player name"
 gx.until_called(MENU, None)
 gx.tick(20)

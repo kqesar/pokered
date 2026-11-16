@@ -44,6 +44,7 @@ gx.watch(MENU, YESNO, "ChoosePlayerName", "ChooseRivalName", "ChooseGameSettings
 gx.tick(400)
 assert gx.until_called(MENU, "start", blind=True, max_frames=3000), "no main menu"
 gx.press("a")                                       # NEW GAME (no save file)
+assert gx.new_game_clock(), "clock not set"         # B5.6: before Oak's speech
 assert gx.until_called("ChoosePlayerName", max_frames=6000), "no player name"
 assert gx.until_called(MENU, None)
 gx.menu_select(1)
@@ -55,9 +56,10 @@ gx.press("a")
 assert gx.until_called("ChooseGameSettings", max_frames=3000)
 # the warning: one capture per page until the difficulty menu opens
 pages = []
+yesno = gx.hits[YESNO]                              # (the clock screens had YES / NO boxes)
 for i in range(12):
     gx.tick(50)
-    if gx.hits[YESNO]:
+    if gx.hits[YESNO] > yesno:
         break
     pages.append(dump(gx))
     if i in (0, 1, 3):
