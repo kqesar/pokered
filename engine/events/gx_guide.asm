@@ -135,7 +135,7 @@ GXGuideBattleText:
 	line "la GEMME SESAME"
 	cont "de CHEN et une"
 	cont "MEGA-GEMME font"
-	cont "méga-évoluer un"
+	cont "MEGA-EVOLUER un"
 	cont "#MON: START"
 	cont "dans ATTAQ."
 	para "La page 3 d'OPTION"

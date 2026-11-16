@@ -1,6 +1,6 @@
 """B4.6: Mega Evolution (video). With the KEY STONE and MEWTWONITE X / Y in the bag,
 START in the FIGHT menu shows "◆MEGA X", then "◆MEGA Y", then nothing; a move with
-MEGA X on: the sparkles, the form's pic and colors, "a méga-évolué!", the ◆ mark
+MEGA X on: the sparkles, the form's pic and colors, "a MEGA-EVOLUE!", the ◆ mark
 in the HUD; its stats are the form's base stats through the Gen 1 formula (level,
 DVs, stat exp; HP unchanged), its types the form's; START is refused afterwards
 (once per battle); it is mega again when sent back in; the party data never
@@ -118,7 +118,7 @@ hp_before = gx.r16("wBattleMonHP")
 gx.press("a")                                       # GROWL
 gx.until(lambda: "GEMME SESAME" in gx.screen_text(1, 16, 18), "a", max_frames=600)
 gx.snap("2_reacting")
-gx.until(lambda: "évolué" in gx.screen_text(1, 16, 18), "a", max_frames=1500)
+gx.until(lambda: "EVOLUE" in gx.screen_text(1, 16, 18), "a", max_frames=1500)
 gx.tick(10)
 gx.snap("3_mega_evolved")
 f = forms["MEGA_MEWTWO_X"]
@@ -213,10 +213,10 @@ gx.press("a", after=10)
 gx.until_called(MENU, None, max_frames=120)
 gx.tick(10)
 gx.press("a")
-gx.until(lambda: "évolué" in gx.screen_text(1, 16, 18), "a", max_frames=2000)
+gx.until(lambda: "EVOLUE" in gx.screen_text(1, 16, 18), "a", max_frames=2000)
 gx.tick(10)
 gx.snap("6_enemy_mega")
-check("text: Enemy SALAMENCE / a méga-évolué!", "SALAMENCE" in gx.screen_text(1, 14, 18), gx.screen_text(1, 14, 18))
+check("text: Enemy SALAMENCE / a MEGA-EVOLUE!", "SALAMENCE" in gx.screen_text(1, 14, 18), gx.screen_text(1, 14, 18))
 check("enemy form recorded", gx.r8("wEnemyMegaForm") == C("MEGA_SALAMENCE") and gx.r8("wMegaFlags") & 2)
 check("enemy types DRAGON / FLYING", (gx.r8("wEnemyMonType1"), gx.r8("wEnemyMonType2")) == tuple(C("DRAGON", "FLYING")))
 check("◆ in the enemy's HUD", gx.tile(10, 1) == 0xDD, hex(gx.tile(10, 1)))

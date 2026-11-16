@@ -652,5 +652,5 @@ MegaReactingText:
 
 MegaEvolvedText:
 	text "<USER>"
-	line "a méga-évolué!"
+	line "a MEGA-EVOLUE!"
 	prompt
