@@ -90,7 +90,7 @@ gx.settle(stable=20)
 pos = gx.pos()
 check("position moved one tile", pos == (start[0], start[1] + 1), pos)
 gx.press("start", after=20)  # the START menu opens
-check("START menu open", gx.on_screen("SAVE"))
+check("START menu open", gx.on_screen("SAUVER"))
 gx.snap("2_start_menu")
 gx.press("b", after=20)
 gx.settle()

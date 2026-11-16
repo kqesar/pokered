@@ -605,7 +605,7 @@ class GX:
         data is written (SaveGameData called). Returns True once it was."""
         self.watch("SaveGameData")
         n = self.hits["SaveGameData"]
-        self.start_menu("SAVE")
+        self.start_menu("SAUVER")
         self.a_until(lambda: self.hits["SaveGameData"] > n, 12, gap=90)
         self.tick(180)
         self.press("b", after=30)
