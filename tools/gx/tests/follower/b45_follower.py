@@ -182,6 +182,7 @@ gx.walk_to(spot[0] + 1, spot[1])
 gx.step("left")                                    # it is on the right
 gx.settle()
 cries = gx.hits["PlayCry"]
+gx.w8("wPartyMon1Happiness", 220)                 # its remark depends on the happiness (B5.11): the 200-249 tier
 turned = turn_in_place("right", "SPRITE_FACING_RIGHT")
 check("turned towards it without moving (short tap)", turned and follower_cell() == (gx.pos()[0] + 1, gx.pos()[1]),
       (gx.pos(), follower_cell()))

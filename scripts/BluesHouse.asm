@@ -49,6 +49,12 @@ BluesHouseDaisySittingText:
 	jr .done
 
 .got_town_map
+	ldh a, [hHours]
+	cp DAISY_GROOMING_HOUR
+	jr nz, .use_map
+	farcall DaisysGrooming ; tea time: grooming, once a day (docs/happiness.md)
+	jr .done
+.use_map
 	ld hl, BluesHouseDaisyUseMapText
 	call PrintText
 	jr .done

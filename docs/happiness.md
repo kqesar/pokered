@@ -3,8 +3,10 @@
 Crystal's friendship, in a Gen 1 engine: every Pokémon has a happiness value (0 to
 255) that starts at 70 and moves with what the player does. This step is the core:
 storage, the Crystal table, the hooks, the save format. What *reads* the value comes
-later (B5.9 evolutions, done: see [Evolutions](#evolutions-b59); [B5.10 Return / Frustration](#return-and-frustration-b510);
-B5.11 the rater, the haircut brothers, grooming and the follower's talk).
+later (B5.9 evolutions, done: see [Evolutions](#evolutions-b59); B5.10 Return /
+Frustration, see [Return and Frustration](#return-and-frustration-b510)) or is described at the end of this
+page ([B5.11](#what-reads-it-b511): the rater, the haircut brothers, Daisy's grooming,
+the follower's remark, the clock on the trainer card).
 
 Sources: pret/pokecrystal `data/events/happiness_changes.asm`,
 `engine/events/happiness_egg.asm` (`ChangeHappiness`, `StepHappiness`),
@@ -55,7 +57,13 @@ parameters travel in `d` and `e`; Crystal passes the event in `c`.
 | `FAINTED` | -1 | -1 | -1 | the player's mon faints in battle |
 | `POISONFAINT` | -5 | -5 | -10 | faints from poison on the map |
 | `BEATENBYSTRONGFOE` | -5 | -5 | -10 | faints against a foe 30 or more levels above |
-| `OLDERCUT1-3`, `YOUNGCUT1-3`, `GROOMING` | | | | rows kept for B5.11 (haircut brothers, Daisy) |
+| `OLDERCUT1` | +1 | +1 | +1 | older haircut brother, 30 % ([B5.11](#haircut-brothers)) |
+| `OLDERCUT2` | +3 | +3 | +1 | the same, 50 % |
+| `OLDERCUT3` | +5 | +5 | +2 | the same, 20 % |
+| `YOUNGCUT1` | +1 | +1 | +1 | younger haircut brother, 60 % |
+| `YOUNGCUT2` | +3 | +3 | +1 | the same, 30 % |
+| `YOUNGCUT3` | +10 | +10 | +4 | the same, 10 % |
+| `GROOMING` | +3 | +3 | +1 | Daisy ([B5.11](#daisys-grooming)) |
 
 Crystal's other rows (Heal Powder, Energy Root, Revival Herb "bitter" medicines, and
 "gained a level where it was caught") have no Gen 1 equivalent and are left out.
@@ -161,7 +169,8 @@ for a new game, so a save made by any previous build holds zeros there) became:
 | `wGXSaveVersion` | bits 0-6: format version, 0 in a save made before Batch 5; bit 7: the step phase |
 | `wHappinessStepCount` | steps since the last phase flip |
 | `wTimeOfDay`, `wCurTimeOfDay` | the clock's period of the day (B5.6, [day-night.md](day-night.md)) |
-| 3 bytes | reserved (B5.11) |
+| `wDailyFlags`, `wDailyFlagsDay` | what was done today and on which in-game day (B5.11, see [Daily flags](#daily-flags)) |
+| 1 byte | reserved |
 
 No other layout changes: a save made with the ROM built before Batch 5 loads and plays.
 The 5 spare bytes after `wOverworldFpsFlags` became the clock's start offset (B5.6).
@@ -307,3 +316,129 @@ the real menus and battles (the clock is set on the MBC3 and the overworld loop 
 A save written by the release build of `b54ff977` (before Batch 5) is loaded by
 `tools/gx/tests/save-compat/b5_old_save.py`: zeros in the 7 bytes, happiness 70 and
 version 1 after CONTINUE, in RAM and in the file written at once.
+
+## What reads it (B5.11)
+
+Everything below is Crystal's, in French, and lives in `engine/events/happiness_events.asm`
+(floating section "Clock", next to the weekday helpers) unless said otherwise.
+
+```mermaid
+flowchart LR
+    H[(Happiness byte)] --> RT[GetHappinessTier<br/>below 50 / 100 / 150 / 200 / 250 / rest]
+    RT --> RA[Rater: Fan Club]
+    RT --> FO[Follower remark:<br/>A in front of it]
+    CH[Haircut brothers<br/>Route 5 / Route 6] -->|ChangeHappiness<br/>OLDERCUT1-3 / YOUNGCUT1-3| H
+    DA[Daisy, Blue's house<br/>15:00-15:59] -->|ChangeHappiness<br/>GROOMING| H
+    CL[(wCurDay, weekday, hour)] --> CH
+    CL --> DA
+    DF[(wDailyFlags<br/>wDailyFlagsDay)] <--> CH
+    DF <--> DA
+```
+
+### Tiers
+
+`GetHappinessTier` is Crystal's `GoldenrodHappinessRater` ladder: the tier is the number
+of limits 50, 100, 150, 200, 250 that the value reaches (`>= 250` is tier 5, `< 50` tier
+0). The rater and the follower use the same six tiers.
+
+| Tier | Happiness | Rater | Follower, A in front of it |
+|-----:|-----------|-------|----------------------------|
+| 0 | 0-49 | "Il n'a pas l'air de t'aimer du tout. Il a l'air méchant." | "(nom) te suit à regret." |
+| 1 | 50-99 | "Tu devrais mieux le traiter. Il n'est pas habitué à toi." | "(nom) te suit sans trop d'envie." |
+| 2 | 100-149 | "Il est plutôt mignon." | "(nom) marche tranquillement derrière toi." |
+| 3 | 150-199 | "Il est amical envers toi. Il a l'air plutôt heureux." | "(nom) est content de marcher avec toi!" |
+| 4 | 200-249 | "J'ai le sentiment qu'il te fait vraiment confiance." | "(nom) est ravi de marcher avec toi!" (the former single text) |
+| 5 | 250-255 | "Il a l'air vraiment heureux! Il doit beaucoup t'aimer." | "(nom) t'adore! Il ne te quitte pas d'une semelle!" |
+
+- **Rater**: an NPC (middle-aged woman, 7th object) in the Vermilion Pokémon Fan Club at
+  (4, 5), the closest thing Kanto has to Goldenrod's rater house. She reads the *first*
+  party Pokémon (Crystal skips Eggs, Gen 1 has none), says the intro with its nickname,
+  then the tier text. No limit, nothing changes. The new object is the 7th, so the two
+  signs' text ids moved up by one (they are looked up by name).
+- **Follower** (`FollowerTalkScript`, `engine/overworld/field_move_prompt.asm`): the cry,
+  then the tier text of the lead's happiness, read by `GetLeadHappinessTier`. The six
+  texts are `_FollowerTalkTier0Text`..`5` in `data/text/field_move_prompts.asm`.
+
+### Haircut brothers
+
+Crystal's two brothers keep the same days, prices and odds
+(`data/events/happiness_probabilities.asm`, same `percent` macro). Goldenrod's
+underground has no Kanto twin, so they take two of the underground path entrance houses
+(small interiors with a free spot at (5, 3), `SPRITE_SUPER_NERD` as in Crystal): the
+**younger** in the Route 5 house (next to the trader), the **older** in the Route 6
+house. The Route 7 and 8 houses are left alone.
+
+| | Older | Younger |
+|-|-------|---------|
+| Where | Route 6 entrance | Route 5 entrance |
+| Open | Tuesday, Thursday, Saturday | Sunday, Wednesday, Friday |
+| Price | 500 yen | 300 yen |
+| Rows | 30 % `OLDERCUT1`, 50 % `OLDERCUT2`, 20 % `OLDERCUT3` | 60 % `YOUNGCUT1`, 30 % `YOUNGCUT2`, 10 % `YOUNGCUT3` |
+| Daily bit | `BIT_DAILY_OLDER_CUT` | `BIT_DAILY_YOUNGER_CUT` |
+
+The odds are cumulative thresholds of one random byte: older `76 / 128 / rest`, younger
+`154 / 76 / rest` (30 percent = 30 * 255 / 100 = 76, as in Crystal). Sequence, as
+Crystal's script: weekday check (a closed day says "Nous sommes fermés aujourd'hui."
+and asks nothing) and daily bit ("une coupe par jour"), the money box and the offer,
+YES / NO, `HasEnoughMoney`, the party menu (`ChooseMonForGrooming`, the normal menu of
+the tutor's code; B cancels), the day's bit is set, the price is taken, the "watch it
+become beautiful" text, the white fade with the healing jingle (`GroomingAnimation`),
+"all done", then the roll, `ChangeHappiness`, and the outcome text (a little happier /
+happy / delighted by the row) with the cry. Decisions (default):
+
+- the brothers stand there on every day and say "fermés" on the closed ones, where
+  Crystal hides them with a map callback: no toggleable objects, same effect;
+- one daily bit per brother, where Crystal has one shared `GOT_HAIRCUT` flag: they are
+  never open on the same day, so it is the same rule;
+- the roll comes after the animation, Crystal's before it: nothing visible differs (mon,
+  money and bit are settled before the animation either way).
+
+### Daisy's grooming
+
+`BluesHouseDaisySittingText` (`scripts/BluesHouse.asm`) is unchanged until she has given
+the TOWN MAP (`EVENT_GOT_TOWN_MAP`; rival-at-the-lab text, the gift, the bag-full text).
+From then on, when the in-game hour is `DAISY_GROOMING_HOUR` (15, so 15:00 to 15:59), the
+map reminder is replaced by `DaisysGrooming`: offer, YES / NO, party menu,
+`HAPPINESS_GROOMING`, animation, "a l'air content" with the cry, "Voilà, c'est fini!";
+later the same day: "Je prends toujours le thé à cette heure-ci". Crystal's table with a
+single row skips the gain once in 256 (a known bug of its `docs/bugs_and_glitches.md`):
+here the gain is always given, no roll.
+
+### Daily flags
+
+The 3 bytes left of the old `ds 7` (before `wPlayTimeHours`) hold `wDailyFlags` (bits
+`BIT_DAILY_OLDER_CUT`, `_YOUNGER_CUT`, `_GROOMING`), `wDailyFlagsDay` (the in-game day
+number `wCurDay` they belong to) and one reserved byte. All three are 0 in a save from
+before Batch 5 (checked on the old file), which reads as "nothing done today".
+
+`RefreshDailyFlags` runs at the start of each service: if `wCurDay` differs from
+`wDailyFlagsDay` it clears the flags and takes the new day. Crystal clears its daily
+flags at midnight (`ClearDailyTimers`); the lazy test needs no midnight hook and also
+copes with the player setting the clock back. `wCurDay` is the day counter folded to
+0-139 (140 days = 20 weeks, [day-night.md](day-night.md)): `139 -> 0` is a change like
+any other and clears. The one blind spot is a stored day that comes back **exactly 140
+days later**: the flags are then kept, so a service done 20 weeks earlier on the same day
+of the cycle may be refused once. Not worth a second byte; the reserved one could hold a
+cycle count if it ever matters. No event flag is used: nothing here is one-off.
+
+### Trainer card
+
+`DrawTrainerInfo` ends with `farjp DrawTrainerCardClock`, which refreshes the time
+(`UpdateTime`: menus do not) and draws the French weekday abbreviation (DIM LUN MAR MER
+JEU VEN SAM) at (1, 9) and `HH:MM` at (15, 9), either side of the BADGES title (row 9,
+the only free row between the name box and the badges). Static: it shows the time of the
+moment the card opened, like the play time.
+
+### Tests (B5.11)
+
+| Script | What |
+|--------|------|
+| `b511_units.py` | `GetHappinessTier` for every value 0-255 and the follower's entry, the brothers' data (days, flag bits, prices, odds) against an independent copy of Crystal's, `HaircutRoll` on all 256 random bytes (rows, events, proportions within 1 point), `RefreshDailyFlags` (same day, new day, clock set back, 139 -> 0, a whole cycle, the 140-day blind spot), layout of the 3 bytes |
+| `b511_rater.py` | the real dialogue at 0 / 49 / 50 / 99 / 100 / 149 / 150 / 199 / 200 / 249 / 250 / 255 (tier text, nickname, nothing changed, second slot ignored), asked twice, after a party swap, the NPC's cell and sprite |
+| `b511_haircut.py` | both brothers: every day of two weeks, money, gain in Crystal's set for the band, outcome text matching the gain, cry, flag and day, second visit (10:00 and 23:00), NO, B, one yen short / exactly enough, other bits set, saturation at 255, the 139 -> 0 wrap |
+| `b511_daisy.py` | old scripts intact, every hour 0-23 plus 14:59 / 15:59, grooming per band, once a day, next day again, NO and B, haircut bits set, the wrap |
+| `b511_npc_layout.py` | the changed maps: object tables, text ids (signs, chairman, receptionist, trader, Route 6 girl, Daisy), cells reachable and clear |
+| `b511_texts.py` | static: charmap glyphs, vocabulary, spacing, endings, one text per tier, width linter |
+| `follower/b511_follower_talk.py` | the six tiers at their edges, cry, pages, nothing moves, a new lead speaks |
+| `day-night/b511_trainer_card_clock.py` | the card at 7 weekdays and 25 times, the start offset's carry, the wrap, static while open, fresh on the next opening, the rest of the card intact |
+| `save-compat/b511_old_save_daily.py` | the old save's 3 bytes are 0, CONTINUE, Daisy grooms (the clock answer is Thursday 15:45), SAVE, reload: flag and day back, same day refused, next day grooms again |

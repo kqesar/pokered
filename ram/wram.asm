@@ -2318,7 +2318,11 @@ wHappinessStepCount:: db
 ; transient but live in these reserved, saved bytes (0 in an older save = morning)
 wTimeOfDay:: db
 wCurTimeOfDay:: db
-	ds 3 ; reserved (B5.11)
+; Daily flags (B5.11): bits of DAILY_* (constants/ram_constants.asm), valid for the
+; in-game day wDailyFlagsDay; RefreshDailyFlags clears them when wCurDay differs
+wDailyFlags:: db
+wDailyFlagsDay:: db
+	ds 1 ; reserved
 
 wPlayTimeHours:: db
 wPlayTimeMaxed:: db

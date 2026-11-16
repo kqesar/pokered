@@ -39,9 +39,44 @@ _FlashPromptText::
 	text "?"
 	done
 
-_FollowerTalkText::
+; The follower's remark by its happiness: the happiness rater's six tiers
+; (below 50, 100, 150, 200, 250, and the rest).
+_FollowerTalkTier0Text::
+	text_ram wPartyMonNicks
+	text " te suit"
+	line "à regret."
+	done
+
+_FollowerTalkTier1Text::
+	text_ram wPartyMonNicks
+	text " te suit"
+	line "sans trop d'envie."
+	done
+
+_FollowerTalkTier2Text::
+	text_ram wPartyMonNicks
+	text " marche"
+	line "tranquillement"
+	cont "derrière toi."
+	done
+
+_FollowerTalkTier3Text::
+	text_ram wPartyMonNicks
+	text " est"
+	line "content de"
+	cont "marcher avec toi!"
+	done
+
+_FollowerTalkTier4Text::
 	text_ram wPartyMonNicks
 	text " est"
 	line "ravi de marcher"
 	cont "avec toi!"
+	done
+
+_FollowerTalkTier5Text::
+	text_ram wPartyMonNicks
+	text " t'adore!"
+	line "Il ne te quitte"
+	cont "pas d'une semelle!"
 	done

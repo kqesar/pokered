@@ -19,6 +19,7 @@ PokemonFanClub_TextPointers:
 	dw_const PokemonFanClubSeelText,         TEXT_POKEMONFANCLUB_SEEL
 	dw_const PokemonFanClubChairmanText,     TEXT_POKEMONFANCLUB_CHAIRMAN
 	dw_const PokemonFanClubReceptionistText, TEXT_POKEMONFANCLUB_RECEPTIONIST
+	dw_const PokemonFanClubRaterText,        TEXT_POKEMONFANCLUB_RATER
 	dw_const PokemonFanClubSign1Text,        TEXT_POKEMONFANCLUB_SIGN_1
 	dw_const PokemonFanClubSign2Text,        TEXT_POKEMONFANCLUB_SIGN_2
 
@@ -159,6 +160,12 @@ PokemonFanClubChairmanText:
 PokemonFanClubReceptionistText:
 	text_far _PokemonFanClubReceptionistText
 	text_end
+
+; Rates the happiness of the first Pokémon, as Goldenrod's rater (docs/happiness.md)
+PokemonFanClubRaterText:
+	text_asm
+	farcall HappinessRater
+	jp TextScriptEnd
 
 PokemonFanClubSign1Text:
 	text_far _PokemonFanClubSign1Text

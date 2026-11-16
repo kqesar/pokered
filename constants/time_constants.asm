@@ -6,6 +6,7 @@ DEF DAY_HOUR  EQU 10
 DEF NITE_HOUR EQU 18
 DEF MAX_HOUR  EQU 24
 DEF NOON_HOUR EQU 12
+DEF DAISY_GROOMING_HOUR EQU 15 ; Daisy grooms from 15:00 to 15:59
 
 ; wTimeOfDay: the period number, and the same as a bit mask (wild tables, evolutions)
 	const_def

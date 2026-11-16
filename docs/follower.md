@@ -11,7 +11,7 @@ ON / OFF** (`wOptions3` bit 1, ON by default: the bit means OFF).
 | Walking (30 or 60 fps, running with B) | one cell behind, on the cell the player just left, moving with the player's step |
 | Facing | the direction of its last horizontal step (its icon mirrored to the right) |
 | Animation | the icon's second frame (its bounce) in the second half of each step; once a second while standing |
-| A in front of it (turn with a short tap, as in Gen 1) | its cry, then "MEWTWO is / happy to walk / with you!" |
+| A in front of it (turn with a short tap, as in Gen 1) | its cry, then a remark by its happiness (six tiers, "MEWTWO est / ravi de marcher / avec toi!" at 200-249; [happiness.md](happiness.md#tiers)) |
 | Tall grass | its bottom half behind the grass, like the map sprites |
 | Boot, door, warp, fly, teleport in the same map | on the player's cell (hidden), behind the player after the first step |
 | Walking into a connected map | behind the player right away |
