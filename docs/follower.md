@@ -107,6 +107,9 @@ camera at both rates, on the bike and with B.
   cannot use: for a shiny lead it marks the palette dirty, the follower stays hidden,
   and the next overworld iteration applies the shiny colors. With the RED / YELLOW
   color styles, every sprite uses the classic palette and so does the follower.
+  At morning and night the palette is tinted like every object palette, when the palette
+  buffers are built: the follower's data is never rewritten (see Colors in
+  [day-night.md](day-night.md)).
 - **OAM**: 4 entries after the map sprites, in `PrepareOAMData`'s order, so the map
   sprites and the player are drawn in front of it when they overlap. Only when at
   least 4 entries are free, and never in the last 4 (the ledge shadow and the fishing

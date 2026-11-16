@@ -52,6 +52,13 @@ DEF W2_BattleMonPalette            EQU $d78c
 ; Used by "WindowTransferBgRowsAndColors" function. Analagous to H_VBCOPYBGNUMROWS.
 DEF W2_VBCOPYBGNUMROWS             EQU $d78d
 
+; Time-of-day colours (B5.7, color/time_of_day.asm). SetColor tints a palette colour
+; through these tables when W2_TintOn is set (outdoor maps at morning / night); 0 = off.
+DEF W2_TintOn     EQU $d800
+; Per channel (R, G, B), 32 bytes each, the new 5-bit value for each old one. The
+; page is fixed: SetColor indexes it with d = HIGH, e = value + $00 / $20 / $40.
+DEF W2_TintTables EQU $d900 ; $d900-$d95f
+
 ; In bank 1, the stack starts at $dfff. So, that's also the stack here when bank 2 is
 ; loaded. Don't use anything too close to there.
 

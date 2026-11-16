@@ -75,7 +75,6 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `day-night/b58_dex_area.py` | Pokédex AREA by period | FindWildLocationsOfMon of 12 species at 3 periods vs the tables, Zubat's town map |
 | `day-night/b58_water_fishing.py` | surf and fishing | the same surf tables and species at every period, Super / Good Rod |
 | `day-night/b58_old_save.py` | old save with time-based tables | a pre-Batch 5 save loads, gets the right table on Route 1; patched as a Route 1 save of the old engine it gets the night table |
-
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
 | `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |
@@ -87,6 +86,16 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `day-night/b56_save_reload.py` | save + power cycle | time kept, 4 h off counted, day to night while off, clock keeps running |
 | `day-night/b56_title_reset.py` | Down+Select+B | clock set again from the title screen, saved; other combinations do nothing; Up+Select+B unchanged |
 | `day-night/b56_rtc_lost.py` | lost clock | halted / overflowed / impossible (hours 30, seconds 60) RTC at boot: reset to 0 and kept halted (still noted after a power cycle without answer), CONTINUE asks again, once; the answer starts the clock and clears the flags |
+| `day-night/b57_filter.py` | time-of-day colours (B5.7) | filters in ROM = the formula, model sanity (night vs Crystal's), buffers at day / morning / night = formula on the data, palette 7 and the data untouched, brightness on screen |
+| `day-night/b57_styles.py` | colours, 3 styles | GBC / RED / YELLOW at the 3 periods, style change at night, text palette untouched |
+| `day-night/b57_fade.py` | colour fade | every frame sampled: 17:59 / 3:59 / 9:59 crossed by the clock, 23:59 no fade, all 6 period pairs, 7 steps + final each exactly the formula, one per 4 frames, waits for the end of a step |
+| `day-night/b57_transitions.py` | colours across warps and battles | house at night = day colours, out = night with no fade, connection, FLY, wild battle untinted, no day colour on any frame |
+| `day-night/b57_menus.py` | menus at night | START menu, dialogue, bag and OPTION show only the text palette in the 3 styles; party / Pokédex / card / status untinted; emote and player contrast |
+| `day-night/b57_follower.py` | follower colours | object palette 6 tinted at the 3 periods and styles, new and shiny lead, evening fade |
+| `day-night/b57_fps60.py` | colours at 60 fps | idle and walking frames never run the filter or rebuild tables, fade at 60 fps, walking at the boundary |
+| `day-night/b57_maps.py` | which maps are tinted | 28 maps (town / route / forest / plateau tinted; houses, shops, gyms, caves, gates, tower, ships not), day, indoor boundary, stale clock at load |
+| `day-night/b57_palette_commands.py` | palette commands | each SET_PAL_* clears the tint, the overworld one restores it in the 3 styles, `ClearTimeTint` keeps registers, battle default command |
+| `day-night/b57_showcase.py` | colours showcase | 45 captures (5 spots x 3 periods x 3 styles) and a contact sheet in `~/Images/pokemon-gx-tests/day-night/` |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).
