@@ -1,406 +1,398 @@
-; Pokédex texts of the GX species (latest English entries that fit)
+; Pokédex texts of the GX species: French, adapted from the Gen 2-4 games (Poképédia)
 
 _PichuDexEntry::
-	text "The electric sacs"
-	next "in its cheeks are"
-	next "small. If even a"
+	text "Il ne sait pas"
+	next "encore stocker"
+	next "l'électricité. Il"
 
-	page "little electricity"
-	next "leaks, it becomes"
-	next "shocked"
+	page "envoie des"
+	next "décharges par jeu"
+	next "ou par peur"
 	dex
 
 _CleffaDexEntry::
-	text "Because of its"
-	next "unusual, starlike"
-	next "silhouette, people"
+	text "Il ressemble un"
+	next "peu à une étoile."
+	next "On suppose qu'il"
 
-	page "believe that it"
-	next "came here on a"
-	next "meteor"
+	page "est venu sur terre"
+	next "accroché à une"
+	next "météorite"
 	dex
 
 _IgglybuffDexEntry::
-	text "Igglybuff loves to"
-	next "sing. Its"
-	next "marshmallow-like"
+	text "Son corps est très"
+	next "doux. Quand il"
+	next "commence à"
 
-	page "body gives off a"
-	next "faint sweet smell"
+	page "rebondir, il est"
+	next "impossible de"
+	next "l'arrêter"
 	dex
 
 _CrobatDexEntry::
-	text "It flies so"
-	next "silently through"
-	next "the dark on its"
+	text "Il vole en silence"
+	next "dans l'obscurité à"
+	next "l'aide de ses 4"
 
-	page "four wings that it"
-	next "may not be noticed"
-	next "even when nearby"
+	page "ailes. Même très"
+	next "proche, on ne"
+	next "l'entend pas"
 	dex
 
 _BellossomDexEntry::
-	text "Bellossom gather"
-	next "at times and"
-	next "appear to dance."
+	text "JOLIFLOR danse la"
+	next "plupart du temps."
+	next "Certains pensent"
 
-	page "They say that the"
-	next "dance is a ritual"
-	next "to summon the sun"
+	page "que c'est un rituel"
+	next "pour appeler le"
+	next "soleil"
 	dex
 
 _PolitoedDexEntry::
-	text "It's the leader of"
-	next "Poliwag and"
-	next "Poliwhirl. When"
+	text "Si PTITARD et"
+	next "TETARTE entendent"
+	next "son cri, ils se"
 
-	page "Politoed roars,"
-	next "they all cower in"
-	next "fear"
+	page "rassemblent pour"
+	next "venir le"
+	next "rencontrer"
 	dex
 
 _EspeonDexEntry::
-	text "By reading air"
-	next "currents, it can"
-	next "predict things"
+	text "En analysant les"
+	next "courants d'air, il"
+	next "peut prédire le"
 
-	page "such as the"
-	next "weather or its"
-	next "foe's next move"
+	page "climat ou les"
+	next "mouvements de son"
+	next "adversaire"
 	dex
 
 _UmbreonDexEntry::
-	text "On the night of a"
-	next "full moon, or when"
-	next "it gets excited,"
+	text "Les nuits de"
+	next "pleine lune ou s'il"
+	next "est en colère,"
 
-	page "the ring patterns"
-	next "on its body glow"
-	next "yellow"
+	page "les anneaux sur sa"
+	next "peau brillent"
 	dex
 
 _SlowkingDexEntry::
-	text "Slowking can solve"
-	next "any problem"
-	next "presented to it,"
+	text "Il a une grande"
+	next "intelligence et"
+	next "reste calme en"
 
-	page "but no one can"
-	next "understand a thing"
-	next "Slowking says"
+	page "toute situation"
 	dex
 
 _ScizorDexEntry::
-	text "It has a"
-	next "steel-hard body."
-	next "It intimidates"
+	text "Il effraie l'ennemi"
+	next "en agitant ses"
+	next "pinces en forme"
 
-	page "foes by upraising"
-	next "its eye-patterned"
-	next "pincers"
+	page "d'oeil, comme s'il"
+	next "avait 3 têtes"
 	dex
 
 _KingdraDexEntry::
-	text "It stores energy"
-	next "by sleeping at"
-	next "underwater depths"
+	text "Il emmagasine de"
+	next "l'énergie en"
+	next "restant dans les"
 
-	page "at which no other"
-	next "life-forms can"
-	next "survive"
+	page "fonds marins, là"
+	next "où rien d'autre ne"
+	next "survit"
 	dex
 
 _Porygon2DexEntry::
-	text "Even though it"
-	next "doesn't die in the"
-	next "vacuum of space,"
+	text "Cette version"
+	next "améliorée de"
+	next "PORYGON a été"
 
-	page "it can't move"
-	next "around very well"
-	next "in zero gravity"
+	page "créée pour"
+	next "l'exploration de"
+	next "l'espace"
 	dex
 
 _TyrogueDexEntry::
-	text "Even though it is"
-	next "small, it can't be"
-	next "ignored because it"
+	text "Même petit, il ne"
+	next "vaut mieux pas"
+	next "l'ignorer. Il"
 
-	page "will slug any"
-	next "handy target"
-	next "without warning"
+	page "frappe fort sans"
+	next "prévenir"
 	dex
 
 _HitmontopDexEntry::
-	text "After doing a"
-	next "handstand to throw"
-	next "off the opponent's"
+	text "Après avoir fait"
+	next "un poirier pour"
+	next "déstabiliser"
 
-	page "timing, it"
-	next "presents its fancy"
-	next "kick moves"
+	page "l'adversaire, il"
+	next "lance des coups de"
+	next "pied furieux"
 	dex
 
 _SmoochumDexEntry::
-	text "Its lips are the"
-	next "most sensitive"
-	next "part of its body."
+	text "Ses lèvres sont"
+	next "très sensibles. Il"
+	next "s'en sert pour"
 
-	page "It always uses its"
-	next "lips first to"
-	next "examine things"
+	page "examiner les"
+	next "objets"
 	dex
 
 _ElekidDexEntry::
-	text "When it's in a"
-	next "house, electrical"
-	next "outlets serve as"
+	text "Il fait tourner"
+	next "ses bras pour"
+	next "créer de"
 
-	page "its baby bottles."
-	next "It sucks down"
-	next "electricity"
+	page "l'énergie, mais il"
+	next "se fatigue vite"
 	dex
 
 _MagbyDexEntry::
-	text "A famous potter"
-	next "lives with a"
-	next "Magby. Apparently"
+	text "Chaque fois qu'il"
+	next "respire, des"
+	next "braises brûlantes"
 
-	page "its soft flames"
-	next "produce fine"
-	next "works"
+	page "sortent de sa"
+	next "bouche et de ses"
+	next "narines"
 	dex
 
 _BlisseyDexEntry::
-	text "Its fluffy fur"
-	next "coat acts as a"
-	next "sensor, enabling"
+	text "Celui qui mange un"
+	next "peu de l'oeuf de"
+	next "LEUPHORIE devient"
 
-	page "it to read the"
-	next "feelings of people"
-	next "and #MON"
+	page "aimable et"
+	next "plaisant avec tout"
+	next "le monde"
 	dex
 
 _LarvitarDexEntry::
-	text "It feeds on soil."
-	next "After it has eaten"
-	next "a large mountain,"
+	text "Il se nourrit de"
+	next "terre. Après avoir"
+	next "avalé une"
 
-	page "it will fall"
-	next "asleep so it can"
-	next "grow"
+	page "montagne, il"
+	next "s'endort pour"
+	next "évoluer"
 	dex
 
 _PupitarDexEntry::
-	text "It will not stay"
-	next "still, even while"
-	next "it's a pupa. It"
+	text "Il ne reste pas"
+	next "immobile. Il"
+	next "possède déjà des"
 
-	page "already has arms"
-	next "and legs under its"
-	next "solid shell"
+	page "pattes avant et"
+	next "arrière dans sa"
+	next "carapace"
 	dex
 
 _TyranitarDexEntry::
-	text "Its body can't be"
-	next "harmed by any sort"
-	next "of attack, so it"
+	text "Son corps ne peut"
+	next "être blessé par"
+	next "une attaque"
 
-	page "is very eager to"
-	next "make challenges"
-	next "against enemies"
+	page "physique. Il pense"
+	next "tout le temps à se"
+	next "battre"
 	dex
 
 _AronDexEntry::
-	text "It eats iron"
-	next "ore-and sometimes"
-	next "railroad tracks-"
+	text "Il mange beaucoup"
+	next "de fer pour durcir"
+	next "son corps d'acier."
 
-	page "to build up the"
-	next "steel armor that"
-	next "protects its body"
+	page "Il avale même les"
+	next "rails"
 	dex
 
 _LaironDexEntry::
-	text "Lairon fight over"
-	next "territory, and"
-	next "when their steel"
+	text "Quand deux GALEGON"
+	next "se rencontrent,"
+	next "ils se battent"
 
-	page "bodies collide,"
-	next "sparks fly"
+	page "pour leur"
+	next "territoire en se"
+	next "fonçant dessus"
 	dex
 
 _AggronDexEntry::
-	text "While seeking iron"
-	next "for food, it digs"
-	next "tunnels by"
+	text "Son territoire"
+	next "couvre toute une"
+	next "montagne. Il"
 
-	page "breaking through"
-	next "bedrock with its"
-	next "steel horns"
+	page "attaque sans pitié"
+	next "quiconque s'y"
+	next "aventure"
 	dex
 
 _BagonDexEntry::
-	text "Bagon jumps off"
-	next "cliffs every day,"
-	next "trying to grow"
+	text "Sa tête dure comme"
+	next "le métal brise les"
+	next "rochers. Il"
 
-	page "stronger so that"
-	next "someday it will be"
-	next "able to fly"
+	page "attend que ses"
+	next "ailes poussent"
+	next "pour voler"
 	dex
 
 _ShelgonDexEntry::
-	text "The cells within"
-	next "its shell"
-	next "transform with"
+	text "Sa carapace"
+	next "repousse toutes"
+	next "les attaques,"
 
-	page "explosive speed,"
-	next "preparing it for"
-	next "evolution"
+	page "mais son poids"
+	next "l'empêche de bouger"
+	next "librement"
 	dex
 
 _SalamenceDexEntry::
-	text "As a result of its"
-	next "long-held dream of"
-	next "flying, its"
+	text "Après de longues"
+	next "années, sa"
+	next "structure"
 
-	page "cellular structure"
-	next "changed, and wings"
-	next "grew out"
+	page "cellulaire a"
+	next "changé et des"
+	next "ailes ont poussé"
 	dex
 
 _MimeJrDexEntry::
-	text "It habitually"
-	next "mimics foes. Once"
-	next "mimicked, the foe"
+	text "Il imite ses"
+	next "ennemis. Une fois"
+	next "imités, ils ne"
 
-	page "cannot take its"
-	next "eyes off this"
-	next "#MON"
+	page "peuvent plus"
+	next "quitter ce #MON"
+	next "des yeux"
 	dex
 
 _HappinyDexEntry::
-	text "It's too small to"
-	next "lay eggs yet. As a"
-	next "surrogate, it"
+	text "Il transporte un"
+	next "caillou rond comme"
+	next "un oeuf dans sa"
 
-	page "searches out round"
-	next "white stones"
+	page "poche pour l'offrir"
+	next "à ses amis"
 	dex
 
 _MunchlaxDexEntry::
-	text "It stores food"
-	next "beneath its fur."
-	next "It might share"
+	text "Il cache de la"
+	next "nourriture sous"
+	next "les grands poils"
 
-	page "just one bite, but"
-	next "only if it really"
-	next "trusts you"
+	page "de son corps, mais"
+	next "finit par l'oublier"
 	dex
 
 _MagnezoneDexEntry::
-	text "It evolved from"
-	next "exposure to a"
-	next "special magnetic"
+	text "Un champ"
+	next "magnétique spécial"
+	next "l'a fait évoluer."
 
-	page "field. Three units"
-	next "generate"
-	next "magnetism"
+	page "Ses 3 unités"
+	next "génèrent du"
+	next "magnétisme"
 	dex
 
 _LickilickyDexEntry::
-	text "The long tongue is"
-	next "always soggy with"
-	next "slobber. The"
+	text "Sa longue langue"
+	next "est couverte en"
+	next "permanence d'une"
 
-	page "saliva contains a"
-	next "solvent that"
-	next "causes numbness"
+	page "épaisse couche de"
+	next "bave anesthésiante"
 	dex
 
 _RhyperiorDexEntry::
-	text "From holes in its"
-	next "palms, it fires"
-	next "out Geodude. Its"
+	text "Il bande ses"
+	next "muscles pour"
+	next "projeter des"
 
-	page "carapace can"
-	next "withstand volcanic"
-	next "eruptions"
+	page "pierres depuis le"
+	next "creux de ses"
+	next "paumes"
 	dex
 
 _TangrowthDexEntry::
-	text "Its vines grow so"
-	next "profusely that, in"
-	next "the warm season,"
+	text "Lorsque vient la"
+	next "belle saison, ses"
+	next "lianes sont si"
 
-	page "you can't even see"
-	next "its eyes"
+	page "luxuriantes"
+	next "qu'elles cachent"
+	next "ses yeux"
 	dex
 
 _ElectivireDexEntry::
-	text "It pushes the tips"
-	next "of its two tails"
-	next "against the foe,"
+	text "Il place le bout"
+	next "de ses deux queues"
+	next "sur son ennemi et"
 
-	page "then lets loose"
-	next "with over 20,000"
-	next "volts of power"
+	page "libère une"
+	next "décharge de 20000"
+	next "volts"
 	dex
 
 _MagmortarDexEntry::
-	text "When launching"
-	next "3,600 degrees F"
-	next "fireballs, its"
+	text "Quand il lance des"
+	next "boules de feu à"
+	next "plus de 2000"
 
-	page "body takes on a"
-	next "whitish hue from"
-	next "the intense heat"
+	page "degrés, son corps"
+	next "est chauffé à"
+	next "blanc"
 	dex
 
 _LeafeonDexEntry::
-	text "Just like a plant,"
-	next "it uses"
-	next "photosynthesis. As"
+	text "Il utilise la"
+	next "photosynthèse"
+	next "comme une plante."
 
-	page "a result, it is"
-	next "always enveloped"
-	next "in clear air"
+	page "C'est pourquoi il"
+	next "est toujours"
+	next "entouré d'air pur"
 	dex
 
 _GlaceonDexEntry::
-	text "It freezes its fur"
-	next "into icicles,"
-	next "spiky and sharp,"
+	text "Il peut geler sa"
+	next "fourrure pour se"
+	next "protéger en"
 
-	page "and tackles its"
-	next "prey"
+	page "rendant ses poils"
+	next "aussi durs que des"
+	next "piquants"
 	dex
 
 _PorygonZDexEntry::
-	text "Its programming"
-	next "was modified to"
-	next "enable work in"
+	text "Il a été modifié"
+	next "pour travailler"
+	next "dans d'autres"
 
-	page "alien dimensions."
-	next "It did not work as"
-	next "planned"
+	page "dimensions, mais"
+	next "c'est un échec"
 	dex
 
 _SylveonDexEntry::
-	text "It wraps its"
-	next "ribbonlike feelers"
-	next "around the arm of"
+	text "Il enroule ses"
+	next "rubans autour du"
+	next "bras de son"
 
-	page "its beloved"
-	next "Trainer and walks"
-	next "with him or her"
+	page "Dresseur adoré et"
+	next "marche à ses côtés"
 	dex
 
 _AnnihilapeDexEntry::
-	text "It imbues its"
-	next "fists with the"
-	next "power of the rage"
+	text "Il anéantit ses"
+	next "adversaires à"
+	next "coups de poing"
 
-	page "that it kept"
-	next "hidden in its"
-	next "heart"
+	page "animés par la rage"
+	next "enfouie au fond de"
+	next "lui"
 	dex
