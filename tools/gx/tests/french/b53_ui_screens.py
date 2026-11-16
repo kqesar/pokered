@@ -253,7 +253,7 @@ shot(gx, "guide_intro", "Je suis le", "GUIDE GX!")
 assert gx.until_called(MENU), "no topic menu"
 gx.tick(20)
 menu = [gx.screen_text(12, row, 7).rstrip() for row in range(1, 8)]
-check("guide topic menu", menu == ["OBJETS", "COMBAT", "OPTIONS", "STATS", "EXTRAS", "LIGUE", "RETOUR"], menu)
+check("guide topic menu", menu == ["OBJETS", "COMBAT", "OPTION", "STATS", "EXTRAS", "LIGUE", "RETOUR"], menu)
 gx.snap("guide_menu")
 EXPECT = {0: "Les pierres et", 1: "Dans le menu", 2: "OPTION a quatre", 3: "Sur les pages", 4: "MR. PSY", 5: "Après la LIGUE"}
 for i, first in EXPECT.items():

@@ -72,7 +72,7 @@ DEF NUM_GX_GUIDE_TOPICS EQU (@ - GXGuideTopicTexts) / 2
 GXGuideTopicsText:
 	db   "OBJETS"
 	next "COMBAT"
-	next "OPTIONS"
+	next "OPTION"
 	next "STATS"
 	next "EXTRAS"
 	next "LIGUE"
@@ -186,7 +186,7 @@ GXGuideStatusText:
 	para "Complète le"
 	line "#DEX et le"
 	cont "DESIGNER te donne"
-	cont "un CHARME CHROMA!"
+	cont "un CHARMECHROMA!"
 	prompt
 
 GXGuideExtrasText:

@@ -570,8 +570,8 @@ Docs and commit messages stay in English.
 | B5.0 | This plan | S | **done** |
 | B5.1 | French charmap + font glyphs | M | **done** |
 | B5.2 | Import official French text from pokered-fr | L | **done** |
-| B5.3 | Translate GX-added text (~800 strings) | L | |
-| B5.4 | Tests in French | M | |
+| B5.3 | Translate GX-added text (~800 strings) | L | **done** (3 agents: data, ui, scripts) |
+| B5.4 | Tests in French | M | **done** |
 | B5.5 | Happiness core | M | |
 | B5.6 | MBC3 RTC clock (+ Opus review) | L, risky | |
 | B5.7 | Time-of-day palette filter | M | |
@@ -664,7 +664,7 @@ Decisions and facts for the next steps:
   dropped, the label typos of the French snapshot kept out: `_SilphCo10FPorygonText`...).
   Name tables (Pokémon, moves, items) are aligned with `difflib` against the English base
   because GX inserted entries (species in the MISSINGNO slots, 24 moves, 36 items at the
-  end): GX entries stay English and are in `tools/gx/fr_todo.txt`.
+  end): GX entries stayed English until B5.3 (tracked in `tools/gx/fr_todo.txt`, now deleted).
 - **Engine ported** (all merged from pokered-fr): battle menu in 2 columns and `USE_TOSS`,
   "¥" after amounts (`CurrencyString`, list menu, hall of fame, vending machine, trainer
   info, game corner), save-info box, BOX labels, PC box width, trade menu, "CT", "DRES.",
@@ -685,14 +685,14 @@ Decisions and facts for the next steps:
   the wild enemy HUD (`color/draw_hud_pokeball_gfx.asm`), which B5.1 had overwritten by mistake
   (found by the tour: a `ë` on the HUD): the ball is restored and `ë` moved to `$bc`.
   Letters, digits and the usual symbols keep their code points (saved names unchanged).
-- **Left for B5.3**: everything in `tools/gx/fr_todo.txt` (GX text, GX options pages, status
+- **Left for B5.3** (all done there): everything that was in `tools/gx/fr_todo.txt` (GX text, GX options pages, status
   screen DV panel and split labels `ATK / DEF / SPE / SPA / SPD`, Steelix dex text, the
   "NORMAL / HARD" menu), plus the GX stat names `ATQ.SPE` / `DEF.SPE` (done) and the type
   names `ACIER` / `TENEBRES` / `FEE` (done, no PokeAPI list). The options screen keeps its
   English labels: its layout is GX's (3 pages), B5.3 translates it with the cursor columns.
 - **Tests**: `french/b52_french_tour.py` (screen tour, captures in
   `~/Images/pokemon-gx-tests/french/`), `french/b52_english_scan.py` (English words in the
-  sources outside the B5.3 list). Existing tests updated to the French labels
+  sources, B5.4 dropped the todo list). Existing tests updated to the French labels
   (`start_menu("OBJET")`, "ATTAQ", "Sélectionnez", CT, PC DE...). The linter
   baseline was regenerated (3 dynamic-name lines).
 
@@ -700,8 +700,35 @@ Decisions and facts for the next steps:
 
 Official French names (PokeAPI CSV, `language_id` 5) for the 41 species, 24 moves,
 36 items; dex texts adapted from official French flavor texts; guide, tutor, options,
-mega, Indigo lobby, field move prompts, trades, modified scripts. `make check` clean
-(linter baseline regenerated).
+mega, Indigo lobby, field move prompts, trades, modified scripts. Done by three agents on
+separate worktrees (data, ui, scripts), merged into `feat-gx-expansion`. Names that do not
+fit their field are abbreviated: dex categories COURROUSIN, MAISONJEU, SINGEFURAX, TETEDEROC;
+moves POUV.LUNAIRE, POINGMETEORE, ECLATMAGIQUE, VENTFEERIQUE, DRACOSOUFFLE, PSYKOUD'BOUL,
+BALL'OMBRE; items PIERRESOLEIL, ECAIL. DRACO, BOITE CT, CHARMECHROMA (12 tiles). The HUD
+`PV:` / `:N` tiles come from pokered-fr.
+
+### B5.4 Integration and tests in French
+
+Merged tree green (`make check`, full suite). Findings and fixes:
+
+- **`fr_todo.txt` deleted.** The 41 lines still present were checked in the source: all
+  legitimately identical in French (PP, PC, TOTAL, EVOLUTION, NORMAL, DEF, DV, ◆MEGA, ALPHA,
+  CABLE LINK, STEELIX / PICHU / ELEKID / MAGBY / MIME JR. / PORYGON-Z..., dex categories
+  DRAGON, ROYAL, MIME). Only the guide topic `OPTIONS` became `OPTION` (the menu name).
+  `french/b52_english_scan.py` now scans upper-case strings too and has an allowlist of strings
+  that are the same in French (`FOR`, `SPECIAL THANKS`).
+- **Item names in dialogues**: the Game Designer and the GX guide said "CHARME CHROMA", the
+  item is CHARMECHROMA. New `french/b54_names_consistency.py` finds every place the text spells a
+  table name with other spaces / dots / dashes, and any pre-French English item name.
+- **Pokédex final period**: the `dex` macro printed a "." (`<DEXEND>` /
+  `PlaceDexEnd`) while the official French texts already end with one: vanilla entries showed "..".
+  As in pokered-fr, `dex` is now `db "@@"` and the text carries its period; the 42 GX
+  entries got theirs (3 were reflowed to keep 18 tiles). `PlaceDexEnd`, its dict entry and the
+  `<DEXEND>` charmap entry are removed. Test: `french/b54_dex_period.py` (193 entries, rendered
+  last page of vanilla and GX entries, no "..").
+- **Save box**: the OUI/NON box border covers column 5 of the TEMPS row (the T was hidden;
+  pokered-fr has the same flaw). `PrintSaveScreenText` now prints " TEMPS" there: TEMPS starts at
+  column 6. Asserted in `french/b52_french_tour.py`.
 
 ### B5.5 Happiness
 

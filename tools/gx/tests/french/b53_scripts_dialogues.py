@@ -83,7 +83,7 @@ phrases("Bill links his PC", t, "Ah, et j'ai relié", "mon PC à ton", "menu STA
         "PC a été ajouté", "au menu!")
 
 # ---------------------------------------------------------------- Game Designer: Shiny Charm
-gx.caption = "Game Designer: CHARME CHROMA"
+gx.caption = "Game Designer: CHARMECHROMA"
 for i in range(25):
     gx.w8("wPokedexOwned", 0xFF, i)
 gx.fly_to("CELADON_CITY")
@@ -94,7 +94,7 @@ gx.walk_to(2, 4)
 gx.press("up")
 gx.press("a", after=10)
 t = read("designer", max_presses=60)
-phrases("Shiny Charm in French", t, "Tiens, prends", "CHARME", "CHROMA", "reçoit", "un CHARME CHROMA!",
+phrases("Shiny Charm in French", t, "Tiens, prends", "CHARMECHROMA!", "reçoit", "un CHARMECHROMA!",
         "chromatiques", "souvent pour toi!")
 check("charm given once", bag_qty("SHINY_CHARM") == 1 and gx.event("EVENT_GOT_SHINY_CHARM"), bag_qty("SHINY_CHARM"))
 

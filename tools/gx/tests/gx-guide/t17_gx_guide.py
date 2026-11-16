@@ -9,7 +9,7 @@ gx.encounters = False
 MENU = "HandleMenuInput"
 gx.watch(MENU, "GXGuide")
 ok = True
-TOPICS = ["OBJETS", "COMBAT", "OPTIONS", "STATS", "EXTRAS", "LIGUE"]
+TOPICS = ["OBJETS", "COMBAT", "OPTION", "STATS", "EXTRAS", "LIGUE"]
 
 
 def check(name, cond, detail=""):
