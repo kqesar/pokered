@@ -68,7 +68,7 @@ check("all of them in the case", all(gx.has_machine(m) for m in ("HM_SURF", "TM_
 gx.caption = "Older save: machines in the bag"
 gx.give_item("TM_THUNDER", 2)
 gx.give_item("HM_FLASH")
-gx.start_menu("ITEM")
+gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
 gx.tick(20)
 check("bag opened: machines moved to the case", C("TM_THUNDER") not in bag() and C("HM_FLASH") not in bag()
@@ -85,8 +85,8 @@ expect = [C(m) for m in ("TM_MEGA_PUNCH", "TM_THUNDERBOLT", "TM_THUNDER", "TM_DO
                          "HM_CUT", "HM_SURF", "HM_FLASH")]
 check("TMs by number, then HMs", case_list() == expect, [hex(x) for x in case_list()])
 names = [gx.screen_text(6, r, 4) for r in (4, 6, 8, 10)]
-check("names TM01 TM24 TM25 TM32", names == ["TM01", "TM24", "TM25", "TM32"], names)
-check("info box under the list", gx.screen_text(1, 13, 10) == "MEGA PUNCH" and "TYPE/" in gx.screen_text(1, 14),
+check("names CT01 CT24 CT25 CT32", names == ["CT01", "CT24", "CT25", "CT32"], names)
+check("info box under the list", gx.screen_text(1, 13, 11) == "ULTIMAPOING" and "TYPE/" in gx.screen_text(1, 14),
       bottom()[1:3])
 check("no quantity / price column", gx.screen_text(14, 5, 5).strip() == "", repr(gx.screen_text(14, 5, 5)))
 gx.snap("2_case_list")
@@ -173,7 +173,7 @@ gx.w8("wBoxItems", 1, 2 * nbox + 1)
 gx.w8("wBoxItems", 0xFF, 2 * nbox + 2)
 gx.w8("wNumBoxItems", nbox + 1)
 gx.call("GiveItem", {"B": C("TM_REFLECT"), "C": 1})
-gx.start_menu("ITEM")
+gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
 gx.tick(10)
 check("no second TM CASE while one is in the PC", C("TM_CASE") not in bag() and gx.has_machine("TM_REFLECT"), bag())
@@ -190,7 +190,7 @@ gx.w8("wNumBoxItems", nbox)
 gx.caption = "Empty TM CASE"
 for i in range(7):
     gx.w8("wTMCaseFlags", 0, i)
-gx.start_menu("ITEM")
+gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
 gx.tick(10)
 gx.list_select(gx.bag_index("TM_CASE"))

@@ -85,7 +85,7 @@ gx.press("b")                              # back to the battle
 gx.until_called(MENU, None)
 gx.tick(30)
 gx.snap("battle_5_back")
-check("battle screen back", gx.in_battle() and "FIGHT" in gx.screen_text(0, 14, 20) + gx.screen_text(0, 16, 20),
+check("battle screen back", gx.in_battle() and "ATTAQ" in gx.screen_text(0, 14, 20) + gx.screen_text(0, 16, 20),
       [gx.screen_text(0, r) for r in (14, 16)])
 gx.run_away()
 gx.settle()

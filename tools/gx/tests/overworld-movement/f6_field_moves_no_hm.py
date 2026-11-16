@@ -43,10 +43,14 @@ for i, (sp, moves) in enumerate(PARTY):
         gx.w8("wPartyMonNicks", 0x50 if ch == "@" else 0x80 + ord(ch) - ord("A"), i * 11 + k)
 
 
+# the submenu prints the French names (data/moves/field_move_names.asm)
+FRENCH = {"COUPE": "CUT", "VOL": "FLY", "FORCE": "STRENGTH", "TUNNEL": "DIG", "E-COQUE": "SOFTBOILED"}
+
+
 def submenu(slot):
     """Field moves of the party menu's submenu for `slot` (top to bottom)."""
     gx.start_menu("POKéMON")
-    gx.until(lambda: "Choose a" in gx.screen_text(0, 14), None, max_frames=900)
+    gx.until(lambda: "Sélectionnez" in gx.screen_text(0, 14), None, max_frames=900)
     gx.tick(20)
     gx.menu_select(slot)
     gx.press("a")
@@ -54,7 +58,8 @@ def submenu(slot):
     gx.tick(20)
     words = []
     for r in range(18):
-        for w in re.findall(r"[A-Z]+", gx.screen_text(8, r, 12)):
+        for w in re.findall(r"[A-Z\-]+", gx.screen_text(8, r, 12)):
+            w = FRENCH.get(w, w)
             if w in FIELD:
                 words.append(w)
     return words
@@ -99,7 +104,7 @@ for move, slot in (("CUT", None), ("STRENGTH", None), ("FLASH", None)):
 
 gx.caption = "FLY from the party menu"
 gx.start_menu("POKéMON")
-gx.until(lambda: "Choose a" in gx.screen_text(0, 14), None, max_frames=900)
+gx.until(lambda: "Sélectionnez" in gx.screen_text(0, 14), None, max_frames=900)
 gx.tick(20)
 gx.menu_select(1)                                  # PIDGEOT
 gx.press("a")

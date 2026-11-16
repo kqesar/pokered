@@ -569,7 +569,7 @@ Docs and commit messages stay in English.
 |---|------|------|--------|
 | B5.0 | This plan | S | **done** |
 | B5.1 | French charmap + font glyphs | M | **done** |
-| B5.2 | Import official French text from pokered-fr | L | |
+| B5.2 | Import official French text from pokered-fr | L | **done** |
 | B5.3 | Translate GX-added text (~800 strings) | L | |
 | B5.4 | Tests in French | M | |
 | B5.5 | Happiness core | M | |
@@ -606,7 +606,7 @@ in `gfx/gs/font.png`: GS letter + accent, or a narrow letter + apostrophe in one
 | `$ba` | é (existing) | `$c9` | à | `$d3` | c' | `$da` | s' |
 | `$bb` | + (was `'d`) | `$ca` | è | `$d4` | d' | `$db` | t' |
 | `$bd` | 's (kept) | `$cb` | ù | `$d5` | j' | `$dc` | u' |
-| `$e9` | ë | `$cc` | ç | `$d6` | l' | `$eb` | y' |
+| `$bc` | ë | `$cc` | ç | `$d6` | l' | `$eb` | y' |
 | `$60` | `<M>` (Pokédex) | `$cd` | â | `$d7` | m' | `$61` | `<K>` |
 | `$62` | `<G>` | `$ce` | ê | `$d8` | n' | | |
 | | | `$cf` | î | `$d9` | p' | | |
@@ -627,8 +627,9 @@ Decisions and facts for the next steps:
   charmap: tiles `$bc $be $bf $e4 $e5` are then **free** (keep `'s`, French needs it).
   The new elision tokens already take the apostrophe of English words (`don't` is `n'`
   + `t`, same width, same look).
-- The unused kana glyphs at `$e9` / `$eb` were overwritten (`ァ ェ` removed from the
-  Latin charmap; the Japanese table is unchanged).
+- The kana glyphs at `$e9` / `$eb` were overwritten (`ァ ェ` removed from the Latin
+  charmap; the Japanese table is unchanged). Correction in B5.2: `$e9` is not unused, it is
+  the "owned" Poke Ball of the wild enemy HUD; the ball is back and `ë` lives at `$bc`.
 - Pokédex units: pokered-fr draws `m`, `k` and `g` in `gfx/pokedex/pokedex.png`; here
   tiles 0 / 1 of that image (`$60` / `$61`, formerly `′ ″`) became the GS `m` / `k` and
   `$62` was already a `g`. `′ ″` stay in the charmap for the English height until B5.2
@@ -652,6 +653,48 @@ Decisions and facts for the next steps:
   info boxes, "ennemi" after the name, CT / DRES., default names (SACHA, REGIS…),
   credits, `'s` possessives. `engine/events/evolve_trade.asm` compares English name
   initials: use species IDs.
+
+**Result (done).**
+
+- **Method**: a 3-way `git merge-file` per file with base = pret at `fbcf7d0e` (the
+  ancestor of the pokered-fr snapshot, found from its last commit message), theirs =
+  pokered-fr, ours = this repo (`tools/gx/import_fr.py` documents it). The French changes
+  land wherever GX did not touch the same lines: 274 files merged cleanly (all 209 `text/`
+  files), 19 had conflicts, resolved by hand (GX deletions kept, pret-version noise
+  dropped, the label typos of the French snapshot kept out: `_SilphCo10FPorygonText`...).
+  Name tables (Pokémon, moves, items) are aligned with `difflib` against the English base
+  because GX inserted entries (species in the MISSINGNO slots, 24 moves, 36 items at the
+  end): GX entries stay English and are in `tools/gx/fr_todo.txt`.
+- **Engine ported** (all merged from pokered-fr): battle menu in 2 columns and `USE_TOSS`,
+  "¥" after amounts (`CurrencyString`, list menu, hall of fame, vending machine, trainer
+  info, game corner), save-info box, BOX labels, PC box width, trade menu, "CT", "DRES.",
+  " ennemi" after the name, town map "NID DE", `'s` possessives gone, diploma, credits
+  (order and constants) and "THE END" -> "FIN" (`gfx/credits/the_end.png`), "Version
+  Rouge" (`gfx/title/red_version.png`), default names SACHA / PAUL / REGIS / JEAN, player
+  names menu "NOM:". Pokédex: `dex_entries.asm` are in decimetres and hectograms (the 41
+  GX species converted from PokeAPI `height` / `weight`, which are already dm / hg;
+  `gen_mons.py` writes them that way).
+- **Not ported on purpose** (code changes of the French ROM that are not text): sprite
+  screen position fix in `movement.asm`, Safari blackout fix in `text_script.asm`, the
+  `PlayerPC` text-delay move, `LoadEDTile`, title copyright "1995-1999" and its graphics, the
+  `wram.asm` changes (save layout untouched: a save of the previous build keeps loading),
+  Makefile (MBC5 header: the GX ROM stays MBC3), `vc/` and `vc_hook` lines.
+- **`evolve_trade.asm`** compares the received species (`GRAVELER`, `HAUNTER`) instead of
+  the English name initials.
+- **Charmap**: `'l 't 'v 'r 'm` and `′ ″` removed; the tile `$e9` is the "owned" Poke Ball of
+  the wild enemy HUD (`color/draw_hud_pokeball_gfx.asm`), which B5.1 had overwritten by mistake
+  (found by the tour: a `ë` on the HUD): the ball is restored and `ë` moved to `$bc`.
+  Letters, digits and the usual symbols keep their code points (saved names unchanged).
+- **Left for B5.3**: everything in `tools/gx/fr_todo.txt` (GX text, GX options pages, status
+  screen DV panel and split labels `ATK / DEF / SPE / SPA / SPD`, Steelix dex text, the
+  "NORMAL / HARD" menu), plus the GX stat names `ATQ.SPE` / `DEF.SPE` (done) and the type
+  names `ACIER` / `TENEBRES` / `FEE` (done, no PokeAPI list). The options screen keeps its
+  English labels: its layout is GX's (3 pages), B5.3 translates it with the cursor columns.
+- **Tests**: `french/b52_french_tour.py` (screen tour, captures in
+  `~/Images/pokemon-gx-tests/french/`), `french/b52_english_scan.py` (English words in the
+  sources outside the B5.3 list). Existing tests updated to the French labels
+  (`start_menu("OBJET")`, "ATTAQ", "Sélectionnez", CT, PC DE...). The linter
+  baseline was regenerated (3 dynamic-name lines).
 
 ### B5.3 GX text
 

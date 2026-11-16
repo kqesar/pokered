@@ -32,7 +32,7 @@ def bag_qty(item):
 
 
 def use_item(index, party_slot=None, confirm=False):
-    gx.start_menu("ITEM")
+    gx.start_menu("OBJET")
     need(gx.until_called("DisplayListMenuID", None), '"DisplayListMenuID"')
     gx.list_select(index)
     gx.tick(20)

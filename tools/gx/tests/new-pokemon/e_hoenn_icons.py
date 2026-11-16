@@ -37,7 +37,7 @@ gx.w8("wPartySpecies", 0xFF, 6)
 
 gx.caption = "Hoenn icons"
 gx.start_menu("POKéMON")
-assert gx.until(lambda: "Choose a" in gx.screen_text(0, 14), None, max_frames=900), "no party menu"
+assert gx.until(lambda: "Sélectionnez" in gx.screen_text(0, 14), None, max_frames=900), "no party menu"
 gx.tick(30)
 
 vram = gx.pb.memory

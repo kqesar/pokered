@@ -39,7 +39,7 @@ gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurEnemyLevel", 100)                    # survives a turn against Mewtwo
 gx.w8("wCurOpponent", C("GYARADOS"))
 gx.until(lambda: gx.in_battle(), None, max_frames=600)
-gx.until(lambda: "appeared" in gx.screen_text(1, 16, 18), None, max_frames=1500)
+gx.until(lambda: ("appeared" in gx.screen_text(1, 16, 18) or "apparaît" in gx.screen_text(1, 16, 18)), None, max_frames=1500)
 gx.hold_still(2)
 gx.snap("1_wild_shiny")
 gx.caption = "Go! my shiny MEWTWO!"
@@ -58,7 +58,7 @@ gx.hold_still(1)
 gx.caption = "MEWTWO's status: shiny colors and the star"
 gx.press("right", after=10)                        # PKMN
 gx.press("a")
-assert gx.until(lambda: "Choose a" in gx.screen_text(0, 14) + gx.screen_text(0, 16), None, max_frames=900), "no party menu"
+assert gx.until(lambda: "Sélectionnez" in gx.screen_text(0, 14) + gx.screen_text(0, 16), None, max_frames=900), "no party menu"
 gx.tick(30)
 gx.press("a")                                      # Mewtwo
 gx.until_called(MENU, None, max_frames=300)

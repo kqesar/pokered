@@ -85,7 +85,7 @@ case_index = {item: i for i, (item, _) in enumerate(CASE_TMS)}
 
 # ---------------------------------------------------------------- bag, overworld
 gx.caption = "Bag: plain items"
-gx.start_menu("ITEM")
+gx.start_menu("OBJET")
 assert gx.until_called(LIST, None)
 gx.list_select(0)                                  # BICYCLE: no box
 gx.tick(12)
@@ -201,7 +201,7 @@ for i in range(3):
     gx.snap(f"shop_{i}")
 gx.list_select(len(shop))                          # CANCEL
 gx.tick(12)
-check("shop CANCEL: 'Take your time.' back", gx.screen_text(1, 14, 15) == "Take your time.", bottom()[2])
+check("shop CANCEL: 'Prends ton temps.' back", gx.screen_text(1, 14, 17) == "Prends ton temps.", bottom()[2])
 gx.snap("shop_cancel")
 gx.press("b")
 gx.until_called(MENU, None, max_frames=600)

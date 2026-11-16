@@ -40,8 +40,8 @@ def box_corners():
 
 name = open_start()[3]                     # player's name, 4th entry without PC
 close_start()
-base = ["POKéDEX", "POKéMON", "ITEM", name, "SAVE", "OPTION", "EXIT"]
-full = ["POKéDEX", "POKéMON", "PC", "ITEM", name, "SAVE", "OPTION", "EXIT"]
+base = ["POKéDEX", "POKéMON", "OBJET", name, "SAUVER", "OPTION", "RETOUR"]
+full = ["POKéDEX", "POKéMON", "PC", "OBJET", name, "SAUVER", "OPTION", "RETOUR"]
 
 gx.caption = "START menu before Bill"
 gx.set_event("EVENT_GOT_BOX_LINK", False)
@@ -71,12 +71,12 @@ gx.press("a")
 assert gx.until_called(MENU, None, max_frames=900), "no PC menu"
 gx.tick(20)
 pc_menu = [gx.screen_text(2, r, 13).replace("│", "").rstrip() for r in (2, 4, 6, 8, 10)]
-pc_menu = pc_menu[:pc_menu.index("LOG OFF") + 1] if "LOG OFF" in pc_menu else pc_menu
+pc_menu = pc_menu[:pc_menu.index("DECONNEXION") + 1] if "DECONNEXION" in pc_menu else pc_menu
 check("the Pokémon Center PC menu (as in a Pokémon Center)",
-      pc_menu[0] in ("BILL's PC", "SOMEONE's PC") and pc_menu[1] == f"{name}'s PC" and pc_menu[-1] == "LOG OFF", pc_menu)
+      pc_menu[0] in ("PC DE LEO", "PC DE ???") and pc_menu[1] == f"PC DE {name}" and pc_menu[-1] == "DECONNEXION", pc_menu)
 screen = [gx.screen_text(0, r) for r in range(18)]
-check("START menu not behind the PC", not any(e in row for row in screen for e in ("OPTION", "EXIT")),
-      [row for row in screen if "OPTION" in row or "EXIT" in row])
+check("START menu not behind the PC", not any(e in row for row in screen for e in ("OPTION", "RETOUR")),
+      [row for row in screen if "OPTION" in row or "RETOUR" in row])
 gx.snap("3_pc_over_map")
 
 gx.caption = "PC: BILL's PC, deposit"
@@ -85,7 +85,7 @@ gx.menu_select(0)
 gx.press("a")
 assert gx.until_called(MENU, max_frames=900), "no BILL's PC menu"   # (A through "Accessed BILL's PC.")
 gx.tick(20)
-check("BILL's PC opened", gx.hits["BillsPC_"] == pcs + 1 and gx.screen_text(2, 2, 8) == "WITHDRAW", gx.screen_text(0, 2))
+check("BILL's PC opened", gx.hits["BillsPC_"] == pcs + 1 and gx.screen_text(2, 2, 7) == "RETIRER", gx.screen_text(0, 2))
 box0, party0 = gx.r8("wBoxCount"), gx.r8("wPartyCount")
 gx.menu_select(1)                          # DEPOSIT
 gx.press("a")
@@ -109,7 +109,7 @@ gx.menu_select(1)                          # <player>'s PC
 gx.press("a")
 assert gx.until_called(MENU, max_frames=900), "no item PC menu"
 gx.tick(20)
-check("item storage menu", gx.screen_text(2, 2, 13) == "WITHDRAW ITEM", gx.screen_text(0, 2))
+check("item storage menu", gx.screen_text(2, 2, 13) == "RETIRER OBJET", gx.screen_text(0, 2))
 gx.menu_select(1)                          # DEPOSIT ITEM
 gx.press("a")
 assert gx.until_called("DisplayListMenuID", max_frames=900)
@@ -153,7 +153,7 @@ gx.menu_select(1)
 gx.press("a")
 assert gx.until_called(MENU, None, max_frames=900)
 gx.tick(20)
-check("2nd entry opens the PC", gx.screen_text(2, 2, 12).rstrip() in ("BILL's PC", "SOMEONE's PC"), gx.screen_text(0, 2))
+check("2nd entry opens the PC", gx.screen_text(2, 2, 12).rstrip() in ("PC DE LEO", "PC DE ???"), gx.screen_text(0, 2))
 gx.press("b")                              # B on the PC menu logs off
 assert gx.until_called(MENU, None, max_frames=900)
 gx.tick(10)
@@ -168,7 +168,7 @@ gx.set_event("EVENT_GOT_POKEDEX", True)
 gx.caption = "Cable Club: no PC"
 gx.set_bit("wStatusFlags4", C("BIT_LINK_CONNECTED"), True)
 entries = open_start()
-check("hidden while link connected", entries == ["POKéDEX", "POKéMON", "ITEM", name, "RESET", "OPTION", "EXIT"], entries)
+check("hidden while link connected", entries == ["POKéDEX", "POKéMON", "OBJET", name, "QUITTER", "OPTION", "RETOUR"], entries)
 gx.snap("7_cable_club")
 close_start()
 gx.set_bit("wStatusFlags4", C("BIT_LINK_CONNECTED"), False)

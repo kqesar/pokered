@@ -674,7 +674,7 @@ class GX:
     def open_tm_case(self):
         """From the overworld: START > ITEM > TM CASE > USE, until the case list."""
         self.watch("DisplayListMenuID", "HandleMenuInput")
-        self.start_menu("ITEM")
+        self.start_menu("OBJET")
         assert self.until_called("DisplayListMenuID", None), "no bag"
         self.tick(10)
         assert self.bag_index("TM_CASE") is not None, "no TM CASE in the bag"
@@ -712,7 +712,7 @@ class GX:
                 if self.screen_text(10, row, 1) == "│"]
 
     def start_menu(self, entry):
-        """Open the START menu and choose `entry`: a label ("ITEM", "PC BOX"...) or an
+        """Open the START menu and choose `entry`: a label ("OBJET", "PC"...) or an
         index. Labels follow the optional entries (POKéDEX, PC BOX)."""
         self.watch("DisplayStartMenu", "HandleMenuInput")
         self.settle(stable=10)

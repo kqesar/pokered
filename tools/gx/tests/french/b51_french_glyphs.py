@@ -152,7 +152,7 @@ gx.press("b", after=20)
 gx.settle(stable=10)
 
 # bag, Pokedex list, status screen (the EXP bar is loaded there too)
-for label, entry in (("bag", "ITEM"), ("Pokedex", "POKéDEX")):
+for label, entry in (("bag", "OBJET"), ("Pokedex", "POKéDEX")):
     gx.start_menu(entry)
     gx.tick(60)
     tiles_ok(label)

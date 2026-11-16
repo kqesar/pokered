@@ -52,6 +52,8 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `mega-evolution/b46_mega.py` | Mega Evolution | START refused / MEGA X / Y / none, Mewtwo X (stats from the formula, types, HUD, party untouched), once per battle, back in after a switch, Lance's Mega Salamence, Oak's KEY STONE, the 4F stone counters |
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
 | `french/b51_french_glyphs.py` | French font (B5.1) | code points of the accents / elisions, VRAM tiles = `font.png` in the START menu, party, bag, Pokédex, status screen, trainer card and battle, no clash with the EXP bar, sheet decoded back by `screen_text`, Pokédex m / k / g tiles |
+| `french/b52_french_tour.py` | Official French text (B5.2) | screen tour with captures: title, New Game (player names, naming screen), START menu, bag, party, status screen (2 pages), Pokédex entry (TAI / PDS, m / kg tiles), trainer card, save box, PC, battle menu and "ennemi" after the name, shop with "¥" after the price |
+| `french/b52_english_scan.py` | No English left (B5.2) | every game string of the sources scanned for common English words, except the B5.3 list (`tools/gx/fr_todo.txt`); the charmap has no English contraction nor feet / inches tile |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):

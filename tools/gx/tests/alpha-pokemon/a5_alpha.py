@@ -74,7 +74,7 @@ def encounter(a_value):
             break
     gx.encounters = False
     assert gx.in_battle(), "no encounter"
-    gx.until(lambda: "appeared" in gx.screen_text(1, 16, 18), None, max_frames=1500)
+    gx.until(lambda: ("appeared" in gx.screen_text(1, 16, 18) or "apparaît" in gx.screen_text(1, 16, 18)), None, max_frames=1500)
     gx.tick(10)
     return gx.screen_text(1, 14, 18).rstrip(), gx.screen_text(1, 16, 17).rstrip()
 
@@ -108,7 +108,7 @@ alpha_boosts = gx.hits["BoostExp"] - boost0
 # ---------------------------------------------------------------- plain
 gx.caption = "Plain encounter"
 text = encounter(255)
-check("plain intro text", text[0].startswith("Wild "), text)
+check("plain intro text", text[0].startswith("Un "), text)
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
 plain = gx.call("IsAlphaWildMon")
 check("plain: not an alpha", not plain["F"] & 0x10 and dvs != 0xFFFF, hex(dvs))
@@ -148,10 +148,10 @@ gx.w8("wEnemyMonDVs", 0xFF, 1)
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurEnemyLevel", 5)
 gx.w8("wCurOpponent", C("RATTATA"))
-gx.until(lambda: "appeared" in gx.screen_text(1, 16, 18), None, max_frames=1500)
+gx.until(lambda: ("appeared" in gx.screen_text(1, 16, 18) or "apparaît" in gx.screen_text(1, 16, 18)), None, max_frames=1500)
 gx.tick(10)
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
-check("static encounter never alpha", gx.screen_text(1, 14, 5) == "Wild " and dvs != 0xFFFF,
+check("static encounter never alpha", gx.screen_text(1, 14, 3) == "Un " and dvs != 0xFFFF,
       f"{gx.screen_text(1, 14, 18).rstrip()} {hex(dvs)}")
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
