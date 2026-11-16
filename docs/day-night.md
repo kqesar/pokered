@@ -18,7 +18,7 @@ clock therefore takes **no new saved byte**: it uses bytes that were `ds` filler
 | Bytes | Label(s) | Was | In an old save |
 |-------|----------|-----|----------------|
 | 5 after `wOverworldFpsFlags` | `wStartDay`, `wStartHour`, `wStartMinute`, `wStartSecond`, `wRTCFlags` | `ds 5` | 0: "no clock set" |
-| 4 of the 7 before `wPlayTimeHours` | `wGXSaveVersion`, `wHappinessStepCount` (B5.5), **`wTimeOfDay`, `wCurTimeOfDay`**, then `ds 3` | `ds 7` | 0: morning, refreshed at once |
+| 6 of the 7 before `wPlayTimeHours` | `wGXSaveVersion`, `wHappinessStepCount` (B5.5), **`wTimeOfDay`, `wCurTimeOfDay`**, `wDailyFlags`, `wDailyFlagsDay` (B5.11), then `ds 1` | `ds 7` | 0: morning, refreshed at once; nothing done today |
 
 Why they read 0: `Init` clears all of WRAM at power-on, `PrepareOakSpeech` clears
 `wPlayerName`..`wBoxDataEnd` at New Game, and nothing in the game before B5.6 wrote there
@@ -161,15 +161,26 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 | Fresh time | `farcall UpdateTime` (clobbers all registers). Sets `hHours`, `hMinutes`, `hSeconds`, `wCurDay`, `wTimeOfDay` |
 | Period of the day | `wTimeOfDay` (`MORN_F` / `DAY_F` / `NITE_F`); `MORN`, `DAY`, `NITE` are the bit masks |
 | Palettes (B5.7) | `wCurTimeOfDay`: the period the palettes were last tinted for (saved, 0 = morning). Owned by B5.7: nothing writes it yet |
-| Weekday | `callfar GetWeekday`: `a` = `wCurDay % 7`, 0 = Sunday. Names: `callfar GetWeekdayName` (`a` = weekday, `de` = 9-byte buffer, `@` terminated; trainer card) |
-| "Once a day" (grooming, B5.11) | store `wCurDay` in a saved byte and compare. It wraps at 140 days, so a stored day equals the current one again after 140 days: cheap and good enough, or add a saved flag |
+| Weekday | `GetWeekday`: `a` = `wCurDay % 7`, 0 = Sunday, by a plain `call` from the "Clock" section (B5.11's code is included there for that reason). Names: `GetWeekdayName` (`a` = weekday, `de` = 9-byte buffer, `@` terminated; unused so far), `WeekdayAbbreviations` (DIM..SAM, trainer card) |
+| "Once a day" (B5.11) | `wDailyFlags` bits + `wDailyFlagsDay`, cleared lazily by `RefreshDailyFlags` when `wCurDay` changed (see [happiness.md](happiness.md#daily-flags)). The 140-day wrap is a change like any other; the same day number 140 days later is the one blind spot |
+| Trainer card | `DrawTrainerCardClock` (`UpdateTime`, then weekday and `HH:MM` on row 9) |
 | Hour edges | `MORN_HOUR` 4, `DAY_HOUR` 10, `NITE_HOUR` 18 |
+
+**`callfar` loses `a`, `b` and `c` on return.** `Bankswitch` (`home/bankswitch.asm`) loads
+the bank into `a` before jumping to the routine, and returns through `.Return: pop bc /
+ld a, b`: a routine reached with `callfar` / `farcall` gets no argument in `a` and cannot
+return its result in `a`, `b` or `c` (`hl` and `de` pass through both ways; carry is
+kept). Read from the code while writing B5.11, whose first draft returned the weekday in
+`a` across a bank; an earlier version of this table said `callfar GetWeekday` returned
+`a`, which was wrong. Pass arguments in `de` and return in `de` / `hl`, or put the caller
+in the same section.
 
 ## Left out of Crystal
 
 - `sRTCStatusFlags`, `ClockContinue`, `ClearDailyTimers`, `wRTC` staging at save: they feed
-  Crystal's daily timers (Mom's call, the Bug-Catching Contest, haircuts...) which this
-  game does not have. A lost clock is handled by asking the time again; it stays halted
+  Crystal's daily timers (Mom's call, the Bug-Catching Contest...) which this game does
+  not have; the once-a-day services it does have (haircuts, grooming, B5.11) use
+  `wDailyFlags` cleared lazily on a day change instead of at midnight. A lost clock is handled by asking the time again; it stays halted
   until then, which replaces `sRTCStatusFlags`' `RTC_RESET` bit.
 - The `RestartClock` screen (day / hour / minute with LEFT / RIGHT) is replaced by the
   same screens as New Game.
@@ -207,6 +218,8 @@ on the PyBoy harness, deterministic: the RTC counts emulated cycles.
 - `b56_save_reload.py`, `b56_title_reset.py`, `b56_rtc_lost.py` (halted, overflowed and
   impossible clocks, off before the answer); the old save itself:
   `save-compat/b5_old_save.py`.
+- `b511_trainer_card_clock.py` (B5.11): weekday and `HH:MM` on the trainer card at all
+  weekdays and 25 times, the start offset, the wrap, static while open.
 
 PyBoy facts the tests rely on (read from `pyboy/core/cartridge/rtc.py`, 2.9.0):
 

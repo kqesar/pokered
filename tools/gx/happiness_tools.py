@@ -186,3 +186,115 @@ def sram_checksums_ok(gx):
         for k in range(6):
             ok &= box_checksum(data[k * size:(k + 1) * size]) == gx.pb.memory[bank, gx.addr("sBank2IndividualBoxChecksums") + k]
     return ok
+
+
+# ---------------------------------------------------------------- B5.11: NPC dialogues
+
+TEXT_ROW = (14, 16)  # the two text rows of a text box
+
+
+def page(gx):
+    """The two lines of the text box, as they read on screen."""
+    return " / ".join(gx.screen_text(1, r, 18).strip() for r in TEXT_ROW)
+
+
+class Dialog:
+    """Drives one NPC dialogue: presses A at every text that waits for a button and
+    answers the menus it meets in order from `answers`: "y" / "n" for a YES / NO box,
+    an int (party slot) or None (B: cancel) for a party menu. Collects every page.
+
+        d = Dialog(gx, ["y", 2]); d.run(); d.pages, d.menus, d.money
+    """
+    YESNO, PARTY = "DisplayTwoOptionMenu", "DisplayPartyMenu"
+
+    def __init__(self, gx, answers=(), snap=None):
+        self.gx, self.answers, self.snap = gx, list(answers), snap
+        self.pages, self.menus, self.shots = [], [], 0
+        gx.watch(self.YESNO, self.PARTY)
+
+    def run(self, max_frames=9000, snap_prefix=None):
+        gx = self.gx
+        n_yn, n_party = gx.hits[self.YESNO], gx.hits[self.PARTY]
+        calm = 0
+        for _ in range(max_frames):
+            if gx.hits[self.YESNO] > n_yn:
+                n_yn = gx.hits[self.YESNO]
+                gx.tick(25)
+                ans = self.answers.pop(0)
+                self.menus.append(("yesno", ans))
+                self._shot(snap_prefix, "yesno")
+                if ans == "n":
+                    gx.press("down", after=4)
+                gx.press("a", after=10)
+                calm = 0
+            elif gx.hits[self.PARTY] > n_party:
+                n_party = gx.hits[self.PARTY]
+                gx.tick(40)
+                ans = self.answers.pop(0)
+                self.menus.append(("party", ans))
+                self._shot(snap_prefix, "party")
+                if ans is None:
+                    gx.press("b", after=20)
+                else:
+                    gx.menu_select(ans)
+                    gx.press("a", after=20)
+                calm = 0
+            elif gx.hits[gx_prompt()] > gx._prompts_done:
+                gx.tick(8)
+                self.pages.append(page(gx))
+                self._shot(snap_prefix, "text")
+                gx.press("a", after=0)
+                calm = 0
+            elif gx.ready():
+                calm += 1
+                if calm > 40:
+                    return self
+                gx.tick()
+            else:
+                calm = 0
+                gx.tick()
+        raise TimeoutError(f"dialogue not finished: {self.pages[-3:]}")
+
+    def _shot(self, prefix, kind):
+        if prefix:
+            self.shots += 1
+            self.gx.snap(f"{prefix}_{self.shots:02d}_{kind}")
+
+    @property
+    def text(self):
+        return " | ".join(self.pages)
+
+
+def gx_prompt():
+    from harness import PROMPT
+    return PROMPT
+
+
+def money(gx):
+    """The player's money as an integer (3 BCD bytes)."""
+    v = 0
+    for i in range(3):
+        b = gx.r8("wPlayerMoney", i)
+        v = v * 100 + (b >> 4) * 10 + (b & 15)
+    return v
+
+
+def set_money(gx, v):
+    for i, shift in enumerate((10000, 100, 1)):
+        d = v // shift % 100
+        gx.w8("wPlayerMoney", (d // 10) << 4 | d % 10, i)
+
+
+def enter(gx, dest_map, dest_warp=1, town="VERMILION_CITY", warp_index=0):
+    """Fly to `town`, point one of its doors at warp `dest_warp` of `dest_map`
+    (harness warp_door) and walk through: any map is one door away."""
+    gx.fly_to(town)
+    x, y = gx.warp_door(warp_index, dest_map, dest_warp)
+    gx.walk_to(x, y)
+    gx.wait_ready(extra=40)
+    return gx.cur_map() == gx.const(dest_map)
+
+
+def daily(gx):
+    """(wDailyFlags, wDailyFlagsDay)."""
+    return gx.r8("wDailyFlags"), gx.r8("wDailyFlagsDay")

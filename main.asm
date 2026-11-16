@@ -449,6 +449,7 @@ SECTION "Clock", ROMX
 ; Day / night clock (batch 5): MBC3 RTC, clock-set screens, see docs/day-night.md
 INCLUDE "engine/rtc/rtc.asm"
 INCLUDE "engine/rtc/timeset.asm"
+INCLUDE "engine/events/happiness_events.asm"
 
 
 SECTION "Bookshelf Texts", ROMX

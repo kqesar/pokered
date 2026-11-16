@@ -1,5 +1,6 @@
 	object_const_def
 	const_export UNDERGROUNDPATHROUTE6_GIRL
+	const_export UNDERGROUNDPATHROUTE6_OLDER_BROTHER
 
 UndergroundPathRoute6_Object:
 	db $a ; border block
@@ -13,5 +14,6 @@ UndergroundPathRoute6_Object:
 
 	def_object_events
 	object_event  2,  3, SPRITE_GIRL, STAY, NONE, TEXT_UNDERGROUNDPATHROUTE6_GIRL
+	object_event  5,  3, SPRITE_SUPER_NERD, STAY, LEFT, TEXT_UNDERGROUNDPATHROUTE6_OLDER_BROTHER
 
 	def_warps_to UNDERGROUND_PATH_ROUTE_6

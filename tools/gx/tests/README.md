@@ -67,6 +67,15 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `happiness/h4_field_hooks.py` | happiness on the map | poison faint, step counter (512 / 1024 real steps, map change, saturation), Move Tutor |
 | `happiness/h5_base_and_storage.py` | happiness base and storage | base 70 (wild struct, capture, box, gift, in-game trade), catch rate maths, PC, Day Care, Moon Stone |
 | `happiness/h6_save_migration.py` | happiness save format | old save (version 0, catch rates, SRAM boxes) migrated to 70 and version 1, checksums, version 1 left alone |
+| `happiness/b511_units.py` | rater, haircut and daily-flag code (B5.11, unit) | tiers for 0-255, brothers' data vs Crystal's, `HaircutRoll` on 256 bytes, `RefreshDailyFlags` (new day, 139 -> 0, 140-day blind spot), layout |
+| `happiness/b511_rater.py` | happiness rater (B5.11) | Fan Club dialogue at the 12 tier edges, first mon rated, nothing changes |
+| `happiness/b511_haircut.py` | haircut brothers (B5.11) | days (two weeks), prices, gains, once a day, NO / B / money edge, 255, day wrap |
+| `happiness/b511_daisy.py` | Daisy's grooming (B5.11) | 15:00-15:59 only, per band, once a day, old scripts intact, wrap |
+| `happiness/b511_npc_layout.py` | new NPCs (B5.11) | object / text tables of the 4 changed maps, reachable cells |
+| `happiness/b511_texts.py` | new French texts (B5.11, static) | glyphs, vocabulary, spacing, endings, tiers, width linter |
+| `follower/b511_follower_talk.py` | follower remark (B5.11) | six happiness tiers at their edges, cry, new lead |
+| `day-night/b511_trainer_card_clock.py` | trainer card clock (B5.11) | weekday + HH:MM, 7 days, 25 times, offset, wrap, static while open |
+| `save-compat/b511_old_save_daily.py` | daily flags on an old save (B5.11) | 3 bytes 0, Daisy grooms, SAVE, reload keeps flag and day, next day again |
 | `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
 | `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |

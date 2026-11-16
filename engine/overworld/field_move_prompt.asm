@@ -270,12 +270,43 @@ FollowerTalkScript::
 	text_asm
 	ld a, [wPartySpecies]
 	call PlayCry
-	ld hl, FollowerTalkText
+	callfar GetLeadHappinessTier ; e = 0-5, as the happiness rater's tiers
+	ld d, 0
+	ld hl, FollowerTalkTexts
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
 	call PrintText
 	jp TextScriptEnd
 
-FollowerTalkText:
-	text_far _FollowerTalkText
+FollowerTalkTexts:
+	dw FollowerTalkTier0Text, FollowerTalkTier1Text, FollowerTalkTier2Text
+	dw FollowerTalkTier3Text, FollowerTalkTier4Text, FollowerTalkTier5Text
+
+FollowerTalkTier0Text:
+	text_far _FollowerTalkTier0Text
+	text_end
+
+FollowerTalkTier1Text:
+	text_far _FollowerTalkTier1Text
+	text_end
+
+FollowerTalkTier2Text:
+	text_far _FollowerTalkTier2Text
+	text_end
+
+FollowerTalkTier3Text:
+	text_far _FollowerTalkTier3Text
+	text_end
+
+FollowerTalkTier4Text:
+	text_far _FollowerTalkTier4Text
+	text_end
+
+FollowerTalkTier5Text:
+	text_far _FollowerTalkTier5Text
 	text_end
 
 CutTreePromptScript::

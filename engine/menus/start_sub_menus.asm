@@ -564,7 +564,8 @@ DrawTrainerInfo:
 	inc hl
 	ld de, wPlayTimeMinutes
 	lb bc, LEADING_ZEROES | 1, 2
-	jp PrintNumber
+	call PrintNumber
+	farjp DrawTrainerCardClock ; GX: weekday and time (B5.11)
 
 TrainerInfo_FarCopyData:
 	ld a, BANK(TrainerInfoTextBoxTileGraphics)

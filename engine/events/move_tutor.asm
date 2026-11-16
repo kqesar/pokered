@@ -436,6 +436,9 @@ DeleteMoveSlot:
 ; Party menu opened from an NPC text, a = party menu type.
 ; Returns carry if cancelled; otherwise wWhichPokemon, wCurPartySpecies and the
 ; nickname in wNameBuffer are set. The screen saved in buffer 2 is restored.
+; The same with the normal party menu (haircut brothers, Daisy), callfar-able.
+ChooseMonForGrooming::
+	xor a ; NORMAL_PARTY_MENU
 ChooseMonForMoveMenu:
 	ld [wPartyMenuTypeOrMessageID], a
 	xor a

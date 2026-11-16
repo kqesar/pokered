@@ -79,6 +79,12 @@ DEF GX_SAVE_VERSION EQU 1 ; 1: happiness byte in the mon structs (batch 5)
 DEF GX_SAVE_VERSION_MASK EQU %01111111
 DEF BIT_HAPPINESS_STEP_PHASE EQU 7 ; flips every 256 steps, +1 happiness when it falls
 
+; wDailyFlags bits (B5.11): things the player can do once per in-game day
+	const_def
+	const BIT_DAILY_OLDER_CUT ; the older haircut brother has cut a mon today
+	const BIT_DAILY_YOUNGER_CUT ; the younger one has
+	const BIT_DAILY_GROOMING ; Daisy has groomed a mon today
+
 ; wLetterPrintingDelayFlags
 	const_def
 	const BIT_FAST_TEXT_DELAY ; 0
