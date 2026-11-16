@@ -6,6 +6,10 @@ Also adds the new evolutions of Gen 1 species and inserts the GX moves into the
 Gen 1 level-up learnsets. Run once on a tree that only has Steelix; it refuses to
 run twice.
 
+Note (B5.3): the names, Pokédex categories and Pokédex texts these data files hold were translated to
+French by hand afterwards (the tables below are the English source). Regenerating would bring the English
+back: the tables are one-shot and the generated files are now hand-maintained.
+
 Usage: gen_mons.py <pokeapi csv dir> <palettes.json>
 """
 import csv

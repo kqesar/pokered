@@ -3,6 +3,10 @@
 power / type / accuracy / PP from PokeAPI. Animation and sound are borrowed from
 a Gen 1 move. Run once; it refuses to run twice.
 
+Note (B5.3): the names, Pokédex categories and Pokédex texts these data files hold were translated to
+French by hand afterwards (the tables below are the English source). Regenerating would bring the English
+back: the tables are one-shot and the generated files are now hand-maintained.
+
 Usage: add_moves.py <pokeapi csv dir>
 """
 import csv

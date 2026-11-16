@@ -1492,11 +1492,10 @@ _VictreebelDexEntry::
 	dex
 
 _SteelixDexEntry::
-	text "The many small"
-	next "metal particles"
-	next "that cover this"
+	text "Il est recouvert"
+	next "d'une infinité de"
+	next "particules d'acier"
 
-	page "#MON's body"
-	next "reflect bright"
-	next "light well"
+	page "qui reflètent la"
+	next "lumière"
 	dex

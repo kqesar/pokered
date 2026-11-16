@@ -1261,7 +1261,7 @@ VictreebelDexEntry:
 	text_end
 
 SteelixDexEntry:
-	db "IRON SNAKE@" ; species name
+	db "SERPENFER@" ; species name
 	db 92
 	dw 4000
 	text_far _SteelixDexEntry
@@ -1269,56 +1269,56 @@ SteelixDexEntry:
 
 
 PichuDexEntry:
-	db "TINY MOUSE@"
+	db "MINISOURIS@"
 	db 3
 	dw 20
 	text_far _PichuDexEntry
 	text_end
 
 CleffaDexEntry:
-	db "STAR SHAPE@"
+	db "ETOILE@"
 	db 3
 	dw 30
 	text_far _CleffaDexEntry
 	text_end
 
 IgglybuffDexEntry:
-	db "BALLOON@"
+	db "BOUBOULE@"
 	db 3
 	dw 10
 	text_far _IgglybuffDexEntry
 	text_end
 
 CrobatDexEntry:
-	db "BAT@"
+	db "CHOVSOURIS@"
 	db 18
 	dw 750
 	text_far _CrobatDexEntry
 	text_end
 
 BellossomDexEntry:
-	db "FLOWER@"
+	db "FLEUR@"
 	db 4
 	dw 58
 	text_far _BellossomDexEntry
 	text_end
 
 PolitoedDexEntry:
-	db "FROG@"
+	db "GRENOUILLE@"
 	db 11
 	dw 339
 	text_far _PolitoedDexEntry
 	text_end
 
 EspeonDexEntry:
-	db "SUN@"
+	db "SOLEIL@"
 	db 9
 	dw 265
 	text_far _EspeonDexEntry
 	text_end
 
 UmbreonDexEntry:
-	db "MOONLIGHT@"
+	db "LUNE@"
 	db 10
 	dw 270
 	text_far _UmbreonDexEntry
@@ -1332,7 +1332,7 @@ SlowkingDexEntry:
 	text_end
 
 ScizorDexEntry:
-	db "PINCER@"
+	db "PINCE@"
 	db 18
 	dw 1180
 	text_far _ScizorDexEntry
@@ -1346,105 +1346,105 @@ KingdraDexEntry:
 	text_end
 
 Porygon2DexEntry:
-	db "VIRTUAL@"
+	db "VIRTUEL@"
 	db 6
 	dw 325
 	text_far _Porygon2DexEntry
 	text_end
 
 TyrogueDexEntry:
-	db "SCUFFLE@"
+	db "BAGARREUR@"
 	db 7
 	dw 210
 	text_far _TyrogueDexEntry
 	text_end
 
 HitmontopDexEntry:
-	db "HANDSTAND@"
+	db "POIRIER@"
 	db 14
 	dw 480
 	text_far _HitmontopDexEntry
 	text_end
 
 SmoochumDexEntry:
-	db "KISS@"
+	db "BISOU@"
 	db 4
 	dw 60
 	text_far _SmoochumDexEntry
 	text_end
 
 ElekidDexEntry:
-	db "ELECTRIC@"
+	db "ELECTRIQUE@"
 	db 6
 	dw 235
 	text_far _ElekidDexEntry
 	text_end
 
 MagbyDexEntry:
-	db "LIVE COAL@"
+	db "CHARBON@"
 	db 7
 	dw 214
 	text_far _MagbyDexEntry
 	text_end
 
 BlisseyDexEntry:
-	db "HAPPINESS@"
+	db "BONHEUR@"
 	db 15
 	dw 468
 	text_far _BlisseyDexEntry
 	text_end
 
 LarvitarDexEntry:
-	db "ROCK SKIN@"
+	db "PEAUPIERRE@"
 	db 6
 	dw 720
 	text_far _LarvitarDexEntry
 	text_end
 
 PupitarDexEntry:
-	db "HARD SHELL@"
+	db "CARAPADURE@"
 	db 12
 	dw 1520
 	text_far _PupitarDexEntry
 	text_end
 
 TyranitarDexEntry:
-	db "ARMOR@"
+	db "ARMURE@"
 	db 20
 	dw 2020
 	text_far _TyranitarDexEntry
 	text_end
 
 AronDexEntry:
-	db "IRON ARMOR@"
+	db "ARMURFER@"
 	db 4
 	dw 600
 	text_far _AronDexEntry
 	text_end
 
 LaironDexEntry:
-	db "IRON ARMOR@"
+	db "ARMURFER@"
 	db 9
 	dw 1200
 	text_far _LaironDexEntry
 	text_end
 
 AggronDexEntry:
-	db "IRON ARMOR@"
+	db "ARMURFER@"
 	db 21
 	dw 3600
 	text_far _AggronDexEntry
 	text_end
 
 BagonDexEntry:
-	db "ROCK HEAD@"
+	db "TETEDEROC@"
 	db 6
 	dw 421
 	text_far _BagonDexEntry
 	text_end
 
 ShelgonDexEntry:
-	db "ENDURANCE@"
+	db "ENDURANT@"
 	db 11
 	dw 1105
 	text_far _ShelgonDexEntry
@@ -1465,91 +1465,91 @@ MimeJrDexEntry:
 	text_end
 
 HappinyDexEntry:
-	db "PLAYHOUSE@"
+	db "MAISONJEU@"
 	db 6
 	dw 244
 	text_far _HappinyDexEntry
 	text_end
 
 MunchlaxDexEntry:
-	db "BIG EATER@"
+	db "GOINFRE@"
 	db 6
 	dw 1050
 	text_far _MunchlaxDexEntry
 	text_end
 
 MagnezoneDexEntry:
-	db "MAGNETAREA@"
+	db "AIMANT@"
 	db 12
 	dw 1800
 	text_far _MagnezoneDexEntry
 	text_end
 
 LickilickyDexEntry:
-	db "LICKING@"
+	db "LECHEUR@"
 	db 17
 	dw 1400
 	text_far _LickilickyDexEntry
 	text_end
 
 RhyperiorDexEntry:
-	db "DRILL@"
+	db "PERCEUR@"
 	db 24
 	dw 2828
 	text_far _RhyperiorDexEntry
 	text_end
 
 TangrowthDexEntry:
-	db "VINE@"
+	db "VIGNE@"
 	db 20
 	dw 1286
 	text_far _TangrowthDexEntry
 	text_end
 
 ElectivireDexEntry:
-	db "THUNDER@"
+	db "FOUDRELEC@"
 	db 18
 	dw 1386
 	text_far _ElectivireDexEntry
 	text_end
 
 MagmortarDexEntry:
-	db "BLAST@"
+	db "EXPLOSION@"
 	db 16
 	dw 680
 	text_far _MagmortarDexEntry
 	text_end
 
 LeafeonDexEntry:
-	db "VERDANT@"
+	db "VERDOYANT@"
 	db 10
 	dw 255
 	text_far _LeafeonDexEntry
 	text_end
 
 GlaceonDexEntry:
-	db "FRESH SNOW@"
+	db "POUDREUSE@"
 	db 8
 	dw 259
 	text_far _GlaceonDexEntry
 	text_end
 
 PorygonZDexEntry:
-	db "VIRTUAL@"
+	db "VIRTUEL@"
 	db 9
 	dw 340
 	text_far _PorygonZDexEntry
 	text_end
 
 SylveonDexEntry:
-	db "INTERTWINE@"
+	db "ATTACHANT@"
 	db 10
 	dw 235
 	text_far _SylveonDexEntry
 	text_end
 
 AnnihilapeDexEntry:
-	db "RAGEMONKEY@"
+	db "SINGEFURAX@"
 	db 12
 	dw 560
 	text_far _AnnihilapeDexEntry
