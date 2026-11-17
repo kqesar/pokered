@@ -81,8 +81,7 @@ for hour in (0, 1, 3, 4, 7, 9, 10, 12, 17, 18, 22, 23):
 check("hours across the day (borders of each period included)", not bad, bad or "ok")
 
 # ---- the response text of each period: night 0-3, morning 4-9, day 10-17, night 18-23
-# (screen_text decodes … as ⋯)
-FIRST = {"night": "Il fait si noir⋯", "morning": "Quoi, déjà le", "day": "Mince! J'ai dormi"}
+FIRST = {"night": "Il fait si noir...", "morning": "Quoi, déjà le", "day": "Mince! J'ai dormi"}
 period = lambda h: "night" if h < 4 or h >= 18 else "morning" if h < 10 else "day"
 bad = []
 for hour in (0, 3, 4, 9, 10, 17, 18, 23):

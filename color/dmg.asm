@@ -100,6 +100,6 @@ FontCopyEnd:
 
 DmgText:
 	db "  Ce jeu ne marche  "
-	db "   que sur Gameboy  "
-	db "   Color ou console "
-	db "        GBA         "
+	db "     que sur la     "
+	db "   Game Boy Color   "
+	db "     ou la GBA      "

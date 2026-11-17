@@ -133,7 +133,7 @@ InitClock::
 	jp ClearScreen
 
 .WokeUpText:
-	text "…Zzz… Hein?"
+	text "...Zzz... Hein?"
 	line "Quoi? Tu m'as"
 	cont "réveillé!"
 	para "Tu peux regarder"
@@ -209,7 +209,7 @@ InitClock::
 	prompt
 
 .NightResponseText:
-	text "Il fait si noir…"
+	text "Il fait si noir..."
 	line "Je me rendors!"
 	prompt
 

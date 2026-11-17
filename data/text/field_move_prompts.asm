@@ -22,8 +22,8 @@ _SurfPromptText::
 	done
 
 _StrengthPromptText::
-	text "Un #MON peut"
-	line "peut-être le"
+	text "Un #MON"
+	line "pourrait le"
 	cont "déplacer."
 	para "Utiliser FORCE"
 	line "avec @"

@@ -314,7 +314,7 @@ BattleRulesOptionText:
 	next " MODERNE  GEN 1@"
 
 ExpShareOptionText:
-	db   "MULTI EXP."
+	db   "MULTI EXP"
 	next " OUI      NON@"
 
 OverworldFpsOptionText:
