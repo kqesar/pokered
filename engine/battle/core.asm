@@ -900,7 +900,6 @@ HandlePlayerMonFainted:
 	ld a, 1
 	ld [wInHandlePlayerMonFainted], a
 	call RemoveFaintedPlayerMon
-	callfar HappinessPlayerMonFainted ; GX: happiness (batch 5)
 	call AnyPartyAlive     ; test if any more mons are alive
 	ld a, d
 	and a
@@ -960,6 +959,10 @@ RemoveFaintedPlayerMon:
 	call SlideDownFaintedMonPic
 	ld a, $1
 	ld [wBattleResult], a
+	; GX: happiness (batch 5). Here, not in HandlePlayerMonFainted: when both mons faint
+	; and the enemy's faint is seen first, only FaintEnemyPokemon calls this (Crystal
+	; applies the faint event in both orders)
+	callfar HappinessPlayerMonFainted
 
 ; When the player mon and enemy mon faint at the same time and the fact that the
 ; enemy mon has fainted is detected first (e.g. when the player mon knocks out
