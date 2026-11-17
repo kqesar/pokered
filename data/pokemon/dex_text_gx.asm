@@ -385,7 +385,7 @@ _SylveonDexEntry::
 	next "rubans autour du"
 	next "bras de son"
 
-	page "Dresseur adoré et"
+	page "dresseur adoré et"
 	next "marche à ses"
 	next "côtés."
 	dex

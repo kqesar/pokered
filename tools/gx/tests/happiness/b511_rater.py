@@ -16,10 +16,10 @@ check, verdict = H.checker()
 TIER_TEXT = [
     "Il n'a pas l'air",                  # 0: below 50
     "Tu devrais mieux",                  # 1: 50-99
-    "Il est plutôt",                     # 2: 100-149
+    "C'est trop chou.",                  # 2: 100-149
     "Il est amical",                     # 3: 150-199
     "J'ai le sentiment",                 # 4: 200-249
-    "Il a l'air vrai-",                  # 5: 250 and more
+    "Il a l'air très",                   # 5: 250 and more
 ]
 CAPTURE = {0, 49, 100, 150, 200, 255}
 

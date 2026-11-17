@@ -145,7 +145,7 @@ replaces them by the offsets, each field read before it is written.
 
 ## Clock-set screens (French)
 
-`engine/rtc/timeset.asm`: "…Zzz… Hein? Quoi? Tu m'as réveillé! Tu peux regarder l'horloge
+`engine/rtc/timeset.asm`: "...Zzz... Hein? Quoi? Tu m'as réveillé! Tu peux regarder l'horloge
 pour moi?", then the hour (`NUIT` / `MATIN` / `JOUR` and a 24-hour value), the minute and
 the weekday (`LUNDI` … `DIMANCHE`), each in a small box with ▲ ▼ on its border: UP / DOWN
 change (wrapping, auto-repeat when held), A confirms, an OUI / NON box asks "c'est bien ça?"

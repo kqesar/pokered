@@ -355,16 +355,18 @@ flowchart LR
 
 `GetHappinessTier` is Crystal's `GoldenrodHappinessRater` ladder: the tier is the number
 of limits 50, 100, 150, 200, 250 that the value reaches (`>= 250` is tier 5, `< 50` tier
-0). The rater and the follower use the same six tiers.
+0). The rater and the follower use the same six tiers. The rater's texts are the official
+French Or / Argent / Cristal ones as quoted by Poképédia ("Bonheur" page); tier 3 has no
+quote there and keeps a translation of the English line.
 
 | Tier | Happiness | Rater | Follower, A in front of it |
 |-----:|-----------|-------|----------------------------|
-| 0 | 0-49 | "Il n'a pas l'air de t'aimer du tout. Il a l'air méchant." | "(nom) te suit à regret." |
-| 1 | 50-99 | "Tu devrais mieux le traiter. Il n'est pas habitué à toi." | "(nom) te suit sans trop d'envie." |
-| 2 | 100-149 | "Il est plutôt mignon." | "(nom) marche tranquillement derrière toi." |
+| 0 | 0-49 | "Il n'a pas l'air de t'aimer beaucoup." | "(nom) te suit à regret." |
+| 1 | 50-99 | "Tu devrais mieux le traiter, c'est pour ton bien." | "(nom) te suit sans trop d'envie." |
+| 2 | 100-149 | "C'est trop chou." | "(nom) marche tranquillement derrière toi." |
 | 3 | 150-199 | "Il est amical envers toi. Il a l'air plutôt heureux." | "(nom) est content de marcher avec toi!" |
-| 4 | 200-249 | "J'ai le sentiment qu'il te fait vraiment confiance." | "(nom) est ravi de marcher avec toi!" (the former single text) |
-| 5 | 250-255 | "Il a l'air vraiment heureux! Il doit beaucoup t'aimer." | "(nom) t'adore! Il ne te quitte pas d'une semelle!" |
+| 4 | 200-249 | "J'ai le sentiment qu'il te fait vraiment, vraiment confiance." | "(nom) est ravi de marcher avec toi!" (the former single text) |
+| 5 | 250-255 | "Il a l'air très content! Il doit t'aimer énormément!" | "(nom) t'adore! Il ne te quitte pas d'une semelle!" |
 
 - **Rater**: an NPC (middle-aged woman, 7th object) in the Vermilion Pokémon Fan Club (`scripts/PokemonFanClub.asm`) at
   (4, 5), the closest thing Kanto has to Goldenrod's rater house. She reads the *first*
@@ -415,8 +417,9 @@ happy / delighted by the row) with the cry. Decisions (default):
 the TOWN MAP (`EVENT_GOT_TOWN_MAP`; rival-at-the-lab text, the gift, the bag-full text).
 From then on, when the in-game hour is `DAISY_GROOMING_HOUR` (15, so 15:00 to 15:59), the
 map reminder is replaced by `DaisysGrooming`: offer, OUI / NON, party menu,
-`HAPPINESS_GROOMING`, animation, "a l'air content" with the cry, "Voilà, c'est fini!";
-later the same day: "Je prends toujours le thé à cette heure-ci". Crystal's table with a
+`HAPPINESS_GROOMING`, animation, "a l'air content" with the cry, "Voilààà! C'est fini!";
+later the same day: "Je me fais du thé toujours à cette heure." Her lines are the official
+French Or / Argent / Cristal ones (Poképédia, "Nina Chen" page). Crystal's table with a
 single row skips the gain once in 256 (a known bug of its `docs/bugs_and_glitches.md`):
 here the gain is always given, no roll.
 

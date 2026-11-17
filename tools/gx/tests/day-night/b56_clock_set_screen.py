@@ -34,7 +34,7 @@ check("the clock screen comes before Oak's speech", gx.hits["ChoosePlayerName"] 
 
 # ---- the intro text: Oak woken up
 gx.tick(40)
-check("intro text: Zzz (screen_text decodes … as ⋯)", text(1, 14).startswith("⋯Zzz⋯ Hein?"), repr(text(1, 14)))
+check("intro text: ...Zzz... Hein?", text(1, 14).startswith("...Zzz... Hein?"), repr(text(1, 14)))
 gx.snap("01_intro")
 gx.press("a", after=60)
 check("intro text: Quoi?", "Quoi?" in text(1, 14) or "Quoi?" in text(1, 16), (text(1, 14), text(1, 16)))

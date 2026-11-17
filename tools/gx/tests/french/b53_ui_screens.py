@@ -97,8 +97,8 @@ bank, addr = gx.sym["DmgText"]
 rom = (REPO / "pokered.gbc").read_bytes()
 raw = rom[bank * 0x4000 + addr - 0x4000:][:80]
 dmg = ["".join(gx._chars.get(b, "?") for b in raw[i:i + 20]) for i in range(0, 80, 20)]
-check("DMG error text in French, 4 rows of 20", [r.strip() for r in dmg] == ["Ce jeu ne marche", "que sur Gameboy",
-      "Color ou console", "GBA"] and all(len(r) == 20 for r in dmg), dmg)
+check("DMG error text in French, 4 rows of 20", [r.strip() for r in dmg] == ["Ce jeu ne marche", "que sur la",
+      "Game Boy Color", "ou la GBA"] and all(len(r) == 20 for r in dmg), dmg)
 gx.close()
 
 # ================================================================ debug ROM
@@ -135,7 +135,7 @@ def hp_bar_tiles(n):
 PAGES = [  # (the cursor replaces the space in front of a choice: words only)
     ("VIT. TEXTE", "ANIMATION COMBAT", "OUI", "NON", "STYLE COMBAT", "CHOIX", "DEFINI"),
     ("MUSIQUE VELO", "MUSIQUE SURF", "OUI", "NON", "SPRITES", "ROUGE", "JAUNE", "GBC"),
-    ("PALETTE COULEURS", "ROUGE", "JAUNE", "GBC", "REGLES COMBAT", "MODERNE", "GEN 1", "MULTI EXP.", "OUI", "NON"),
+    ("PALETTE COULEURS", "ROUGE", "JAUNE", "GBC", "REGLES COMBAT", "MODERNE", "GEN 1", "MULTI EXP", "OUI", "NON"),
     ("FPS EXPLORATION", "30", "60", "SUIVEUR", "OUI", "NON"),
 ]
 gx.options_page(0)

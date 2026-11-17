@@ -93,8 +93,8 @@ wd, hour, minute, _, _ = gx.clock()
 check("reload: still Thursday afternoon of the same day (the clock went on)", wd == 4 and hour >= 15, gx.clock())
 if hour == 15:
     d = daisy([])
-    check("the same day Daisy refuses: 'Je prends toujours le thé', no menu, nothing changed",
-          "Je prends toujours" in d.text and not d.menus and H.happy(gx, 0) == 73, d.pages)
+    check("the same day Daisy refuses: 'Je me fais du thé toujours', no menu, nothing changed",
+          "toujours à cette" in d.text and not d.menus and H.happy(gx, 0) == 73, d.pages)
     gx.settle(stable=10)
 r_day, r_h, r_m, r_s = gx.get_rtc()                 # the game's time is the RTC + the start offset:
 gx.set_rtc(r_day + 1, r_h, r_m, r_s)                # one day on, the same time of day

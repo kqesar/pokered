@@ -94,19 +94,20 @@ HappinessRaterIntroText:
 	para "Oh? Voyons ton"
 	line "@"
 	text_ram wPartyMonNicks
-	text "…"
+	text "..."
 	prompt
 
 HappinessRaterTier5Text:
-	text "Il a l'air vrai-"
-	line "ment heureux! Il"
-	cont "doit beaucoup"
-	cont "t'aimer."
+	text "Il a l'air très"
+	line "content! Il doit"
+	cont "t'aimer"
+	cont "énormément!"
 	done
 
 HappinessRaterTier4Text:
 	text "J'ai le sentiment"
 	line "qu'il te fait"
+	cont "vraiment,"
 	cont "vraiment"
 	cont "confiance."
 	done
@@ -119,22 +120,19 @@ HappinessRaterTier3Text:
 	done
 
 HappinessRaterTier2Text:
-	text "Il est plutôt"
-	line "mignon."
+	text "C'est trop chou."
 	done
 
 HappinessRaterTier1Text:
 	text "Tu devrais mieux"
-	line "le traiter. Il"
-	cont "n'est pas habitué"
-	cont "à toi."
+	line "le traiter, c'est"
+	cont "pour ton bien."
 	done
 
 HappinessRaterTier0Text:
 	text "Il n'a pas l'air"
-	line "de t'aimer du"
-	cont "tout. Il a l'air"
-	cont "méchant."
+	line "de t'aimer"
+	cont "beaucoup."
 	done
 
 ; ---------------------------------------------------------------- haircut brothers
@@ -398,8 +396,7 @@ YoungerOfferText:
 	para "Je fais briller"
 	line "ton #MON pour"
 	cont "300¥ seulement."
-	para "Alors, qu'en dis-"
-	line "tu?"
+	para "Qu'en dis-tu?"
 	done
 
 YoungerWhichText:
@@ -502,28 +499,25 @@ DaisysGrooming::
 	jp PrintText
 
 DaisyOfferGroomingText:
-	text "Salut! Tu tombes"
-	line "bien. J'allais"
-	cont "prendre le thé."
-	para "Tu veux te joindre"
-	line "à moi?"
+	text "Salut! Ca tombe"
+	line "bien, j'allais"
+	cont "faire du thé."
+	para "En veux-tu?"
 	para "Oh, tes #MON"
-	line "sont un peu"
-	cont "sales."
-	para "Veux-tu que j'en"
-	line "toilette un?"
+	line "sont sales."
+	para "Tu veux que j'en"
+	line "bichonne un?"
 	done
 
 DaisyWhichMonText:
 	text "Lequel dois-je"
-	line "toiletter?"
+	line "bichonner?"
 	done
 
 DaisyAlrightText:
 	text "OK, je vais le"
-	line "rendre tout beau"
-	cont "en un rien de"
-	cont "temps."
+	line "faire beau en"
+	cont "deux secondes."
 	done
 
 GroomedMonLooksContentText:
@@ -533,7 +527,8 @@ GroomedMonLooksContentText:
 	prompt
 
 DaisyAllDoneText:
-	text "Voilà, c'est fini!"
+	text "Voilààà!"
+	line "C'est fini!"
 	para "Regarde, il est"
 	line "joli, non?"
 	para "Quel #MON"
@@ -541,17 +536,18 @@ DaisyAllDoneText:
 	done
 
 DaisyAlreadyGroomedText:
-	text "Je prends toujours"
-	line "le thé à cette"
-	cont "heure-ci. Viens"
-	cont "me rejoindre."
+	text "Je me fais du thé"
+	line "toujours à cette"
+	cont "heure. Tu es le"
+	cont "bienvenu."
 	done
 
 DaisyRefusedText:
-	text "Tu ne veux pas en"
-	line "faire toiletter"
-	cont "un? OK, on prend"
-	cont "juste le thé."
+	text "Tu ne veux pas"
+	line "que je m'en"
+	cont "occupe? OK."
+	para "Un peu de thé,"
+	line "alors..."
 	done
 
 ; ---------------------------------------------------------------- trainer card clock

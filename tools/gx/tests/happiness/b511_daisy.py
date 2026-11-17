@@ -17,7 +17,7 @@ gx.encounters = False
 check, verdict = H.checker()
 gx.watch("PlayCry")
 GROOM_BIT = 1 << gx.const("BIT_DAILY_GROOMING")
-OFFER, ALREADY, MAP_TEXT = "J'allais", "Je prends toujours", "Utilise la CARTE"
+OFFER, ALREADY, MAP_TEXT = "j'allais", "toujours à cette", "Utilise la CARTE"
 
 
 def at(day, hour, minute=0):
@@ -86,9 +86,9 @@ for slot, value, snap in ((0, 60, "groom_60"), (1, 150, None), (2, 220, "groom_2
     check(f"  the other mons untouched, money untouched ({m0})",
           all(H.happy(gx, i) == 33 for i in range(gx.r8("wPartyCount")) if i != slot) and H.money(gx) == m0,
           H.all_happy(gx))
-    check("  texts: offer, 'tout beau', 'a l'air content', 'Voilà, c'est fini!'",
-          OFFER in d.text and "tout beau" in d.text and "a l'air" in d.text and "content" in d.text
-          and "Voilà, c'est fini!" in d.text, d.pages)
+    check("  texts: offer, 'faire beau', 'a l'air content', 'Voilààà! C'est fini!'",
+          OFFER in d.text and "faire beau" in d.text and "a l'air" in d.text and "content" in d.text
+          and "Voilààà!" in d.text and "C'est fini!" in d.text, d.pages)
     check("  the cry played once, the daily flag and day saved",
           gx.hits["PlayCry"] == plays + 1 and H.daily(gx) == (GROOM_BIT, day), (gx.hits["PlayCry"] - plays, H.daily(gx)))
     check("  menus yes then the party mon", d.menus == [("yesno", "y"), ("party", slot)], d.menus)
@@ -107,7 +107,7 @@ gx.settle(stable=10)
 for minute in (6, 30, 59):
     at(day, 15, minute)
     d = talk([], snap="already" if minute == 30 else None)
-    check(f"day 20 at 15:{minute:02d}: 'Je prends toujours le thé', no offer, nothing changed",
+    check(f"day 20 at 15:{minute:02d}: 'Je me fais du thé toujours', no offer, nothing changed",
           ALREADY in d.text and OFFER not in d.text and not d.menus and H.happy(gx, 0) == 53, d.pages)
     gx.settle(stable=10)
 at(day + 1, 15, 0)
@@ -123,12 +123,12 @@ gx.w8("wDailyFlags", 0)
 at(day, 15, 0)
 H.set_all_happy(gx, 80)
 d = talk(["n"])
-check("NO: 'on prend juste le thé', nothing changed, flag clear", "le thé" in d.text and H.all_happy(gx)[0] == 80
+check("NO: 'Un peu de thé, alors...', nothing changed, flag clear", "Un peu de thé" in d.text and H.all_happy(gx)[0] == 80
       and H.daily(gx) == (0, day), (d.pages[-2:], H.daily(gx)))
 gx.settle(stable=10)
 d = talk(["y", None])
 check("B in the party menu: same refusal text, nothing changed, flag clear",
-      "le thé" in d.text and H.all_happy(gx)[0] == 80 and H.daily(gx)[0] == 0, (d.pages[-2:], H.daily(gx)))
+      "Un peu de thé" in d.text and H.all_happy(gx)[0] == 80 and H.daily(gx)[0] == 0, (d.pages[-2:], H.daily(gx)))
 gx.settle(stable=10)
 d = talk(["y", 0])
 check("then YES still works the same day (80 -> 83)", H.happy(gx, 0) == 83 and H.daily(gx)[0] == GROOM_BIT)

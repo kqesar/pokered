@@ -159,13 +159,14 @@ IndigoPlateauLobbyOakText:
 	cont "#MON, il peut"
 	cont "MEGA-EVOLUER en"
 	cont "combat!"
-	para "Appuie sur START"
-	line "dans les attaques"
-	cont "Une fois/combat!"
+	para "Dans le menu"
+	line "ATTAQ, appuie sur"
+	cont "START. Une seule"
+	cont "fois par combat!"
 	para "Le centre"
 	line "commercial de"
-	cont "CELADON vend les"
-	cont "MEGA-GEMMES."
+	cont "CELADOPOLE vend"
+	cont "les MEGA-GEMMES."
 	done
 
 .KeyStoneNoRoomText:
