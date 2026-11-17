@@ -58,7 +58,7 @@ TransformEffect_:
 ; species
 	ld a, [hl]
 	ld [de], a
-; type 1, type 2, catch rate, and moves
+; type 1, type 2 and moves
 	ld bc, $5
 	add hl, bc
 	inc de
@@ -66,8 +66,13 @@ TransformEffect_:
 	inc de
 	inc de
 	inc de
-	inc bc
-	inc bc
+	ld c, 2
+	call CopyData
+	; GX: not the happiness (Gen 1's catch rate byte): the user keeps its own, as in
+	; Crystal (Return / Frustration, a capture into a box), docs/happiness.md
+	inc hl
+	inc de
+	ld c, NUM_MOVES
 	call CopyData
 	ldh a, [hWhoseTurn]
 	and a

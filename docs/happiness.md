@@ -80,7 +80,7 @@ Crystal's other rows (Heal Powder, Energy Root, Revival Herb "bitter" medicines,
 | X items | after `StatModifierUpEffect`, the mon out in battle | `engine/items/item_effects.asm` |
 | TM | after `LearnMove` returns "learned" (not when the player gives up); HMs excluded as in Crystal's `TeachTMHM` | `engine/items/item_effects.asm` (`ItemUseTMHM`, also the TM case's path) |
 | Move Tutor | after `LearnMove`, before the payment; the free Move Reminder gives nothing (Crystal has none) | `engine/events/move_tutor.asm` |
-| faint | `HappinessPlayerMonFainted`, after `RemoveFaintedPlayerMon`; the foe's level against the mon's level + 30 picks `FAINTED` or `BEATENBYSTRONGFOE` (Crystal: `>=`) | `engine/battle/core.asm` |
+| faint | `HappinessPlayerMonFainted`, at the end of `RemoveFaintedPlayerMon`, so both orders of a double faint count once: the player's mon first (`HandlePlayerMonFainted`) or the foe first (`FaintEnemyPokemon` removes the player's mon itself after a Self-Destruct or recoil; Crystal's `UpdateBattleStateAndExperienceAfterEnemyFaint` applies the event there too, found by `h7_double_faint.py`); the foe's level against the mon's level + 30 picks `FAINTED` or `BEATENBYSTRONGFOE` (Crystal: `>=`) | `engine/battle/core.asm` |
 | gym leader, Elite Four, Champion | `HappinessGymBattle`, at the start of a trainer battle: every party mon that is not fainted gets `GYMBATTLE` (Crystal does it at the start too, not at the win) | `engine/battle/core.asm` |
 | poison faint | in `ApplyOutOfBattlePoisonDamage`, for each mon that falls | `engine/events/poison.asm` |
 | steps | `HappinessStep`, called per step from `ApplyOutOfBattlePoisonDamage` (the routine the Day Care step also uses) | `engine/events/poison.asm` |
@@ -283,7 +283,11 @@ Whose happiness: the side whose turn it is (`hWhoseTurn`). The player uses the b
 `wBattleMonHappiness` (a copy of the party struct made at send-out; `ChangeHappiness` keeps it in
 step), the enemy `wEnemyMonHappiness`, which is 70 for every wild and trainer mon (set when the
 battle mon is built) and the real byte of the opponent's party in a link battle. A Transformed mon
-keeps its own happiness (as Crystal).
+keeps its own happiness (as Crystal): Gen 1's `TransformEffect_` copied the target's types,
+"catch rate" byte and moves in one block, it now skips that byte. Without it the player's
+transformed mon took the foe's 70 for Return, an enemy Ditto took the player's value, and a
+transformed wild mon caught into a box (`SendNewMonToBox` copies the battle struct) kept it
+(`r4_return_transform.py`).
 
 Animations are borrowed (Crystal draws two unique ones): Return plays Tackle's, Frustration
 Thrash's, with their sounds.
@@ -295,6 +299,7 @@ Tests (`r1`-`r3`, names kept apart from the B5.9 / B5.11 `h*` scripts):
 | `r1_return_unit.py` | move data (effect, power 1, type, accuracy, PP), French names, animation / sound / split tables; the power routine for every happiness 0-255, both moves, both sides (2048 calls), minimum 1, other moves untouched; `GetCurrentMove` / `ReloadMoveData` per side; damage maths against an independent formula (control Tackle) with GEN 1 and MODERN rules; physical on both |
 | `r2_return_battle.py` | real battles: damage of both moves at 0 / 70 / 255 (MODERN and GEN 1), ATTAQ menu power and French names, the enemy using them, Mirror Move copying Return with the copier's happiness, Metronome forced onto the two IDs (and refusing the IDs above), 60 random Metronome turns |
 | `r3_return_tutor.py` | compatibility of every species (the 7 refused), prices, list of 26, info box (`RETOUR`, `PUI/---`, `PHYSIQUE`), the paid flow, Metapod refused, already known, LEARNMOVE happiness |
+| `r4_return_transform.py` | Transform on both sides: species, types, moves, DVs and 5 PP copied, the happiness kept (250 / 70, the player at 0 and 255 for the foe), Return / Frustration power right after |
 
 ## Tests
 
@@ -309,6 +314,7 @@ holds an independent copy of Crystal's table):
 | `h4_field_hooks.py` | poison faint (two mons at once, no faint), the step counter (10 steps, 256, 512, saturation, smaller party, map change, 1024 real steps), the paid Move Tutor, a mon that cannot learn |
 | `h5_base_and_storage.py` | base 70 for wild battle structs, captures into the party and the box, gifts, in-game trade; catch maths unchanged; PC deposit / withdraw (engine and Bill's PC menu), Day Care (engine and the Gentleman), Moon Stone evolution |
 | `h6_save_migration.py` | an "old" save (version 0, catch rates everywhere, 4 SRAM boxes, one full, one invalid) migrated, SRAM checksums, nothing else touched; a version 1 save left alone, values / step counter / phase saved |
+| `h7_double_faint.py` | both mons fainting on one move: the player's Self-Destruct (the foe seen first, `FAINTED` and `BEATENBYSTRONGFOE`) and the foe's (the player's mon first), one event each time |
 
 `save-compat/b5_nick_rename.py` writes default English nicknames into the old fixture
 (party, current box, day care) at version 0, 1 and 2: after CONTINUE the first two show
