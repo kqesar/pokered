@@ -127,6 +127,20 @@ sprite palettes of bank 2) and a battle test thought the battle was over. `r8`,
 `w8`, `r16`, `w16` and `mem()` now always access bank 1 for that range; use
 `gx.mem(addr)` instead of `gx.pb.memory[addr]` in tests.
 
+### Pitfall: `gx.call` of a routine that prints text
+
+`BattleTransition` copies `wTileMap` into the window map and shows the window
+(`hWY = 0`) for the whole battle-start flash. In the game, every text box is closed by
+`CloseTextDisplay`, which rebuilds `wTileMap` from the map (`LoadCurrentMapView`). A
+routine run with `gx.call` returns without it: `gx.call("_GivePokemon")` (the media
+scripts' `give_mon` / `add_mon`) leaves its "... obtient ...!" box in `wTileMap`, and the
+next battle shows that box during the flash, its letters drawn with tileset tiles once the
+font is unloaded (garbage glyphs). Real gameplay never does this (checked frame by frame:
+wild battles in Route 1 grass and a Route 3 trainer, day and night, follower on and off,
+release ROM, same as the pre-Batch 5 build). After such a call, run
+`gx.call("LoadCurrentMapView")` before recording, or add the party with `AddPartyMon`,
+which prints nothing.
+
 ## Continuous integration — `.github/workflows/main.yml`
 
 The workflow comes from pret (build on Linux and macOS, `checkdiff.sh`); batch 4
