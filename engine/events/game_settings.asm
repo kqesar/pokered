@@ -7,6 +7,7 @@ ChooseGameSettings::
 	ld [wGameSettings], a
 	ld hl, .HardModeInfoText
 	call PrintText
+	callfar OakSpeechSettingsPicLeft ; (the menus would cover the player's pic)
 	ld hl, .DifficultyText
 	call PrintText
 	ld a, NORMAL_HARD_MENU
@@ -33,10 +34,11 @@ ChooseGameSettings::
 	call DisplayTextBoxID
 	ld a, [wCurrentMenuItem]
 	and a
-	ret nz
+	jr nz, .noCap
 	ld hl, wGameSettings
 	set BIT_LEVEL_CAP, [hl]
-	ret
+.noCap
+	jpfar OakSpeechSettingsPicBack
 
 .HardModeInfoText:
 	text "Avant de partir,"

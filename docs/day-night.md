@@ -148,7 +148,8 @@ replaces them by the offsets, each field read before it is written.
 
 `engine/rtc/timeset.asm`: "…Zzz… Hein? Quoi? Tu m'as réveillé! Tu peux regarder l'horloge
 pour moi?", then the hour (`NUIT` / `MATIN` / `JOUR` and a 24-hour value), the minute and
-the weekday (`LUNDI` … `DIMANCHE`), each in a small box with ▲ ▼ on its border: UP / DOWN
+the weekday (`LUNDI` … `DIMANCHE`), each in a small box centered on the screen (columns
+3-16) with ▲ ▼ on its border right above and below the value (the first digit): UP / DOWN
 change (wrapping, auto-repeat when held), A confirms, a YES / NO box asks "c'est bien ça?"
 (NO goes back to that value). The default is Monday 10:00, as Crystal's default hour. A
 response by period closes it (Crystal's overslept / yikes / so dark). The ▲ tile is the

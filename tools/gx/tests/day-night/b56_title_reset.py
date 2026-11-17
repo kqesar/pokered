@@ -43,6 +43,13 @@ gx.tick(400)
 assert gx.until_called(MENU, "start", blind=True, max_frames=3000)
 gx.press("a")
 gx.tick(60)
+# polish: the CONTINUE info box is one column wider (3-19): "POKéDEX 193/193" keeps its space
+info = [gx.screen_text(0, r, 20) for r in range(7, 17)]
+check("CONTINUE info box: labels on column 4, a space before the Pokédex counts",
+      [gx.screen_text(4, r, 6) for r in (9, 11, 13, 15)] == ["JOUEUR", "BADGES", "POKéDE", "TEMPS "]
+      and gx.screen_text(4, 13, 8) == "POKéDEX " and gx.screen_text(15, 13, 1) == "/"
+      and gx.screen_text(3, 7, 1) == "┌" and gx.screen_text(19, 7, 1) == "┐" and gx.screen_text(3, 16, 1) == "└", info)
+gx.snap("continue_info")
 gx.press("a")
 assert gx.until_called("InitClock", max_frames=1500)
 gx.set_rtc(10, 8, 0, 0)

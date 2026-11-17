@@ -43,8 +43,15 @@ assert gx.until(lambda: text(1, 14, 12) == "Quelle heure", "a", 600), "no hour q
 gx.tick(20)
 check("hour question", text(1, 16, 7) == "est-il?", text(1, 16))
 check("hour box: default 10:00, day, arrows on the border",
-      text(5, 7, 10).replace("  ", " ") .startswith("JOUR 10 h") and gx.tile(10, 6) == 1 and gx.tile(10, 8) == 0xEE,
-      (text(5, 7, 10), gx.tile(10, 6), gx.tile(10, 8)))
+      text(5, 7, 10).replace("  ", " ") .startswith(" JOUR 10 h") and gx.tile(11, 6) == 1 and gx.tile(11, 8) == 0xEE,
+      (text(5, 7, 10), gx.tile(11, 6), gx.tile(11, 8)))
+# polish: the box is centered (columns 3-16) with a blank column inside each border, and
+# the arrows point at the value (above / below its first digit), not between two words
+check("hour box: centered, padded, the arrows over the hour's digits",
+      gx.screen_text(3, 6, 1) == "┌" and gx.screen_text(16, 6, 1) == "┐" and gx.screen_text(3, 7, 1) == "│"
+      and gx.screen_text(16, 7, 1) == "│" and text(4, 7, 1) == "" and text(15, 7, 1) == ""
+      and gx.screen_text(11, 7, 2) == "10" and gx.tile(11, 6) == 1 and gx.tile(11, 8) == 0xEE,
+      [gx.screen_text(3, r, 14) for r in (6, 7, 8)])
 gx.snap("02_hour")
 
 # ---- wrap-around of the hour, the period name changes with it
@@ -97,7 +104,9 @@ gx.press("a", after=0)                        # YES
 assert gx.until(lambda: text(1, 14, 13) == "Et combien de", "a", 300)
 gx.tick(20)
 mbox = lambda: " ".join(text(5, 7, 10).split())
-check("minute box: 00 min, arrows", mbox() == "00 min" and gx.tile(10, 6) == 1, mbox())
+check("minute box: 00 min, the arrows over the minutes' digits",
+      mbox() == "00 min" and gx.screen_text(7, 7, 2) == "00" and gx.tile(7, 6) == 1 and gx.tile(7, 8) == 0xEE,
+      [gx.screen_text(3, r, 14) for r in (6, 7, 8)])
 gx.press("down", hold=3, after=3)
 check("minutes wrap 0 -> 59", mbox() == "59 min" and gx.r8("wStartDay", 2) == 59, mbox())
 gx.press("up", hold=3, after=3)
@@ -116,7 +125,8 @@ gx.press("a", after=0)
 assert gx.until(lambda: text(1, 14, 12) == "Et quel jour", "a", 300)
 gx.tick(20)
 dbox = lambda: text(6, 7, 8)
-check("weekday box starts on LUNDI", dbox() == "LUNDI" and gx.r8("wStartDay", 0) == 1, dbox())
+check("weekday box starts on LUNDI, arrows on the name", dbox() == "LUNDI" and gx.r8("wStartDay", 0) == 1
+      and gx.tile(9, 6) == 1 and gx.tile(9, 8) == 0xEE, [gx.screen_text(3, r, 14) for r in (6, 7, 8)])
 gx.snap("06_weekday")
 names = []
 for _ in range(7):

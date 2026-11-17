@@ -268,20 +268,24 @@ ClockSetInput:
 	ld a, 2
 	ret
 
-; the box of the value being chosen, with the arrows on its borders
+; The box of the value being chosen (columns 3-16, centered on the screen), with the
+; arrows on its borders above and below the value (hl = the arrow's column on the top border).
 ClockDrawBox:
-	hlcoord 4, 6
-	lb bc, 1, 11
+	push hl
+	hlcoord 3, 6
+	lb bc, 1, 12
 	call TextBoxBorder
-	hlcoord 10, 6
+	pop hl
 	ld [hl], TIMESET_UP_ARROW_TILE
-	hlcoord 10, 8
+	ld bc, 2 * SCREEN_WIDTH
+	add hl, bc
 	ld [hl], '▼'
 	ret
 
 ClockDrawHour:
+	hlcoord 11, 6
 	call ClockDrawBox
-; "MATIN 07 h": the period of the day, then the 24-hour clock
+; "MATIN 07 h": the period of the day (right-aligned), then the 24-hour clock
 	ld a, [wClockSetBuffer + 1]
 	ld de, .nightString
 	cp MORN_HOUR
@@ -304,12 +308,13 @@ ClockDrawHour:
 	ld de, .hourString
 	jp PlaceString
 
-.nightString:   db "NUIT@"
+.nightString:   db " NUIT@"
 .morningString: db "MATIN@"
-.dayString:     db "JOUR@"
+.dayString:     db " JOUR@"
 .hourString:    db "h@"
 
 ClockDrawMinute:
+	hlcoord 7, 6
 	call ClockDrawBox
 	hlcoord 7, 7
 	ld de, wClockSetBuffer + 2
@@ -322,6 +327,7 @@ ClockDrawMinute:
 .minString: db "min@"
 
 ClockDrawWeekday:
+	hlcoord 9, 6
 	call ClockDrawBox
 	ld a, [wClockSetBuffer]
 	ld hl, WeekdayNames

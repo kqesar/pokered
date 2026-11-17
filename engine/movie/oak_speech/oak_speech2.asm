@@ -81,6 +81,27 @@ OakSpeechSlidePicLeft:
 	ld a, $ff
 	jr OakSpeechSlidePicCommon
 
+; GX: the New Game settings menus (engine/events/game_settings.asm) open on the right of
+; the screen: the centered pic (columns 6-12, rows 4-10) slides to columns 0-6, then back.
+OakSpeechSettingsPicLeft::
+	hlcoord 6, 4
+	lb de, 6, 6 * SCREEN_WIDTH + 7
+	ld a, $ff
+	call OakSpeechSlidePicCommon
+	hlcoord 7, 10 ; (a left slide leaves tile 0 behind the pic's last row)
+	lb bc, 1, 6
+	jp ClearScreenArea
+
+OakSpeechSettingsPicBack::
+; (the slide moves every tile of rows 4-10: the menus' leftovers right of the pic go first)
+	hlcoord 7, 4
+	lb bc, 8, 13
+	call ClearScreenArea
+	hlcoord 18, 3 ; (a right slide repeats the tile after hl: (19, 3), blank)
+	lb de, 6, 6 * SCREEN_WIDTH + 8
+	xor a
+	jr OakSpeechSlidePicCommon
+
 OakSpeechSlidePicRight:
 	hlcoord 5, 4
 	lb de, 6, 6 * SCREEN_WIDTH + 5
