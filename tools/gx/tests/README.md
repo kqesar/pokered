@@ -80,6 +80,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `happiness/h6_save_migration.py` | happiness save format | old save (version 0, catch rates, SRAM boxes) migrated to 70 and version 1, checksums, version 1 left alone |
 | `happiness/h7_double_faint.py` | happiness, double faint | Self-Destruct of the player (foe seen first) and of the foe: one faint event |
 | `happiness/h8_link_trade.py` | happiness, cable trade | the received mon starts at 70 whatever the partner's struct byte (catch rate 45, 220, 0, 255), everything else as sent, full party refused, call order in the Trade Center |
+| `happiness/h9_link_battle.py` | happiness, link battle | `ChangeHappiness` leaves everything alone (party and battle copy) while `wLinkState` is `LINK_STATE_BATTLING`, works in every other state, gym hook too |
 | `day-night/b58_data.py` | time-based wild data (B5.8) | 3 rates + 3 tables of 10 on every grass map, valid species / levels, the 4 % slot in the 3 tables, the day table = the old one, files = generator output, Crystal patterns, surf single |
 | `day-night/b58_layout.py` | wild data in the ROM | wGrassRate / wGrassMons layout and saved size unchanged, the ROM bytes of all 248 maps = the sources, both ROMs |
 | `day-night/b58_tables.py` | grass table per period | every grass map at 07:00 / 12:00 / 22:00 / 03:00: map load and `UpdateTime` reload give the period's rate and table, same period untouched, surf data and no-grass maps left alone |

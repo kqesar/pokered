@@ -6,8 +6,13 @@
 ; Adds the delta of event e (HAPPINESS_*) to the happiness of party mon d, from the
 ; HappinessChanges row and the column of its current value (< 100, < 200, >= 200).
 ; Saturates at 0 and 255. In battle, the battle mon's copy follows when mon d is out.
+; Nothing moves during a link battle: Crystal reloads the party saved before the link
+; afterwards, which discards every change made in it.
 ; Called with callfar (d = party index, e = event); clobbers everything.
 ChangeHappiness::
+	ld a, [wLinkState]
+	cp LINK_STATE_BATTLING
+	ret z
 	push de
 	ld hl, wPartyMon1Happiness
 	ld bc, PARTYMON_STRUCT_LENGTH

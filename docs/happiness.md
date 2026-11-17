@@ -104,11 +104,11 @@ left the Elite Four and the Champion out; the review of the merge (B5.6) added t
 
 No "level up where it was caught" bonus: Gen 1 has no catch location.
 
-Link battles (known difference, left as is): the faint hook also runs in a cable battle
-(Crystal's `UpdateFaintedPlayerMon` has no link check either), and Gen 1 only heals the
-party afterwards (`HealParty` in `CableClub_DoBattleOrTradeAgain`), so the drop stays.
-Crystal loses it: after a Colosseum battle it reloads the party saved before the link
-(`LoadPokemonData` in `engine/link/link.asm`). See [next-ideas.md](next-ideas.md).
+Link battles: no happiness change of any kind happens during a cable battle
+(`ChangeHappiness` returns at once while `wLinkState` is `LINK_STATE_BATTLING`). Crystal
+applies the events there but reloads the party saved before the link afterwards
+(`LoadPokemonData` in `engine/link/link.asm`), so every change is lost; Gen 1 has no such
+reload (it only heals, `HealParty`), hence the guard, which gives the same result.
 
 ### Steps
 
@@ -339,6 +339,7 @@ holds an independent copy of Crystal's table):
 | `h6_save_migration.py` | an "old" save (version 0, catch rates everywhere, 4 SRAM boxes, one full, one invalid) migrated, SRAM checksums, nothing else touched; a version 1 save left alone, values / step counter / phase saved |
 | `h7_double_faint.py` | both mons fainting on one move: the player's Self-Destruct (the foe seen first, `FAINTED` and `BEATENBYSTRONGFOE`) and the foe's (the player's mon first), one event each time |
 | `h8_link_trade.py` | cable trade: `AddEnemyMonToPlayerParty` with the partner's struct byte at 45 (a Gen 1 catch rate), 220, 0, 255 gives 70, every other byte, the OT and the nickname as sent, a full party refused; the call order in `TradeCenter_Trade` (source) |
+| `h9_link_battle.py` | link battle: every event at the three bands, the battle mon's copy and the gym hook untouched while `wLinkState` is `LINK_STATE_BATTLING`, changes applied in every other link state |
 
 `save-compat/b5_nick_rename.py` writes default English nicknames into the old fixture
 (party, current box, day care) at version 0, 1 and 2: after CONTINUE the first two show

@@ -36,11 +36,6 @@ layout change):
   a TM move gives +1 each time up to 200 (Crystal: +1 below 200, nothing from 200).
   Crystal's TMs are single use, so there it costs a TM each time. Options: no
   `LEARNMOVE` event for TMs (Move Tutor only, which costs money), or once per TM and mon.
-- **Faints in link battles lower happiness.** Crystal applies the faint event in a link
-  battle too, but then reloads the party saved before the link (`LoadPokemonData` after
-  the Colosseum battle), so the drop is lost there; Gen 1 only heals the party
-  (`HealParty`), so here it stays. Fix: skip `ChangeHappiness` when `wLinkState` is
-  `LINK_STATE_BATTLING` (a few bytes, in the happiness section).
 - **A cable trade resets happiness to 70**, also between two GX games (the received
   struct cannot tell a GX partner from vanilla Gen 1, whose byte is a catch rate); Crystal
   keeps it between two Gen 2 games ([happiness.md](happiness.md#storage)).
