@@ -891,3 +891,343 @@ Minimum coverage:
   longer evolves Eevee, Return / Frustration power at 0, 70, 255, rater tiers, haircut
   days and once-per-day limit, grooming window, follower text tiers, trainer card
   clock.
+
+## Batch 6 (validated 2026-11-17)
+
+User request: (1) **gender as in Gen 2**, (2) a **Day Care that produces eggs as in Gen 2**,
+(3) a **follower Pokémon with a real view per direction**, as Pikachu in Yellow: back view
+walking up, front view walking down, left / right by mirroring (the mirroring already exists
+and works).
+
+Quality requirement: **perfect rendering**. Every visible element goes through a review of
+captures in `~/Images/pokemon-gx-tests/<feature>/` and is redone until the result is more than
+average.
+
+### Decisions
+
+| Topic | Choice |
+|-------|--------|
+| Day Care | Faithful to Gen 2: an old woman inside keeps the 2nd Pokémon; an old man outside, in front of the door on Route 5, announces and gives the egg |
+| Hatching | Gen 2 rhythm: 256 steps per cycle, number of cycles per species |
+| Gender of alphas | Random (a female alpha gets the highest female Attack DV) |
+| Follower back view | 2 animation frames; ROM grown from 1 MB to 2 MB |
+| Back view graphics | pokeemerald-expansion overworld sprites, reduced to 16x16 and retouched by hand, no choice round beforehand |
+| Link cable | Cable Club refused while an egg is in the party |
+
+Defaults taken for the rest:
+
+- breeding data taken from the most recent games (PokeAPI, like the rest of the hack);
+- inherited moves: TMs and HMs;
+- the old man without an egg gives Crystal's compatibility hint;
+- gender shown in the party menu only when depositing at the Day Care;
+- a corrupted extension block is cleared and the game goes on;
+- the follower does not turn toward the player when talked to.
+
+Rules verified in pret/pokecrystal (`engine/pokemon/breeding.asm`,
+`engine/events/daycare.asm`, `happiness_egg.asm`):
+
+- **Egg test:** `wStepsToEgg` is drawn between 150 and 255, then between 1 and 256 after each try.
+- **Chance per try:** 80, 40, 30 or 10 out of 256 depending on the compatibility (254, 177,
+  128, 51); 255 (inbreeding) or 0 block it.
+- **Hatching:** one cycle every 256 steps, offset by 128 steps from happiness.
+- **Gender:** female if `(AtkDV<<4 | SpdDV) <= ratio`.
+- **Egg DVs:** it inherits the Defense DV and the 3 low bits of the Special DV of the parent of
+  the opposite sex, or of the Ditto; a shiny parent gives about 1 egg in 64.
+- **Moves:** those of the **father** (egg moves, level-up moves the mother also knows, learnable
+  TMs and HMs), plus the level-up moves up to level 5.
+- **On hatching:** happiness 120, full HP, OT = player, Pokédex seen and caught.
+
+### How to resume
+
+Same as Batches 4 and 5: the first step whose status is not **done** is the next one. One
+commit per step, with its docs (in English), its tests in `tools/gx/tests/<doc>/` and its
+status updated in the table below. Before each commit, `make check` and the full suite
+(`tools/gx/run_tests.sh`, `GX_VIDEO=0`) pass. Risky steps (B6.0c, B6.3, B6.4) get an Opus
+`xhigh` review. Nothing is pushed.
+
+### Steps
+
+| # | Step | Size | Status |
+|---|------|------|--------|
+| B6.0 | Batch 6 section in this file (this plan, with the resume procedure) | S | **done** |
+| B6.0c | 2 MB ROM: MBC3 with banks up to `$7F` (`rgbfix -p`, header size byte, `layout.link`, `roms.sha1`, CI, `docs/tooling.md`); boot and old-save test | S-M, risky | |
+| B6.1 | Breeding data: `tools/gx/gen_breeding.py` (re-runnable, writes only its own files) -> `data/pokemon/breeding.asm` | M | |
+| B6.2 | Gender: rule, displays, alphas | M | |
+| B6.3 | Save v3: GX extension block in SRAM | M, risky | |
+| B6.4 | EGG pseudo-species, graphics, exclusions everywhere | L, risky | |
+| B6.5 | Day Care 2nd slot (old woman) | M | |
+| B6.6 | Breeding engine, old man on Route 5 | L | |
+| B6.7 | Hatching: steps, scene, nickname | M-L | |
+| B6.8 | Follower back view: engine, then graphics by batches | M + L | |
+| B6.9 | Docs, Opus review of the whole, visual polish pass, full suite, delivery | M | |
+
+### B6.1 Data
+
+`data/pokemon/breeding.asm` holds five tables, in Pokédex order, 193 entries each:
+
+| Table | Content |
+|-------|---------|
+| `BaseGender` | 1 byte, thresholds `$00/$1F/$3F/$7F/$BF/$FE/$FF` |
+| `BaseEggGroups` | 1 byte, group 1 in the high nibble, group 2 in the low one; PokeAPI ids 1-15 = Crystal's `EGG_*` |
+| `BaseEggCycles` | 1 byte |
+| `EggSpecies` | lowest stage, 0 if the species does not breed; no incense needed: Chansey gives Happiny, Snorlax gives Munchlax |
+| `EggMovePointers` | pointer to a `db move..., -1` list, filtered to the moves present in the ROM |
+
+The generator prints the differences from pokecrystal for the Gen 1 and 2 species.
+
+Test `breeding/b61_data.py`:
+
+- the ROM bytes are those of the sources;
+- every `EggSpecies` leads to its species through the evolutions of the ROM;
+- Undiscovered group: babies, legendaries, Nidorina and Nidoqueen;
+- Ditto is in group 13;
+- the genderless and single-gender lists are right.
+
+### B6.2 Gender
+
+**Routines** (floating section "Gender"):
+
+- `GetGenderRatio`;
+- `GetGender`: a = species, hl = DVs; carry = genderless, z = female;
+- `PlaceGenderChar`, with the existing glyphs male `$ef` and female `$f5`.
+
+**Display:**
+
+- **Enemy HUD:** status in column 6 as Crystal (remove the `inc hl` at `core.asm:1841`), gender
+  at (9,1). The routine `PlaceAlphaMark`, renamed `PlaceEnemyHUDMarks`, places the gender; alpha
+  and shiny marks stay at (10,1). This fixes the known limit "alpha stuck to the status".
+- **Player HUD:** status in column 14 (`core.asm:1786`), gender at (17,8) through
+  `PlacePlayerHUDTilesMega`. The gender is read from the party struct, so Transform / Morphing
+  does not change it. Net gain of 2 bytes in the Battle Core.
+- **Status screen:** gender at (18,0), next to the star.
+- **Party menu:** gender shown only when depositing at the Day Care.
+
+**Alphas:**
+
+- a female alpha gets the highest female Attack DV of its species;
+- `IsAlphaWildMon` becomes: Defense, Speed and Special DVs = 15, and Attack DV = 15 or that
+  female maximum.
+
+**Tests:**
+
+- `gender/b62_gender_unit.py`: every species x 256 pairs (Attack DV, Speed DV), compared with a
+  Python model;
+- `gender/b62_hud.py`: each status, level 100, alpha and shiny marks, Transform, captures;
+- `gender/b62_status_screen.py`;
+- `alpha-pokemon/b62_alpha_gender.py`.
+
+**Visual review:** a sheet of captures of both HUDs and the status screen.
+
+### B6.3 Save v3
+
+The block `SECTION "GX Save Data", SRAM` lives in bank 1 at `$b530` (2,768 bytes free). It is
+128 bytes:
+
+| Bytes | Field |
+|-------|-------|
+| 1 + 11 + 11 + 33 | Day Care 2nd slot (same order as `wDayCare*`) |
+| 1 | flags: egg ready, compatible, old woman met |
+| 1 | `StepsToEgg` |
+| 1 | cached compatibility |
+| rest | reserved |
+
+- **Two copies:** a play copy, and a saved copy with a checksum.
+- **Write and read:** `SaveMainData` calls `SaveGXExtData`; `TryLoadSaveFile` calls
+  `LoadGXExtData`.
+- **Migration:** an idempotent step in `UpgradeGXSave` (`engine/pokemon/happiness.asm`) zeroes
+  both copies; `GX_SAVE_VERSION` becomes 3.
+- **Why two copies:** a reset without saving reloads the saved copy, so a deposited Pokémon
+  cannot be duplicated.
+- **SRAM access:** each routine sets `rRAMB` itself, because the RTC latch uses it too.
+
+**Tests:**
+
+- `save-compat/b63_layout.py`;
+- `save-compat/b63_v3_migration.py`, with the `b54ff977.sav` fixture and a new v2 fixture made
+  from the current HEAD;
+- update of `b5_old_save.py`.
+
+### B6.4 Eggs (tests inject them, breeding comes later)
+
+**Constant and safety net:**
+
+- `EGG = NUM_POKEMON_INDEXES + 1` (`$C5`), with an assertion `< OPP_ID_OFFSET`.
+- "OEUF" is added to the names, as a safety net if a reader forgets the egg.
+- As in Gen 2: the struct keeps the real species, the hatch counter lives in the happiness
+  byte, and the egg has 0 HP, so it counts as fainted for battle.
+
+**Graphics:** the egg picture, the icon, the hatching tiles and a palette.
+
+**Places to adapt**, through an `IsPartyMonEgg` helper:
+
+| Area | Behavior for an egg |
+|------|---------------------|
+| Healing (`heal_party.asm`) | skipped, critical: otherwise the egg would gain HP and could fight |
+| `HappinessStep`, happiness crier, haircut brothers, Daisy | skipped |
+| Follower | hidden |
+| Field moves | skipped |
+| Party menu | egg name and icon only |
+| Submenu | STATS, ORDRE and RETOUR only |
+| Status screen | egg page with one of 4 notes depending on the counter |
+| Items (Revive, Rare Candy, stones, TM case...) | "Ça ne s'utilise pas sur un OEUF." |
+| Battle switch | "Un OEUF ne peut pas se battre!", with no Battle Core cost |
+| Hall of Fame, mirror match | skipped |
+| Cable Club | refused |
+| Tutor, Move Reminder, Deleter, Name Rater | refused |
+| PC and Day Care | deposit refused if no non-egg would remain |
+
+**Tests:**
+
+- `breeding/b64_egg_matrix.py`;
+- `b64_egg_screens.py`;
+- `b64_egg_battle.py`;
+- `b64_reader_audit.py`, a static audit: every reader of `wPartySpecies` / `wBoxSpecies` must
+  appear in a reviewed list.
+
+### B6.5 Second slot
+
+- **Old woman:** `SPRITE_GRANNY` in `data/maps/objects/Daycare.asm`.
+- **Slot swap:** `SwapDayCareSlots` swaps the 56 bytes between slot 1 (WRAM) and slot 2 (SRAM).
+  The woman's script swaps the slots, reuses the gentleman's logic with her own texts, then
+  swaps back. Slot 2 therefore has everything slot 1 has: price, level cap, missed moves,
+  evolution.
+- **`DayCareStep`:** replaces `IncrementDayCareMonExp` and gives experience to both slots.
+
+**Tests:**
+
+- `daycare/b65_two_slots.py`;
+- `b65_npc_layout.py`;
+- `g9_daycare.py` stays green.
+
+### B6.6 Breeding
+
+- **Crystal's logic ported as is:** `CheckBreedmonCompatibility`, `InitBreeding` and the draw in
+  `DayCareStep`.
+- **`CreateEgg`:** creates the egg when it is handed over, not at deposit as in Crystal. The
+  odds are identical and it saves 55 bytes; the difference is documented.
+  - It reuses `_AddPartyMon` without asking for a nickname, then restores the Pokédex bits.
+  - It then fixes the displayed species (EGG), the name OEUF, HP to 0, the cycles, the
+    inherited DVs, the moves and the PP.
+  - Moves: `GetHeritableMoves` and `GetEggMove`, ported.
+- **Old man:**
+  - `SPRITE_GRAMPS` on Route 5, next to the door (10,21) without blocking it.
+  - His sprite replaces an unused sprite of the Pewter / Cerulean spriteset; first check that
+    the slot accepts a walking sprite.
+- **French texts:**
+  - official wording of Crystal FR (Poképédia), to be verified;
+  - text width linter;
+  - the `SFX_GET_EGG` sound is already present in `crysaudio`.
+
+**Tests:**
+
+- `breeding/b66_compat_unit.py`: every rule;
+- `b66_egg_roll.py`;
+- `b66_egg_creation.py`: thousands of calls; checks each line, about 50 % for Nidoran, Ditto on
+  both sides, the DV rule, about 1/64 shiny, the moves and the list offset;
+- `b66_old_man.py`.
+
+### B6.7 Hatching
+
+**Step counting:**
+
+- `DoEggStep` runs when `wHappinessStepCount == $80`. That counter is already saved and is not
+  reset on a map change: no new counter is needed.
+- The scene is started by a new `TextPredefs` entry, after the general faint test in
+  `poison.asm`. Cost in ROM0: 0 bytes.
+
+**Scene ported from Crystal:**
+
+1. "Hein?"
+2. The egg wobbles, with the cracking sounds.
+3. Evolution music and shell fragments in OAM.
+4. The Pokémon appears, then its cry.
+5. "... sort de l'OEUF!", then the nickname question.
+6. The map is restored.
+
+**Tests:**
+
+- `breeding/b67_hatch_steps.py`: cycles x 256 exactly, several eggs, eggs in a box untouched,
+  save and reload, bike and surf;
+- `b67_hatch_scene.py`: video with sound, texts, nickname yes and no, Pokédex, happiness 120,
+  HP, follower reload.
+
+**Visual review:** the hatching video frame by frame, compared with Crystal.
+
+### B6.8 Follower back view (Yellow)
+
+**Direction:**
+
+- It comes from the follower's own step, as Pikachu.
+- `FollowerTrack` (`engine/overworld/follower.asm` l.156-165) adds `BIT_FOLLOWER_UP`. After a
+  map connection, the direction comes from the player's last step.
+
+**Display:**
+
+- `FollowerWriteOAM` uses the back tiles (VRAM bank 1, tiles 8-15, 2 frames) without mirroring
+  when the follower goes up.
+- In the other three directions nothing changes: front view going down, icon on the left,
+  mirrored icon on the right.
+
+**Loading:**
+
+- `FollowerLoadIcon` copies the back view too.
+- A species without a back view gets a copy of its icon instead, so there is no special branch.
+
+**Data:**
+
+- Section "Follower Backs", 128 bytes per species, about 25 KiB, in the new banks of the 2 MB
+  ROM.
+
+**Graphics:**
+
+- Source: `graphics/pokemon/*/overworld.png` of pokeemerald-expansion, to be credited in the
+  docs like the other borrowings.
+- A script `tools/gx/follower_backs.py` reduces each sprite to 16x16 in 4 colors, taking the
+  icon's palette to stay consistent.
+- The result is then retouched by hand on a grid, as for `hoenn_icons.py`.
+- Work goes by batches of about 30 species, each with a review sheet (back, front and icon side
+  by side, enlarged) in `~/Images/pokemon-gx-tests/follower/`. A back view that is unreadable
+  or inconsistent with the icon is redone before the next batch.
+
+**Tests:**
+
+- `follower/b68_back_view.py`: tiles, no mirroring, alternation of the 2 frames, direction kept
+  when stopped, fallback to the icon, VRAM identical to the `.2bpp`, tall grass, 30 and 60 fps;
+- update of `b45_follower.py`.
+
+**Video:** the follower in the 4 directions, for several species.
+
+### Budget and risks
+
+| Resource | Consumption |
+|----------|-------------|
+| ROM0 | 0 bytes |
+| Battle Core | -2 bytes (room gained) |
+| WRAM0 | 0 bytes |
+| SRAM bank 1 | 257 bytes |
+| ROMX | about 8 KiB of code and data, plus about 25 KiB of back views, in the new half of the 2 MB ROM |
+
+**Risks:**
+
+- **Main:** a reader of the species list that forgets the egg. The `b64_reader_audit.py` audit
+  covers it.
+- **No way back:** a v3 save cannot be read again by an older build.
+- **The 2 MB ROM** changes the header and `roms.sha1`.
+- **The harness** needs `sram(bank, addr)`, `give_egg` and `walk_steps`.
+
+### Docs (in English)
+
+- **New pages:** `docs/gender.md`; `docs/breeding.md`, with a Mermaid sequence diagram of the
+  egg flow and a state diagram of the egg.
+- **Updated pages:** `daycare.md`, `follower.md`, `happiness.md`, `shiny.md`,
+  `alpha-pokemon.md`, `status-screen.md`, `french.md`, `new-pokemon.md`, `tooling.md`,
+  `tests/README.md`, `next-ideas.md`, the progress page and this plan.
+
+### Verification
+
+- At each step: `make check`; the full suite
+  (`GX_PYTHON=<venv>/bin/python GX_WORKDIR=<scratch> tools/gx/run_tests.sh`); the new tests, as
+  video for the visible steps.
+- At the end: Opus review of the whole diff; old-save test; delivered videos (full egg flow:
+  deposit of two Pokémon, old man, hatching; follower in the 4 directions); capture sheets for
+  gender; delivery of the ROM in `~/Pokemon-GX/` with an update of `NOUVEAUTES.md`.
