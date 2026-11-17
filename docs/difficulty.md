@@ -9,6 +9,13 @@ the original game set to `$ff` and never read.
 | 0 | `BIT_HARD_MODE` | DIFFICILE (HARD) difficulty |
 | 1 | `BIT_LEVEL_CAP` | level cap by badges |
 
+Both questions show a two-option box on the right of the screen (columns 8-19 and
+14-19, rows 7-11), where Red's centered picture stands (columns 6-12, rows 4-10). Like
+the naming menus, the picture makes room: `OakSpeechSettingsPicLeft` slides it to
+columns 0-6 after the warning text, and `OakSpeechSettingsPicBack` clears what the menus
+left and slides it back before Oak's last words (both in `oak_speech2.asm`, reached with
+`callfar` / `jpfar` from `ChooseGameSettings`).
+
 `$ff` (saves made before the setting existed) reads as NORMAL without level cap:
 `IsHardMode` (home bank) and `GetLevelCapFar` both test it first. New games start
 at 0, and the debug New Game (which skips the speech) stays NORMAL.

@@ -77,6 +77,12 @@ check("NORMAL / DIFFICILE choice, box fits to the right edge",
       has(gx, "NORMAL", "DIFFICILE") and gx.screen_text(8, 7, 1) == "┌" and gx.screen_text(19, 7, 1) == "┐"
       and gx.screen_text(8, 11, 1) == "└", [gx.screen_text(8, r, 12) for r in range(7, 12)])
 check("cursor on NORMAL (column 9)", gx.screen_text(9, 8, 1) == "▶", gx.screen_text(8, 8, 12))
+BLANK = 0x7F
+pic_tiles = lambda c0, c1: sum(gx.tile(c, r) != BLANK for c in range(c0, c1 + 1) for r in range(4, 11))
+# polish: the player's pic slid to columns 0-6, the menu box (8-19) no longer covers it
+check("settings: the player's pic slid left, clear of the menu box (column 7 blank)",
+      pic_tiles(0, 6) > 20 and all(gx.tile(7, r) == BLANK for r in range(4, 12)),
+      [[hex(gx.tile(c, r)) for c in range(0, 9)] for r in (4, 7, 10)])
 gx.press("down", after=10)
 check("cursor on DIFFICILE", gx.screen_text(9, 10, 1) == "▶" or gx.screen_text(9, 9, 1) == "▶",
       [gx.screen_text(8, r, 12) for r in range(7, 12)])
@@ -88,6 +94,14 @@ gx.tick(20)
 gx.snap("settings_level_cap")
 check("level cap question", has(gx, "prochain CHAMPION", "d'ARENE?", "OUI", "NON"), dump(gx))
 gx.press("a")                                       # YES
+gx.watch("OakSpeechSettingsPicBack")
+assert gx.until_called("OakSpeechSettingsPicBack", None, max_frames=600), "the pic never slides back"
+gx.tick(40)
+gx.snap("settings_pic_back")
+check("settings: the pic back in the middle (columns 6-12), no menu leftover around it",
+      pic_tiles(6, 12) > 20 and pic_tiles(0, 5) == 0 and pic_tiles(13, 19) == 0
+      and all(gx.tile(c, 11) == BLANK for c in range(20)),
+      [gx.screen_text(0, r, 20) for r in range(4, 12)])
 gx.until_called("OverworldLoop", max_frames=4000)
 gx.settle()
 check("HARD + level cap stored (wGameSettings)", gx.r8("wGameSettings") == 3, gx.r8("wGameSettings"))

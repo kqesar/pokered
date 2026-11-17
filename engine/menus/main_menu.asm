@@ -362,11 +362,12 @@ CableClubOptionsText:
 DisplayContinueGameInfo:
 	xor a
 	ldh [hAutoBGTransferEnabled], a
-	hlcoord 4, 7
+; (one column wider than the original box: "#DEX 193/193" takes 15 tiles)
+	hlcoord 3, 7
 	ld b, 8
-	ld c, 14
+	ld c, 15
 	call TextBoxBorder
-	hlcoord 5, 9
+	hlcoord 4, 9
 	ld de, SaveScreenInfoText
 	call PlaceString
 	hlcoord 12, 9
@@ -390,17 +391,18 @@ DisplayContinueGameInfo:
 PrintSaveScreenText:
 	xor a
 	ldh [hAutoBGTransferEnabled], a
-	hlcoord 4, 0
+; (one column wider than the original box: "#DEX 193/193" takes 15 tiles)
+	hlcoord 3, 0
 	ld b, $8
-	ld c, $e
+	ld c, $f
 	call TextBoxBorder
 	call LoadTextBoxTilePatterns
 	call UpdateSprites
-	hlcoord 5, 2
+	hlcoord 4, 2
 	ld de, SaveScreenInfoText
 	call PlaceString
-; the YES/NO box drawn afterwards covers column 5 of the last row: TEMPS starts one tile further
-	hlcoord 5, 8
+; the YES/NO box drawn afterwards covers columns 0-5 of the last row: TEMPS starts at column 6
+	hlcoord 4, 8
 	ld de, SaveScreenTimeText
 	call PlaceString
 	hlcoord 12, 2
@@ -468,7 +470,7 @@ SaveScreenInfoText:
 	next "TEMPS@"
 
 SaveScreenTimeText:
-	db " TEMPS@"
+	db "  TEMPS@"
 
 CheckForPlayerNameInSRAM:
 ; Check if the player name data in SRAM has a string terminator character

@@ -2,6 +2,7 @@
 Title, New Game (Oak's speech, naming screen), START menu, bag, party, status screen, Pokedex
 entry (height in m, weight in kg), battle menu and messages ("ennemi" after the name), PC, save
 box, shop ("¥" after the price), trainer card, options. Key French strings are asserted."""
+import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -151,6 +152,14 @@ check("save box: TEMPS fully visible beside the OUI/NON box", gx.screen_text(6, 
       repr(gx.screen_text(0, 8, 20)))
 check("save box: column 5 of that row is the OUI/NON border, not the T", gx.screen_text(5, 8, 1) != "T"
       and gx.tile(5, 8) == gx.tile(5, 9), (gx.tile(5, 8), gx.tile(5, 9)))
+# polish: the box is one column wider (3-19) so "POKéDEX 193/193" keeps its space
+owned = gx.screen_text(12, 6, 7)
+check("save box: a space between POKéDEX and the counts (owned/seen)",
+      gx.screen_text(4, 6, 8) == "POKéDEX " and re.fullmatch(r"[ \d]{2}\d/[ \d]{2}\d", owned)
+      and gx.screen_text(3, 0, 1) == "┌" and gx.screen_text(19, 0, 1) == "┐" and gx.screen_text(3, 6, 1) == "│",
+      [gx.screen_text(0, r, 20) for r in range(0, 10)])
+check("save box: labels aligned on column 4", [gx.screen_text(4, r, 6) for r in (2, 4)] == ["JOUEUR", "BADGES"],
+      [gx.screen_text(4, r, 6) for r in (2, 4)])
 back(3)
 
 # PC: the START menu entry once Bill linked his PC
