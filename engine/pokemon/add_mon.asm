@@ -298,6 +298,11 @@ AddPartyMon_WriteMovePP:
 ; adds enemy mon [wCurPartySpecies] (at position [wWhichPokemon] in enemy list) to own party
 ; used in the cable club trade center
 _AddEnemyMonToPlayerParty::
+	; GX: on another version the partner's byte is a catch rate, not a happiness:
+	; the received mon starts at 70, as Crystal's Time Capsule does
+	; (Link_ConvertPartyStruct1to2); a trade between two GX games resets it too.
+	ld a, BASE_HAPPINESS
+	ld [wLoadedMonHappiness], a
 	ld hl, wPartyCount
 	ld a, [hl]
 	cp PARTY_LENGTH

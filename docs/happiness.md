@@ -23,7 +23,7 @@ species' catch rate in Gen 1: written when a mon was created and never read agai
 It is now `Happiness` (`MON_HAPPINESS`, `wPartyMon1Happiness`, `wBattleMonHappiness`,
 `wBoxMon1Happiness`, `wDayCareMonHappiness`...), in `macros/ram.asm`. The struct size
 and layout are unchanged, so nothing moves and every copy routine (PC deposit and
-withdraw, Day Care, evolution, link trade) carries the value along for free.
+withdraw, Day Care, evolution) carries the value along for free.
 
 ```mermaid
 flowchart LR
@@ -31,12 +31,21 @@ flowchart LR
     B[LoadEnemyMonData<br/>wild battle mon] -->|70| S
     S -->|ChangeHappiness<br/>d = party index, e = event| S
     T[HappinessStep<br/>every 512 steps] --> S
-    S -->|copied as is| P[PC boxes, Day Care,<br/>evolution, link trade]
+    S -->|copied as is| P[PC boxes, Day Care,<br/>evolution]
+    L[_AddEnemyMonToPlayerParty<br/>cable trade] -->|70| S
 ```
 
 Creation: `AddPartyMon` (capture, gifts, in-game trades, trainer parties, a mon sent
 to a box) and the wild battle mon set `BASE_HAPPINESS` (70). A caught mon keeps 70:
 the box copy is the battle struct, written at battle start.
+
+Cable trade: the partner's party struct crosses the cable unchanged, and on vanilla Gen 1
+(or a GX build older than Batch 5) its byte 7 is a catch rate. As Crystal's Time Capsule
+(`Link_ConvertPartyStruct1to2` writes `BASE_HAPPINESS` in every Gen 1 mon it receives),
+`_AddEnemyMonToPlayerParty` (only the Trade Center calls it) sets 70 in `wLoadedMon` before
+the copy. The struct gives no way to tell a GX partner from another version, so a trade
+between two GX games resets the value too (default); Crystal keeps it between two Gen 2
+games. The mon given away leaves with its value, which the other game reads as it likes.
 
 ## ChangeHappiness
 
@@ -94,6 +103,12 @@ class is also the Rocket boss of the Hideout and Silph Co.). A generated trainer
 left the Elite Four and the Champion out; the review of the merge (B5.6) added them.
 
 No "level up where it was caught" bonus: Gen 1 has no catch location.
+
+Link battles (known difference, left as is): the faint hook also runs in a cable battle
+(Crystal's `UpdateFaintedPlayerMon` has no link check either), and Gen 1 only heals the
+party afterwards (`HealParty` in `CableClub_DoBattleOrTradeAgain`), so the drop stays.
+Crystal loses it: after a Colosseum battle it reloads the party saved before the link
+(`LoadPokemonData` in `engine/link/link.asm`). See [next-ideas.md](next-ideas.md).
 
 ### Steps
 
@@ -215,8 +230,8 @@ save carries the English species name as its nickname (the default nickname is t
 copied at capture), so the French game would show "BULBASAUR". `RenameEnglishNicknames`
 (`engine/pokemon/rename_english_nicks.asm`, floating ROMX, `callfar` from
 `UpgradeGXSave` for every version below 2) walks the same places as the happiness step
-(party, current box, day care mon, the SRAM boxes with their checksums written again)
-and, for each mon, compares the nickname with the English name **of its own species**:
+(party, current box, day care mon, the SRAM boxes with their checksums written again),
+plus the **Hall of Fame** records, and, for each mon, compares the nickname with the English name **of its own species**:
 only an exact match (the 10 padded letters, then the terminator) is replaced by the
 French name from `MonsterNames`. A real nickname, a name of another species, or a
 shorter / longer variant stays untouched. The English names are `EnglishMonsterNames`
@@ -226,7 +241,15 @@ English-only build; its glyphs (A-Z, 2, space, `- . '`, the gender signs) have t
 codes in the old and new charmaps. The step is idempotent: a version 2 save is never
 walked again, so a player who renames a mon back to an English name keeps it.
 
-The upgrade only touches WRAM and the SRAM boxes. A save from before Batch 5 has no
+The Hall of Fame (`sHallOfFame`, SRAM bank 0, no checksum) records each team when the
+Champion is beaten: per mon `HOF_MON` (16) bytes, species, level and the nickname it had
+then, 6 records per team (a smaller team ends with a `$ff` species, the records after it
+are 0). The step walks the `wNumHoFTeams` first teams (`HOF_TEAM_CAPACITY`, 50, at most:
+beyond, the game drops the oldest) and renames the same way; a `$ff` or `0` species is not a
+species, so the end marker and the empty records are skipped by the species check. It
+runs whatever `BIT_HAS_CHANGED_BOXES` says.
+
+The upgrade only touches WRAM, the SRAM boxes and the Hall of Fame. A save from before Batch 5 has no
 clock either, so CONTINUE asks the time and writes the save at once (B5.6,
 `ContinueClockCheck`): the migrated party, box and version 1 reach the file then. If the
 game is reset before that, the next load migrates again from the file, and the SRAM boxes
@@ -315,11 +338,15 @@ holds an independent copy of Crystal's table):
 | `h5_base_and_storage.py` | base 70 for wild battle structs, captures into the party and the box, gifts, in-game trade; catch maths unchanged; PC deposit / withdraw (engine and Bill's PC menu), Day Care (engine and the Gentleman), Moon Stone evolution |
 | `h6_save_migration.py` | an "old" save (version 0, catch rates everywhere, 4 SRAM boxes, one full, one invalid) migrated, SRAM checksums, nothing else touched; a version 1 save left alone, values / step counter / phase saved |
 | `h7_double_faint.py` | both mons fainting on one move: the player's Self-Destruct (the foe seen first, `FAINTED` and `BEATENBYSTRONGFOE`) and the foe's (the player's mon first), one event each time |
+| `h8_link_trade.py` | cable trade: `AddEnemyMonToPlayerParty` with the partner's struct byte at 45 (a Gen 1 catch rate), 220, 0, 255 gives 70, every other byte, the OT and the nickname as sent, a full party refused; the call order in `TradeCenter_Trade` (source) |
 
 `save-compat/b5_nick_rename.py` writes default English nicknames into the old fixture
 (party, current box, day care) at version 0, 1 and 2: after CONTINUE the first two show
 the French names (custom, other-species and truncated nicknames untouched), the version
-2 save is untouched, and a SAVE plus reload keeps it. `h6_save_migration.py` covers the
+2 save is untouched, and a SAVE plus reload keeps it. It also writes Hall of Fame teams
+(a 4-mon team ended by `$ff`, a full team, a slot past the recorded ones; the version 1 save
+says 60 teams, so the 50th slot is renamed and the 51st is not) and reads them back from the
+written `.sav`. `h6_save_migration.py` covers the
 SRAM boxes and their checksums.
 
 B5.9 adds shared helpers in `tools/gx/evolution_tools.py` and six scripts, played through

@@ -8,7 +8,12 @@ box nicknames are all custom there), with default English nicknames written in t
 After CONTINUE: a nickname that is EXACTLY its own species' English name is the French name
 (party, current box, day care mon), any other nickname is untouched (custom, another
 species' name, a prefix of the name), the version is 2, and a START > SAVE then a reload
-keeps it all. The SRAM boxes are covered by happiness/h6_save_migration.py."""
+keeps it all. The SRAM boxes are covered by happiness/h6_save_migration.py.
+
+The Hall of Fame records (SRAM bank 0, no checksum; the fixture has none, so they are
+crafted: species, level, nickname per record) follow the same rule: in the recorded teams
+only (wNumHoFTeams, HOF_TEAM_CAPACITY = 50 at most: the v1 save says 60 teams, so team 49 is
+renamed and the record at slot 50 is not), up to a $ff species or 6 records."""
 import re
 import sys
 import pathlib
@@ -57,6 +62,10 @@ def a(sym):
     return SYM[sym][1]
 
 
+HOF_MON, HOF_TEAM = 0x10, 6 * 0x10
+hof_pos = lambda team, rec: a("sHallOfFame") - 0xA000 + team * HOF_TEAM + rec * HOF_MON  # SRAM bank 0
+
+
 def fpos(addr):  # file offset of an address of SRAM bank 1
     return 0x2000 + addr - 0xA000
 
@@ -72,6 +81,16 @@ PARTY = {0: ("PIKACHU", True), 1: ("MUNCHLAX", True), 2: ("SNORLAX", False), 3: 
          4: ("ALAKAZA", False), 5: (None, False)}
 BOX = {0: ("HAPPINY", True), 1: ("RHYPERIOR", True), 2: ("SNORLAX", True)}
 DAYCARE = ("MUNCHLAX", True)  # the day care mon (species of the second party mon)
+# Hall of Fame records: (party slot "p<n>" or box slot "b<n>" for the species, nickname, default?)
+HOF_A = [("p0", "PIKACHU", True), ("p1", "MUNCHLAX", True), ("p2", "SNORLAX", False), ("p3", "ROUGE", False)]  # + $ff
+HOF_B = [("b0", "HAPPINY", True), ("b1", "RHYPERIOR", True), ("b2", "SNORLAX", True),
+         ("p4", "ALAKAZA", False), ("p1", "MUNCHLAX", True), ("p5", "MIME JR.", True)]  # 6 records, no $ff
+HOF_C = [("b1", "RHYPERIOR", True)]  # a team slot past the recorded ones: never touched
+
+
+def hof_layout(version):
+    """(wNumHoFTeams, team slot of HOF_A, of HOF_B, of HOF_C) for a crafted save."""
+    return (60, 0, 49, 50) if version == 1 else (2, 0, 1, 2)
 
 
 def craft(version, path):
@@ -90,6 +109,17 @@ def craft(version, path):
     data[off_main("wDayCareMonName"):off_main("wDayCareMonName") + NAME_LEN] = bytes(enc(DAYCARE[0]))
     data[off_main("wDayCareMonSpecies")] = party_species[1]
     data[off_main("wGXSaveVersion")] = version
+    count, *slots = hof_layout(version)
+    data[off_main("wNumHoFTeams")] = count
+    for team, recs in zip(slots, (HOF_A, HOF_B, HOF_C)):
+        for i, rec in enumerate(recs + [None] * (6 - len(recs))):
+            p = hof_pos(team, i)
+            if rec is None:  # the game zeroes the records after the $ff one
+                data[p:p + HOF_MON] = bytes([0xFF if i == len(recs) else 0] + [0] * (HOF_MON - 1))
+                continue
+            src, nick, _ = rec
+            sp = (party_species if src[0] == "p" else box_species)[int(src[1])]
+            data[p:p + HOF_MON] = bytes([sp, 50] + enc(nick) + [0] * (HOF_MON - 2 - NAME_LEN))
     if version >= 1:  # the happiness bytes of a Batch 5 save are 70, not a catch rate
         for i in range(6):
             data[off_party("wPartyMon1Happiness") + i * 44] = 70
@@ -99,6 +129,23 @@ def craft(version, path):
     data[fpos(a("sMainDataCheckSum"))] = (~sum(data[start:end])) & 0xFF
     path.write_bytes(bytes(data))
     return party_species, box_species
+
+
+def verify_hof(tag, sav, version, renamed, party_species, box_species):
+    """The Hall of Fame records in a .sav file written after the load."""
+    count, *slots = hof_layout(version)
+    check(f"{tag}: wNumHoFTeams kept", sav[off_main("wNumHoFTeams")] == count, sav[off_main("wNumHoFTeams")])
+    for team, recs, recorded in zip(slots, (HOF_A, HOF_B, HOF_C), (True, True, False)):
+        for i, (src, nick, is_default) in enumerate(recs):
+            p = hof_pos(team, i)
+            sp = (party_species if src[0] == "p" else box_species)[int(src[1])]
+            want = french(sp) if (is_default and renamed and recorded) else enc(nick)
+            have = list(sav[p + 2:p + 2 + NAME_LEN])
+            check(f"{tag}: HoF team {team} record {i} ({nick}{', default' if is_default else ''})",
+                  have == want and sav[p] == sp and sav[p + 1] == 50, bytes(sav[p:p + 2 + NAME_LEN]).hex())
+        if len(recs) < 6:
+            check(f"{tag}: HoF team {team}: the $ff end and the zeroed records kept",
+                  sav[hof_pos(team, len(recs))] == 0xFF and not any(sav[hof_pos(team, len(recs) + 1):hof_pos(team + 1, 0)]))
 
 
 def nicks(gx, base, n):
@@ -145,12 +192,16 @@ def variant(label, version, renamed):
     out, rtc = gx.work / f"{label}_resaved.sav", gx.work / f"{label}_resaved.rtc"
     gx.stop_save(out, rtc)
     gx.close()
+    verify_hof(f"{label} saved", out.read_bytes(), version, renamed, party_species, box_species)
     gx = GX(f"b5_nick_{label}_2", debug=False, sav=out, rtc=rtc)
     gx.encounters = False
     check(f"{label}: reload reaches the overworld", gx.continue_game())
     gx.settle(stable=20)
     verify(gx, f"{label} reloaded", 2, renamed, party_species, box_species, custom)
+    out2 = gx.work / f"{label}_reloaded.sav"
+    gx.stop_save(out2)
     gx.close()
+    verify_hof(f"{label} reloaded", out2.read_bytes(), version, renamed, party_species, box_species)
 
 
 variant("v0", 0, True)
