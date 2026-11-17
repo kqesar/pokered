@@ -1,5 +1,8 @@
 # GX scripted tests
 
+The game is French (Batch 5): the tests assert the labels and texts the game prints, quoted below as
+they appear ([docs/french.md](../../../docs/french.md)).
+
 Headless PyBoy runs built on [`../harness.py`](../harness.py). Each script drives the
 debug ROM through a feature and prints the values it checks; with `video=True` it
 records `~/Images/pokemon-gx-tests/<feature>/<name>.mp4` (with sound) plus PNG
@@ -29,27 +32,27 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `battle-rules/t12_battle_scenarios.py` | modern battle rules (battles) | option screen, wake-up turn, poison, thaw, capture |
 | `trainer-ai/g3_trainer_ai.py` | trainer AI (unit) | move choices, party ratings, switch decisions |
 | `trainer-ai/g3_smart_switch_battle.py` | trainer AI (battle) | Bruno withdraws Hitmontop for Steelix |
-| `difficulty/g2_new_game.py` | New Game settings (release ROM) | HARD + level cap chosen in Oak's speech |
-| `difficulty/g2_difficulty.py` | HARD and level cap | caps, level bonus, Rare Candy, HARD trainer battle |
+| `difficulty/g2_new_game.py` | New Game settings (release ROM) | DIFFICILE + level cap chosen in Oak's speech |
+| `difficulty/g2_difficulty.py` | DIFFICILE and level cap | caps, level bonus, Rare Candy, DIFFICILE trainer battle |
 | `quality-of-life/q3_quality_of_life.py` | phase 3 | reusable TMs, Repel prompt, catch exp, PC, low HP alarm, Surf speed |
 | `quality-of-life/q3_bill_and_mart.py` | phase 3 | Bill links the PC, one TM copy in shops (into the TM case) |
-| `quality-of-life/p4_exp_share.py` | EXP. SHARE option | exp of a non-fighter with the option OFF / ON |
+| `quality-of-life/p4_exp_share.py` | MULTI EXP. option (`BIT_EXP_SHARE`) | exp of a non-fighter with the option NON / OUI |
 | `pokedex-pages/g6_pokedex_pages.py` | Pokédex pages | base stats and evolution pages of 4 species (page counts checked) |
 | `shiny/s1_shiny.py` | shiny Pokémon | DV rule, shiny colors and sparkle in battle, status screen |
 | `post-game-battles/g8_post_game_battles.py` | post-game battles | random trainers and the mirror match |
 | `daycare/g9_daycare.py` | Day Care | exp per step with badges, missed moves with the forget dialog, evolution, level cap at withdrawal |
 | `status-screen/g10_dv_viewer.py` | DV panel | SELECT on the status screen (menu and battle): values, boxes restored, page 2, battle screen back |
-| `gx-guide/t17_gx_guide.py` | GX guide NPC | topic menu, every text page (cursor, no character under the ▼), CANCEL |
+| `gx-guide/t17_gx_guide.py` | GX guide NPC | topic menu, every text page (cursor, no character under the ▼), RETOUR |
 | `pokedex-pages/g6_area_fishing.py` | Pokédex AREA | super rod maps listed (unit, every fished species), nests of Horsea / Seadra |
-| `quality-of-life/q7_pc_box.py` | PC BOX (START menu) | entries before / after Bill, full-height box, wrap, PC over the map, back to the menu, Cable Club |
+| `quality-of-life/q7_pc_box.py` | PC (START menu) | entries before / after Bill, full-height box, wrap, PC over the map, back to the menu, Cable Club |
 | `new-pokemon/e_hoenn_icons.py` | Gen 3 party icons | both frames of the 6 icons in VRAM equal the `.2bpp`, party menu capture |
-| `move-info-box/g12b_move_info_box.py` | move info box under lists | box text vs move data (bag, battle bag, TM shop, tutor; GEN 1 / MODERN), frame, tiles restored, FIGHT accuracy rounding |
+| `move-info-box/g12b_move_info_box.py` | move info box under lists | box text vs move data (bag, battle bag, TM shop, tutor; GEN 1 / MODERN), frame, tiles restored, ATTAQ accuracy rounding |
 | `overworld-movement/f6_field_moves_no_hm.py` | field moves without HMs | party menu lists vs learnsets, 4-entry limit, prompt helper, FLY, SURF prompt end to end |
-| `quality-of-life/b42_tm_case.py` | TM case | machines to the case, one TM CASE, older-save migration, list order, info box, NO / teach, back to the bag, battle, PC, empty |
+| `quality-of-life/b42_tm_case.py` | TM case | machines to the case, one BOITE CT, older-save migration, list order, info box, NON / teach, back to the bag, battle, PC, empty |
 | `overworld-movement/b44_overworld_60fps.py` | 60 fps overworld | options page 4, frames per step and scroll per frame (walk, run, bike, bike + B), sprites, map scripts, ledge arc, Pewter escort, spinner, door |
 | `overworld-movement/b44b_60fps_side_by_side.py` | 60 fps overworld (video) | 30 and 60 fps side by side at 60 fps, same cell after each run |
 | `follower/b45_follower.py` | follower Pokémon | path, facing, per-frame position at 30 / 60 fps, talking, START menu, bike, fainted, option, new and shiny lead, door, connection, grass, ledge, battle |
-| `mega-evolution/b46_mega.py` | Mega Evolution | START refused / MEGA X / Y / none, Mewtwo X (stats from the formula, types, HUD, party untouched), once per battle, back in after a switch, Lance's Mega Salamence, Oak's KEY STONE, the 4F stone counters |
+| `mega-evolution/b46_mega.py` | Mega Evolution | START refused / ◆MEGA X / Y / none, Mewtwo X (stats from the formula, types, HUD, party untouched), once per battle, back in after a switch, Lance's Mega Salamence, Oak's KEY STONE, the 4F stone counters |
 | `alpha-pokemon/a5_alpha.py` | alpha Pokémon | intro text, level, DVs, deeper cry, EXP boost, caught DVs, plain and static encounters |
 | `french/b51_french_glyphs.py` | French font (B5.1) | code points of the accents / elisions, VRAM tiles = `font.png` in the START menu, party, bag, Pokédex, status screen, trainer card and battle, no clash with the EXP bar, sheet decoded back by `screen_text`, Pokédex m / k / g tiles |
 | `french/b52_french_tour.py` | Official French text (B5.2) | screen tour with captures: title, New Game (player names, naming screen), START menu, bag, party, status screen (2 pages), Pokédex entry (TAI / PDS, m / kg tiles), trainer card, save box (TEMPS clear of the OUI/NON border), PC, battle menu and "ennemi" after the name, shop with "¥" after the price |
@@ -59,7 +62,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `french/b53_scripts_dialogues.py` | French map-script text (B5.3) | Bill's PC link, Game Designer + CHARMECHROMA, Cinnabar fossil, Indigo Plateau lobby (Oak's GEMME SESAME and rematch offer, Battle Maniac), SURF / COUPE prompts, DIFFICILE menu string; key phrases asserted, dialogues captured |
 | `french/b53_ui_screens.py` | GX interface in French (B5.3) | captures and French strings of New Game settings (NORMAL / DIFFICILE box), the 4 OPTION pages, party / status (modern split and GEN 1, DV panel), Pokédex GX pages, GX guide, Move Tutor / Reminder / Deleter with the info box, TM case (empty too), Celadon mart, mega prompt, DMG error text; the PV / N / arrow HUD tiles equal the graphics files |
 | `happiness/r1_return_unit.py` | Return / Frustration (B5.10, unit) | move data, French names, tables; power for every happiness 0-255 on both sides, minimum 1; loaders; damage formula; physical with GEN 1 / MODERN |
-| `happiness/r2_return_battle.py` | Return / Frustration (B5.10, battles) | damage at 0 / 70 / 255, FIGHT menu power and names, the enemy using them, Mirror Move, forced and random Metronome |
+| `happiness/r2_return_battle.py` | Return / Frustration (B5.10, battles) | damage at 0 / 70 / 255, ATTAQ menu power and names, the enemy using them, Mirror Move, forced and random Metronome |
 | `happiness/r3_return_tutor.py` | Return / Frustration (B5.10, Move Tutor) | compatibility of every species, prices, 26-entry list, info box, paid flow, refused mon, already known |
 | `french/b53_data.py` | French GX data (B5.3) | names fit their fields (species 10, items and moves 12, Pokédex categories 10), Pokédex texts 2 pages of 3 lines within 18 / 17 tiles, no English left; screens: Pokédex entry (name, category, both pages) of Crobat, Blissey, Espeon, Tyranitar and Annihilape, the bag, a battle against a GX species and the FIGHT menu of a mega-evolved Mewtwo with the GX moves |
 | `shiny/g17_shiny_charm.py` | Shiny Charm | gift with the Diploma (texts, once), 1 roll without / 3 with the charm, shiny roll kept |
@@ -87,21 +90,21 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `happiness/b59_learnsets.py` | learnsets after the evolutions | moves learned after an evolution, wild move sets of 25 species |
 | `happiness/b511_units.py` | rater, haircut and daily-flag code (B5.11, unit) | tiers for 0-255, brothers' data vs Crystal's, `HaircutRoll` on 256 bytes, `RefreshDailyFlags` (new day, 139 -> 0, 140-day blind spot), layout |
 | `happiness/b511_rater.py` | happiness rater (B5.11) | Fan Club dialogue at the 12 tier edges, first mon rated, nothing changes |
-| `happiness/b511_haircut.py` | haircut brothers (B5.11) | days (two weeks), prices, gains, once a day, NO / B / money edge, 255, day wrap |
+| `happiness/b511_haircut.py` | haircut brothers (B5.11) | days (two weeks), prices, gains, once a day, NON / B / money edge, 255, day wrap |
 | `happiness/b511_daisy.py` | Daisy's grooming (B5.11) | 15:00-15:59 only, per band, once a day, old scripts intact, wrap |
 | `happiness/b511_npc_layout.py` | new NPCs (B5.11) | object / text tables of the 4 changed maps, reachable cells |
 | `happiness/b511_texts.py` | new French texts (B5.11, static) | glyphs, vocabulary, spacing, endings, tiers, width linter |
 | `follower/b511_follower_talk.py` | follower remark (B5.11) | six happiness tiers at their edges, cry, new lead |
 | `day-night/b511_trainer_card_clock.py` | trainer card clock (B5.11) | weekday + HH:MM, 7 days, 25 times, offset, wrap, static while open |
-| `save-compat/b511_old_save_daily.py` | daily flags on an old save (B5.11) | 3 bytes 0, Daisy grooms, SAVE, reload keeps flag and day, next day again |
+| `save-compat/b511_old_save_daily.py` | daily flags on an old save (B5.11) | 3 bytes 0, Daisy grooms, SAUVER, reload keeps flag and day, next day again |
 | `happiness/b5_merge_interactions.py` | Batch 5 steps together | Espeon / Umbreon with the colors on (3 palette styles, 4 hours), the old save's Return 28 / Frustration 74 at happiness 70, the trainer card untinted at night / morning, daily flags with a day + period change (and the 139 -> 0 wrap) |
-| `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, CANCEL |
+| `gx-guide/t17b_viridian_guide.py` | GX guide in Viridian | same topic menu in Viridian Pokémon Center, RETOUR |
 | `shiny/s2_shiny_showcase.py` | shiny showcase | one battle, both sides shiny (2 sparkles, colors), status screen ★ — a video to watch |
 | `day-night/b56_layout.py` | MBC3 clock (B5.6) | header `$10`, no `$6000` write left, saved clock bytes inside the old `ds` filler, old save sizes |
 | `day-night/b56_rtc_timing.py` | RTC access timing (review) | every RTC access of `GetClock` / `SetClock` 8+ M-cycles after the previous one (4 µs in double speed), from the machine code; no emulator |
 | `day-night/b56_time_of_day.py` | clock | 24 hours, boundaries 3:59 / 9:59 / 17:59 / 23:59 crossed by the running clock, offset carries, 30 and 60 fps walking, `UpdateTime` called from a test |
 | `day-night/b56_days.py` | clock | midnight, weekday, `wStartDay`, 140-day wrap, 256 bit, day 511 |
-| `day-night/b56_clock_set_screen.py` | clock-set screens (video) | New Game: French texts, boxes and arrows, wrap-around, NO, offsets, Oak goes on |
+| `day-night/b56_clock_set_screen.py` | clock-set screens (video) | New Game: French texts, boxes and arrows, wrap-around, NON, offsets, Oak goes on |
 | `day-night/b56_clock_variants.py` | clock-set screens | ~50 scripted answers against awkward RTC values, all weekdays / hours, response text per period |
 | `day-night/b56_save_reload.py` | save + power cycle | time kept, 4 h off counted, day to night while off, clock keeps running |
 | `day-night/b56_title_reset.py` | Down+Select+B | clock set again from the title screen, saved; other combinations do nothing; Up+Select+B unchanged |

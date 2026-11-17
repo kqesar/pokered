@@ -1,8 +1,8 @@
 # Follower Pokémon
 
 The lead party Pokémon walks one cell behind the player, like Pikachu in Yellow or
-every Pokémon in HeartGold / SoulSilver. **Options → page 4 → FOLLOWER POKéMON:
-ON / OFF** (`wOptions3` bit 1, ON by default: the bit means OFF).
+every Pokémon in HeartGold / SoulSilver. **Options → page 4 → POKéMON SUIVEUR:
+OUI / NON** (`wOptions3` bit 1, ON by default: the bit means OFF).
 
 ## Behaviour
 

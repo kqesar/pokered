@@ -50,14 +50,14 @@ flowchart TD
     S -->|other| T[its text]
     S -->|nothing| F[FieldMoveOnA]
     F -->|cut tree| C{party mon with CUT<br>+ CASCADEBADGE?}
-    C -->|yes| CP["Want X to use CUT?" → UsedCut]
-    C -->|no| CI["This tree looks like it can be CUT down!"]
+    C -->|yes| CP["Utiliser COUPE avec X?" → UsedCut]
+    C -->|no| CI["Cet arbre semble pouvoir être coupé!"]
     F -->|water / shore, not surfing| W{SURF + SOULBADGE?}
-    W -->|yes| WP["Want X to use SURF?" → UseItem SURFBOARD]
+    W -->|yes| WP["Utiliser SURF avec X?" → UseItem SURFBOARD]
     W -->|no| nothing
     B --> R{STRENGTH not active,<br>party mon + RAINBOWBADGE?}
-    R -->|yes| RP["Want X to use STRENGTH?" → PrintStrengthText]
-    R -->|no| RI["This requires STRENGTH to move!"]
+    R -->|yes| RP["Utiliser FORCE avec X?" → PrintStrengthText]
+    R -->|no| RI["Sans FORCE, ça ne bougera pas!"]
 ```
 
 - The prompts are **predef texts** (`CutTreePromptScript`, `SurfPromptScript`), so
@@ -74,8 +74,8 @@ flowchart TD
 
 Rock Tunnel is the only dark map (`wMapPalOffset = 6`, set when warping into it).
 Both its map scripts call `FlashPromptIfDark` first: if the cave is still dark, the
-player has the BOULDERBADGE and a party mon knows FLASH, it shows "It's dark here.
-Want X to use FLASH?" once. YES clears `wMapPalOffset` (the overworld loop reloads the
+player has the BOULDERBADGE and a party mon knows FLASH, it shows "Il fait sombre.
+Utiliser FLASH avec X?" once. OUI clears `wMapPalOffset` (the overworld loop reloads the
 palette). "Once" = once per map entry: `BIT_CUR_MAP_FLASH_OFFERED` (bit 0 of
 `wCurrentMapScriptFlags`) is reset in `ResetUsingStrengthOutOfBattleBit`, which runs
 on a real map entry but not when coming back from a battle.
@@ -92,7 +92,7 @@ so the progression gates do not move.
 
 | Where | Rule |
 |-------|------|
-| Party menu (START > POKéMON > mon) | the field moves the mon knows, then the HMs from the bag it can learn (CUT, FLY, SURF, STRENGTH, FLASH order), 4 entries at most (the menu box and `wFieldMoves` hold 4) |
+| Party menu (START > POKéMON > mon) | the field moves the mon knows, then the HMs from the bag it can learn (COUPE, VOL, SURF, FORCE, FLASH order), 4 entries at most (the menu box and `wFieldMoves` hold 4) |
 | A-button prompts (CUT tree, water, boulder) and the FLASH prompt | first party mon that knows the move, else the first one able to learn the owned HM |
 
 ```mermaid
@@ -118,4 +118,4 @@ flowchart LR
 Test: `tools/gx/tests/overworld-movement/f6_field_moves_no_hm.py` (video): party
 menus of Lapras, Pidgeot and Mew without / with the HMs against their learnsets, the
 4-entry limit, the prompt helper for CUT / STRENGTH / FLASH, FLY from the party menu,
-and the SURF prompt naming Lapras, then surfing.
+and the SURF prompt ("Utiliser SURF avec LAPRAS?") naming Lapras, then surfing.

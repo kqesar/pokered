@@ -1,13 +1,13 @@
 # Day Care
 
-The Route 5 Day Care keeps its Gen 1 deal (one Pokémon, ¥100 + ¥100 per level gained,
+The Route 5 Day Care (PENSION) keeps its Gen 1 deal (one Pokémon, ¥100 + ¥100 per level gained,
 no HM moves) with three changes taken from Shin Pokémon (roadmap item G9):
 
 | Change | Gen 1 | GX |
 |---|---|---|
 | Experience per step | 1 | 1 + number of badges (9 with all 8) |
 | Moves on withdrawal | `WriteMonMoves` silently overwrites the oldest moves with every level-up move up to the new level | each move learned between the deposit level (excluded) and the new level is offered like at a level up: the player picks the move to forget, or skips it |
-| Evolution | none: the mon comes back unevolved and evolves at its next level up | it evolves on the spot if its new level allows it |
+| Evolution | none: the mon comes back unevolved and evolves at its next level up | it evolves on the spot if its new level allows it (level, or happiness at 220 and the right time of day) |
 | Level cap | n/a | with the level cap option ([difficulty.md](difficulty.md)) the mon cannot come back above the cap; the extra experience is lost |
 
 ## Why
@@ -32,15 +32,15 @@ sequenceDiagram
     P->>S: talk to the gentleman
     S->>S: CalcLevelFromExperience → level d
     S->>S: GetLevelCapFar(box level) → cap<br/>d ≥ cap: d = cap, exp = CalcExperience(cap)
-    S->>P: "has grown by N levels… pay ¥X?"
-    P->>S: YES
+    S->>P: "Ses niveaux ont augmenté de N!" then "Donne-moi ¥X et je te rends ton POKéMON."
+    P->>S: OUI
     S->>S: remove from Day Care, add to party (last slot), max HP
-    S->>Q: farcall after "Thank you! Here's your POKéMON!"
+    S->>Q: farcall after "<PLAYER> récupère X!"
     loop learnset entries with start level < level ≤ d
         Q->>E: LearnMove (skipped if the move is known)
-        E->>P: "delete an older move?" / "which move?"
+        E->>P: the standard "forget a move?" / "which move?" prompts (in French)
     end
-    Q->>E: TryEvolvingMon (level evolutions only)
+    Q->>E: TryEvolvingMon (level and happiness evolutions)
     E->>P: evolution scene (B cancels)
     Q->>S: screen restored if it evolved
 ```
@@ -67,11 +67,11 @@ battle and `LearnMove` does not touch it.
 - **The learnset scanned is the deposited species'.** Moves that only the evolved form
   learns between the two levels are not offered (the evolution itself teaches the moves
   of its exact level, as in Gen 1).
-- Trade and item evolutions are never triggered here.
+- Trade and item evolutions are never triggered here; happiness evolutions are (the happiness is kept in the Day Care, see [happiness.md](happiness.md#evolutions-b59)).
 - The HM restriction stays: a mon that knows an HM move is refused at deposit.
 
 ## Tests
 
 | Test | Covers |
 |---|---|
-| `tools/gx/tests/daycare/g9_daycare.py` (video `g9_daycare.mp4`) | deposit; exp per step with the debug ROM's 7 badges (+8 per step); Pidgey 5 → 20: QUICK ATTACK learned in the free slot, WHIRLWIND with the forget dialog (TACKLE forgotten), evolution into Pidgeotto; HARD + level cap: Pidgeotto 20 with level-60 exp comes back as Pidgeot at the cap (55) with the cap level's exact exp |
+| `tools/gx/tests/daycare/g9_daycare.py` (video `g9_daycare.mp4`) | deposit; exp per step with the debug ROM's 7 badges (+8 per step); Pidgey (ROUCOOL) 5 → 20: VIVE-ATTAQUE learned in the free slot, CYCLONE with the forget dialog (CHARGE forgotten), evolution into Pidgeotto (ROUCOUPS); DIFFICILE + level cap: Pidgeotto 20 with level-60 exp comes back as Pidgeot (ROUCARNAGE) at the cap (55) with the cap level's exact exp |

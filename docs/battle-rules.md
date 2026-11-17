@@ -1,6 +1,6 @@
 # Battle rules: GEN 1 / MODERN
 
-**Options → page 3 → BATTLE RULES** switches a group of battle mechanics between the
+**Options → page 3 → REGLES COMBAT** (MODERNE / GEN 1) switches a group of battle mechanics between the
 original Gen 1 behaviour and the modern games. It replaces the former SPECIAL SPLIT
 row and uses the same bit (`wOptions2` bit 4, `BIT_GEN1_BATTLE_RULES`): **0 = MODERN**,
 the default and the value in older saves, so saves that had the special split ON
@@ -50,7 +50,7 @@ setting runs the original code unchanged.
 | Critical hits | `CriticalHitTest` | `ModernCriticalHitTest` (rates 11 / 32 / 128 out of 256) |
 | Accuracy | `MoveHitTest.doAccuracyCheck` | scaled accuracy 255 → hit |
 | Sleep | `SleepEffect` (effects.asm), `RestEffect` (heal.asm), `Check*StatusConditions` | counter 2-4 (Rest 3); a counter reaching 0 wakes the mon and goes on with its move |
-| Freeze | `Check*StatusConditions` | `ModernThawCheck` (random < 52/256, "thawed out!") |
+| Freeze | `Check*StatusConditions` | `ModernThawCheck` (random < 52/256, "est dégelé!") |
 | Move choice while asleep / frozen | `MainInBattleLoop`, `SelectEnemyMove` | allowed, since the mon may wake up or thaw out (Gen 2+) |
 | Paralysis | `QuarterSpeedDueToParalysis` | `DropSpeedDueToParalysis` (shared by both settings) |
 | Poison | `HandlePoisonBurnLeechSeed` | `ModernPoisonExtraDamage` applies a second 1/16 |

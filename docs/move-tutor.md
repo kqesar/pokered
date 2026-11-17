@@ -1,13 +1,13 @@
 # Move Tutor, Move Reminder, Move Deleter
 
-Three NPCs in **Mr. Psychic's house** (Saffron City, south-east house) bring the
+Three NPCs in **Mr. Psychic's house** (MR. PSY in the French game; Saffron City = SAFRANIA, south-east house) bring the
 modern move services to Gen 1:
 
 | NPC | Sprite / position | Service | Cost |
 |-----|-------------------|---------|------|
-| Move Tutor | Gentleman (2, 1) | Teaches the 26 tutor moves (`CRUNCH` … `ZEN_HEADBUTT`, then `RETURN` and `FRUSTRATION`) to compatible species | 1500 / 3000 / 5000 ¥ |
-| Move Reminder | Super Nerd (0, 4) | Re-teaches a level-up move the mon could know at its level | free |
-| Move Deleter | Gramps (7, 5) | Forgets any move, **HMs included**, as long as one move remains | free |
+| Move Tutor (the MAITRE des ATTAQUES) | Gentleman (2, 1) | Teaches the 26 tutor moves (`CRUNCH` … `ZEN_HEADBUTT`, then `RETURN` and `FRUSTRATION`) to compatible species | 1500 / 3000 / 5000 ¥ |
+| Move Reminder (the RAPPELEUR) | Super Nerd (0, 4) | Re-teaches a level-up move the mon could know at its level | free |
+| Move Deleter (the EFFACEUR) | Gramps (7, 5) | Forgets any move, **HMs included**, as long as one move remains | free |
 
 Saffron is reachable once the Silph Co. guards leave, i.e. mid-game, when most of the
 GX moves start to matter (Steel / Dark / Fairy / Dragon / Ghost STAB).
@@ -25,10 +25,10 @@ flowchart TD
     L -- move --> P{Pay the price?}
     P -- no --> L
     P -- not enough money --> L
-    P -- yes --> M[Party menu TUTOR_PARTY_MENU<br/>ABLE / NOT ABLE]
+    P -- yes --> M[Party menu TUTOR_PARTY_MENU<br/>APTE / PAS APTE]
     M -- cancel --> L
-    M -- NOT ABLE / already known --> M
-    M -- ABLE --> LM[predef LearnMove<br/>may ask which move to forget]
+    M -- PAS APTE / already known --> M
+    M -- APTE --> LM[predef LearnMove<br/>may ask which move to forget]
     LM -- gave up --> L
     LM -- learned --> Pay[Subtract money] --> L
 
@@ -46,7 +46,7 @@ flowchart TD
 | Need | Reused piece | Change |
 |------|--------------|--------|
 | Scrolling move list with prices | `DisplayListMenuID` with `MOVESLISTMENU` (existed, unused: "XXX where is this used?") | prices come from `GetItemPrice`, which reads entry `id - 1` of the table at `wItemPrices`; the tutor points `wItemPrices` at `TutorMovePrices - (FIRST_TUTOR_MOVE - 1) * 3`, so the table only covers the tutor moves. `GetItemPrice`'s hard-coded bank `$f` for this list type became `BANK(TutorMovePrices)`. On selection, the list now fetches a move name (it used to call `GetName` on the item names). |
-| ABLE / NOT ABLE in the party menu | `TMHM_PARTY_MENU` path of the party menu | new type `TUTOR_PARTY_MENU` (same display, message "Teach which POKéMON?") |
+| APTE / PAS APTE in the party menu | `TMHM_PARTY_MENU` path of the party menu | new type `TUTOR_PARTY_MENU` (same display, message "Enseigner à quel POKéMON?") |
 | Compatibility test | `predef CanLearnTM` | moves `>= FIRST_TUTOR_MOVE` branch to `CanLearnTutorMove`, which tests a bit in `TutorCompatibility`. `tms.asm` moved out of the full *Battle Engine 1* bank into the tutor section so the branch is a plain `jp` (a far call would clobber the result in `c`). |
 | Learning, "forget a move?" | `predef LearnMove`, `CheckIfMoveIsKnown` | none |
 | Paying | `StringCmp` on `wPlayerMoney` / `hMoney`, `SubtractAmountPaidFromMoney` | none (same as the marts) |
@@ -121,7 +121,7 @@ Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2, Return 186, Frustration 186 (
 ## Test
 
 `tools/gx/tests/move-tutor/c_move_tutor.py` (see `tools/gx/tests/README.md`)
-(video `~/Images/pokemon-gx-tests/move-tutor/c_move_tutor.mp4`): Kadabra learns Shadow Ball
-(forgets Psybeam, money 20000 → 17000 ¥), Moonblast is NOT ABLE for the whole debug
-party, Kadabra remembers Teleport, Exeggutor forgets SURF (STRENGTH and its PP move
+(video `~/Images/pokemon-gx-tests/move-tutor/c_move_tutor.mp4`): Kadabra learns Shadow Ball (BALL'OMBRE)
+(forgets Psybeam (RAFALE PSY), money 20000 → 17000 ¥), Moonblast (POUV.LUNAIRE) is PAS APTE for the whole debug
+party, Kadabra remembers Teleport (TELEPORT), Exeggutor (NOADKOKO) forgets SURF (STRENGTH and its PP move
 up, slot 4 cleared).

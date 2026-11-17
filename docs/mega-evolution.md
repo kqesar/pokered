@@ -9,9 +9,9 @@ Scizor, Tyranitar, Aggron, Salamence.
 
 | Step | How |
 |------|-----|
-| KEY STONE | post-game: Prof. Oak gives it in the Indigo Plateau lobby the first time you talk to him after the Hall of Fame (then he offers his usual battle) |
-| MEGA STONES | Celadon Dept. Store 4F, two counters on the left (10 stones each), ¥9800 each, on sale from the start (useless until the KEY STONE) |
-| Mega evolving | in a battle, with the KEY STONE and the battle mon's stone in the bag: **START** in the FIGHT menu shows "◆MEGA" on the move box (Charizard and Mewtwo: "◆MEGA X", START again "◆MEGA Y", again nothing), then choose a move |
+| GEMME SESAME (`KEY_STONE`) | post-game: Prof. Oak (CHEN) gives it ("<PLAYER> reçoit une GEMME SESAME!") in the Indigo Plateau lobby the first time you talk to him after the Hall of Fame (then he offers his usual battle) |
+| MEGA-GEMMES (the 20 Mega stones, e.g. FLORIZARRITE, DRACAUFITE X / Y) | Celadon Dept. Store 4F (CELADOPOLE), two counters on the left (10 stones each), ¥9800 each, on sale from the start (useless until the GEMME SESAME) |
+| Mega evolving | in a battle, with the GEMME SESAME and the battle mon's stone in the bag: **START** in the ATTAQ menu shows "◆MEGA" on the move box (Charizard and Mewtwo: "◆MEGA X", START again "◆MEGA Y", again nothing), then choose a move; the turn then prints "<USER> réagit à la GEMME SESAME!" and "<USER> a MEGA-EVOLUE!" |
 | When | before both moves of the turn: the mega's new Speed decides who moves first (Gen 7 rule) |
 | Limits | once per battle; not while transformed; not in link battles |
 | Duration | until the battle ends or the mon faints; switched out and sent back in, it is mega again |
@@ -25,7 +25,7 @@ stats, types, picture and colors only.
 
 ```mermaid
 flowchart TD
-    M["FIGHT menu: START<br>CyclePlayerMegaChoice"] --> C[wPlayerMegaChoice]
+    M["ATTAQ menu: START<br>CyclePlayerMegaChoice"] --> C[wPlayerMegaChoice]
     C --> T["MainInBattleLoop .noLinkBattle<br>MegaTurnStart (both moves chosen)"]
     T --> P["MegaEvolvePlayer: text, sparkles<br>ApplyPlayerMegaStats / Types"]
     P --> S["CalculateModifiedStats, burn / paralysis,<br>badge boosts (stat stages kept)"]
@@ -62,11 +62,11 @@ forgotten at the next turn start.
 ### Hooks in the full banks
 
 The Battle Core bank had 66 free bytes. The code lives in its own ROMX section
-("Mega Evolution"); Battle Core only got three `callfar` (FIGHT menu START, turn
+("Mega Evolution"); Battle Core only got three `callfar` (ATTAQ menu START, turn
 start, back pic) and two retargeted ones (`LoadBattleMonSpDef` → `LoadBattleMonSpDefMega`
 at send-out and level-up, `PlacePlayerHUDTiles` → `PlacePlayerHUDTilesMega`). The
 "◆MEGA" indicator is drawn from `StorePlayerMoveAccuracyPercent`, which the FIGHT
-menu already calls each time it draws the move box. The two stone counters are in
+menu (ATTAQ) already calls each time it draws the move box. The two stone counters are in
 the map script (`data/items/marts.asm` is in ROM0, which is full).
 
 ## Data and graphics
@@ -90,12 +90,12 @@ body = light, red wings = dark). Exceptions: Mega Charizard X keeps its own colo
 were reviewed next to their base sprite.
 
 Item IDs: `KEY_STONE` $62, the stones $63-$76 (`FIRST_MEGA_STONE`..`LAST_MEGA_STONE`).
-Names fit 12 characters: BLASTOISITE, KANGASKHITE, AERODACTITE are shortened.
+Names are the official French ones and fit 12 characters (`data/items/names.asm`: FLORIZARRITE, DRACAUFITE X / Y, TORTANKITE, DARDARGNITE, ROUCARNAGITE, ALAKAZAMITE, FLAGADOSSITE, ECTOPLASMITE, KANGOUREXITE, SCARABRUITE, LEVIATORITE, PTERAITE, MEWTWOITE X / Y, STEELIXITE, CIZAYOXITE, TYRANOCIVITE, GALEKINGITE, DRATTAKITE).
 
 ## Limits
 
-- **Sprite style**: the forms only have GSC-style pics; with POKéMON SPRITES RED or
-  YELLOW, they show the same pics.
+- **Sprite style**: the forms only have GSC-style pics; with SPRITES POKéMON ROUGE or
+  JAUNE, they show the same pics.
 - **Transform**: a mon that transforms into a mega copies its stats and types, with
   the base species' pic.
 - **Enemy switch**: an enemy mega that is withdrawn and sent back is its usual form
@@ -105,10 +105,10 @@ Names fit 12 characters: BLASTOISITE, KANGASKHITE, AERODACTITE are shortened.
 
 ## Tests
 
-`tools/gx/tests/mega-evolution/b46_mega.py` (video): START refused without the KEY
-STONE; "◆MEGA X" / "◆MEGA Y" / none; the mega evolution of Mewtwo X (texts, form,
+`tools/gx/tests/mega-evolution/b46_mega.py` (video): START refused without the GEMME
+SESAME; "◆MEGA X" / "◆MEGA Y" / none; the mega evolution of Mewtwo X (texts, form,
 stats equal to the Gen 1 formula on the form's base stats, HP unchanged, types,
 HUD ◆, party data untouched); START refused afterwards; switched out and back: mega
 again; post-game Lance's Mega Salamence (text, types, ◆, stats from the formula);
-Oak gives the KEY STONE once, then offers his battle; the 4F counters (10 + 10
+Oak gives the GEMME SESAME once, then offers his battle; the 4F counters (10 + 10
 stones, a purchase at ¥9800).

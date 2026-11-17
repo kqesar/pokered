@@ -1,7 +1,9 @@
 # Pokémon GX — expansion work log
 
 Living checklist for the "bike / run / special split / moves update / new Pokémon" batch.
-Updated as work progresses so another session can resume from here.
+Updated as work progresses so another session can resume from here. This is the log of the
+first batch (2026-10-13): where a later batch changed a decision, the line says so and links the
+current page. Batch 5 (French, happiness, day / night) is summarised at the end.
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 
@@ -12,10 +14,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | SELECT | Toggles the Bicycle (mount / dismount) when the player owns it and riding is allowed here. |
 | B | Held on foot = run (2× walk speed). Held on bike = 2× bike speed. |
 | Scope | Every evolution / pre-evolution of a Gen 1 Pokémon (Gen 2 → Gen 9), **except** those that only exist from a regional form (Sirfetch'd, Mr. Rime, Perrserker). Plus Larvitar, Bagon and Aron lines. |
-| Friendship / time-of-day evolutions | Replaced by level or stone (see table below). |
+| Friendship / time-of-day evolutions | Replaced by level or stone (see table below). **Superseded in Batch 5:** friendship and the clock exist, the evolutions are Crystal's again ([happiness.md](happiness.md#evolutions-b59)). |
 | Moves | All 165 moves take their latest PP / power / accuracy / type (PokeAPI `moves.csv`). |
 | Learnsets | Latest generation available for the species, filtered to moves that exist in this game. TM compatibility = "can learn that move by any method in the latest game". |
-| Special split | Special is split into Sp. Atk / Sp. Def, toggleable live from the options (page 3). Off = Gen 1 behaviour. |
+| Special split | Special is split into Sp. Atk / Sp. Def, toggleable live from the options (page 3). Off = Gen 1 behaviour. Since batch 3 the toggle is REGLES COMBAT (MODERNE / GEN 1), see [battle-rules.md](battle-rules.md). |
 
 ## Technical approach
 
@@ -39,14 +41,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 
 | Dex | Species | Evolution added | Where to get it |
 |-----|---------|-----------------|-----------------|
-| 153 | Pichu | → Pikachu lv 15 | Viridian Forest (rare) |
-| 154 | Cleffa | → Clefairy lv 15 | Mt. Moon (rare) |
-| 155 | Igglybuff | → Jigglypuff lv 15 | Route 3 (rare) |
-| 156 | Crobat | Golbat lv 35 | evolution |
+| 153 | Pichu | → Pikachu lv 15 (by happiness since Batch 5) | Viridian Forest (rare) |
+| 154 | Cleffa | → Clefairy lv 15 (by happiness since Batch 5) | Mt. Moon (rare) |
+| 155 | Igglybuff | → Jigglypuff lv 15 (by happiness since Batch 5) | Route 3 (rare) |
+| 156 | Crobat | Golbat lv 35 (by happiness since Batch 5) | evolution |
 | 157 | Bellossom | Gloom + Sun Stone | evolution |
 | 158 | Politoed | Poliwhirl + King's Rock | evolution |
-| 159 | Espeon | Eevee + Sun Stone | evolution |
-| 160 | Umbreon | Eevee + Moon Stone | evolution |
+| 159 | Espeon | Eevee + Sun Stone (by happiness, morning or day, since Batch 5) | evolution |
+| 160 | Umbreon | Eevee + Moon Stone (by happiness at night since Batch 5) | evolution |
 | 161 | Slowking | Slowpoke + King's Rock | evolution |
 | 162 | Scizor | Scyther + Metal Coat | evolution |
 | 163 | Kingdra | Seadra + Dragon Scale | evolution |
@@ -56,13 +58,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 167 | Smoochum | → Jynx lv 30 | Seafoam Islands |
 | 168 | Elekid | → Electabuzz lv 30 | Power Plant |
 | 169 | Magby | → Magmar lv 30 | Pokémon Mansion |
-| 170 | Blissey | Chansey lv 40 | evolution |
+| 170 | Blissey | Chansey lv 40 (by happiness since Batch 5) | evolution |
 | 171-173 | Larvitar / Pupitar / Tyranitar | lv 30 / lv 55 | Victory Road (Larvitar), Cerulean Cave (Pupitar) |
 | 174-176 | Aron / Lairon / Aggron | lv 32 / lv 42 | Rock Tunnel (Aron), Victory Road (Lairon) |
 | 177-179 | Bagon / Shelgon / Salamence | lv 30 / lv 50 | Seafoam Islands B4F (Bagon), Cerulean Cave (Shelgon) |
 | 180 | Mime Jr. | → Mr. Mime lv 18 | Route 11 (rare) |
 | 181 | Happiny | → Chansey + Oval Stone | Safari Zone |
-| 182 | Munchlax | → Snorlax lv 30 | Route 12 (rare) |
+| 182 | Munchlax | → Snorlax lv 30 (by happiness since Batch 5) | Route 12 (rare) |
 | 183 | Magnezone | Magneton + Thunder Stone | evolution |
 | 184 | Lickilicky | Lickitung lv 33 | evolution |
 | 185 | Rhyperior | Rhydon + Protector | evolution |
@@ -74,6 +76,8 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 191 | Porygon-Z | Porygon2 + Dubious Disc | evolution |
 | 192 | Sylveon | Eevee + Shiny Stone | evolution |
 | 193 | Annihilape | Primeape lv 35 | evolution |
+
+The table is the batch-1 plan; the current rules and the French names are in [new-pokemon.md](new-pokemon.md).
 
 New items (Celadon Dept. Store 4F, next to the stones and the Cable Link): Sun Stone,
 Ice Stone, Shiny Stone, Oval Stone, King's Rock, Dragon Scale, Up-Grade, Dubious Disc,
@@ -99,14 +103,14 @@ Measured: walk 16 frames/tile, run (B) 8, bike 8, bike + B 4.
 - **ROM banks are nearly full.** Moved out to new sections: `SlidePlayerAndEnemySilhouettesOnScreen`
   (Battle Core), `engine/movie/evolution.asm` (bank1E), base stats (`SECTION "Base Stats"`,
   `evos_moves.asm` now reads them with `FarCopyData`), GX dex texts (`Pokédex Text GX`).
-- **WRAM0 has ~14 bytes left.** Don't grow structs; derive data instead (see special split).
+- **WRAM0 has 4 bytes left** (~14 at the end of batch 1; the clock took the rest, see [day-night.md](day-night.md)). Don't grow structs; derive data instead (see special split).
 - **GetName** used to return TM names for any list index >= HM01: fixed (items only), which
   allows Pokémon indexes up to $C7 (must stay < OPP_ID_OFFSET = 200).
 - **Debug new game** (`PrepareNewGameDebug`) had lost its `ret` in a merge and wrote
   NUM_POKEMON/8 bytes of $ff after `wPlayerStarter` (broke wStatusFlags1/2 once the dex grew).
 - **Clean builds** failed on `gfx/pokemon/{front,back}/steelix*.png` (colored PNG): now grayscale.
 - **Steelix dex entry** used `dw 30,02` for the height: fixed to `db 30,2`.
-- **Save compatibility:** the Pokédex flags grew from 19 to 25 bytes; old saves are not compatible.
+- **Save compatibility:** the Pokédex flags grew from 19 to 25 bytes; saves made before this batch are not compatible. Since then a save of the build before Batch 5 (`b54ff977`) must keep loading: no saved layout change, see [happiness.md](happiness.md#saved-data).
 - **PyBoy writes the cartridge RAM next to the ROM**: the test harness runs a copy from the
   scratchpad. (It overwrote `pokered_debug.sav` once, before that fix.)
 
@@ -143,7 +147,7 @@ learnsets include them.
 - [x] Stat mods: Amnesia → Sp. Def, Growth → Sp. Atk, Psychic side effect → Sp. Def, Haze, Transform, badge boost
 - [x] Damage calc (+ crits, Light Screen) — tested: Psychic vs Snorlax 51 dmg split ON / 73 OFF
 - [x] Status screen shows SPA / SPD (ATK DEF SPE SPA SPD, one per line)
-- [x] Option page 3 "SPECIAL SPLIT ON/OFF" (`wOptions2` bit 4, set = OFF)
+- [x] Option page 3 "SPECIAL SPLIT ON/OFF" (`wOptions2` bit 4, set = OFF); now REGLES COMBAT MODERNE / GEN 1
 - [x] doc `docs/special-split.md`
 
 ### 4. New Pokémon
@@ -167,7 +171,21 @@ convert. ROM can grow to 2 MB (emulator / Retroid Pocket only).
 - [x] README
 - [x] Build both ROMs from a clean copy (identical SHA-1 to the incremental build), smoke test release ROM boot + debug ROM features in PyBoy
 
-**Status (2026-10-13): batch complete, not committed yet.** ROM: 59/63 ROMX banks used (1 MB), WRAM0: 14 bytes free.
+**Status (2026-10-13): batch complete.** ROM: 59/63 ROMX banks used (1 MB), WRAM0: 14 bytes free (4 after Batch 5).
+
+### 6. Batch 5 (2026-11-16 / 17): French, happiness, day / night
+
+Steps B5.1 - B5.12 of [next-batch-plan.md](next-batch-plan.md#batch-5-validated-2026-11-16).
+
+- [x] **French** (B5.1 - B5.4): accents and elisions in the font, official pokered-fr text by a 3-way merge, GX text translated (names, dex, guide, tutor, options, Mega), dex units dm / hg, tests that no English is left ([french.md](french.md))
+- [x] **Happiness** (B5.5): the struct byte `Happiness` (base 70), `ChangeHappiness` with Crystal's table and every hook, save version byte and migration ([happiness.md](happiness.md))
+- [x] **Clock** (B5.6): MBC3 + TIMER cartridge, clock-set screens, 140-day cycle, lost-clock handling, title-screen reset ([day-night.md](day-night.md))
+- [x] **Day / night colors** (B5.7): a computed filter with a fade, outdoor maps only ([day-night.md](day-night.md#colors-b57))
+- [x] **Time-based encounters** (B5.8): 3 rates and 3 tables per grass map, reloaded when the period changes ([day-night.md](day-night.md#encounters-b58))
+- [x] **Happiness evolutions** (B5.9): Crobat, Blissey, Pikachu, Clefairy, Jigglypuff, Snorlax, Espeon by day, Umbreon by night
+- [x] **RETOUR / FRUSTRATION** (B5.10): two moves at the Move Tutor, power from the happiness
+- [x] **Rater, haircut brothers, Daisy's grooming, follower talk, clock on the trainer card** (B5.11); nickname migration, save version 2 (B5.11b)
+- [x] **Docs and verification** (B5.12): this documentation pass; 97 test scripts
 
 ## Next batch
 

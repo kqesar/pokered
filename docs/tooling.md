@@ -52,20 +52,61 @@ flowchart LR
   bytes are misleading, because floating sections fill them and move elsewhere on
   the next link when a pinned section grows.
 - **Floating sections** go wherever there is room: only the total free ROMX space
-  matters (63 KiB and 3 empty banks on 2026-10-14).
-- **ROM0**: each gap before the next `org`. `Home` can grow by 27 bytes; the code
-  after `vcopy.asm` (`SECTION "JpPoint"`) has the 80 bytes at the end of ROM0.
+  matters (63 KiB and 3 empty banks on 2026-10-14; 27 KiB and 1 empty bank on 2026-11-17, after the French text, the clock and the colors).
+- **ROM0**: each gap before the next `org` (76 bytes free in total on 2026-11-17, mostly
+  in two gaps of 31 bytes: after `rst18` and at the end, after the "Overworld FPS" section).
 
 `--threshold N` (default 64) sets the warning level, `--all` lists every bank. The
 report never fails the build: it says where the next addition will break first
-(today: the tilesets banks and `bank31`, the GBC color data, are full).
+(on 2026-11-17: the tilesets banks and `bank31`, the GBC color data, are full, and Battle Core
+has 14 bytes of room: hooks there stay `callfar`s into their own sections).
 
 ## Test harness — `tools/gx/harness.py`
 
 See [tools/gx/tests/README.md](../tools/gx/tests/README.md). Tests live in
 `tools/gx/tests/<feature>/` (the folder is named after the `docs/` page of the
 feature) and write their screenshots and videos (with sound) to
-`~/Images/pokemon-gx-tests/<feature>/`.
+`~/Images/pokemon-gx-tests/<feature>/`. The game is French: tests assert the
+labels the game prints (`OBJET`, `SAUVER`, `ATTAQ`...), see [french.md](french.md).
+
+**Setup.** One venv with the pinned requirements (`tools/gx/requirements.txt`:
+PyBoy **2.9.0**, Pillow 12.3.0, NumPy 2.5.4; 2.9.0 is the latest on PyPI, released
+2026-10-30, and the version that runs the end of ROM0 correctly, see below):
+
+```sh
+python -m venv /tmp/gxvenv && /tmp/gxvenv/bin/pip install -r tools/gx/requirements.txt
+make                                          # both ROMs (the tests need the .gbc and the .sym)
+GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh [tests]   # default: all of them
+```
+
+`run_tests.sh` runs `tools/gx/tests/*/*.py`, 97 scripts today, `GX_JOBS` (4) at a time,
+one log each, and prints a table with the exit status, the FAIL count and the time of
+every test. Most scripts take seconds to a couple of minutes; the long one is
+`battle-rules/t12_battle_rules.py` (about 10 minutes, thousands of rolls per rule), and
+recording videos is what makes the others slow, hence `GX_VIDEO=0` (the CI sets it).
+Never run two suites with the same `GX_WORKDIR`, and never edit `run_tests.sh` while it runs.
+
+**Helpers added by Batch 5** (all in `harness.py`):
+
+| Helper | Use |
+|--------|-----|
+| `set_rtc(day, h, m[, s])`, `get_rtc()`, `rtc_flags()`, `set_rtc_raw_dh()` | write / read the MBC3 clock through its registers, as the game does (halted, overflowed clocks too) |
+| `wait_seconds(s)`, `rtc_frames(s)` | run for some clock seconds (a second is about 30 frames: CGB double speed) |
+| `clock()` | the game's own time `(weekday, h, m, s, wTimeOfDay)` after the loop refreshed it |
+| `reboot()` | power-cycle the cartridge, keeping the cartridge RAM and the clock |
+| `clock_ui(hour, minute, weekday)` | answer the clock-set screens (New Game, CONTINUE on an old save, title-screen reset) |
+| `continue_game()`, `save_game(label="SAUVER")` | release ROM: title screen, CONTINUE, A through the one-time screens; START > SAUVER until `SaveGameData` has run |
+| `GX(..., rom_dir=...)` / `$GX_ROM_DIR` | run another build of the game (an older commit, to make a save with it or to tell a regression from an old failure); `const()` reads that build's sources |
+| `GX(..., sav=..., rtc=...)` | start from a cartridge RAM file (and clock file) |
+| `give_machine()`, `start_menu()`, `battle_menu()`, `screen_text()`, `call_async()` | see the docstrings: TMs go to the BOITE CT, the menus are driven by their French labels |
+
+**Fixtures.** `tools/gx/tests/save-compat/fixtures/b54ff977.sav` + `.json` is a save
+written by the **release ROM of the build before Batch 5** (commit `b54ff977`: English,
+no clock, no happiness), with the expected RAM regions read from that build. It is rebuilt
+by `save-compat/make_old_save.py --regenerate` (it rebuilds the old commit outside the
+repo). `day-night/fixtures/save_before_b56.ram` is a save of the same build (Pallet Town; the
+time-based encounter test patches it into a Route 1 save) for `b58_old_save.py`. A newer build must keep loading them: this is the guard of the
+"no save layout change" rule ([day-night.md](day-night.md#hard-constraint-old-saves)).
 
 ### Pitfall: the MBC3 clock in PyBoy
 
@@ -74,7 +115,7 @@ The cartridge has a real-time clock (`docs/day-night.md`). `gx.set_rtc` / `gx.ge
 game in CGB double speed a clock second is about 30 frames. PyBoy 2.8.1 also
 mis-executed code at the very end of ROM0 (`$3ff6-$3fff`) and crashed the game after a
 code shift; the requirement is 2.9.0. Cartridge RAM is `<rom>.ram` (the harness's `sav=`
-copies there), the clock `<rom>.rtc` (`rtc=`).
+copies there; an older build's `.sav` is the same bytes), the clock `<rom>.rtc` (`rtc=`).
 
 ### Pitfall: switchable WRAM
 
@@ -122,9 +163,11 @@ flowchart LR
 | `GX_JOBS=4` | Four tests at a time: GitHub's standard Linux runners have 4 vCPUs for public repositories (2 for private ones: lower it there). |
 | `timeout-minutes: 60` | A test stuck in a loop stops the job instead of using minutes up to the 6-hour default. |
 
-Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time): 29 tests take 0-5 s each,
-`t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
-the job lasts as long as that test. Recording videos is what makes the local runs
+Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time, when there were 29 scripts): 0-5 s
+each, `t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
+the job lasts as long as that test. The suite has 97 scripts since Batch 5 (many of them
+play menus and clocks, a few tens of seconds each); read the table of `run_tests.sh` for
+the current times. Recording videos is what makes the local runs
 slow: every other frame goes through Pillow and ffmpeg.
 
 ### Security choices
@@ -159,7 +202,7 @@ GX_VIDEO=0 GX_PYTHON=<venv>/bin/python GX_WORKDIR=<scratch> tools/gx/run_tests.s
 Versions were checked when the workflow was written (2026-10-16): rgbds v1.0.4
 (latest release), actions/checkout v7.0.1, actions/setup-python v7.0.0,
 actions/upload-artifact v7.0.2, actions/download-artifact v8.0.2, Ubuntu 26.04
-runners (latest LTS; actionlint 1.7.12 does not know this label yet), PyBoy 2.8.1,
+runners (latest LTS; actionlint 1.7.12 does not know this label yet), PyBoy 2.8.1 (2.9.0 since Batch 5),
 Pillow 12.3.0, NumPy 2.5.4. To update an action, take the commit of its new release
 tag (`gh api repos/<owner>/<action>/commits/<tag> --jq .sha`) and change the SHA and
 the comment together. Dependabot can open these pull requests by itself (it

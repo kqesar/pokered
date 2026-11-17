@@ -1,6 +1,6 @@
 # 60 fps overworld
 
-**Options → page 4 → OVERWORLD FPS: 30 / 60** (`wOptions3` bit 0, 30 by default).
+**Options → page 4 → FPS EXPLORATION: 30 / 60** (`wOptions3` bit 0, 30 by default).
 At 60, the map scrolls one pixel every frame instead of two pixels every other
 frame. Walking, running and biking keep their speed; NPCs, map scripts and
 cutscenes keep their timing.
@@ -107,7 +107,7 @@ the bike with B (4 px per frame).
 ## Tests
 
 `tools/gx/tests/overworld-movement/b44_overworld_60fps.py`: options page 4 (row,
-cleared rows, toggle, cursor moves, BACK), then the same runs in both modes:
+cleared rows, toggle, cursor moves, RETOUR), then the same runs in both modes:
 frames per step and scroll per frame for walking (16), running (8), bike (8) and
 bike + B (4); sprite updates per run; map scripts per second while standing; a
 Route 1 ledge (same arc frame by frame, each height held 2 frames; same landing);
