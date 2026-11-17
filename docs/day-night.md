@@ -13,12 +13,11 @@ Ported from pret/pokecrystal: `home/time.asm` (`GetClock`, `FixDays`, `FixTime`,
 
 A save written by the game before Batch 5 (commit `b54ff977`) must load and play. The
 clock therefore takes **no new saved byte**: it uses bytes that were `ds` filler inside
-`wMainData` (the saved WRAM block), which every older save holds as 0.
-
-| Bytes | Label(s) | Was | In an old save |
-|-------|----------|-----|----------------|
-| 5 after `wOverworldFpsFlags` | `wStartDay`, `wStartHour`, `wStartMinute`, `wStartSecond`, `wRTCFlags` | `ds 5` | 0: "no clock set" |
-| 6 of the 7 before `wPlayTimeHours` | `wGXSaveVersion`, `wHappinessStepCount` (B5.5), **`wTimeOfDay`, `wCurTimeOfDay`**, `wDailyFlags`, `wDailyFlagsDay` (B5.11), then `ds 1` | `ds 7` | 0: morning, refreshed at once; nothing done today |
+`wMainData` (the saved WRAM block), which every older save holds as 0. The byte map is in
+[happiness.md](happiness.md#saved-data) (stated once, there): the clock owns the 5 bytes of the
+former `ds 5` after `wOverworldFpsFlags` (`wStartDay` .. `wRTCFlags`, 0 = "no clock set") and, in the
+7-byte block before `wPlayTimeHours`, `wTimeOfDay` and `wCurTimeOfDay` (0 = morning, refreshed at
+once); the other bytes of that block belong to the happiness step and the daily flags.
 
 Why they read 0: `Init` clears all of WRAM at power-on, `PrepareOakSpeech` clears
 `wPlayerName`..`wBoxDataEnd` at New Game, and nothing in the game before B5.6 wrote there
@@ -105,7 +104,7 @@ sequenceDiagram
     Title->>Title: Down+Select+B held: ResetClockCombo
     Title->>Save: load, InitClock, SaveGameData
     New->>New: InitClock (hour, minute, weekday), before Oak's first word
-    New->>Save: (in WRAM; written by the first SAVE)
+    New->>Save: (in WRAM; written by the first SAUVER)
     Cont->>Cont: wRTCFlags bit 0 = 0 (old save) or wRTCBootStatus bit 0?
     Cont->>Save: InitClock, then SaveGameData at once (asked once)
     World->>World: OverworldLoopDelay: farcall UpdateTime, every iteration
@@ -149,8 +148,8 @@ replaces them by the offsets, each field read before it is written.
 `engine/rtc/timeset.asm`: "…Zzz… Hein? Quoi? Tu m'as réveillé! Tu peux regarder l'horloge
 pour moi?", then the hour (`NUIT` / `MATIN` / `JOUR` and a 24-hour value), the minute and
 the weekday (`LUNDI` … `DIMANCHE`), each in a small box with ▲ ▼ on its border: UP / DOWN
-change (wrapping, auto-repeat when held), A confirms, a YES / NO box asks "c'est bien ça?"
-(NO goes back to that value). The default is Monday 10:00, as Crystal's default hour. A
+change (wrapping, auto-repeat when held), A confirms, an OUI / NON box asks "c'est bien ça?"
+(NON goes back to that value). The default is Monday 10:00, as Crystal's default hour. A
 response by period closes it (Crystal's overslept / yikes / so dark). The ▲ tile is the
 town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 
@@ -171,7 +170,7 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 
 Outdoor maps are tinted by a **computed filter**, not by hand-drawn palettes: morning a
 little warm, day unchanged, night dark and blue, as in Crystal. One mechanism covers the 3
-COLOR PALETTE styles (GBC, RED, YELLOW), every object palette (so the follower's, OBJ 6,
+PALETTE COULEURS styles (GBC, RED, YELLOW), every object palette (so the follower's, OBJ 6,
 and the emotes) and the 7 map palettes (BG 0-6); BG palette 7, the text box, is never
 touched (RED / YELLOW copy the town's palette into it, so the text keeps the day colours
 there too). Code: `color/time_of_day.asm`, in `bank2C` next to the palette refresh.
@@ -452,7 +451,7 @@ step; a reload at the three daily changes costs nothing.
 
 As in Crystal (`.ScanMapForMon` indexes the nest table with `wTimeOfDay`), the AREA screen shows a
 grass nest only where the species lives **now**; surf and fishing nests are always shown.
-A night-only species (a Zubat on Route 1) reads "area unknown" on that route by day. This is
+A night-only species (a Zubat on Route 1) is not listed on that route by day (and reads "ZONE INCONNUE" if no map lists it at that hour). This is
 `CheckGrassForMon` in `engine/items/item_effects.asm`; `FindWildLocationsOfMon` reads the new
 format with `ReadWildByte`. `tools/gx/audit_dex.py` (which species can be obtained) reads every
 table of every period: a species is obtainable if it appears at some time of day.
@@ -506,7 +505,7 @@ on the PyBoy harness, deterministic: the RTC counts emulated cycles.
   offset carries, refresh while walking at 30 and 60 fps, `UpdateTime` called from a test.
 - `b56_days.py`: midnight, weekday, `wStartDay`, 140-day cycle, 256 bit, 511.
 - `b56_clock_set_screen.py`: New Game on the release ROM (video): texts, boxes, wrap-
-  around, NO, offsets, Oak goes on.
+  around, NON, offsets, Oak goes on.
 - `b56_clock_variants.py`: ~50 scripted answers against awkward RTC values, all weekdays
   and hours, the response text by period.
 - `b56_rtc_timing.py`: the 4 µs between two RTC accesses, from the machine code.

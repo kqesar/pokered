@@ -27,8 +27,8 @@ glyph in the English font (`gfx/gs/font.png`, the font used with `GEN_2_GRAPHICS
 `gfx/font/font.png` is not built). The status screen reuses tiles `$c0-$c8` for its
 own graphics (EXP bar...), so the star takes the last one. Since the French font
 (batch 5, B5.1) `$c9-$dc` hold accents and elisions: `$dd-$df` (◆ α ★) are the last
-blank tiles, and a future mark needs a tile freed from the English contractions
-(see the "French glyphs" table in `constants/charmap.asm`).
+blank tiles, and a future mark needs a free tile: `$be`, `$bf`, `$e4` and `$e5`, freed when the English
+contractions left the charmap in B5.2 (see [french.md](french.md#charmap-and-font-b51)).
 
 ## Colors
 
@@ -48,7 +48,7 @@ Pokédex number, from the same sources as the normal colors:
   bank 1 is mapped, then switches to bank 2 only to copy the 4 bytes and set
   `W2_ForceBGPUpdate`, without pushing anything: the stack lives in switchable WRAM
   (see the pitfall in [options.md](options.md)).
-- Colors apply with every COLOR PALETTE / POKéMON SPRITES setting (they replace colors
+- Colors apply with every PALETTE COULEURS / SPRITES POKéMON setting (they replace colors
   1-2 of whatever palette the species uses).
 
 ## Test
@@ -61,8 +61,8 @@ of `Joypad`: the battle menu polls the pad in ROMX code and never reaches
 
 ## Shiny Charm (batch 3)
 
-Key item `SHINY_CHARM` ($60, the ID the removed BOX LINK used), given **once** by the
-Game Designer (Celadon Mansion 3F) together with the Diploma, when the Pokédex is
+Key item `SHINY_CHARM` ($60, the ID the removed BOX LINK used; CHARMECHROMA in the game), given **once** by the
+Game Designer (the DESIGNER, Celadon Mansion 3F) together with the Diploma, when the Pokédex is
 complete (`EVENT_GOT_SHINY_CHARM`, an unused Celadon flag). With a full bag he asks
 to come back and still shows the Diploma.
 
@@ -76,7 +76,7 @@ fishing included; alphas keep their DVs (never shiny), trainers keep fixed DVs.
 flowchart LR
     S[LoadEnemyMonData, wild] --> A{alpha?}
     A -->|yes| K[DVs $ffff kept]
-    A -->|no| C{SHINY CHARM<br>in the bag?}
+    A -->|no| C{CHARMECHROMA<br>in the bag?}
     C -->|no| R1[1 roll]
     C -->|yes| R3[up to 3 rolls,<br>stop on a shiny one]
 ```

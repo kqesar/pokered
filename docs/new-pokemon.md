@@ -5,6 +5,10 @@ except those that only come from a regional form (Sirfetch'd, Mr. Rime, Perrserk
 plus the Larvitar, Aron and Bagon lines. The Pokédex goes from 151 (152 with Steelix)
 to **193** species.
 
+Names in this page are the English ones, for readability; the game shows the official French names
+(Crobat = NOSTENFER, Espeon = MENTALI, Sylveon = NYMPHALI...), listed in
+[french.md](french.md#gx-names-english-to-french).
+
 All data (stats, types, learnsets, Pokédex text, size) comes from the latest game the
 species appears in, through [PokeAPI](https://github.com/PokeAPI/pokeapi)'s CSV dump.
 Gen 1 has a single Special stat: the modern Sp. Atk is stored as Special and Sp. Def
@@ -71,8 +75,8 @@ Celadon Dept. Store 4F, with the existing stones:
 
 | Clerk | Items |
 |-------|-------|
-| left (existing) | Poké Doll, Fire / Thunder / Water / Leaf Stone, **Sun, Ice, Shiny, Oval Stone** (2100 ¥) |
-| right (new, at (2,7)) | Cable Link, Metal Coat, **King's Rock, Dragon Scale, Up-Grade, Dubious Disc, Protector, Electirizer, Magmarizer** (10000 ¥) |
+| left (existing) | Poké Doll, Fire / Thunder / Water / Leaf Stone, **Sun, Ice, Shiny, Oval Stone** (PIERRESOLEIL, PIERRE GLACE, PIERRE ECLAT, PIERRE OVALE; 2100 ¥) |
+| right (new, at (2,7)) | CABLE LINK, PEAU METAL (Metal Coat), **ROCHE ROYALE (King's Rock), ECAIL. DRACO (Dragon Scale), AMELIORATOR (Up-Grade), CD DOUTEUX (Dubious Disc), PROTECTEUR, ELECTRISEUR, MAGMARISEUR** (10000 ¥) |
 
 The second clerk exists because `wItemList` holds at most 14 items per mart.
 All the new items use `ItemUseEvoStone`.
@@ -241,7 +245,7 @@ to run twice. To change a species afterwards, edit the generated files directly.
 |-------|-------|-------------|
 | Pokémon index | < `OPP_ID_OFFSET` (200) | 35 MissingNo slots + `$BF-$C4`; `GetName` fixed so indexes ≥ `HM01` work |
 | Palette IDs | 1 byte, `$FF` reserved | 18 new palettes (`$ED-$FE`), the other species reuse their family's or the closest one |
-| WRAM0 | ~14 bytes left | Pokédex flags grew by 12 bytes; old saves are not compatible |
+| WRAM0 | 4 bytes left (B5.6; ~14 before) | Pokédex flags grew by 12 bytes; saves made before the 193-entry Pokédex are not compatible (those of the build before Batch 5 are) |
 | ROM banks | most banks full | base stats, evolution movie, battle intro slide and GX dex texts moved to their own sections |
 | `wEvoDataBuffer` | 3 evolutions | the party menu "APTE" / "PAS APTE" check reads entries one at a time (Eevee has 8) |
 

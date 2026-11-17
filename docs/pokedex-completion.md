@@ -30,7 +30,7 @@ was the **Mt. Moon fossil choice**: Kabuto / Kabutops (or Omanyte / Omastar) nee
 trade.
 
 Fix: once the player has entered the Hall of Fame, the fossil scientist of the
-Cinnabar Lab (`scripts/CinnabarLabFossilRoom.asm`) gives the fossil that was *not*
+Cinnabar Lab (CRAMOIS'ILE) (`scripts/CinnabarLabFossilRoom.asm`) gives the fossil that was *not*
 picked in Mt. Moon, once (`EVENT_GOT_OTHER_FOSSIL`), when the player talks to him
 with no fossil in the bag. If the bag is full he asks to come back.
 

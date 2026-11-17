@@ -1,13 +1,13 @@
 # Post-game battles
 
-Roadmap step G8. Two NPCs in the **Indigo Plateau lobby** offer extra battles once the
+Roadmap step G8. Two NPCs in the **Indigo Plateau lobby** (PLATEAU INDIGO) offer extra battles once the
 player has entered the Hall of Fame (`EVENT_BEAT_ELITE_FOUR`); before that they send
 the player to the League.
 
 | NPC | Battle |
 |-----|--------|
-| Battle maniac (Cooltrainer sprite, 14, 9) | a **random trainer**: Cooltrainer ♂ / ♀, Black Belt or Psychic, with 6 different species drawn from `RandomTrainerPool` (every species that does not evolve, legendaries excluded: 88 species), at the level of the player's best Pokémon minus 0-3 |
-| Prof. Oak (2, 10) | the **mirror match**: Oak uses the player's party, same species, levels and moves |
+| Battle maniac (the FAN DE COMBAT, Cooltrainer sprite, 14, 9) | a **random trainer**: Cooltrainer ♂ / ♀, Black Belt or Psychic, with 6 different species drawn from `RandomTrainerPool` (every species that does not evolve, legendaries excluded: 88 species), at the level of the player's best Pokémon minus 0-3 |
+| Prof. Oak (PROF. CHEN, 2, 10) | the **mirror match**: Oak uses the player's party, same species, levels and moves |
 
 Both can be repeated as often as wanted; prize money follows the levels as usual.
 

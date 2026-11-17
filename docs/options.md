@@ -1,15 +1,15 @@
 # Options menu and `wOptions2`
 
-The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has four pages that share one layout and the same cursor bytes:
+The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has four pages that share one layout and the same cursor bytes. The labels below are the French ones shown in the game (see [french.md](french.md)); the START entry is OPTION, the title-screen one OPTIONS:
 
 | Page | Rows | Storage |
 |------|------|---------|
-| 1 | TEXT SPEED / BATTLE ANIMATION / BATTLE STYLE | `wOptions` (original game) |
-| 2 | BIKE MUSIC / SURF MUSIC / POKéMON SPRITES | `wOptions2` |
-| 3 | COLOR PALETTE / BATTLE RULES / EXP. SHARE | `wOptions2` |
-| 4 | OVERWORLD FPS / FOLLOWER POKéMON (two rows) | `wOptions3` |
+| 1 | VIT. TEXTE / ANIMATION COMBAT / STYLE COMBAT | `wOptions` (original game) |
+| 2 | MUSIQUE VELO / MUSIQUE SURF / SPRITES POKéMON | `wOptions2` |
+| 3 | PALETTE COULEURS / REGLES COMBAT / MULTI EXP. | `wOptions2` |
+| 4 | FPS EXPLORATION / POKéMON SUIVEUR (two rows) | `wOptions3` |
 
-NEXT moves forward one page. BACK on page 4 returns to page 1. Page 4 has two rows:
+SUIVANT moves forward one page (the page number is printed as PAGE n). RETOUR on page 4 returns to page 1. Page 4 has two rows:
 its third box is cleared, and down from the second row / up from the bottom row skip
 it (`SHORT_OPTIONS_PAGE`).
 
@@ -28,12 +28,12 @@ a New Game.
 |------|----------|--------|
 | 0-1 | `SPRITE_STYLE_MASK` | `SPRITE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
 | 2-3 | `PALETTE_STYLE_MASK` | `PALETTE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
-| 4 | `BIT_GEN1_BATTLE_RULES` | set = GEN 1 battle rules; 0, the default, = MODERN (special split, per-move split, Gen 3+ status / crit / catch rules, see [battle-rules.md](battle-rules.md)) |
-| 5 | `BIT_EXP_SHARE` | set = EXP. SHARE ON: the whole party gets experience (see [quality-of-life.md](quality-of-life.md)) |
+| 4 | `BIT_GEN1_BATTLE_RULES` | set = GEN 1 battle rules; 0, the default, = MODERNE (the choices are MODERNE / GEN 1; special split, per-move split, Gen 3+ status / crit / catch rules, see [battle-rules.md](battle-rules.md)) |
+| 5 | `BIT_EXP_SHARE` | set = MULTI EXP. on OUI: the whole party gets experience (see [quality-of-life.md](quality-of-life.md)) |
 | 6 | `BIT_BIKE_MUSIC` | set = play the bike music |
 | 7 | `BIT_SURF_MUSIC` | set = play the surf music |
 
-## COLOR PALETTE
+## PALETTE COULEURS
 
 pokered-gbc colors the screen through two independent systems. The option drives both:
 
@@ -55,7 +55,7 @@ flowchart LR
 - **Overworld.** In GBC style, tiles get their own palettes (`color/data/map_palette_*.asm`). In RED and YELLOW styles, `LoadClassicOverworldPalettes` copies the palette of the current town, route or dungeon into all 8 BG and all 8 OBJ palettes. The logic is the original `SetPal_Overworld`: a building takes the palette of `wLastMap`, Pokémon Tower is gray, caves use `PAL_CAVE`. Sprite palettes are then remapped to colors 0, 0, 1, 3. pokered-gbc keeps `OBP0` at `%11100100`, but Red and Yellow use `%11010000`, so their sprites never show color 2. The tile→palette map is left untouched, so switching back to GBC needs no other state.
 - The option applies as soon as the menu is closed from the start menu (`StartMenu_Option` reruns the default palette command).
 
-The option is independent from POKéMON SPRITES. The sprite style chooses the Pokémon pics and which `PAL_*` each species uses. The palette style chooses the colors behind those `PAL_*`.
+The option is independent from SPRITES POKéMON (choices ROUGE / JAUNE / GBC, as for the palette). The sprite style chooses the Pokémon pics and which `PAL_*` each species uses. The palette style chooses the colors behind those `PAL_*`.
 
 ## Pitfall: the stack lives in switchable WRAM
 

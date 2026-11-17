@@ -3,7 +3,7 @@
 Gen 1 has a single **Special** stat, used both to attack and to defend against
 special-type moves. Pokémon GX splits it like Gen 2+: Special becomes **Sp. Atk**
 and a new **Sp. Def** stat is used when receiving special damage. The split is part
-of the modern battle rules: **Options → page 3 → BATTLE RULES: MODERN / GEN 1**
+of the modern battle rules: **Options → page 3 → REGLES COMBAT: MODERNE / GEN 1**
 ([battle-rules.md](battle-rules.md)), which also decides whether a move is physical
 or special by type (Gen 1) or by move (Gen 4+).
 
@@ -60,7 +60,7 @@ between two battles needs no recalculation.
 | Effect | Gen 1 | With the split |
 |--------|-------|----------------|
 | Amnesia (`SPECIAL_UP2_EFFECT`) | Special +2 | **Sp. Def** +2 |
-| Growth, X Special (`SPECIAL_UP1_EFFECT`) | Special +1 | Sp. Atk +1 (shown "SPCL.ATK") |
+| Growth, X Special (`SPECIAL_UP1_EFFECT`) | Special +1 | Sp. Atk +1 (shown "ATQ.SPE") |
 | Psychic side effect (`SPECIAL_DOWN_SIDE_EFFECT`) | Special -1 | **Sp. Def** -1 |
 | Light Screen | doubles Special | doubles Sp. Def |
 | Critical hit | ignores modifiers | uses the unmodified Sp. Def |

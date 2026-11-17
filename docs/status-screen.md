@@ -1,7 +1,7 @@
 # Status screen: DV panel
 
 Roadmap item G10 (from Shin Pokémon). On page 1 of the status screen, **SELECT** replaces
-the two boxes below the picture (stats on the left; types, ID No. and OT on the right)
+the two boxes below the picture (stats on the left; types, № ID and DO (the OT) on the right)
 with one panel. **SELECT** again brings the boxes back. **A** or **B** go on to page 2
 from either view, as before.
 
@@ -9,11 +9,11 @@ from either view, as before.
 ┌──────────────────┐
 │        DV        │
 │                  │
-│     HP   11      │
-│     ATK   9      │
+│     PV   11      │
+│     FOR   9      │
 │     DEF  14      │
-│     SPE   5      │
-│     SPC   7      │
+│     VIT   5      │
+│     SPE   7      │
 └──────────────────┘
 ```
 
@@ -31,9 +31,9 @@ so the panel only shows the DVs, centered in the same box.
 
 There is a single Special DV: with the MODERN battle
 rules ([battle-rules.md](battle-rules.md), [special-split.md](special-split.md)) both
-SPA and SPD are computed from it, hence one SPC row.
+SPA and SPD are computed from it, hence one SPE row (the French name of the Gen 1 Special).
 
-The panel works wherever page 1 opens: party menu, battle (PKMN > STATS), PC boxes.
+The panel works wherever page 1 opens: party menu, battle (POKéMON > STATS), PC boxes.
 Shiny Pokémon are recognisable from their DVs ([shiny.md](shiny.md)): Defense, Speed
 and Special at 10, Attack in {2, 3, 6, 7, 10, 11, 14, 15}.
 
@@ -69,7 +69,7 @@ print a list must save `de` themselves.
 - No on-screen hint on the normal view (no free space in the Gen 1 rules stats box);
   the GX guide in Celadon Dept. Store 4F mentions it ([gx-guide.md](gx-guide.md)).
 - Party stats are stored values: after editing stat exp with a cheat device, the
-  stats box keeps the old ATK/DEF/SPE/SPA while SPD (computed on the fly for the
+  stats box keeps the old FOR/DEF/VIT/A.SP while D.SP (computed on the fly for the
   Special split) changes. In normal play stats are recalculated at each level up, as
   in Gen 1.
 

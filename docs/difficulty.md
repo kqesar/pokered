@@ -1,27 +1,27 @@
 # Difficulty and level cap
 
-After the rival's name, Prof. Oak asks two questions (roadmap step G2). The answers
+After the rival's name, Prof. Oak (CHEN) asks two questions (NORMAL / DIFFICILE, then the level cap, OUI / NON) (roadmap step G2). The answers
 are stored in `wGameSettings` (`ram/wram.asm`), a byte of the saved player data that
 the original game set to `$ff` and never read.
 
 | Bit | Constant | Setting |
 |-----|----------|---------|
-| 0 | `BIT_HARD_MODE` | HARD difficulty |
+| 0 | `BIT_HARD_MODE` | DIFFICILE (HARD) difficulty |
 | 1 | `BIT_LEVEL_CAP` | level cap by badges |
 
 `$ff` (saves made before the setting existed) reads as NORMAL without level cap:
 `IsHardMode` (home bank) and `GetLevelCapFar` both test it first. New games start
 at 0, and the debug New Game (which skips the speech) stays NORMAL.
 
-## HARD
+## HARD (DIFFICILE)
 
 | Rule | Where |
 |------|-------|
 | Trainer Pokémon levels +10% (at least +1, at most 100) | `HardModeTrainerLevel`, called by `ReadTrainer` after it reads a level |
 | Every trainer uses all the AI layers (1-4) and sends out its best matchup | `AIEnemyTrainerChooseMoves`, `SmartAIChooseSendOut` (see [trainer-ai.md](trainer-ai.md)) |
 | Gym leaders switch out of bad matchups from the first battle (not only in rematches) | `SmartAIConsiderSwitch` |
-| SET battle style: no "will you change POKéMON?" after a KO | `core.asm`, before the `BIT_BATTLE_SHIFT` test |
-| No items in trainer battles ("Items can't be used here.") | battle menu, ITEM entry; wild battles are unchanged |
+| DEFINI (SET) battle style: no "Appeler un autre POKéMON?" after a KO | `core.asm`, before the `BIT_BATTLE_SHIFT` test |
+| No items in trainer battles ("Les objets sont inutilisables.") | battle menu, OBJET entry; wild battles are unchanged |
 
 The prize money follows the higher levels (it is computed from the last mon's level).
 
@@ -33,7 +33,7 @@ Pokémon. The cap is lifted once the player has entered the Hall of Fame.
 | Badges | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |--------|---|---|---|---|---|---|---|---|---|
 | Cap | 14 | 21 | 24 | 29 | 43 | 43 | 47 | 50 | 65 |
-| Cap (HARD, +10%) | 15 | 23 | 26 | 31 | 47 | 47 | 51 | 55 | 71 |
+| Cap (DIFFICILE, +10%) | 15 | 23 | 26 | 31 | 47 | 47 | 51 | 55 | 71 |
 
 The badge *count* is used, whatever their order. Values are the aces of the Gen 1
 leaders (Brock's Onix 14 ... Giovanni's Rhydon 50) and the Champion (65).
@@ -56,5 +56,5 @@ not capped (a mon can still evolve at the cap if its evolution level is lower).
 
 | Script | Checks |
 |--------|--------|
-| `tools/gx/tests/difficulty/g2_new_game.py` | release ROM, video `g2_new_game.mp4`: New Game, HARD + level cap chosen, `wGameSettings = $03` |
-| `tools/gx/tests/difficulty/g2_difficulty.py` | caps per badge count, HARD +10%, Hall of Fame, mons above the cap, trainer level bonus, Rare Candy refused at 14 and accepted with a badge, HARD Brock at 13 / 15, bag blocked, capped experience after a win |
+| `tools/gx/tests/difficulty/g2_new_game.py` | release ROM, video `g2_new_game.mp4`: New Game, DIFFICILE + level cap chosen, `wGameSettings = $03` |
+| `tools/gx/tests/difficulty/g2_difficulty.py` | caps per badge count, DIFFICILE +10%, Hall of Fame, mons above the cap, trainer level bonus, Rare Candy refused at 14 and accepted with a badge, HARD Brock at 13 / 15, bag blocked, capped experience after a win |

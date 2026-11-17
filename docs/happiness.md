@@ -1,5 +1,7 @@
 # Happiness and save versions (Batch 5, B5.5)
 
+In-game labels are quoted the way the French game prints them ([french.md](french.md)).
+
 Crystal's friendship, in a Gen 1 engine: every Pokémon has a happiness value (0 to
 255) that starts at 70 and moves with what the player does. This step is the core:
 storage, the Crystal table, the hooks, the save format. What *reads* the value comes
@@ -50,8 +52,8 @@ parameters travel in `d` and `e`; Crystal passes the event in `c`.
 | Event | < 100 | < 200 | >= 200 | Where |
 |-------|------:|------:|-------:|-------|
 | `GAINLEVEL` | +5 | +3 | +2 | level up in battle, Rare Candy |
-| `USEDITEM` | +5 | +3 | +2 | vitamins (HP Up, Protein, Iron, Carbos, Calcium) |
-| `USEDXITEM` | +1 | +1 | 0 | X Attack / Defend / Speed / Special in battle |
+| `USEDITEM` | +5 | +3 | +2 | vitamins (PV PLUS, PROTEINE, FER, CARBONE, CALCIUM) |
+| `USEDXITEM` | +1 | +1 | 0 | ATTAQUE + / DEFENSE + / VITESSE + / SPECIAL + in battle |
 | `GYMBATTLE` | +3 | +2 | +1 | a battle against a gym leader, the Elite Four or the Champion starts |
 | `LEARNMOVE` | +1 | +1 | 0 | TM taught, Move Tutor |
 | `FAINTED` | -1 | -1 | -1 | the player's mon faints in battle |
@@ -73,7 +75,7 @@ Crystal's other rows (Heal Powder, Energy Root, Revival Herb "bitter" medicines,
 | Event | Hook | File |
 |-------|------|------|
 | level up in battle | `.printGrewLevelText`, party index in `wWhichPokemon`; once per level-up, not per level gained (several levels at once = one event, as Crystal) | `engine/battle/experience.asm` |
-| Rare Candy | after the level is raised | `engine/items/item_effects.asm` |
+| Rare Candy (SUPER BONBON) | after the level is raised | `engine/items/item_effects.asm` |
 | vitamins | after the "rose" text | `engine/items/item_effects.asm` |
 | X items | after `StatModifierUpEffect`, the mon out in battle | `engine/items/item_effects.asm` |
 | TM | after `LearnMove` returns "learned" (not when the player gives up); HMs excluded as in Crystal's `TeachTMHM` | `engine/items/item_effects.asm` (`ItemUseTMHM`, also the TM case's path) |
@@ -134,7 +136,7 @@ flowchart TD
 | Eevee to Espeon | `TR_MORNDAY` (04:00-17:59) |
 | Eevee to Umbreon | `TR_NITE` (18:00-03:59) |
 
-Sun Stone and Moon Stone no longer evolve Eevee (they keep Gloom, Clefairy, Jigglypuff,
+Sun Stone (PIERRESOLEIL) and Moon Stone (PIERRE LUNE) no longer evolve Eevee (they keep Gloom, Clefairy, Jigglypuff,
 Nidorina, Nidorino). Everstone does not exist in this game.
 
 **When it is checked.** The evolution runs after a level up: in `EvolutionAfterBattle`
@@ -160,7 +162,7 @@ the last overworld frame, which is also what Crystal does.
 
 ## Saved data
 
-The 7 bytes that were `ds 7` before `wPlayTimeHours` in `wMainData` (padding, always 0:
+The block of 7 bytes that was `ds 7` before `wPlayTimeHours` in `wMainData` (padding, always 0:
 WRAM is cleared at boot, and `PrepareOakSpeech` clears `wPlayerName` .. `wBoxDataEnd`
 for a new game, so a save made by any previous build holds zeros there) became:
 
@@ -172,8 +174,22 @@ for a new game, so a save made by any previous build holds zeros there) became:
 | `wDailyFlags`, `wDailyFlagsDay` | what was done today and on which in-game day (B5.11, see [Daily flags](#daily-flags)) |
 | 1 byte | reserved |
 
-No other layout changes: a save made with the ROM built before Batch 5 loads and plays.
-The 5 spare bytes after `wOverworldFpsFlags` became the clock's start offset (B5.6).
+A second block, the **`ds 5` after `wOverworldFpsFlags`** (in `wMainData`, padding of the build
+before Batch 5), is the clock's start offset (B5.6):
+
+| Byte | Meaning |
+|------|---------|
+| `wStartDay` | weekday offset 0-6 |
+| `wStartHour` | 0-23 |
+| `wStartMinute` | 0-59 |
+| `wStartSecond` | 0-59 |
+| `wRTCFlags` | `BIT_RTC_CLOCK_SET`: the player answered the time question |
+
+These two blocks are the **only** saved bytes Batch 5 took: 7 + 5 = 12, both in the
+filler of `wMainData`, all 0 in a save of the build before Batch 5 (checked on a real file
+by `save-compat/b5_old_save.py`). `ds 5` no longer exists and `ds 1` (the last of the 7) is
+the only reserved byte left. A save made with the ROM built before Batch 5 loads and plays;
+`wCurDay` and `wRTCBootStatus` (the clock's other state) are not saved ([day-night.md](day-night.md#hard-constraint-old-saves)).
 
 ### Version scheme
 
@@ -247,7 +263,7 @@ always hits for at least power 1.
 
 ```mermaid
 flowchart LR
-    A[GetCurrentMove<br/>each turn, FIGHT menu cursor] --> L[LoadMoveStats<br/>copy the 6 data bytes]
+    A[GetCurrentMove<br/>each turn, ATTAQ menu cursor] --> L[LoadMoveStats<br/>copy the 6 data bytes]
     B[ReloadMoveData<br/>Mirror Move, Metronome] --> L
     L -->|jpfar| P[SetHappinessMovePower<br/>move is RETURN / FRUSTRATION?]
     P -->|player: wBattleMonHappiness<br/>enemy: wEnemyMonHappiness| W[wPlayerMovePower /<br/>wEnemyMovePower]
@@ -260,7 +276,7 @@ the byte in WRAM right after copying the move. The Battle Core bank had 18 bytes
 little for two `callfar`: the copy code that `GetCurrentMove` and `ReloadMoveData` both had
 (`dec a`, `AddNTimes`, `FarCopyData`) is now one `LoadMoveStats` that ends in a `jpfar` to the
 routine in the happiness section (14 bytes left). Doing it at the loader rather than in the
-damage code means the FIGHT menu also shows the *real* power of the move under the cursor
+damage code means the ATTAQ (FIGHT) menu also shows the *real* power of the move under the cursor
 ("28" for Return at 70; a power of 1 reads `---` there, as for the fixed-damage moves, since the menu cannot tell them apart), and Metronome / Mirror Move need no special case.
 
 Whose happiness: the side whose turn it is (`hWhoseTurn`). The player uses the battle mon's
@@ -277,7 +293,7 @@ Tests (`r1`-`r3`, names kept apart from the B5.9 / B5.11 `h*` scripts):
 | Script | What |
 |--------|------|
 | `r1_return_unit.py` | move data (effect, power 1, type, accuracy, PP), French names, animation / sound / split tables; the power routine for every happiness 0-255, both moves, both sides (2048 calls), minimum 1, other moves untouched; `GetCurrentMove` / `ReloadMoveData` per side; damage maths against an independent formula (control Tackle) with GEN 1 and MODERN rules; physical on both |
-| `r2_return_battle.py` | real battles: damage of both moves at 0 / 70 / 255 (MODERN and GEN 1), FIGHT menu power and French names, the enemy using them, Mirror Move copying Return with the copier's happiness, Metronome forced onto the two IDs (and refusing the IDs above), 60 random Metronome turns |
+| `r2_return_battle.py` | real battles: damage of both moves at 0 / 70 / 255 (MODERN and GEN 1), ATTAQ menu power and French names, the enemy using them, Mirror Move copying Return with the copier's happiness, Metronome forced onto the two IDs (and refusing the IDs above), 60 random Metronome turns |
 | `r3_return_tutor.py` | compatibility of every species (the 7 refused), prices, list of 26, info box (`RETOUR`, `PUI/---`, `PHYSIQUE`), the paid flow, Metapod refused, already known, LEARNMOVE happiness |
 
 ## Tests
@@ -314,7 +330,7 @@ the real menus and battles (the clock is set on the MBC3 and the overworld loop 
 | `b59_learnsets.py` | after an evolution by Rare Candy the new species' moves of that level are learned (8 evolutions, 3 levels each), and wild mons of 25 species of these lines at levels 10 and 50 have exactly the Gen 1 move set |
 
 A save written by the release build of `b54ff977` (before Batch 5) is loaded by
-`tools/gx/tests/save-compat/b5_old_save.py`: zeros in the 7 bytes, happiness 70 and
+`tools/gx/tests/save-compat/b5_old_save.py`: zeros in the 12 bytes, happiness 70 and
 version 1 after CONTINUE, in RAM and in the file written at once.
 
 ## What reads it (B5.11)
@@ -350,7 +366,7 @@ of limits 50, 100, 150, 200, 250 that the value reaches (`>= 250` is tier 5, `< 
 | 4 | 200-249 | "J'ai le sentiment qu'il te fait vraiment confiance." | "(nom) est ravi de marcher avec toi!" (the former single text) |
 | 5 | 250-255 | "Il a l'air vraiment heureux! Il doit beaucoup t'aimer." | "(nom) t'adore! Il ne te quitte pas d'une semelle!" |
 
-- **Rater**: an NPC (middle-aged woman, 7th object) in the Vermilion Pokémon Fan Club at
+- **Rater**: an NPC (middle-aged woman, 7th object) in the Vermilion Pokémon Fan Club (`scripts/PokemonFanClub.asm`) at
   (4, 5), the closest thing Kanto has to Goldenrod's rater house. She reads the *first*
   party Pokémon (Crystal skips Eggs, Gen 1 has none), says the intro with its nickname,
   then the tier text. No limit, nothing changes. The new object is the 7th, so the two
@@ -380,7 +396,7 @@ The odds are cumulative thresholds of one random byte: older `76 / 128 / rest`, 
 `154 / 76 / rest` (30 percent = 30 * 255 / 100 = 76, as in Crystal). Sequence, as
 Crystal's script: weekday check (a closed day says "Nous sommes fermés aujourd'hui."
 and asks nothing) and daily bit ("une coupe par jour"), the money box and the offer,
-YES / NO, `HasEnoughMoney`, the party menu (`ChooseMonForGrooming`, the normal menu of
+OUI / NON, `HasEnoughMoney`, the party menu (`ChooseMonForGrooming`, the normal menu of
 the tutor's code; B cancels), the day's bit is set, the price is taken, the "watch it
 become beautiful" text, the white fade with the healing jingle (`GroomingAnimation`),
 "all done", then the roll, `ChangeHappiness`, and the outcome text (a little happier /
@@ -398,7 +414,7 @@ happy / delighted by the row) with the cry. Decisions (default):
 `BluesHouseDaisySittingText` (`scripts/BluesHouse.asm`) is unchanged until she has given
 the TOWN MAP (`EVENT_GOT_TOWN_MAP`; rival-at-the-lab text, the gift, the bag-full text).
 From then on, when the in-game hour is `DAISY_GROOMING_HOUR` (15, so 15:00 to 15:59), the
-map reminder is replaced by `DaisysGrooming`: offer, YES / NO, party menu,
+map reminder is replaced by `DaisysGrooming`: offer, OUI / NON, party menu,
 `HAPPINESS_GROOMING`, animation, "a l'air content" with the cry, "Voilà, c'est fini!";
 later the same day: "Je prends toujours le thé à cette heure-ci". Crystal's table with a
 single row skips the gain once in 256 (a known bug of its `docs/bugs_and_glitches.md`):
@@ -406,10 +422,10 @@ here the gain is always given, no roll.
 
 ### Daily flags
 
-The 3 bytes left of the old `ds 7` (before `wPlayTimeHours`) hold `wDailyFlags` (bits
-`BIT_DAILY_OLDER_CUT`, `_YOUNGER_CUT`, `_GROOMING`), `wDailyFlagsDay` (the in-game day
-number `wCurDay` they belong to) and one reserved byte. All three are 0 in a save from
-before Batch 5 (checked on the old file), which reads as "nothing done today".
+Two of the last three bytes of the 7-byte block ([Saved data](#saved-data)) hold `wDailyFlags`
+(bits `BIT_DAILY_OLDER_CUT`, `_YOUNGER_CUT`, `_GROOMING`) and `wDailyFlagsDay` (the in-game day
+number `wCurDay` they belong to); the third stays reserved. All are 0 in a save from before
+Batch 5 (checked on the old file), which reads as "nothing done today".
 
 `RefreshDailyFlags` runs at the start of each service: if `wCurDay` differs from
 `wDailyFlagsDay` it clears the flags and takes the new day. Crystal clears its daily
@@ -433,7 +449,7 @@ moment the card opened, like the play time.
 
 | Script | What |
 |--------|------|
-| `b511_units.py` | `GetHappinessTier` for every value 0-255 and the follower's entry, the brothers' data (days, flag bits, prices, odds) against an independent copy of Crystal's, `HaircutRoll` on all 256 random bytes (rows, events, proportions within 1 point), `RefreshDailyFlags` (same day, new day, clock set back, 139 -> 0, a whole cycle, the 140-day blind spot), layout of the 3 bytes |
+| `b511_units.py` | `GetHappinessTier` for every value 0-255 and the follower's entry, the brothers' data (days, flag bits, prices, odds) against an independent copy of Crystal's, `HaircutRoll` on all 256 random bytes (rows, events, proportions within 1 point), `RefreshDailyFlags` (same day, new day, clock set back, 139 -> 0, a whole cycle, the 140-day blind spot), layout of the 7-byte block |
 | `b511_rater.py` | the real dialogue at 0 / 49 / 50 / 99 / 100 / 149 / 150 / 199 / 200 / 249 / 250 / 255 (tier text, nickname, nothing changed, second slot ignored), asked twice, after a party swap, the NPC's cell and sprite |
 | `b511_haircut.py` | both brothers: every day of two weeks, money, gain in Crystal's set for the band, outcome text matching the gain, cry, flag and day, second visit (10:00 and 23:00), NO, B, one yen short / exactly enough, other bits set, saturation at 255, the 139 -> 0 wrap |
 | `b511_daisy.py` | old scripts intact, every hour 0-23 plus 14:59 / 15:59, grooming per band, once a day, next day again, NO and B, haircut bits set, the wrap |
@@ -441,4 +457,4 @@ moment the card opened, like the play time.
 | `b511_texts.py` | static: charmap glyphs, vocabulary, spacing, endings, one text per tier, width linter |
 | `follower/b511_follower_talk.py` | the six tiers at their edges, cry, pages, nothing moves, a new lead speaks |
 | `day-night/b511_trainer_card_clock.py` | the card at 7 weekdays and 25 times, the start offset's carry, the wrap, static while open, fresh on the next opening, the rest of the card intact |
-| `save-compat/b511_old_save_daily.py` | the old save's 3 bytes are 0, CONTINUE, Daisy grooms (the clock answer is Thursday 15:45), SAVE, reload: flag and day back, same day refused, next day grooms again |
+| `save-compat/b511_old_save_daily.py` | the old save's 3 daily-flag bytes are 0, CONTINUE, Daisy grooms (the clock answer is Thursday 15:45), SAVE, reload: flag and day back, same day refused, next day grooms again |

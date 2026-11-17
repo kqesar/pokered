@@ -1,15 +1,15 @@
 # Move info box under lists
 
 Roadmap step G12b (batch 3). Choosing a TM or a move to learn needs the move's
-numbers; Gen 1 only shows "TM24". Under an item list (TM case, bag, PC, marts) whose cursor is
+numbers; Gen 1 only shows "CT24" (the French name of "TM24"). Under an item list (TM case, bag, PC, marts) whose cursor is
 on a TM / HM, and under a move list (Move Tutor, Move Reminder), a text box now shows
 the move, in the style of the FireRed / LeafGreen TM case:
 
 ```
 ┌───└──────────────┘    row 12: the list box keeps its bottom border,
-│THUNDERBOLT       │            as over the mart's text box
-│TYPE/ELECTRIC     │
-│PWR/ 90  ACC/100% │
+│TONNERRE          │            as over the mart's text box
+│TYPE/ELECTRIK     │
+│PUI/ 90  PRE/100% │
 │PP/  15  SPECIAL  │
 └──────────────────┘    row 17
 ```
@@ -18,10 +18,10 @@ the move, in the style of the FireRed / LeafGreen TM case:
 |-------|--------|-------|
 | name | `GetMoveName` | |
 | TYPE | `MOVE_TYPE`, `TypeNames` | |
-| PWR | `MOVE_POWER` | `---` for status moves and for fixed damage / OHKO moves (power 0 or 1 in the data) and for Return / Frustration (power 1 in the data, computed from the happiness in battle) |
-| ACC | `MOVE_ACC` → `AccuracyToPercent` | rounded: the data stores `percent * 255 / 100` truncated |
+| PUI (power) | `MOVE_POWER` | `---` for status moves and for fixed damage / OHKO moves (power 0 or 1 in the data) and for Return / Frustration (power 1 in the data, computed from the happiness in battle) |
+| PRE (accuracy) | `MOVE_ACC` → `AccuracyToPercent` | rounded: the data stores `percent * 255 / 100` truncated |
 | PP | `MOVE_PP` | base PP |
-| category | effect, power, type, `SpecialMoveFlags` | `STATUS` for power 0 (except Night Shade and Bide), then PHYSICAL / SPECIAL with the current BATTLE RULES: by type (GEN 1) or by move (MODERN), the same split as `IsSpecialAttack` |
+| category | effect, power, type, `SpecialMoveFlags` | `STATUT` for power 0 (except Night Shade and Bide), then `PHYSIQUE` / `SPECIAL` with the current REGLES COMBAT: by type (GEN 1) or by move (MODERNE), the same split as `IsSpecialAttack` |
 
 The TM / HM entry no longer shows its move on the second row (it used to, since a
 quantity is useless for reusable machines): the box replaces it.
@@ -41,7 +41,7 @@ sequenceDiagram
         I->>I: entry under the cursor: TM / HM item or move?
         alt a move
             I->>I: DrawListMenuInfoBox (text box rows 12-17)
-        else plain item, CANCEL
+        else plain item, RETOUR
             W->>I: ListMenuRestoreBottom
         end
     end
@@ -49,7 +49,7 @@ sequenceDiagram
 ```
 
 - **Saving the tiles under the list.** What is under the list depends on the caller:
-  the map and the START menu (bag), the battle menu, the mart's "Take your time."
+  the map and the START menu (bag), the battle menu, the mart's "Prends ton temps."
   box, the tutor's question. Rather than teaching every caller to redraw it, the six
   rows are saved once the list box is drawn and put back whenever the box goes away,
   including when the list closes: callers find the screen exactly as before. WRAM0 is
@@ -98,5 +98,5 @@ Home bank cost: the save call and the input call replace the TM move name print
 character by character with values computed from `data/moves/moves.asm` (5 machines
 in the bag, GEN 1 and MODERN categories, the bag in battle, 3 TMs at the Celadon
 shop, 3 tutor moves), the frame tiles are checked, and the rows under the list must
-be byte-identical after a plain item, CANCEL and closing the list (battle menu, "Take
-your time.", the tutor's question). Also checks the FIGHT box of the four moves above.
+be byte-identical after a plain item, RETOUR and closing the list (battle menu, "Prends ton
+temps.", the tutor's question). Also checks the FIGHT box of the four moves above.

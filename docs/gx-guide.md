@@ -1,20 +1,20 @@
 # GX guide NPC
 
-Roadmap item 17. A guide stands behind the counter of **Celadon Dept. Store 4F**, at
+Roadmap item 17. The guide ("GUIDE GX" in the game; every text is French, see [french.md](french.md)) stands behind the counter of **Celadon Dept. Store 4F**, at
 (8, 7), next to the two clerks who sell the GX evolution items; the player talks to
 her across the counter from (8, 5). She explains what GX adds, for players who never
 open the docs. A second guide (batch 3) stands in the hall of **Viridian City's
 Pokémon Center**, at (7, 4), so players meet her from the first town on: same
 routine, same topics.
 
-| Topic | Covers | Details in |
+| Topic (menu label) | Covers | Details in |
 |---|---|---|
-| ITEMS | the stones and held items sold in Celadon, the Cable Link for trade evolutions, the TM CASE (machines and their moves), the Pokédex evolution pages | [new-pokemon.md](new-pokemon.md), [tm-case.md](tm-case.md), [pokedex-pages.md](pokedex-pages.md) |
-| BATTLE | P / S / - move categories and the ! / ▼ / × effectiveness marks in the FIGHT menu, alpha Pokémon, the BATTLE RULES option, Mega Evolution (post-game) | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md), [mega-evolution.md](mega-evolution.md) |
-| OPTIONS | the four option pages, EXP. SHARE, OVERWORLD FPS, the follower Pokémon | [options.md](options.md), [overworld-60fps.md](overworld-60fps.md), [follower.md](follower.md) |
-| STATUS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle, the Shiny Charm | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
-| EXTRAS | Move Tutor / Reminder / Deleter in Saffron, Day Care, reusable TMs, HMs used without teaching them, the PC in the START menu, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |
-| LEAGUE | Elite Four rematch teams, the lobby battles, the Cinnabar Lab second fossil | [post-game-battles.md](post-game-battles.md), [pokedex-completion.md](pokedex-completion.md) |
+| OBJETS | the stones and held items sold in Celadon, the CABLE LINK for trade evolutions, evolution by happiness (Espeon by day, Umbreon by night), the BOITE CT (machines and their moves), the Pokédex evolution pages (INFO) | [new-pokemon.md](new-pokemon.md), [tm-case.md](tm-case.md), [pokedex-pages.md](pokedex-pages.md) |
+| COMBAT | P / S / - move categories and the ! / ▼ / × effectiveness marks in the ATTAQ menu, alpha Pokémon (ALPHA), the REGLES COMBAT option, Mega Evolution (GEMME SESAME and a MEGA-GEMME, post-game) | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md), [mega-evolution.md](mega-evolution.md) |
+| OPTION | the four option pages, MULTI EXP., FPS EXPLORATION, the follower Pokémon (POKéMON SUIVEUR) | [options.md](options.md), [overworld-60fps.md](overworld-60fps.md), [follower.md](follower.md) |
+| STATS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle, the Shiny Charm (CHARMECHROMA) | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
+| EXTRAS | Move Tutor / Reminder / Deleter in Saffron, the PENSION (Day Care), reusable TMs (CT), HMs (CS) used without teaching them, the PC in the START menu, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |
+| LIGUE | Elite Four (CONSEIL des 4) rematch teams, the lobby battles, the Cinnabar Lab (CRAMOIS'ILE) second fossil | [post-game-battles.md](post-game-battles.md), [pokedex-completion.md](pokedex-completion.md) |
 
 The texts tell where to look, not how the mechanics work: a player who wants the
 numbers has the docs.
@@ -27,7 +27,7 @@ numbers has the docs.
 | Map text: `text_asm`, `farcall GXGuide`, `jp TextScriptEnd` (which reloads the map view, so the menu box needs no cleanup) | `scripts/CeladonMart4F.asm`, `scripts/ViridianPokecenter.asm` |
 | Topic menu and texts | `GXGuide` (`engine/events/gx_guide.asm`, section "GX Guide") |
 
-The menu follows the vending machine's pattern (`TextBoxBorder` + `PlaceString` +
+The menu (OBJETS, COMBAT, OPTION, STATS, EXTRAS, LIGUE, then RETOUR) follows the vending machine's pattern (`TextBoxBorder` + `PlaceString` +
 `HandleMenuInput`), with three details worth knowing for the next custom menu:
 
 - **Single-spaced items need two flags.** `BIT_SINGLE_SPACED_LINES` makes
@@ -53,7 +53,7 @@ calling `GXGuide`.
 
 `tools/gx/tests/gx-guide/t17_gx_guide.py` (video `t17_gx_guide.mp4`): talks to the guide,
 reads the menu from the tile map, opens each topic, checks the cursor stays on the
-chosen topic and that no text line reaches the ▼ column, then CANCEL.
+chosen topic and that no text line reaches the ▼ column, then RETOUR.
 
 `tools/gx/tests/gx-guide/t17b_viridian_guide.py` (video): the Viridian guide opens
-the same topic menu, CANCEL goes back to the overworld.
+the same topic menu, RETOUR goes back to the overworld.
