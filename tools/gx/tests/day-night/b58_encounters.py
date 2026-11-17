@@ -122,7 +122,7 @@ text = encounter(255)
 sp = gx.species.get(gx.r8("wEnemyMonSpecies2"))
 lv = gx.r8("wEnemyMonLevel")
 check("night, plain encounter: 'Un X sauvage apparaît!' with a night species at its table level",
-      not text[0].startswith("ALPHA") and text[1] == "sauvage apparaît!" and (sp, lv) in night_levels, (text, sp, lv))
+      text[1] == "sauvage apparaît!" and (sp, lv) in night_levels, (text, sp, lv))
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
 gx.win_battle()
@@ -133,7 +133,7 @@ sp = gx.species.get(gx.r8("wEnemyMonSpecies2"))
 lv = gx.r8("wEnemyMonLevel")
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
 check("night, alpha (forced roll): ALPHA text, a night species, table level + 5, DVs $ffff",
-      text[0].startswith("ALPHA ") and text[1] == "sauvage apparaît!" and sp in night_species
+      text[1] == "ALPHA apparaît!" and sp in night_species
       and any(s == sp and lv == min(100, l + 5) for s, l in night_levels) and dvs == 0xFFFF, (text, sp, lv, hex(dvs)))
 check("night, alpha: IsAlphaWildMon", gx.call("IsAlphaWildMon")["F"] & 0x10)
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
@@ -148,7 +148,7 @@ gx.tick(8)
 day_species = {s for _, s in rec["grass"][DAY]}
 text = encounter(0)
 sp = gx.species.get(gx.r8("wEnemyMonSpecies2"))
-check("day, alpha: ALPHA text and a day species", text[0].startswith("ALPHA ") and sp in day_species, (text, sp))
+check("day, alpha: ALPHA text and a day species", text[1] == "ALPHA apparaît!" and sp in day_species, (text, sp))
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
 gx.win_battle()

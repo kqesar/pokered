@@ -209,10 +209,8 @@ ViridianGymGiovanniText:
 	CheckEvent EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI
 	jr z, .beforeBeat
 
-	; If we beat the elite four we can rematch gym leader
-    CheckEvent EVENT_BEAT_ELITE_FOUR
-    call nz, .beforeBeat
-    ;end
+	CheckEvent EVENT_BEAT_ELITE_FOUR ; GX: the rematch, once the League is beaten
+	jr nz, .rematch
 
 	CheckEventReuseA EVENT_GOT_TM27
 	jr nz, .afterBeat
@@ -232,6 +230,13 @@ ViridianGymGiovanniText:
 	call Delay3
 	call GBFadeInFromBlack
 	jr .text_script_end
+.rematch
+	callfar GymLeaderRematch
+	ld a, $8
+	ld [wGymLeaderNo], a
+	xor a
+	ldh [hJoyHeld], a
+	jp TextScriptEnd ; the map script stays the default one: no badge nor TM again
 .beforeBeat
 	ld hl, .PreBattleText
 	call PrintText
@@ -245,12 +250,6 @@ ViridianGymGiovanniText:
 	ld [wSpriteIndex], a
 	call EngageMapTrainer
 	call InitBattleEnemyParameters
-
-	; If we beat the elite four we set the new team for gym leader
-    CheckEvent EVENT_BEAT_ELITE_FOUR
-    call nz, RematchTeam
-    ;end
-
 	ld a, $8
 	ld [wGymLeaderNo], a
 	ld a, SCRIPT_VIRIDIANGYM_GIOVANNI_POST_BATTLE

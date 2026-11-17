@@ -8,7 +8,7 @@ fighting or catching.
 |-|----------------|-------|
 | Level | from the encounter table | +5 (100 at most) |
 | DVs | random | all 15 (best stats for its level, HP DV 15) |
-| Intro | "Wild ZUBAT appeared!" | "ALPHA ZUBAT appeared!" |
+| Intro | "Un NOSFERAPTI sauvage apparaît!" | "Un NOSFERAPTI ALPHA apparaît!" (the adjective follows the name; a 10-letter name leaves no room for "sauvage") |
 | HUD | | **α** after the level, for the whole battle (`PlaceAlphaMark`, glyph `$de` of the font, next to the shiny ★ and the Mega ◆ in `$dd-$df`) |
 | Cry | species cry | pitch lowered by $10, length +12.5 %: slightly deeper, still recognizable (a first version used $40 and +25 %, which shifted high notes by up to 7 semitones: the species could not be recognized) |
 | EXP | ×1 | ×1.5 (same boost as trainer battles, stacks with the traded-mon boost) |
@@ -36,7 +36,7 @@ sequenceDiagram
     W-->>B: alpha: wCurEnemyLevel += 5, wEnemyMonDVs = $ffff (else 0)
     B->>B: InitWildBattle → LoadEnemyMonData
     B->>W: RollWildMonDVs: keeps $ffff for an alpha, else random DVs
-    Note over B,W: PrintBeginningBattleText: PlayWildMonIntroCry,<br>IsAlphaWildMon → "ALPHA X appeared!"
+    Note over B,W: PrintBeginningBattleText: PlayWildMonIntroCry,<br>IsAlphaWildMon → "Un X ALPHA apparaît!"
     Note over B,W: GainExperience: IsAlphaWildMon → BoostExp
 ```
 

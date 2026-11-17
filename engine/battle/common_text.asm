@@ -78,11 +78,11 @@ WildMonAppearedText:
 	text_far _WildMonAppearedText
 	text_end
 
-AlphaMonAppearedText: ; GX
-	text "ALPHA @"
+AlphaMonAppearedText: ; GX (the adjective after the name; no room for "sauvage")
+	text "Un @"
 	text_ram wEnemyMonNick
 	text_start
-	line "sauvage apparaît!"
+	line "ALPHA apparaît!"
 	prompt
 
 HookedMonAttackedText:

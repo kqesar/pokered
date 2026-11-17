@@ -194,12 +194,6 @@ CinnabarGymStartBattleScript:
 	ld [wSpriteIndex], a
 	call EngageMapTrainer
 	call InitBattleEnemyParameters
-
-	; If we beat the elite four we set the new team for gym leader
-    CheckEvent EVENT_BEAT_ELITE_FOUR
-    call nz, RematchTeam
-    ;end
-
 	ld hl, wStatusFlags3
 	set BIT_TALKED_TO_TRAINER, [hl]
 	set BIT_PRINT_END_BATTLE_TEXT, [hl]
@@ -220,10 +214,8 @@ CinnabarGymBlaineText:
 	CheckEvent EVENT_BEAT_BLAINE
 	jr z, .beforeBeat
 
-	; If we beat the elite four we can rematch gym leader
-    CheckEvent EVENT_BEAT_ELITE_FOUR
-    call nz, .beforeBeat
-    ;end
+	CheckEvent EVENT_BEAT_ELITE_FOUR ; GX: the rematch, once the League is beaten
+	jr nz, .rematch
 
 	CheckEventReuseA EVENT_GOT_TM38
 	jr nz, .afterBeat
@@ -234,6 +226,13 @@ CinnabarGymBlaineText:
 	ld hl, .PostBattleAdviceText
 	call PrintText
 	jp TextScriptEnd
+.rematch
+	callfar GymLeaderRematch
+	ld a, $7
+	ld [wGymLeaderNo], a
+	xor a
+	ldh [hJoyHeld], a
+	jp TextScriptEnd ; the map script stays the default one: no badge nor TM again
 .beforeBeat
 	ld hl, .PreBattleText
 	call PrintText

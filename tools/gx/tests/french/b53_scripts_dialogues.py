@@ -147,7 +147,9 @@ gx.set_event("EVENT_BEAT_ELITE_FOUR", True)
 talk((3, 10), "left")
 t = read("lobby_oak_key_stone")
 phrases("Oak gives the Key Stone", t, "CHEN: ", "Toi et tes", "POKéMON ne faites", "qu'un.", "prouve. Tiens!",
-        "reçoit", "une GEMME SESAME!", "MEGA-GEMME d'un", "MEGA-EVOLUER en", "Appuie sur START", "MEGA-GEMMES.")
+        "reçoit", "une GEMME SESAME!", "MEGA-GEMME d'un", "MEGA-EVOLUER en", "Appuie sur START",
+        "dans le menu des", "attaques, une", "fois par combat!", "CELADOPOLE vend", "les MEGA-GEMMES.")
+check("Oak names CELADOPOLE (the French city name)", not any("CELADON" in line for line in t), t)
 check("key stone given", gx.event("EVENT_GOT_KEY_STONE") and bag_qty("KEY_STONE") == 1, bag_qty("KEY_STONE"))
 talk((3, 10), "left")
 t = read("lobby_oak_rematch", answer="b")
