@@ -15,9 +15,9 @@ Small modern conveniences. Unlike the battle rules, they are always on. In-game 
 | B4.2 | **TM case** | TMs and HMs are kept in the BOITE CT key item (one bag slot) instead of 55 bag entries; see [tm-case.md](tm-case.md). | `engine/items/tm_case.asm`, `wTMCaseFlags` |
 | 7 | **PC** (START menu) | START menu entry under POKéMON (the entries read POKéDEX, POKéMON, PC, OBJET, the player's name, SAUVER, OPTION, QUITTER) that opens the Pokémon Center PC menu anywhere outside battles: PC DE LEO (Bill's PC, Pokémon), the player's PC (items), PC DE CHEN (Prof. Oak's PC), LIGUE POKéMON. Bill (LEO) links it right after the S.S. Ticket ("PC a été ajouté au menu!"); hidden in Cable Club rooms (the party is being exchanged). The PC is drawn over the map, not over the START menu, and DECONNEXION comes back to the START menu. (Batch 3 opened only BILL's PC; batch 4 opens the whole PC.) | `DrawStartMenu` / `StartMenuSelectedItem` / `StartMenuPCBox` (engine/menus/draw_start_menu.asm, own ROMX section: bank 1 is full), `ActivatePCFromStartMenu` (engine/menus/pc.asm: `ActivatePC` without its text), `BillsHouseBillSSTicketText`, flag `EVENT_GOT_BOX_LINK` |
 
-## MULTI EXP. option (roadmap item 3)
+## MULTI EXP option (roadmap item 3)
 
-**Options → page 3 → MULTI EXP.: OUI / NON** (`wOptions2` bit 5, NON by default; the item is MULTI EXP, the option and the code keep the "EXP. SHARE" name).
+**Options → page 3 → MULTI EXP: OUI / NON** (`wOptions2` bit 5, NON by default; the label is the item name, MULTI EXP; the code keeps the "EXP. SHARE" name).
 When OUI, after a KO or a capture:
 
 1. the mons that fought get their usual experience (split between them, as in

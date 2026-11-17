@@ -580,7 +580,7 @@ Docs and commit messages stay in English.
 | B5.10 | Return / Frustration (move tutor) | S-M | **done** (moves `$BE` / `$BF`, tutor with 26 moves; Return min power 1, Crystal gives 0 (default)) |
 | B5.11 | Rater, haircut brothers, grooming, follower talk, clock on trainer card | M | **done** (`wDailyFlags` / `wDailyFlagsDay` in the saved `ds 3`, 1 byte left) |
 | B5.11b | Extra: default English nicknames become French (save version 2) | S | **done** (`RenameEnglishNicks` on CONTINUE for older saves) |
-| B5.12 | Docs, Opus review, full verification | M | |
+| B5.12 | Docs, Opus review, full verification | M | **done** (polish pass: five review / QA agents, then the final integration; see below) |
 
 ### B5.1 French charmap and font
 
@@ -832,6 +832,38 @@ menu shows "---" for a power of 1; the haircut brothers stay visible on their cl
 migration (save version 2, `engine/pokemon/rename_english_nicks.asm`) renames a party, box
 or Day Care nickname that is exactly its species' English name, so a pre-French save does not
 keep "PIKACHU" next to French names; see [happiness.md](happiness.md#version-scheme).
+
+### B5.12 Polish pass and final integration
+
+Five agents each reviewed one area on its own branch from `c51dcce8`; the merges and the
+extra fixes below were made in that order, with the full suite green at the end.
+
+| Area | Defects fixed |
+|------|---------------|
+| Docs sweep | New [french.md](french.md) (charmap, import method, vocabulary, guards, nickname migration); every page quotes the labels as the French game prints them; the saved byte map stated once; tooling and progress pages brought to Batch 5 |
+| French proofreading | English species names left in the guide, CELADON (the mansion) used for the city CELADOPOLE, a broken sentence in Oak's mega hint, "…" instead of "..." in dialogues, words cut before a pronoun, MULTI EXP spelled as the item (option label too), the DMG error text ("Game Boy Color"); the rater and Daisy now use the official Or / Argent / Cristal wording (Poképédia). Guard: `french/b5p_proofread.py` |
+| Battle texts | Gym leader rematches replayed the first speech, the badge and TM texts and gave the TM again: `GymLeaderRematch` (short challenge and end text, default map script); the alpha intro "Un X ALPHA apparaît!" (adjective after the name); Oak's mega hint names CELADOPOLE. Test: `post-game-battles/b512_gym_rematch.py` |
+| Happiness in battle | Transform copied the target's happiness byte (Return used the foe's value; a transformed mon caught kept the player's); a double faint seen foe-first skipped the faint event Crystal applies (hook moved to `RemoveFaintedPlayerMon`). Tests: `happiness/r4_return_transform.py`, `h7_double_faint.py` |
+| Menus | Save and CONTINUE boxes one column wider ("POKéDEX 193/193"), clock-set boxes centered with the arrows on the value, Red's picture slides aside for the NORMAL / DIFFICILE menus (it was half hidden) |
+
+Merge conflicts: Oak's hint keeps the proofread wording "Dans le menu ATTAQ, appuie sur
+START. Une seule fois par combat!" (START is read in the move list opened by ATTAQ,
+`MoveSelectionMenu`), with the battle branch's CELADOPOLE check; the alpha intro keeps the
+battle branch's text; the clock-set doc keeps the centered layout with OUI / NON.
+
+Extra fixes of the integration:
+
+- **Cable trade**: the received mon starts at happiness 70 (`_AddEnemyMonToPlayerParty`),
+  as Crystal's Time Capsule; the partner's byte is a catch rate on another version. A
+  trade between two GX games resets it too (default). In-game trades already got 70
+  (`AddPartyMon`). Test: `happiness/h8_link_trade.py`.
+- **Hall of Fame**: the save version 2 nickname migration also renames the default
+  English nicknames of the Hall of Fame records (SRAM bank 0, recorded teams only);
+  `GX_SAVE_VERSION` stays 2 (v2 was never released). Test: `save-compat/b5_nick_rename.py`.
+- **In-game trade dialogue** asserted in French with the Route 2 trader:
+  `french/b5p_trade_dialogue.py`.
+- **CI**: the workflow comment on Python 3.14 named PyBoy 2.8.1 (2.9.0 is pinned).
+- Known limits left are listed in [next-ideas.md](next-ideas.md#known-limits-after-batch-5).
 
 ### Testing (user request: many tests)
 

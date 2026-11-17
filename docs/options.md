@@ -6,7 +6,7 @@ The options menu ([engine/menus/options.asm](../engine/menus/options.asm)) has f
 |------|------|---------|
 | 1 | VIT. TEXTE / ANIMATION COMBAT / STYLE COMBAT | `wOptions` (original game) |
 | 2 | MUSIQUE VELO / MUSIQUE SURF / SPRITES POKéMON | `wOptions2` |
-| 3 | PALETTE COULEURS / REGLES COMBAT / MULTI EXP. | `wOptions2` |
+| 3 | PALETTE COULEURS / REGLES COMBAT / MULTI EXP | `wOptions2` |
 | 4 | FPS EXPLORATION / POKéMON SUIVEUR (two rows) | `wOptions3` |
 
 SUIVANT moves forward one page (the page number is printed as PAGE n). RETOUR on page 4 returns to page 1. Page 4 has two rows:
@@ -29,7 +29,7 @@ a New Game.
 | 0-1 | `SPRITE_STYLE_MASK` | `SPRITE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
 | 2-3 | `PALETTE_STYLE_MASK` | `PALETTE_STYLE_GBC` (0), `_RED`, `_YELLOW` |
 | 4 | `BIT_GEN1_BATTLE_RULES` | set = GEN 1 battle rules; 0, the default, = MODERNE (the choices are MODERNE / GEN 1; special split, per-move split, Gen 3+ status / crit / catch rules, see [battle-rules.md](battle-rules.md)) |
-| 5 | `BIT_EXP_SHARE` | set = MULTI EXP. on OUI: the whole party gets experience (see [quality-of-life.md](quality-of-life.md)) |
+| 5 | `BIT_EXP_SHARE` | set = MULTI EXP on OUI: the whole party gets experience (see [quality-of-life.md](quality-of-life.md)) |
 | 6 | `BIT_BIKE_MUSIC` | set = play the bike music |
 | 7 | `BIT_SURF_MUSIC` | set = play the surf music |
 

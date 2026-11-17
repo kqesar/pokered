@@ -11,7 +11,7 @@ routine, same topics.
 |---|---|---|
 | OBJETS | the stones and held items sold in Celadon, the CABLE LINK for trade evolutions, evolution by happiness (Espeon by day, Umbreon by night), the BOITE CT (machines and their moves), the Pokédex evolution pages (INFO) | [new-pokemon.md](new-pokemon.md), [tm-case.md](tm-case.md), [pokedex-pages.md](pokedex-pages.md) |
 | COMBAT | P / S / - move categories and the ! / ▼ / × effectiveness marks in the ATTAQ menu, alpha Pokémon (ALPHA), the REGLES COMBAT option, Mega Evolution (GEMME SESAME and a MEGA-GEMME, post-game) | [quality-of-life.md](quality-of-life.md), [battle-rules.md](battle-rules.md), [mega-evolution.md](mega-evolution.md) |
-| OPTION | the four option pages, MULTI EXP., FPS EXPLORATION, the follower Pokémon (POKéMON SUIVEUR) | [options.md](options.md), [overworld-60fps.md](overworld-60fps.md), [follower.md](follower.md) |
+| OPTION | the four option pages, MULTI EXP, FPS EXPLORATION, the follower Pokémon (POKéMON SUIVEUR) | [options.md](options.md), [overworld-60fps.md](overworld-60fps.md), [follower.md](follower.md) |
 | STATS | SELECT on the status screen (DVs), the extra Pokédex pages, shiny sparkle, the Shiny Charm (CHARMECHROMA) | [status-screen.md](status-screen.md), [shiny.md](shiny.md) |
 | EXTRAS | Move Tutor / Reminder / Deleter in Saffron, the PENSION (Day Care), reusable TMs (CT), HMs (CS) used without teaching them, the PC in the START menu, faster Surf | [move-tutor.md](move-tutor.md), [daycare.md](daycare.md) |
 | LIGUE | Elite Four (CONSEIL des 4) rematch teams, the lobby battles, the Cinnabar Lab (CRAMOIS'ILE) second fossil | [post-game-battles.md](post-game-battles.md), [pokedex-completion.md](pokedex-completion.md) |
