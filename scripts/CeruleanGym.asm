@@ -94,10 +94,8 @@ CeruleanGymMistyText:
 	CheckEvent EVENT_BEAT_MISTY
 	jr z, .beforeBeat
 
-	; If we beat the elite four we can rematch gym leader
-    CheckEvent EVENT_BEAT_ELITE_FOUR
-    call nz, .beforeBeat
-    ;end
+	CheckEvent EVENT_BEAT_ELITE_FOUR ; GX: the rematch, once the League is beaten
+	jr nz, .rematch
 
 	CheckEventReuseA EVENT_GOT_TM11
 	jr nz, .afterBeat
@@ -108,6 +106,13 @@ CeruleanGymMistyText:
 	ld hl, .TM11ExplanationText
 	call PrintText
 	jr .done
+.rematch
+	callfar GymLeaderRematch
+	ld a, $2
+	ld [wGymLeaderNo], a
+	xor a
+	ldh [hJoyHeld], a
+	jp TextScriptEnd ; the map script stays the default one: no badge nor TM again
 .beforeBeat
 	ld hl, .PreBattleText
 	call PrintText
@@ -121,12 +126,6 @@ CeruleanGymMistyText:
 	ld [wSpriteIndex], a
 	call EngageMapTrainer
 	call InitBattleEnemyParameters
-
-	; If we beat the elite four we set the new team for gym leader
-    CheckEvent EVENT_BEAT_ELITE_FOUR
-    call nz, RematchTeam
-    ;end
-
 	ld a, $2
 	ld [wGymLeaderNo], a
 	xor a

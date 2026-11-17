@@ -208,9 +208,19 @@ after the first one):
   four rooms.
 - **Champion**: `ChampionsRoom.asm` picks the party from the rival's starter (1-3) and
   adds 3 when the event is set (4-6).
-- **Gym leaders** keep calling `RematchTeam` from their own scripts. `RematchTeam`
-  had no `ret` and fell through into `HasEnoughMoney` (harmless, the callers
-  ignore the flags it leaves); it now returns.
+- **Gym leaders**: once `EVENT_BEAT_ELITE_FOUR` is set, the leader's text script jumps to
+  `GymLeaderRematch` (`engine/events/gym_leader_rematch.asm`): a short French challenge
+  ("Te revoilà, ... En garde!"), `EngageMapTrainer`, `InitBattleEnemyParameters`,
+  `RematchTeam` (adds 1 to `wTrainerNo`), and a short end text ("<LEADER>: Bravo! Tu mérites
+  bien ton titre de CHAMPION!"). The caller sets `wGymLeaderNo` (gym music, happiness
+  bonus) and leaves its map script at the default one, so the post-battle script (badge,
+  TM) does not run again. The first version called the first-battle branch with `call`
+  and fell back into the rest of the text script: the first speech and the advice text
+  before the battle, then the badge and TM texts (and the TM) after it.
+  `RematchTeam` had no `ret` and fell through into `HasEnoughMoney`; it now returns.
+  Giovanni's script has the same branch, but he leaves the gym after the first defeat
+  (his object is hidden), so his rematch party is not reachable.
+  Test: `tools/gx/tests/post-game-battles/b512_gym_rematch.py` (the seven other leaders).
 
 ## How the data is generated
 

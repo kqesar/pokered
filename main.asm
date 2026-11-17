@@ -521,6 +521,11 @@ SECTION "Happiness", ROMX
 INCLUDE "engine/pokemon/happiness.asm"
 
 
+SECTION "Gym Leader Rematch", ROMX
+
+INCLUDE "engine/events/gym_leader_rematch.asm"
+
+
 SECTION "English Nicknames", ROMX
 
 INCLUDE "engine/pokemon/rename_english_nicks.asm"

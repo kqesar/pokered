@@ -1,5 +1,5 @@
 """5: alpha Pokémon (video). Random encounters in Mt. Moon with the alpha roll
-forced: "ALPHA X sauvage apparaît!", α in the HUD, 5 levels higher, DVs $ffff, deeper cry,
+forced: "Un X ALPHA apparaît!", α in the HUD, 5 levels higher, DVs $ffff, deeper cry,
 x1.5 exp (one more BoostExp than a plain encounter), caught with its DVs. A plain
 roll and a static encounter (even with $ffff left in wEnemyMonDVs) stay plain."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -74,7 +74,7 @@ def encounter(a_value):
             break
     gx.encounters = False
     assert gx.in_battle(), "no encounter"
-    gx.until(lambda: ("appeared" in gx.screen_text(1, 16, 18) or "apparaît" in gx.screen_text(1, 16, 18)), None, max_frames=1500)
+    gx.until(lambda: "apparaît" in gx.screen_text(1, 16, 18), None, max_frames=1500)
     gx.tick(10)
     return gx.screen_text(1, 14, 18).rstrip(), gx.screen_text(1, 16, 17).rstrip()
 
@@ -85,7 +85,7 @@ cries.clear()
 text = encounter(0)
 species = gx.r8("wEnemyMonSpecies2")
 name = gx.species.get(species, "?")
-check("intro text", text[0].startswith("ALPHA ") and text[1] == "sauvage apparaît!", text)
+check("intro text", text[0].startswith("Un ") and text[1] == "ALPHA apparaît!", text)
 gx.snap("alpha_intro")
 check("5 levels higher", gx.r8("wEnemyMonLevel") == min(100, rolled["level"] + 5),
       f"{rolled['level']} -> {gx.r8('wEnemyMonLevel')}")
@@ -148,11 +148,11 @@ gx.w8("wEnemyMonDVs", 0xFF, 1)
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurEnemyLevel", 5)
 gx.w8("wCurOpponent", C("RATTATA"))
-gx.until(lambda: ("appeared" in gx.screen_text(1, 16, 18) or "apparaît" in gx.screen_text(1, 16, 18)), None, max_frames=1500)
+gx.until(lambda: "apparaît" in gx.screen_text(1, 16, 18), None, max_frames=1500)
 gx.tick(10)
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
-check("static encounter never alpha", gx.screen_text(1, 14, 3) == "Un " and dvs != 0xFFFF,
-      f"{gx.screen_text(1, 14, 18).rstrip()} {hex(dvs)}")
+check("static encounter never alpha", gx.screen_text(1, 16, 17) == "sauvage apparaît!" and dvs != 0xFFFF,
+      f"{gx.screen_text(1, 16, 18).rstrip()} {hex(dvs)}")
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()
 gx.run_away()

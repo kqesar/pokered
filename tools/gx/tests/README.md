@@ -40,6 +40,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `pokedex-pages/g6_pokedex_pages.py` | Pokédex pages | base stats and evolution pages of 4 species (page counts checked) |
 | `shiny/s1_shiny.py` | shiny Pokémon | DV rule, shiny colors and sparkle in battle, status screen |
 | `post-game-battles/g8_post_game_battles.py` | post-game battles | random trainers and the mirror match |
+| `post-game-battles/b512_gym_rematch.py` | gym leader rematches | the 7 leaders after the League: short French challenge, rematch team and leader number, short end text, no badge / TM text nor TM again, default map script |
 | `daycare/g9_daycare.py` | Day Care | exp per step with badges, missed moves with the forget dialog, evolution, level cap at withdrawal |
 | `status-screen/g10_dv_viewer.py` | DV panel | SELECT on the status screen (menu and battle): values, boxes restored, page 2, battle screen back |
 | `gx-guide/t17_gx_guide.py` | GX guide NPC | topic menu, every text page (cursor, no character under the ▼), RETOUR |
