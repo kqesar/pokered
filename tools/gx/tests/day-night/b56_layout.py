@@ -19,7 +19,7 @@ def check(name, cond, detail=""):
 for rom in ("pokered", "pokered_debug"):
     data = (REPO / f"{rom}.gbc").read_bytes()
     check(f"{rom} header: cartridge type MBC3+TIMER+RAM+BATTERY", data[0x147] == 0x10, hex(data[0x147]))
-    check(f"{rom} header: 4 RAM banks (32 KB), 1 MB", data[0x149] == 3 and data[0x148] == 5, f"{data[0x149]} {data[0x148]}")
+    check(f"{rom} header: 4 RAM banks (32 KB), 2 MB", data[0x149] == 3 and data[0x148] == 6, f"{data[0x149]} {data[0x148]}")
 
 # no write to the MBC1 banking mode register any more: the sources do not mention it
 users = []

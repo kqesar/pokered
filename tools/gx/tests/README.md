@@ -126,6 +126,7 @@ tools/gx/video_sheet.py ~/Images/pokemon-gx-tests/shiny/s2_shiny_showcase.mp4 sh
 | `day-night/b57_maps.py` | which maps are tinted | 28 maps (town / route / forest / plateau tinted; houses, shops, gyms, caves, gates, tower, ships not), day, indoor boundary, stale clock at load |
 | `day-night/b57_palette_commands.py` | palette commands | each SET_PAL_* clears the tint, the overworld one restores it in the 3 styles, `ClearTimeTint` keeps registers, battle default command |
 | `day-night/b57_showcase.py` | colours showcase | 45 captures (5 spots x 3 periods x 3 styles) and a contact sheet in `~/Images/pokemon-gx-tests/day-night/` |
+| `tooling/b60c_rom_size.py` | 2 MB ROM (B6.0c) | both ROMs: file size 2 MiB, header `$10` / `$06` / `$03`, header and global checksums, `Rom2MBCheck` in bank `$7f`; the map lists 128 banks with >= 1 MB free in `$40-$7f`, `bank_space.py` reports it; both ROMs boot; banks `$40` / `$45` / `$7f` read through the MBC3 register equal the file, and `gx.call` of a routine in bank `$7f` returns that bank |
 
 Checks without an emulator (`make check`, see [docs/tooling.md](../../../docs/tooling.md)):
 `tools/gx/check_text.py` (text widths) and `tools/gx/bank_space.py` (ROM space).

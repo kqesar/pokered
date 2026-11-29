@@ -21,6 +21,23 @@ ROOT = Path(__file__).resolve().parents[2]
 BANK_SIZE = 0x4000
 
 
+def size_byte(total_banks):
+    """Cartridge header $0148: 0 = 32 KiB (2 banks), +1 per doubling."""
+    return total_banks.bit_length() - 2
+
+
+def ranges(banks):
+    """[1, 2, 3, 7] -> "$01-$03, $07"."""
+    out, run = [], []
+    for b in banks + [None]:
+        if run and (b is None or b != run[-1] + 1):
+            out.append(f"${run[0]:02x}" if len(run) == 1 else f"${run[0]:02x}-${run[-1]:02x}")
+            run = []
+        if b is not None:
+            run.append(b)
+    return ", ".join(out) or "none"
+
+
 def parse_layout(path):
     """{section name: bank} for the ROMX sections pinned in layout.link, and the ROM0 order."""
     pinned, rom0, bank = {}, [], None
@@ -43,12 +60,12 @@ def parse_layout(path):
 
 
 def parse_map(path):
-    """{bank: {"sections": [(start, end, name)], "empty": [(start, end)], "free": n}}"""
+    """{bank: {"sections": [(start, end, name)], "empty": [(start, end)], "free": n, "whole": bool}}"""
     banks, cur = {}, None
     for line in open(path, encoding="utf-8"):
         m = re.match(r"(ROM0|ROMX) bank #(\d+):", line)
         if m:
-            cur = banks.setdefault(int(m.group(2)), {"sections": [], "empty": [], "free": 0})
+            cur = banks.setdefault(int(m.group(2)), {"sections": [], "empty": [], "free": 0, "whole": False})
             continue
         if re.match(r"(WRAM|SRAM|HRAM|VRAM|OAM)", line):
             cur = None
@@ -58,6 +75,10 @@ def parse_map(path):
         if m:
             start = int(m.group(1), 16)
             cur["sections"].append((start, int(m.group(2) or m.group(1), 16), m.group(3)))
+            continue
+        if line.rstrip() == "\tEMPTY":   # a bank with no section at all
+            cur["free"] = BANK_SIZE
+            cur["whole"] = True
             continue
         m = re.match(r"\tEMPTY: \$([0-9a-f]+)-\$([0-9a-f]+)", line)
         if m:
@@ -108,14 +129,19 @@ def main(argv):
             if room < threshold:
                 warnings.append(f"bank ${bank:02x} ({names}): {room} bytes of room")
 
-    # floating sections: total room
-    total_banks = 1 << (max(banks).bit_length())
-    floating_free = sum(BANK_SIZE if b not in banks else banks[b]["free"]
-                        for b in range(1, total_banks))
-    empty = [b for b in range(1, total_banks) if b not in banks]
+    # floating sections: total room, over the banks the ROM has (rgblink lists all of them)
+    total_banks = 1 << max(banks).bit_length()
+    free = {b: banks[b]["free"] if b in banks else BANK_SIZE for b in range(1, total_banks)}
+    empty = [b for b in free if free[b] == BANK_SIZE]
+    low = sum(f for b, f in free.items() if b < 0x40)
+    high = sum(f for b, f in free.items() if b >= 0x40)
+    floating_free = low + high
+    print(f"\nROM: {total_banks * BANK_SIZE // 1024} KiB, {total_banks} banks "
+          f"($00-${total_banks - 1:02x}), header size byte ${size_byte(total_banks):02x}")
+    print(f"Floating ROMX sections: {floating_free} bytes free in ROMX"
+          f" ({low} in banks $01-$3f, {high} in banks $40-${total_banks - 1:02x})")
+    print(f"Empty banks: {len(empty)} ({ranges(empty)})")
     largest = max((e - s + 1, n) for b, i in banks.items() if b for s, e, n in i["sections"])
-    print(f"\nFloating ROMX sections: {floating_free} bytes free in ROMX"
-          f" ({len(empty)} empty banks of {total_banks}: {', '.join(f'${b:02x}' for b in empty) or 'none'})")
     print(f"Largest section: {largest[1]} ({largest[0]} bytes, {BANK_SIZE - largest[0]} below the bank size)")
     if floating_free < BANK_SIZE:
         warnings.append(f"only {floating_free} bytes left for floating sections")

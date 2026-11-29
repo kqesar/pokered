@@ -52,14 +52,41 @@ flowchart LR
   bytes are misleading, because floating sections fill them and move elsewhere on
   the next link when a pinned section grows.
 - **Floating sections** go wherever there is room: only the total free ROMX space
-  matters (63 KiB and 3 empty banks on 2026-10-14; 27 KiB and 1 empty bank on 2026-11-17, after the French text, the clock and the colors).
+  matters (63 KiB and 3 empty banks on 2026-10-14; 27 KiB and 1 empty bank on 2026-11-17,
+  after the French text, the clock and the colors; the 2 MB ROM of Batch 6 adds 1 MiB in
+  banks `$40-$7f`, see below). The report splits the free bytes in banks `$01-$3f` (the old
+  1 MB, the ones that run out) and `$40-$7f`, and lists the empty banks as ranges.
 - **ROM0**: each gap before the next `org` (76 bytes free in total on 2026-11-17, mostly
   in two gaps of 31 bytes: after `rst18` and at the end, after the "Overworld FPS" section).
+
+The ROM size shown is the one the map implies (highest bank, rounded to a power of two)
+with the header size byte it gives (`$06` = 2 MB).
 
 `--threshold N` (default 64) sets the warning level, `--all` lists every bank. The
 report never fails the build: it says where the next addition will break first
 (on 2026-11-17: the tilesets banks and `bank31`, the GBC color data, are full, and Battle Core
 has 14 bytes of room: hooks there stay `callfar`s into their own sections).
+
+## ROM size — 2 MB (Batch 6, B6.0c)
+
+The ROM grew from 1 MB (64 banks) to **2 MB (128 banks, `$00-$7f`)** to leave about 1 MiB of
+free ROMX for the follower back views and breeding ([next-batch-plan.md](next-batch-plan.md#batch-6-validated-2026-11-17)).
+MBC3 addresses up to 128 banks with its 7-bit `rROMB` register, so the cartridge type
+`MBC3+TIMER+RAM+BATTERY` (`$10`) is unchanged; only header byte `$0148` changes, from `$05` to `$06`.
+
+| Piece | What changed |
+|-------|--------------|
+| `main.asm`, section `"ROM size"` | 3 bytes (`Rom2MBCheck`: `ldh a, [hLoadedROMBank]` / `ret`) pinned at `ROMX[$7ff0]` of bank `$7f`. `rgblink` writes the file up to the last bank that holds a section, padding the gaps with `-p`; `rgbfix` then derives the size byte from the file size (it only pads up to a *valid* size, it cannot grow a ROM past its last section). Without the section the ROM would stay 1 MB until the first section spilled into bank `$40`, and its size would then jump without notice. |
+| `Makefile` | nothing: `-p 0x00` / `-p 0xff` pad the empty banks, `rgbfix` sets the size byte and both checksums. |
+| `layout.link` | nothing: it pins sections to banks; floating sections go to any bank with room, `rgblink` knows no maximum bank other than the MBC limit. Checked by temporary sections: 27 sections of one bank each went to `$2d` ... `$52` and ran through `gx.call`. |
+| `tools/gx/bank_space.py` | reads the empty banks (`ROMX bank #N: EMPTY` in the map), reports the ROM size, the free bytes below / above `$40` and the empty banks as ranges. |
+| `roms.sha1` | **not updated**: it holds the hashes of the original pokered / pokeblue ROMs and is used only by `make compare`, which the CI runs for the `pret` organization only (`if: github.repository_owner == 'pret'`). In this fork the ROM has differed from those hashes since the first GX batch, so `make compare` fails and is not part of any check. |
+| CI (`.github/workflows/main.yml`) | nothing: it builds with `make`, uploads whatever size the ROMs are. |
+| Tests | `tooling/b60c_rom_size.py` (below); `day-night/b56_layout.py` now expects size byte `$06`. |
+
+A 2 MB ROM costs nothing at run time (the bank switch is the same write), but flash
+cartridges and some emulators need the matching header: `$0148 = $06` and the file size are
+checked by `tooling/b60c_rom_size.py`, with both checksums.
 
 ## Test harness — `tools/gx/harness.py`
 
@@ -79,7 +106,7 @@ make                                          # both ROMs (the tests need the .g
 GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh [tests]   # default: all of them
 ```
 
-`run_tests.sh` runs `tools/gx/tests/*/*.py`, 97 scripts today, `GX_JOBS` (4) at a time,
+`run_tests.sh` runs `tools/gx/tests/*/*.py`, 105 scripts today, `GX_JOBS` (4) at a time,
 one log each, and prints a table with the exit status, the FAIL count and the time of
 every test. Most scripts take seconds to a couple of minutes; the long one is
 `battle-rules/t12_battle_rules.py` (about 10 minutes, thousands of rolls per rule), and
@@ -179,7 +206,7 @@ flowchart LR
 
 Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time, when there were 29 scripts): 0-5 s
 each, `t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
-the job lasts as long as that test. The suite has 97 scripts since Batch 5 (many of them
+the job lasts as long as that test. The suite has 105 scripts after B6.0c (many of them
 play menus and clocks, a few tens of seconds each); read the table of `run_tests.sh` for
 the current times. Recording videos is what makes the local runs
 slow: every other frame goes through Pillow and ffmpeg.

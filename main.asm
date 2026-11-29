@@ -529,3 +529,15 @@ INCLUDE "engine/events/gym_leader_rematch.asm"
 SECTION "English Nicknames", ROMX
 
 INCLUDE "engine/pokemon/rename_english_nicks.asm"
+
+
+; The ROM is 2 MB (MBC3, banks $00-$7f): this section in the last bank makes rgblink
+; write every bank, so rgbfix finds 2 MB and sets the header size byte to $06. Floating
+; sections use the empty banks $40-$7e when the lower ones are full.
+; Rom2MBCheck returns the loaded ROM bank (always $7f): the tooling test
+; tools/gx/tests/tooling/b60c_rom_size.py calls it to prove the top bank is reachable.
+SECTION "ROM size", ROMX[$7ff0], BANK[$7f]
+
+Rom2MBCheck::
+	ldh a, [hLoadedROMBank]
+	ret

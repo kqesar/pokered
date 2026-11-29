@@ -950,7 +950,7 @@ status updated in the table below. Before each commit, `make check` and the full
 | # | Step | Size | Status |
 |---|------|------|--------|
 | B6.0 | Batch 6 section in this file (this plan, with the resume procedure) | S | **done** |
-| B6.0c | 2 MB ROM: MBC3 with banks up to `$7F` (`rgbfix -p`, header size byte, `layout.link`, `roms.sha1`, CI, `docs/tooling.md`); boot and old-save test | S-M, risky | |
+| B6.0c | 2 MB ROM: MBC3 with banks up to `$7F` (`rgbfix -p`, header size byte, `layout.link`, `roms.sha1`, CI, `docs/tooling.md`); boot and old-save test | S-M, risky | **done** (section `"ROM size"` in bank `$7f`, `bank_space.py`, `tooling/b60c_rom_size.py`; see [tooling.md](tooling.md#rom-size--2-mb-batch-6-b60c)) |
 | B6.1 | Breeding data: `tools/gx/gen_breeding.py` (re-runnable, writes only its own files) -> `data/pokemon/breeding.asm` | M | |
 | B6.2 | Gender: rule, displays, alphas | M | |
 | B6.3 | Save v3: GX extension block in SRAM | M, risky | |
