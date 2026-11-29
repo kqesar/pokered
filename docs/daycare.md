@@ -1,5 +1,7 @@
 # Day Care
 
+> Since B6.5 an old woman keeps a second Pokémon with the same rules: see [breeding.md](breeding.md#day-care-second-slot-b65). What follows describes the gentleman (slot 1); her script runs the same code on slot 2. Since B6.6 two compatible Pokémon in the two slots make an egg, which an old man on Route 5 hands over ([breeding.md](breeding.md#breeding-engine-b66)); both keepers refuse to give a Pokémon back while it waits.
+
 The Route 5 Day Care (PENSION) keeps its Gen 1 deal (one Pokémon, ¥100 + ¥100 per level gained,
 no HM moves) with three changes taken from Shin Pokémon (roadmap item G9):
 
@@ -28,11 +30,11 @@ sequenceDiagram
     participant S as scripts/Daycare.asm
     participant Q as DaycareLearnAndEvolve<br/>(engine/events/quality_of_life.asm)
     participant E as LearnMove / TryEvolvingMon
-    Note over S: every step: IncrementDayCareMonExp<br/>adds 1 + badges (exp capped at $50xxxx)
+    Note over S: every step: DayCareStep<br/>adds 1 + badges (exp capped at $50xxxx)
     P->>S: talk to the gentleman
     S->>S: CalcLevelFromExperience → level d
     S->>S: GetLevelCapFar(box level) → cap<br/>d ≥ cap: d = cap, exp = CalcExperience(cap)
-    S->>P: "Ses niveaux ont augmenté de N!" then "Donne-moi ¥X et je te rends ton POKéMON."
+    S->>P: "Ses niveaux ont augmenté de N!" then "Donne-moi X¥ et je te rends ton POKéMON."
     P->>S: OUI
     S->>S: remove from Day Care, add to party (last slot), max HP
     S->>Q: farcall after "<PLAYER> récupère X!"
@@ -49,7 +51,7 @@ sequenceDiagram
 
 | Piece | Where |
 |---|---|
-| Exp per step: counts the bits of `wObtainedBadges`, adds `1 + count` to the 3-byte big-endian `wDayCareMonExp`; the high byte saturates at `$50` as in Gen 1 (above the 1,640,000 max exp of every growth rate) | `IncrementDayCareMonExp` (`engine/overworld/daycare_exp.asm`), called by `ApplyOutOfBattlePoisonDamage` once per step |
+| Exp per step: counts the bits of `wObtainedBadges`, adds `1 + count` to the 3-byte big-endian `wDayCareMonExp`; the high byte saturates at `$50` as in Gen 1 (above the 1,640,000 max exp of every growth rate) | `DayCareStep` (`engine/overworld/daycare_exp.asm`), called by `ApplyOutOfBattlePoisonDamage` once per step; it also feeds the old woman's slot ([breeding.md](breeding.md#day-care-second-slot-b65)) |
 | Level cap at withdrawal: replaces Gen 1's `MAX_LEVEL` clamp. `GetLevelCapFar` returns `MAX_LEVEL` when the cap is off or after the Hall of Fame, so the same code path covers both | `DaycareGentlemanText` (`scripts/Daycare.asm`), after `CalcLevelFromExperience` |
 | The price is computed after the clamp, so the player pays only for the levels kept | same script, `.calcPriceLoop` |
 | `predef WriteMonMoves` removed from the withdrawal | same script |

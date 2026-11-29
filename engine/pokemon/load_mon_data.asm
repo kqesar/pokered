@@ -20,7 +20,8 @@ LoadMonData_::
 .GetMonHeader
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
-	call GetMonHeader
+	cp EGG
+	call nz, GetMonHeader ; GX: an egg's header comes from its struct, below
 
 	ld hl, wPartyMons
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -46,4 +47,12 @@ LoadMonData_::
 .copyMonData
 	ld de, wLoadedMon
 	ld bc, PARTYMON_STRUCT_LENGTH
-	jp CopyData
+	call CopyData
+	ld a, [wCurPartySpecies]
+	cp EGG
+	ret nz
+; GX: the list says EGG, which has no base stats: the header is the struct's real species'
+; (wCurPartySpecies stays EGG, for the callers)
+	ld a, [wLoadedMonSpecies]
+	ld [wCurSpecies], a
+	jp GetMonHeader

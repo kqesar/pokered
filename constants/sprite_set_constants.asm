@@ -12,6 +12,7 @@
 	const SPRITESET_SILENCE_BRIDGE  ; 08
 	const SPRITESET_CYCLING_ROAD    ; 09
 	const SPRITESET_FUCHSIA         ; 0a
+	const SPRITESET_ROUTE_5         ; 0b (GX: the Day Care's old man, B6.6)
 DEF NUM_SPRITE_SETS EQU const_value - 1
 
 ; split sprite set ids
@@ -27,10 +28,9 @@ DEF FIRST_SPLIT_SET EQU const_value
 	const SPLITSET_ROUTE_16 ; f6
 	const SPLITSET_ROUTE_18 ; f7
 	const SPLITSET_ROUTE_20 ; f8
-	const SPLITSET_ROUTE_5  ; f9
-	const SPLITSET_ROUTE_6  ; fa
-	const SPLITSET_ROUTE_7  ; fb
-	const SPLITSET_ROUTE_8  ; fc
+	const SPLITSET_ROUTE_6  ; f9
+	const SPLITSET_ROUTE_7  ; fa
+	const SPLITSET_ROUTE_8  ; fb
 DEF NUM_SPLIT_SETS EQU const_value - FIRST_SPLIT_SET
 
 ; split directions

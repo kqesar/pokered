@@ -375,7 +375,8 @@ NewBattle::
 ; - walking and surfing: +1 while B is held (2x speed)
 ; - biking: +1 (2x walking speed), +3 while B is held (2x biking speed)
 ; Each call moves the player by 1/8 of a tile, and a step is 8 calls, so the
-; total calls per frame (2 or 4) must divide 8.
+; total calls per frame (2 or 4) must divide 8. ExtraWalkAdvancement keeps a
+; step that does not divide (the speed changed mid-step) from skipping 0.
 DoBikeSpeedup::
 	call IsPlayerCharacterBeingControlledByGame
 	ret nz
@@ -391,18 +392,18 @@ DoBikeSpeedup::
 	and PAD_UP | PAD_LEFT | PAD_RIGHT
 	ret nz
 .goFaster
-	call AdvancePlayerSprite
+	call ExtraWalkAdvancement
 	ldh a, [hJoyHeld]
 	bit B_PAD_B, a
 	ret z
-	call AdvancePlayerSprite
-	jp AdvancePlayerSprite
+	call ExtraWalkAdvancement
+	jp ExtraWalkAdvancement
 
 .walking
 	ldh a, [hJoyHeld]
 	bit B_PAD_B, a
 	ret z
-	jp AdvancePlayerSprite
+	jp ExtraWalkAdvancement
 
 ; check if the player has stepped onto a warp after having not collided
 CheckWarpsNoCollision::

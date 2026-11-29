@@ -12,5 +12,6 @@ Route5_Object:
 	bg_event 17, 29, TEXT_ROUTE5_UNDERGROUND_PATH_SIGN
 
 	def_object_events
+	object_event 11, 22, SPRITE_GRAMPS, STAY, LEFT, TEXT_ROUTE5_DAYCARE_MAN ; next to the Day Care's door (10, 21)
 
 	def_warps_to ROUTE_5

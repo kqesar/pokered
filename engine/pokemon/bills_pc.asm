@@ -222,6 +222,8 @@ BillsPCDeposit:
 	ld hl, wPartyCount
 	call DisplayMonListMenu
 	jp c, BillsPCMenu
+	callfar CheckDepositKeepsAMon ; GX: not the last mon that is not an egg
+	jp c, BillsPCMenu
 	call DisplayDepositWithdrawMenu
 	jp nc, BillsPCMenu
 	ld a, [wCurPartySpecies]
@@ -321,6 +323,13 @@ BillsPCRelease:
 	ld hl, wBoxCount
 	call DisplayMonListMenu
 	jp c, BillsPCMenu
+	ld a, [wCurPartySpecies]
+	cp EGG
+	jr nz, .notEgg
+	ld hl, NoReleasingEggText ; GX: as in Crystal, an egg is not let go
+	call PrintText
+	jr .loop
+.notEgg
 	ld hl, OnceReleasedText
 	call PrintText
 	call YesNoChoice
@@ -507,6 +516,11 @@ NoMonText:
 CantTakeMonText:
 	text_far _CantTakeMonText
 	text_end
+
+NoReleasingEggText:
+	text "On ne relâche pas"
+	line "un OEUF!"
+	prompt
 
 ReleaseWhichMonText:
 	text_far _ReleaseWhichMonText

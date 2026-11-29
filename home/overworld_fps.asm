@@ -29,6 +29,15 @@ IsFirstWalkAdvancement::
 	cp 7
 	ret
 
+; DoBikeSpeedup: an extra advancement, unless it would end the step. The walk
+; counter must reach 0 in OverworldLoop's own AdvancePlayerSprite: one that
+; skips 0 wraps to 255 and the player walks through walls and off the map.
+ExtraWalkAdvancement::
+	ld a, [wWalkCounter]
+	cp 2
+	ret c
+	jp AdvancePlayerSprite
+
 ; AdvancePlayerSprite: b, c = step vectors -> scroll deltas (2 px at 30 fps, 1 px at 60)
 GetWalkScrollDeltas::
 	ld a, [wOptions3]

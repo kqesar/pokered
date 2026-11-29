@@ -20,16 +20,14 @@ IsShinyDVs::
 	and a
 	ret
 
-; GX follower Pokémon: carry if the lead party mon is shiny
+; GX follower Pokémon: carry if the lead party mon is shiny (never an egg: it is not drawn,
+; and EGG has no shiny palette)
 IsLeadShiny::
+	ld a, [wPartySpecies]
+	cp EGG
+	ret z ; equal: no carry
 	ld hl, wPartyMon1DVs
 	jr IsShinyDVs
-
-; GX follower Pokémon: its shiny colors in its object palette (wram bank 1 mapped)
-ApplyFollowerShinyColors::
-	ld a, [wPartySpecies]
-	ld e, 8 + FOLLOWER_PALETTE ; (the object palettes follow the 8 background ones)
-	jr LoadShinyColors
 
 ; a = species, e = palette slot: replaces the two middle colors of that palette
 ; (wram bank 2) with the species' shiny colors. Call with wram bank 1 mapped;
@@ -110,9 +108,24 @@ ApplyStatusScreenShinyColors::
 	ld e, 0
 	jp LoadShinyColors
 
-; status screen page 1: a star in the top-right corner for a shiny mon, where
-; Crystal shows it (the glyph uses a blank tile of the English font, $df)
-StatusScreenShinyStar::
+; B6.7: shiny colors for a hatchling's picture in the whole-screen palette (slot 0), after
+; SET_PAL_POKEMON_WHOLE_SCREEN: the mon is party mon [wWhichPokemon], its species
+; [wCurPartySpecies]. Called with callfar.
+ApplyHatchShinyColors::
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1DVs
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	call IsShinyDVs
+	ret nc
+	ld a, [wCurPartySpecies]
+	ld e, 0
+	jp LoadShinyColors
+
+; status screen page 1: the gender at (18,0), and a star in the top-right corner for a
+; shiny mon, where Crystal shows it (the glyph uses a blank tile of the English font, $df)
+StatusScreenMarks::
+	callfar StatusScreenGender
 	ld a, [wCurPartySpecies]
 	cp NUM_POKEMON_INDEXES + 1
 	ret nc

@@ -196,4 +196,5 @@ PokedexOrder:
 	db DEX_PORYGON_Z
 	db DEX_SYLVEON
 	db DEX_ANNIHILAPE
-	assert_table_length NUM_POKEMON_INDEXES
+	db 0 ; EGG: not a Pokédex species
+	assert_table_length NUM_POKEMON_INDEXES + 1

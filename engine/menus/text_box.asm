@@ -511,6 +511,9 @@ PokemonMenuEntries:
 
 GetMonFieldMoves:
 	ld a, [wWhichPokemon]
+	call IsPartyMonEgg
+	ret z ; GX: an egg has no field move (nothing but STATS / ORDRE / RETOUR)
+	ld a, [wWhichPokemon]
 	ld hl, wPartyMon1Moves
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes

@@ -1420,15 +1420,10 @@ HasMonFainted:
 	ld a, [wFirstMonsNotOutYet]
 	and a
 	jr nz, .done
-	ld hl, NoWillText
-	call PrintText
+	callfar PrintNoWillText ; GX: "no will to fight", or "an egg cannot fight"
 .done
 	xor a
 	ret
-
-NoWillText:
-	text_far _NoWillText
-	text_end
 
 ; try to run from battle (hl = player speed, de = enemy speed)
 ; stores whether the attempt was successful in carry flag
@@ -1783,7 +1778,6 @@ ENDC
 	call CopyData
 	hlcoord 14, 8
 	push hl
-	inc hl
 	ld de, wLoadedMonStatus
 	call PrintStatusConditionNotFainted
 	pop hl
@@ -1838,7 +1832,6 @@ ELSE
 	hlcoord 4, 1
 ENDC
 	push hl
-	inc hl
 	ld de, wEnemyMonStatus
 	call PrintStatusConditionNotFainted
 	pop hl
@@ -1847,7 +1840,7 @@ ENDC
 	ld [wLoadedMonLevel], a
 	call PrintLevel
 .skipPrintLevel
-	callfar PlaceAlphaMark ; GX
+	callfar PlaceEnemyHUDMarks ; GX
 	ld hl, wEnemyMonHP
 	ld a, [hli]
 	ldh [hMultiplicand + 1], a

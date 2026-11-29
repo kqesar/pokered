@@ -32,15 +32,27 @@ for move, mon, expected, gen1 in CASES:
         gx.snap("fail"); gx.close()
         raise SystemExit(f"no battle for {move} vs {mon}: in_battle={gx.in_battle()} ready={gx.ready()}")
     gx.w8("wBattleMonStatus", 0)             # sleep / paralysis from the last case
+    # the debug party's DVs are random: make the player faster than the level 100 foe (else its
+    # attack is the first effectiveness seen) and unkillable, so every case reads the player's move
+    gx.w16("wBattleMonSpeed", 999)
+    gx.w16("wBattleMonHP", 999)
+    gx.w16("wBattleMonMaxHP", 999)
     gx.w8("wBattleMonMoves", gx.const(move))
     gx.w8("wBattleMonPP", 10)
     gx.until_called("HandleMenuInput", None, max_frames=120)
     gx.tick(10)
-    del seen[:]
-    gx.press("a", after=30)                   # FIGHT
-    gx.press("a", after=10)                   # first move
-    gx.until(lambda: seen or gx.r8("wMoveMissed"), max_frames=900)
-    got = seen[0] if seen else (0 if gx.r8("wMoveMissed") else None)
+    for attempt in range(6):                  # a miss or a lost turn (paralysis, flinch...) is RNG: try again
+        del seen[:]
+        n = gx.hits["DisplayBattleMenu"]
+        gx.press("a", after=30)               # FIGHT
+        gx.press("a", after=10)               # first move
+        gx.until(lambda: seen or gx.r8("wMoveMissed"), max_frames=900)
+        got = seen[0] if seen else (0 if gx.r8("wMoveMissed") else None)
+        if got:
+            break
+        gx.until(lambda: gx.hits["DisplayBattleMenu"] > n, max_frames=1500)
+        gx.until_called("HandleMenuInput", None, max_frames=120)
+        gx.tick(10)
     gx.tick(60)
     gx.snap(f"{move.lower()}_vs_{mon.lower()}")
     results.append((move, mon, got, expected, gen1))

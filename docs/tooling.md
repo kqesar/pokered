@@ -21,6 +21,7 @@ every text of the repository in a second.
 | state machine | a label starts a text on the top row; `text` continues the current line (after `text_ram`...), `line` goes to the bottom row, `cont` / `para` / `prompt` / `text_promptbutton` are waits |
 | variables | `text_ram` uses `RAM_WIDTHS` (nicknames 10, item / move names 12, player 7), `text_decimal` its digit count, `text_bcd` 2 digits per byte |
 | trailing spaces | ignored (a space under the ▼ is invisible) |
+| `text_end` | the byte is also the string terminator (`@`): a text that ends with `text_end` right after a string, without an `@` in it, runs on into whatever follows in the ROM (B6.6: the old man's "reçoit un OEUF!" and the next text were printed over each other). The linter reports `text_end after a string without "@"`; write `line "un OEUF!@"` then `text_end`, or end with `done` / `prompt` |
 
 `tools/gx/check_text_baseline.txt` lists the accepted findings with the reason:
 lines of the original game that already touch the ▼, and buffers that hold
@@ -78,7 +79,7 @@ MBC3 addresses up to 128 banks with its 7-bit `rROMB` register, so the cartridge
 |-------|--------------|
 | `main.asm`, section `"ROM size"` | 3 bytes (`Rom2MBCheck`: `ldh a, [hLoadedROMBank]` / `ret`) pinned at `ROMX[$7ff0]` of bank `$7f`. `rgblink` writes the file up to the last bank that holds a section, padding the gaps with `-p`; `rgbfix` then derives the size byte from the file size (it only pads up to a *valid* size, it cannot grow a ROM past its last section). Without the section the ROM would stay 1 MB until the first section spilled into bank `$40`, and its size would then jump without notice. |
 | `Makefile` | nothing: `-p 0x00` / `-p 0xff` pad the empty banks, `rgbfix` sets the size byte and both checksums. |
-| `layout.link` | nothing: it pins sections to banks; floating sections go to any bank with room, `rgblink` knows no maximum bank other than the MBC limit. Checked by temporary sections: 27 sections of one bank each went to `$2d` ... `$52` and ran through `gx.call`. |
+| `layout.link` | nothing: it pins sections to banks; floating sections go to any bank with room, `rgblink` knows no maximum bank other than the MBC limit. B6.8 pins the four `"Follower Backs"` sections to banks `$40-$41` (empty sections included: a pinned section must exist). Checked by temporary sections: 27 sections of one bank each went to `$2d` ... `$52` and ran through `gx.call`. |
 | `tools/gx/bank_space.py` | reads the empty banks (`ROMX bank #N: EMPTY` in the map), reports the ROM size, the free bytes below / above `$40` and the empty banks as ranges. |
 | `roms.sha1` | **not updated**: it holds the hashes of the original pokered / pokeblue ROMs and is used only by `make compare`, which the CI runs for the `pret` organization only (`if: github.repository_owner == 'pret'`). In this fork the ROM has differed from those hashes since the first GX batch, so `make compare` fails and is not part of any check. |
 | CI (`.github/workflows/main.yml`) | nothing: it builds with `make`, uploads whatever size the ROMs are. |
@@ -106,7 +107,7 @@ make                                          # both ROMs (the tests need the .g
 GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh [tests]   # default: all of them
 ```
 
-`run_tests.sh` runs `tools/gx/tests/*/*.py`, 105 scripts today, `GX_JOBS` (4) at a time,
+`run_tests.sh` runs `tools/gx/tests/*/*.py`, 146 scripts today, `GX_JOBS` (4) at a time,
 one log each, and prints a table with the exit status, the FAIL count and the time of
 every test. Most scripts take seconds to a couple of minutes; the long one is
 `battle-rules/t12_battle_rules.py` (about 10 minutes, thousands of rolls per rule), and
@@ -125,6 +126,7 @@ Never run two suites with the same `GX_WORKDIR`, and never edit `run_tests.sh` w
 | `continue_game()`, `save_game(label="SAUVER")` | release ROM: title screen, CONTINUE, A through the one-time screens; START > SAUVER until `SaveGameData` has run |
 | `GX(..., rom_dir=...)` / `$GX_ROM_DIR` | run another build of the game (an older commit, to make a save with it or to tell a regression from an old failure); `const()` reads that build's sources |
 | `GX(..., sav=..., rtc=...)` | start from a cartridge RAM file (and clock file) |
+| `sram(bank, addr, n)`, `set_sram(bank, addr, data)` | read / write the cartridge RAM as the emulator holds it (the game selects its bank before each access); `tools/gx/save_tools.py` has the matching helpers on `.sav` bytes (file offsets, the game's checksum, the GX extension block of B6.3) |
 | `give_machine()`, `start_menu()`, `battle_menu()`, `screen_text()`, `call_async()` | see the docstrings: TMs go to the BOITE CT, the menus are driven by their French labels |
 
 **Fixtures.** `tools/gx/tests/save-compat/fixtures/b54ff977.sav` + `.json` is a save
@@ -134,6 +136,13 @@ by `save-compat/make_old_save.py --regenerate` (it rebuilds the old commit outsi
 repo). `day-night/fixtures/save_before_b56.ram` is a save of the same build (Pallet Town; the
 time-based encounter test patches it into a Route 1 save) for `b58_old_save.py`. A newer build must keep loading them: this is the guard of the
 "no save layout change" rule ([day-night.md](day-night.md#hard-constraint-old-saves)).
+
+`save-compat/fixtures/v2_205ed4d4.sav` + `.json` + `.rtc` is the same for **save version 2**, written
+by the release ROM of commit `205ed4d4` (the build just before B6.3: happiness bytes that are not 70, a
+Bulbasaur nicknamed `BULBASAUR`, a Day Care mon, no SRAM extension block). Rebuilt by
+`save-compat/make_v2_save.py --regenerate`. `b63_v3_migration.py`, `b63_corruption.py`, `b63_new_game.py`
+and `b63_power_cut.py` ([breeding.md](breeding.md#save-v3-b63)) derive their saves from it. Each later save version gets
+its own fixture the same way, made from the commit just before the change.
 
 ### Pitfall: the MBC3 clock in PyBoy
 
@@ -153,6 +162,15 @@ harness used to read RAM through the mapped bank: once a frame ended inside
 sprite palettes of bank 2) and a battle test thought the battle was over. `r8`,
 `w8`, `r16`, `w16` and `mem()` now always access bank 1 for that range; use
 `gx.mem(addr)` instead of `gx.pb.memory[addr]` in tests.
+
+### Pitfall: the debug party and the RNG depend on the code's timing
+
+`boot_debug()` runs the game's own New Game, and `AddPartyMon` rolls the DVs from `rDIV`, so any code
+that changes the number of cycles before it (B6.3 added a `callfar` to `InitPlayerData`) gives the
+debug party other DVs, and the battle RNG another sequence. A test that assumed Haunter was male, that
+its mon was faster than a level 100 foe, that 4 Ultra Balls out of 5 catch, or that an alpha's
+Attack DV is 15 failed for that reason only (`b62_hud`, `type-chart/t11`, `t12`, `b58_encounters`).
+Write the DVs, speed and HP a check depends on, retry what is random, and keep statistical checks loose.
 
 ### Pitfall: `gx.call` of a routine that prints text
 
@@ -206,7 +224,7 @@ flowchart LR
 
 Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time, when there were 29 scripts): 0-5 s
 each, `t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
-the job lasts as long as that test. The suite has 105 scripts after B6.0c (many of them
+the job lasts as long as that test. The suite has 135 scripts after B6.6 (many of them
 play menus and clocks, a few tens of seconds each); read the table of `run_tests.sh` for
 the current times. Recording videos is what makes the local runs
 slow: every other frame goes through Pillow and ffmpeg.

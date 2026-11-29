@@ -228,3 +228,9 @@ INCLUDE "home/overworld_fps.asm"
 SECTION "Follower ROM0", ROM0
 
 INCLUDE "home/follower.asm"
+
+
+; GX: egg test (B6.4)
+SECTION "Egg ROM0", ROM0
+
+INCLUDE "home/egg.asm"

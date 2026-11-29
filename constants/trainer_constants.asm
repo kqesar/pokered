@@ -1,4 +1,5 @@
 DEF OPP_ID_OFFSET EQU 200
+ASSERT EGG < OPP_ID_OFFSET ; species indexes and OPP_* trainer ids share wCurOpponent
 
 MACRO trainer_const
 	const \1

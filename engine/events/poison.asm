@@ -6,8 +6,14 @@ ApplyOutOfBattlePoisonDamage:
 	ld a, [wPartyCount]
 	and a
 	jp z, .noBlackOut
-	call IncrementDayCareMonExp
-	callfar HappinessStep ; GX: +1 happiness every 512 steps (batch 5)
+	call DayCareStep
+	callfar HappinessStep ; GX: +1 happiness every 512 steps (batch 5); carry: an egg hatches (B6.7)
+	jr nc, .noHatch
+	call EnableAutoTextBoxDrawing
+	tx_pre HatchEggsText
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a ; (the scene sets it: nothing to wait for)
+.noHatch
 	ld a, [wStepCounter]
 	and $3 ; is the counter a multiple of 4?
 	jp nz, .noBlackOut ; only apply poison damage every fourth step
@@ -116,3 +122,12 @@ ApplyOutOfBattlePoisonDamage:
 .done
 	ld [wOutOfBattleBlackout], a
 	ret
+
+; B6.7: the hatching scene (engine/pokemon/hatch.asm), run as a text predef so that the end of
+; the text box puts the map back as after any dialogue.
+HatchEggsText::
+	text_asm
+	farcall HatchEggs
+	ld a, 1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	jp TextScriptEnd

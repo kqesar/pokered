@@ -81,14 +81,18 @@ FindPartyMonWithMove::
 	ld c, 0
 	ld hl, wPartyMon1Moves
 .monLoop
+	ld a, c
+	call IsPartyMonEgg ; GX: an egg never uses a field move
 	push hl
 	ld b, NUM_MOVES
+	jr z, .eggMoves
 .moveLoop
 	ld a, [hli]
 	cp d
 	jr z, .found
 	dec b
 	jr nz, .moveLoop
+.eggMoves
 	pop hl
 	push bc
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -220,6 +224,11 @@ CanUseFieldMoveWithHM:
 	ld hl, wPartySpecies
 	add hl, bc
 	ld a, [hl]
+	cp EGG ; GX: an egg cannot use a field move
+	jr nz, .notEgg
+	and a ; no carry
+	ret
+.notEgg
 	ld [wCurPartySpecies], a
 	ld a, [wCurSpecies]
 	push af

@@ -118,7 +118,9 @@ each time; the party gains 1 when it falls back to 0: +1 every **512 steps**. Ge
 
 - `wHappinessStepCount` counts steps (wraps at 256);
 - the **phase** is bit 7 of `wGXSaveVersion` (`BIT_HAPPINESS_STEP_PHASE`): every wrap
-  flips it, and the gain happens on the flip back to 0.
+  flips it, and the gain happens on the flip back to 0;
+- since B6.7 the same counter gives the **egg cycle**: when it reaches `$80` (every 256 steps)
+  `HappinessStep` runs `EggStep` and returns carry if an egg must hatch ([breeding.md](breeding.md#hatching-b67)).
 
 Both are saved, so the counter survives a save, a map change and a reset. Only real
 steps count (the hook sits after the "walking animation finished" test, which is
@@ -209,11 +211,12 @@ the only reserved byte left. A save made with the ROM built before Batch 5 loads
 ### Version scheme
 
 `GX_SAVE_VERSION` (`constants/ram_constants.asm`) is the current format: 1 for
-happiness, 2 for the French nicknames (below). A new game sets it (`InitPlayerData`). `UpgradeGXSave`
+happiness, 2 for the French nicknames (below), 3 for the SRAM extension block of Batch 6
+([breeding.md](breeding.md#save-v3-b63): both copies zeroed). A new game sets it (`InitPlayerData`). `UpgradeGXSave`
 (`engine/pokemon/happiness.asm`) runs after every successful load
 (`TryLoadSaveFile`): a version below the current one gets its upgrade step, then the
 version is raised. A later change of format adds a step there and bumps the constant;
-the step phase bit is left alone. Always compare with `GX_SAVE_VERSION_MASK`.
+the step phase bit is left alone, and a step runs only for the versions below its own. Always compare with `GX_SAVE_VERSION_MASK`.
 
 Version 0 to 1: the old games wrote the species' catch rate in the struct byte, so
 `UpgradeGXSave` sets 70 in

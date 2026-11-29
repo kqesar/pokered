@@ -449,6 +449,9 @@ INCLUDE "engine/overworld/follower.asm"
 INCLUDE "gfx/mon_icons_gx.asm"
 
 
+INCLUDE "gfx/follower_backs.asm"
+
+
 SECTION "Clock", ROMX
 
 ; Day / night clock (batch 5): MBC3 RTC, clock-set screens, see docs/day-night.md
@@ -514,6 +517,26 @@ SECTION "Mega Evolution", ROMX
 
 INCLUDE "engine/battle/mega_evolution.asm"
 INCLUDE "data/pokemon/mega_forms.asm"
+
+
+SECTION "Breeding Data", ROMX
+
+INCLUDE "data/pokemon/breeding.asm"
+INCLUDE "engine/pokemon/gender.asm"
+INCLUDE "engine/pokemon/breeding.asm"
+
+
+SECTION "Eggs", ROMX
+
+INCLUDE "engine/pokemon/egg.asm"
+
+EggPic:: INCBIN "gfx/pokemon/front/egg.pic" ; 6x6 tiles (GetMonHeader)
+EggIcon:: INCBIN "gfx/icons/mon/egg.2bpp"   ; 2 frames of 4 tiles (GetMonIconPointer)
+
+
+SECTION "Hatching", ROMX
+
+INCLUDE "engine/pokemon/hatch.asm"
 
 
 SECTION "Happiness", ROMX

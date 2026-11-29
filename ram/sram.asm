@@ -24,6 +24,32 @@ sGameDataEnd::
 sMainDataCheckSum:: db
 
 
+; GX extension block (batch 6, docs/breeding.md "Save v3"), right after the checksum
+; above in the same bank ($b530, layout.link). GX_EXT_SIZE bytes, kept twice:
+; - the play copy, which the game reads and writes while playing;
+; - the saved copy + its checksum, written by SaveGXExtData (end of SaveGameData) and copied back
+;   to the play copy by LoadGXExtData after a load, so a reset without saving brings back
+;   the last saved state (a mon put in the second Day Care slot cannot be duplicated).
+; Layout of one copy, 56 bytes of the second Day Care slot in the order of wDayCare*:
+SECTION "GX Save Data", SRAM
+
+sGXExtPlay::
+sGXDayCare2InUse::  db ; 0 or 1
+sGXDayCare2MonName:: ds NAME_LENGTH
+sGXDayCare2MonOT::  ds NAME_LENGTH
+sGXDayCare2Mon::    ds BOXMON_STRUCT_LENGTH
+sGXBreedFlags::     db ; BIT_BREED_*
+sGXStepsToEgg::     db
+sGXCompatibility::  db ; cached compatibility of the two Day Care mons
+sGXExtReserved::    ds GX_EXT_SIZE - (@ - sGXExtPlay)
+	ASSERT @ - sGXExtPlay == GX_EXT_SIZE, "sGXExtPlay: fields do not fit GX_EXT_SIZE"
+
+sGXExtSaved::       ds GX_EXT_SIZE
+sGXExtChecksum::    db ; CalcCheckSum of sGXExtSaved
+; ResetGXExtData clears both copies in one fill
+	ASSERT sGXExtSaved == sGXExtPlay + GX_EXT_SIZE, "sGXExtSaved must follow sGXExtPlay"
+
+
 ; The PC boxes will not fit into one SRAM bank,
 ; so they use multiple SECTIONs
 DEF box_n = 0

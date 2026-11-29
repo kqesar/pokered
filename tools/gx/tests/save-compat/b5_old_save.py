@@ -19,6 +19,8 @@ The CURRENT release ROM then:
 4. that save is reloaded (cartridge RAM and clock) in a fresh emulator: CONTINUE does
    not ask the time again, the time went on from Thursday 15:45, and everything is
    compared again.
+Since B6.3 (save version 3) the file also gets the GX extension block, empty with its checksum
+(the 257 bytes at $b530 of bank 1 are 0 in the old file; b63_v3_migration.py is the dedicated test).
 Only the debug ROM is left out: it always starts a new debug game and has no CONTINUE.
 
 How the comparison is loose, on purpose:
@@ -114,6 +116,8 @@ def sram_now(gx, bank, addr, n):
 old_main = sram(OLD, 1, A("sMainData"), main_len)
 check("old file: the 5 bytes after wOverworldFpsFlags (clock) are 0",
       not any(old_main[off("wOverworldFpsFlags") + 1: off("wOverworldFpsFlags") + 6]))
+check("old file: the 257 bytes of the extension block (B6.3) are 0",
+      not any(sram(OLD, 1, A("sGXExtPlay"), 257)))
 check("old file: the 7 bytes before wPlayTimeHours (version, steps, time of day) are 0",
       not any(old_main[off("wPlayTimeHours") - 7: off("wPlayTimeHours")]))
 old_rates = [OLD[0x2000 + A("sPartyData") - 0xA000 + A("wPartyMon1Happiness") - A("wPartyDataStart") + i * 44]
@@ -174,6 +178,9 @@ check("saved at CONTINUE: box = the old one but the happiness bytes, which are 7
       and all(new_box[i] == 70 for i in sorted(hap_box)[:BOX]))
 check("saved at CONTINUE: the PC boxes of banks 2 and 3 are untouched (never used in this save)",
       sram_now(gx, 2, 0xA000, 0x2000) + sram_now(gx, 3, 0xA000, 0x2000) == OLD[0x4000:0x8000])
+ext = sram_now(gx, 1, A("sGXExtPlay"), 257)
+check("saved at CONTINUE: the extension block is empty in both copies, its checksum is $ff",
+      not any(ext[:256]) and ext[256] == 0xFF, ext[:4].hex() + "... " + hex(ext[256]))
 game = sram_now(gx, 1, A("sGameData"), A("sGameDataEnd") - A("sGameData"))
 check("saved at CONTINUE: the main checksum is good",
       gx.pb.memory[1, A("sMainDataCheckSum")] == (~sum(game)) & 0xFF)
@@ -198,6 +205,10 @@ gx.snap("4_saved")
 resaved, resaved_rtc = gx.work / "resaved.sav", gx.work / "resaved.rtc"
 gx.stop_save(resaved, resaved_rtc)
 gx.close()
+resaved_data = resaved.read_bytes()
+check("re-saved file: extension block empty with its checksum, bank 1 after it unchanged",
+      not any(sram(resaved_data, 1, A("sGXExtPlay"), 256)) and resaved_data[0x2000 + A("sGXExtChecksum") - 0xA000] == 0xFF
+      and sram(resaved_data, 1, 0xB631, 0xC000 - 0xB631) == sram(OLD, 1, 0xB631, 0xC000 - 0xB631))
 
 # ---------------------------------------------------------------- 3. reload
 gx = GX("b5_old_save_2", debug=False, sav=resaved, rtc=resaved_rtc)

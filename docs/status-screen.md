@@ -80,3 +80,14 @@ print a list must save `de` themselves.
 battle: panel header and values read back from the tile map (`GX.screen_text`),
 boxes identical after a second SELECT, A from the panel opens page 2, battle menu
 back after leaving the party menu.
+
+## Gender (B6.2)
+
+Page 1 shows the gender of the Pokémon (`♂` / `♀`, nothing if genderless) at (18,0), top right, next to the shiny
+star at (19,0) ([shiny.md](shiny.md)). Row 0 is otherwise empty above the name (row 1), so the mark never
+touches it. `StatusScreenMarks` (`engine/gfx/shiny.asm`, called after the name is printed) places both; the
+gender comes from `wLoadedMon`, so it is also right for box and Day Care Pokémon. The rule and the routines are in
+[breeding.md](breeding.md#gender-b62).
+
+Test `tools/gx/tests/gender/b62_status_screen.py`: genderless (Mewtwo), female, male, shiny female and shiny
+male, the tile at (18,0) and (19,0) and an empty row 0 around them; captures in `~/Images/pokemon-gx-tests/gender/`.

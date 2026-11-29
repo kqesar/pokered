@@ -10,6 +10,12 @@ CableClubNPC::
 	call PrintText
 	jp .didNotConnect
 .receivedPokedex
+	callfar PartyHasEgg ; GX: no egg in the Cable Club
+	jr nc, .noEgg
+	ld hl, CableClubNPCEggText
+	call PrintText
+	jp .didNotConnect
+.noEgg
 	ld a, $1
 	ld [wMenuJoypadPollCount], a
 	ld a, 90
@@ -123,6 +129,13 @@ CableClubNPCWelcomeText:
 CableClubNPCPleaseApplyHereHaveToSaveText:
 	text_far _CableClubNPCPleaseApplyHereHaveToSaveText
 	text_end
+
+CableClubNPCEggText:
+	text "Un OEUF ne peut"
+	line "pas venir au Club"
+	cont "Link. Dépose-le"
+	cont "au PC d'abord."
+	done
 
 CableClubNPCPleaseWaitText:
 	text_far _CableClubNPCPleaseWaitText

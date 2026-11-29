@@ -67,6 +67,7 @@ DEF PALETTE_STYLE_MASK EQU %1100
 	const BIT_FOLLOWER_RIGHT      ; 0 (the follower faces right: its icon is flipped)
 	const BIT_FOLLOWER_SHINY      ; 1 (the lead is shiny)
 	const BIT_FOLLOWER_PALETTE_DIRTY ; 2 (its colors must be loaded again by OverworldLoop)
+	const BIT_FOLLOWER_UP         ; 3 (its last step was up: it shows its back view)
 DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one, used by no map sprite)
 
 ; wOverworldFpsFlags (60 fps overworld, see docs/overworld-60fps.md)
@@ -75,9 +76,21 @@ DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one,
 	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
 
 ; wGXSaveVersion (see docs/happiness.md)
-DEF GX_SAVE_VERSION EQU 2 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French
+DEF GX_SAVE_VERSION EQU 3 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6)
 DEF GX_SAVE_VERSION_MASK EQU %01111111
 DEF BIT_HAPPINESS_STEP_PHASE EQU 7 ; flips every 256 steps, +1 happiness when it falls
+
+; GX extension block of the save (ram/sram.asm sGXExtPlay, docs/breeding.md "Save v3"):
+; GX_EXT_SIZE bytes, kept twice in SRAM bank 1 (play copy, saved copy + checksum)
+DEF GX_EXT_SIZE EQU 128
+; One Day Care slot: wDayCareInUse .. wDayCareMon (wram.asm) = sGXDayCare2InUse .. sGXDayCare2Mon
+; (sram.asm); asserted in engine/overworld/daycare_exp.asm
+DEF DAYCARE_SLOT_SIZE EQU 56
+; sGXBreedFlags
+	const_def
+	const BIT_BREED_EGG_READY  ; 0 (the Day Care has an egg for the player)
+	const BIT_BREED_COMPATIBLE ; 1 (the two Day Care mons can breed)
+	const BIT_BREED_WOMAN_MET  ; 2 (the player has talked to the old woman)
 
 ; wDailyFlags bits (B5.11): things the player can do once per in-game day
 	const_def

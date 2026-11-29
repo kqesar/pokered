@@ -56,6 +56,14 @@ RedrawPartyMenu_::
 	inc hl
 	inc hl
 .skipUnfilledRightArrow
+	ld a, [wCurPartySpecies] ; GX: an egg has a name and an icon, nothing else
+	cp EGG
+	jr nz, .notEgg
+	push hl
+	call SetPartyMenuHPBarColor ; (keeps the HP bar colors in step with the slots)
+	pop hl
+	jr .nextEntry
+.notEgg
 	ld a, [wPartyMenuTypeOrMessageID] ; menu type
 	cp TMHM_PARTY_MENU
 	jr z, .teachMoveMenu
@@ -101,6 +109,15 @@ RedrawPartyMenu_::
 	ld bc, 10 ; move 10 columns to the right
 	add hl, bc
 	call PrintLevel
+	ld a, [wPartyMenuTypeOrMessageID] ; GX: the Day Care menu shows the gender (B6.5)
+	cp DAYCARE_PARTY_MENU
+	jr nz, .nextEntry
+	pop hl
+	push hl
+	ld d, h
+	ld e, l
+	farcall PartyMenuGender
+.nextEntry
 	pop hl
 	pop de
 	inc de
@@ -241,6 +258,8 @@ PartyMenuMessagePointers:
 	dw PartyMenuSwapMonText
 	dw PartyMenuItemUseText
 	dw PartyMenuTutorText
+	dw PartyMenuNormalText ; NOEGG_PARTY_MENU
+	dw PartyMenuNormalText ; DAYCARE_PARTY_MENU
 
 PartyMenuNormalText:
 	text_far _PartyMenuNormalText

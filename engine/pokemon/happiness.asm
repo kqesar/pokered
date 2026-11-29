@@ -13,6 +13,9 @@ ChangeHappiness::
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	ret z
+	ld a, d
+	call IsPartyMonEgg
+	ret z ; GX: the byte of an egg is its hatch counter
 	push de
 	ld hl, wPartyMon1Happiness
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -202,9 +205,16 @@ HappinessGymLeaders:
 ; Called after every step the player walks (ApplyOutOfBattlePoisonDamage). Every 256 steps
 ; the phase bit of wGXSaveVersion flips; when it falls back to 0 (every 512 steps)
 ; every party mon gains 1, as Crystal's StepHappiness.
+;
+; Returns carry if a party egg must hatch now (B6.7, docs/breeding.md "Hatching"): the same
+; counter gives the egg cycle, 256 steps, at every $80 (EggStep). Called with callfar.
 HappinessStep::
 	ld hl, wHappinessStepCount
 	inc [hl]
+	ld a, [hl]
+	cp EGG_CYCLE_STEP
+	jr z, .eggCycle
+	and a ; no carry
 	ret nz
 	ld hl, wGXSaveVersion
 	ld a, [hl]
@@ -216,24 +226,34 @@ HappinessStep::
 	and a
 	ret z
 	ld b, a
+	ld c, 0
 	ld hl, wPartyMon1Happiness
 	ld de, PARTYMON_STRUCT_LENGTH
 .loop
+	ld a, c
+	call IsPartyMonEgg ; GX: the byte of an egg is its hatch counter
+	jr z, .next
 	inc [hl]
 	jr nz, .next
 	ld [hl], $ff
 .next
+	inc c
 	add hl, de
 	dec b
 	jr nz, .loop
+	and a ; no carry
 	ret
+.eggCycle
+	farjp EggStep
 
 ; After a successful load (TryLoadSaveFile): a save made before batch 5 (version 0)
 ; holds the species' catch rate in the happiness byte of every mon; sets
 ; BASE_HAPPINESS in the party, the current box, the day care mon and the boxes in
-; SRAM, then the current version. A later format change adds its step here and
-; raises GX_SAVE_VERSION. Version 2 renames the default English nicknames
-; (rename_english_nicks.asm).
+; SRAM, then the current version. A later format change adds its step here and raises
+; GX_SAVE_VERSION. Version 2 renames the default English nicknames
+; (rename_english_nicks.asm); version 3 zeroes the SRAM extension block (a save from
+; before it never wrote one). Each step runs only for the versions below it: a nickname
+; the player typed in version 2 must not be renamed again.
 UpgradeGXSave::
 	ld a, [wGXSaveVersion]
 	and GX_SAVE_VERSION_MASK
@@ -241,7 +261,18 @@ UpgradeGXSave::
 	ret nc
 	cp 1
 	call c, .happinessStep
-	callfar RenameEnglishNicknames ; version < 2
+	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp 2
+	jr nc, .nicksDone
+	callfar RenameEnglishNicknames
+.nicksDone
+	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp 3
+	jr nc, .extDone
+	callfar ResetGXExtData
+.extDone
 	ld a, [wGXSaveVersion]
 	and 1 << BIT_HAPPINESS_STEP_PHASE
 	or GX_SAVE_VERSION

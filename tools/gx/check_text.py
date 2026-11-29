@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Text width linter: every line of a text box must fit, without an emulator.
+"""Text linter: every line of a text box must fit, and a string that ends with text_end needs its \"@\", without an emulator.
 
 A text box has 18 columns (1-18). A line on the bottom row that is followed by a
 button wait (cont, para, prompt, text_promptbutton) has 17: the blinking ▼ is drawn
@@ -96,6 +96,7 @@ class Checker:
 
     def reset(self):
         self.row, self.w, self.start, self.trail, self.first = None, 0, 0, 0, ""
+        self.last = None
 
     def flush(self, wait):
         if self.row is None:
@@ -122,6 +123,11 @@ class Checker:
         cmd, arg = m.groups()
         sm = re.match(STR, arg)
         s = sm.group(1) if sm else ""
+        # text_end alone does not end a string: the processor reads the next byte as a command (the text after it
+        # was printed over this one in B6.6). A string that ends the text needs its own "@".
+        if cmd == "text_end" and self.last and self.last[0] in ("text", "line", "cont", "para", "next") and "@" not in self.last[1]:
+            self.issues.append((f"{self.path.relative_to(ROOT)}", self.n, self.last[1], "text_end after a string without \"@\""))
+        self.last = (cmd, s)
         if cmd == "text":
             if self.row is None:
                 self.new_line("top", s)

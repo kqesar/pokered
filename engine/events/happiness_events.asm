@@ -64,15 +64,22 @@ RefreshDailyFlags:
 
 ; ---------------------------------------------------------------- happiness rater
 
-; The Fan Club's rater looks at the first Pokémon (Crystal skips Eggs, Gen 1 has none)
+; The Fan Club's rater looks at the first Pokémon that is not an egg (as Crystal's does)
 ; and tells how it feels about the player.
 HappinessRater::
 	ld a, [wPartyCount]
 	and a
 	ret z
+	callfar GetFirstNonEggHappiness ; GX: e = its happiness (an egg's byte is its hatch counter), d = its index
+	ret c
+	push de
+	ld a, d
+	ld [wWhichPokemon], a
+	call GetPartyMonName2 ; its name, for the text
 	ld hl, HappinessRaterIntroText
 	call PrintText
-	ld a, [wPartyMon1Happiness]
+	pop de
+	ld a, e
 	call GetHappinessTier
 	ld hl, HappinessRaterTexts
 	call GetTableWord
@@ -93,7 +100,7 @@ HappinessRaterIntroText:
 	cont "retour."
 	para "Oh? Voyons ton"
 	line "@"
-	text_ram wPartyMonNicks
+	text_ram wNameBuffer
 	text "..."
 	prompt
 

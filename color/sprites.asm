@@ -52,23 +52,99 @@ LoadOverworldSpritePalettes:
 	ld a, [wFollowerTilesSpecies]
 	and a
 	ret z
-	ld hl, wFollowerFlags
-	bit BIT_FOLLOWER_SHINY, [hl]
-	jr z, LoadFollowerPalette
-	set BIT_FOLLOWER_PALETTE_DIRTY, [hl] ; shiny colors: OverworldLoop (wram bank 1)
 	; fallthrough
 
-; object palette FOLLOWER_PALETTE = PAL_* [wFollowerPalette], whatever wram bank is
-; mapped (wFollower* are in wram0)
+; object palette FOLLOWER_PALETTE = the colors of the species [wFollowerTilesSpecies]
+; (shiny or not, per [wFollowerFlags]), whatever wram bank is mapped (wFollower* are in
+; wram0): PAL_* [wFollowerPalette] for the transparent and the outline colors, then the
+; icon colors of FollowerPalettes in place of its two middle ones (docs/follower.md)
 LoadFollowerPalette::
 	ld a, [wFollowerPalette]
 	ld d, a
 	ld e, FOLLOWER_PALETTE
 	call LoadSGBPalette_Sprite
+	ld a, [wFollowerTilesSpecies]
+	ld d, a
+	ld e, FOLLOWER_PALETTE
+	ld hl, wFollowerFlags
+	bit BIT_FOLLOWER_SHINY, [hl]
+	jr nz, .shiny
+	call LoadIconColors
+	jr .loaded
+.shiny
+	call LoadIconColorsShiny
+.loaded
 	ldh a, [rWBK]
 	ld b, a
 	ld a, 2
 	ldh [rWBK], a
+	ld a, 1
+	ld [W2_ForceOBPUpdate], a
+	ld a, b
+	ldh [rWBK], a
+	ret
+
+; Colors 1-2 of object palette e: the colors of the icon's light and dark shades for
+; species d (internal index), from FollowerPalettes. Nothing for an egg or a species
+; without an entry, nor in the RED / YELLOW color styles (the classic palettes). Whatever
+; wram bank is mapped; nothing is pushed while bank 2 is. Clobbers a, bc, hl.
+LoadIconColors::
+	ld c, 0
+	jr LoadIconColorsAt
+
+LoadIconColorsShiny::
+	ld c, 4 ; the shiny pair follows the normal one
+LoadIconColorsAt:
+	ldh a, [rWBK]
+	ld b, a
+	ld a, 1
+	ldh [rWBK], a
+	ld a, [wOptions2]
+	ld h, a
+	ld a, b
+	ldh [rWBK], a
+	ld a, h
+	and PALETTE_STYLE_MASK
+	ret nz
+	ld a, d
+	and a
+	ret z
+	cp NUM_POKEMON_INDEXES + 1
+	ret nc
+	dec a
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl ; (index - 1) * 8
+	ld a, c
+	ld bc, FollowerPalettes
+	add hl, bc
+	add l
+	ld l, a
+	adc h
+	sub l
+	ld h, a ; hl = FollowerPalettes + (index - 1) * 8 + c
+	ld a, e
+	add a
+	add a
+	add a
+	add LOW(W2_BgPaletteData + $40 + 2)
+	ld e, a
+	ld a, HIGH(W2_BgPaletteData + $40 + 2)
+	adc 0
+	ld d, a
+	ldh a, [rWBK]
+	ld b, a
+	ld a, 2
+	ldh [rWBK], a
+	ld c, 2 * 2
+.copy
+	ld a, [hli]
+	ld [de], a
+	inc de
+	dec c
+	jr nz, .copy
 	ld a, 1
 	ld [W2_ForceOBPUpdate], a
 	ld a, b
@@ -621,36 +697,30 @@ AnimationTileset2Palettes:
 	INCBIN "color/data/animtileset2palettes.bin"
 
 TypeColorTable: ; Used for a select few sprites to be colorized based on attack type
+	; One entry per type constant, in constants/type_constants.asm order
 	table_width 1, TypeColorTable
-	db 0 ; NORMAL EQU $00
-	db 0 ; FIGHTING EQU $01
-	db 0 ; FLYING EQU $02
-	db 7 ; POISON EQU $03
-	db 3 ; GROUND EQU $04
-	db 3 ; ROCK EQU $05
-	db 0 ; BIRD EQU $06
-	db 5 ; BUG EQU $07
-	db 7 ; GHOST EQU $08
-	db 0 ; GHOST EQU $08
-	db 0 ; GHOST EQU $08
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 0
-	db 2 ; FIRE EQU $14
-	db 1 ; WATER EQU $15
-	db 5 ; GRASS EQU $16
-	db 4 ; ELECTRIC EQU $17
-	db 7 ; PSYCHIC EQU $18
-	db 6 ; ICE EQU $19
-	db 1 ; DRAGON EQU $1A
+	db ATK_PAL_GREY   ; NORMAL   $00
+	db ATK_PAL_GREY   ; FIGHTING $01
+	db ATK_PAL_GREY   ; FLYING   $02
+	db ATK_PAL_PURPLE ; POISON   $03
+	db ATK_PAL_BROWN  ; GROUND   $04
+	db ATK_PAL_BROWN  ; ROCK     $05
+	db ATK_PAL_GREY   ; BIRD     $06
+	db ATK_PAL_GREEN  ; BUG      $07
+	db ATK_PAL_BROWN  ; DARK     $08 (dark brown, like Gen 6 Dark)
+	db ATK_PAL_GREY   ; STEEL    $09 (metal grey)
+	rept UNUSED_TYPES_END - UNUSED_TYPES
+		db ATK_PAL_GREY ; unused $0a-$13
+	endr
+	db ATK_PAL_RED    ; FIRE     $14
+	db ATK_PAL_BLUE   ; WATER    $15
+	db ATK_PAL_GREEN  ; GRASS    $16
+	db ATK_PAL_YELLOW ; ELECTRIC $17
+	db ATK_PAL_PURPLE ; PSYCHIC  $18
+	db ATK_PAL_ICE    ; ICE      $19
+	db ATK_PAL_BLUE   ; DRAGON   $1a
+	db ATK_PAL_PURPLE ; GHOST    $1b
+	db ATK_PAL_PURPLE ; FAIRY    $1c (no pink palette: magenta purple is the closest)
 	assert_table_length NUM_TYPES
 
 INCLUDE "color/data/spritepalettes.asm"

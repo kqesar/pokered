@@ -60,6 +60,21 @@ ENDR
 
 ; a = species -> b = bank, hl = its icon (frame 1, then frame 2); keeps wPokedexNum
 GetMonIconPointer::
+	ld hl, MonIconPointers
+	jr GetMonPointer
+
+; a = species -> b = bank, hl = its follower back view (its icon when it has none)
+GetFollowerBackPointer::
+	ld hl, FollowerBackPointers
+; hl = a 3-byte table in Pokédex order (bank, pointer)
+GetMonPointer:
+	cp EGG ; the egg has its own icon
+	jr nz, .species
+	ld b, BANK(EggIcon)
+	ld hl, EggIcon
+	ret
+.species
+	push hl
 	ld b, a
 	ld a, [wPokedexNum]
 	push af
@@ -69,18 +84,19 @@ GetMonIconPointer::
 	ld a, [wPokedexNum]
 	dec a
 	ld c, a
-	ld b, 0
-	ld hl, MonIconPointers
-	add hl, bc
-	add hl, bc
-	add hl, bc
-	ld a, [hli]
-	ld b, a ; icon bank
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a ; icon gfx
 	pop af
 	ld [wPokedexNum], a
+	pop hl
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld b, a ; bank
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a ; graphics
 	ret
 
 INCLUDE "data/pokemon/mon_icon_pointers.asm"
+INCLUDE "data/pokemon/follower_back_pointers.asm"

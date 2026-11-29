@@ -9,6 +9,7 @@ TryLoadSaveFile:
 	call LoadPartyAndDexData
 	jr c, .badsum
 	callfar UpgradeGXSave ; GX: an older save gets the current format (batch 5)
+	call LoadGXExtData ; GX: the saved extension block becomes the play copy (batch 6)
 	ld a, $2 ; good checksum
 	jr .done
 .badsum
@@ -270,7 +271,77 @@ SaveGameData::
 	ld [wSaveFileStatus], a
 	call SaveMainData
 	call SaveCurrentBoxData
-	jp SavePartyAndDexData
+	call SavePartyAndDexData
+	; fallthrough: GX, the extension block last, after the party it trades Pokemon with (a
+	; power cut before it leaves the old party with the old block, docs/breeding.md "Limits")
+
+; GX extension block (batch 6, docs/breeding.md "Save v3"). Each routine enables SRAM and
+; selects its bank itself: the RTC latch leaves rRAMB on a clock register.
+
+; Play copy -> saved copy, then its checksum.
+SaveGXExtData::
+	call SelectGXExtSRAM
+	ld hl, sGXExtPlay
+	ld de, sGXExtSaved
+	ld bc, GX_EXT_SIZE
+	call CopyData
+	jr SealGXExtSaved
+
+; After a load: saved copy -> play copy. A saved copy whose checksum is wrong (the block
+; is corrupted) is cleared, with the play copy, and the game goes on without it.
+LoadGXExtData::
+	call SelectGXExtSRAM
+	ld hl, sGXExtSaved
+	ld bc, GX_EXT_SIZE
+	call CalcCheckSum
+	ld c, a
+	ld a, [sGXExtChecksum]
+	cp c
+	jr nz, ResetGXExtData
+	ld hl, sGXExtSaved
+	ld de, sGXExtPlay
+	ld bc, GX_EXT_SIZE
+	call CopyData
+	jr CloseGXExtSRAM
+
+; Both copies zeroed, the saved one with its checksum. Called by UpgradeGXSave (a save
+; from before version 3 has no block) and on a corrupted block.
+ResetGXExtData::
+	call SelectGXExtSRAM
+	ld hl, sGXExtPlay
+	ld bc, GX_EXT_SIZE * 2 ; the saved copy follows the play copy (ram/sram.asm)
+	xor a
+	call FillMemory
+	; fallthrough
+
+SealGXExtSaved:
+	ld hl, sGXExtSaved
+	ld bc, GX_EXT_SIZE
+	call CalcCheckSum
+	ld [sGXExtChecksum], a
+	jr CloseGXExtSRAM
+
+; New game: the play copy must not keep the previous game's block (the saved copy stays,
+; a reset before the first save loads it back).
+ClearGXExtPlay::
+	call SelectGXExtSRAM
+	ld hl, sGXExtPlay
+	ld bc, GX_EXT_SIZE
+	xor a
+	call FillMemory
+	; fallthrough
+
+CloseGXExtSRAM:
+	xor a
+	ld [rRAMG], a
+	ret
+
+SelectGXExtSRAM:
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BANK(sGXExtPlay)
+	ld [rRAMB], a
+	ret
 
 CalcCheckSum:
 ;Check Sum (result[1 byte] is complemented)

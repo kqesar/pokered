@@ -206,6 +206,12 @@
 
 DEF NUM_POKEMON_INDEXES EQU const_value - 1
 
+; Egg pseudo-species (Batch 6, see docs/breeding.md): the party / box species list holds it
+; in place of the real species (as in Gen 2); the mon struct keeps the real species.
+; It is not a Pokédex species: the tables indexed by species have an entry for it, but
+; the rest of the data (stats, Pokédex entry, cry, icon family) has none.
+DEF EGG EQU NUM_POKEMON_INDEXES + 1
+
 ; bit arrays over the Pokémon indexes (Move Tutor compatibility)
 DEF TUTOR_FLAGS_LENGTH EQU (NUM_POKEMON_INDEXES + 7) / 8
 

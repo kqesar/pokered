@@ -196,4 +196,5 @@ MonsterNames::
 	dname "PORYGON-Z"
 	dname "NYMPHALI"
 	dname "COURROUSIN"
-	assert_table_length NUM_POKEMON_INDEXES
+	dname "OEUF" ; EGG
+	assert_table_length NUM_POKEMON_INDEXES + 1

@@ -634,10 +634,11 @@ IsShinyDVsMega:
 
 ; ---------------------------------------------------------------- HUD
 
-; DrawPlayerHUDAndHPBar (instead of PlacePlayerHUDTiles): the HUD, and ◆ before
-; the name of a mega
+; DrawPlayerHUDAndHPBar (instead of PlacePlayerHUDTiles): the HUD, the gender next
+; to the level (B6.2), and ◆ before the name of a mega
 PlacePlayerHUDTilesMega::
 	callfar PlacePlayerHUDTiles
+	callfar PlacePlayerGender
 	call IsPlayerMegaOnField
 	ret nc
 	ld a, '◆'

@@ -51,9 +51,10 @@ NameRatersHouseNameRaterText:
 	ld hl, .WhichPokemonText
 	call PrintText
 	xor a
-	ld [wPartyMenuTypeOrMessageID], a
 	ld [wUpdateSpritesEnabled], a
 	ld [wMenuItemToSwap], a
+	ld a, NOEGG_PARTY_MENU ; GX: an egg has no name to rate
+	ld [wPartyMenuTypeOrMessageID], a
 	call DisplayPartyMenu
 	push af
 	call GBPalWhiteOutWithDelay3

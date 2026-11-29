@@ -76,7 +76,12 @@ GetMonsterPalettesTable:
 ; HAXed to give trainers palettes independently
 ; Also skips the "transform" check, caller does that instead
 DeterminePaletteID:
+	cp EGG ; GX: the egg is no Pokédex species
 	ld [wPokedexNum], a
+	jr nz, .notEgg
+	ld a, PAL_EGG
+	ret
+.notEgg
 	and a
 
 	push bc
@@ -126,6 +131,11 @@ StoreFollowerPaletteID::
 	ret
 
 DetermineBackSpritePaletteID:
+	cp EGG ; GX: the hatching scene shows an egg alone on the screen (B6.7)
+	jr nz, .notEgg
+	ld a, PAL_EGG
+	ret
+.notEgg
 	ld [wPokedexNum], a
 	and a
 

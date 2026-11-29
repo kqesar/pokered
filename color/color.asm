@@ -271,7 +271,7 @@ SetPal_TownMap:
 ; Status screen
 SetPal_StatusScreen:
 	ld a, [wCurPartySpecies]
-	cp NUM_POKEMON_INDEXES + 1
+	cp EGG + 1 ; (GX: the egg has its own palette)
 	jr c, .pokemon
 	ld a, $1 ; not pokemon
 .pokemon
@@ -806,6 +806,17 @@ SetPal_PartyMenu:
 	ld a, 2
 	ldh [rWBK], a
 	farcall LoadSGBPalette_Sprite
+; the icon's own colors in place of the two middle ones (follower_palettes.asm)
+	xor a
+	ldh [rWBK], a
+	ldh a, [hColorHackTmp]
+	ld e, a
+	ld c, a
+	ld b, 0
+	ld hl, wPartySpecies
+	add hl, bc
+	ld d, [hl]
+	farcall LoadIconColors
 	ldh a, [hColorHackTmp]
 	inc a
 	ldh [hColorHackTmp], a
@@ -1108,6 +1119,7 @@ INCLUDE "color/sprites.asm"
 INCLUDE "color/ssanne.asm"
 INCLUDE "color/boulder.asm"
 INCLUDE "color/super_palettes.asm"
+INCLUDE "data/pokemon/follower_palettes.asm"
 
 INCLUDE "color/data/badgepalettemap.asm"
 

@@ -132,9 +132,11 @@ text = encounter(0)
 sp = gx.species.get(gx.r8("wEnemyMonSpecies2"))
 lv = gx.r8("wEnemyMonLevel")
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
-check("night, alpha (forced roll): ALPHA text, a night species, table level + 5, DVs $ffff",
+check("night, alpha (forced roll): ALPHA text, a night species, table level + 5, DVs $ffff or the species' female maximum",
       text[1] == "ALPHA apparaît!" and sp in night_species
-      and any(s == sp and lv == min(100, l + 5) for s, l in night_levels) and dvs == 0xFFFF, (text, sp, lv, hex(dvs)))
+      and any(s == sp and lv == min(100, l + 5) for s, l in night_levels)
+      and dvs & 0x0FFF == 0x0FFF,  # B6.2: Attack DV 15, or the female maximum (random)
+      (text, sp, lv, hex(dvs)))
 check("night, alpha: IsAlphaWildMon", gx.call("IsAlphaWildMon")["F"] & 0x10)
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.battle_menu()

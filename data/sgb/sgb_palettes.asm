@@ -256,4 +256,5 @@ SuperPalettes:
     	RGB 31,31,31, 10,12,24, 25,09,10, 00,00,00 ; PAL_PORYGON_Z
     	RGB 31,31,31, 31,17,20, 06,19,25, 00,00,00 ; PAL_SYLVEON
     	RGB 31,31,31, 17,16,17, 29,00,11, 00,00,00 ; PAL_ANNIHILAPE
+    	RGB 31,31,31, 28,26,19, 12,22,14, 03,02,02 ; PAL_EGG: cream shade, green spots
 	assert_table_length NUM_SGB_PALS

@@ -1,0 +1,952 @@
+; Breeding (Batch 6, B6.6), Crystal's rules. See docs/breeding.md "Breeding engine".
+;
+; The two Day Care slots are slot 1 (wDayCareMon, WRAM) and slot 2 (sGXDayCare2Mon, the SRAM play
+; copy). The breeding state lives in the GX extension block: sGXBreedFlags (egg ready, draw running),
+; sGXStepsToEgg (steps before the next draw) and sGXCompatibility (cached, the two mons cannot
+; change while both are in the slots). The egg is not stored: CreateEgg builds it when the old man
+; hands it over, from the two mons still in their slots.
+;
+; Included in the section "Breeding Data": the tables (egg groups, species, cycles, egg moves) are read
+; directly. Entry points are called with farcall from other banks.
+
+; Scratch copy of the two parents while this code runs: wEnemyMon, which nothing reads outside a
+; battle, and which no routine here leaves a frame in the middle of.
+DEF wBreedMon1 EQUS "wEnemyMon"
+DEF wBreedMon2 EQUS "wEnemyMon + BM_SIZE"
+; 0: mon 1 is the "mother or the non-Ditto" (it is female, or mon 2 is a Ditto), 1: mon 2 is
+DEF wBreedMother EQUS "wEnemyMon + 2 * BM_SIZE"
+; whether the egg's species was owned / seen before _AddPartyMon marked it
+DEF wBreedDexOwned EQUS "wEnemyMon + 2 * BM_SIZE + 1"
+DEF wBreedDexSeen EQUS "wEnemyMon + 2 * BM_SIZE + 2"
+; the moves the father can pass on, and the other parent's (the mother's, or the Ditto's)
+DEF wBreedHeritable EQUS "wEnemyMon + 2 * BM_SIZE + 3"
+DEF wBreedOther EQUS "wEnemyMon + 2 * BM_SIZE + 3 + NUM_MOVES"
+DEF BREED_SCRATCH_SIZE EQU 2 * BM_SIZE + 3 + 2 * NUM_MOVES
+	ASSERT BREED_SCRATCH_SIZE <= 29, "breeding scratch does not fit wEnemyMon" ; battle_struct
+
+; ---------------------------------------------------------------- SRAM
+
+; The play copy is in SRAM: every access enables it and selects its bank (the RTC latch
+; leaves rRAMB on a clock register), then disables it again (rtc.asm).
+EnableBreedSRAM:
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BANK(sGXBreedFlags)
+	ld [rRAMB], a
+	ret
+
+DisableBreedSRAM:
+	xor a ; RAMG_SRAM_DISABLE
+	ld [rRAMG], a
+	ret
+
+; ---------------------------------------------------------------- tables
+
+; a = species index -> a = Pokédex number - 1, carry if a is not a species (an egg, 0...).
+; Keeps bc, de and hl.
+BreedDexIndex:
+	push hl
+	push de
+	push bc
+	and a
+	jr z, .none
+	cp NUM_POKEMON_INDEXES + 1
+	jr nc, .none
+	ld b, a
+	ld a, [wPokedexNum]
+	push af
+	ld a, b
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	ld c, a
+	pop af
+	ld [wPokedexNum], a
+	ld a, c
+	and a
+	jr z, .none
+	cp NUM_POKEMON + 1
+	jr nc, .none
+	dec a
+	and a ; no carry
+	jr .done
+.none
+	scf
+.done
+	pop bc
+	pop de
+	pop hl
+	ret
+
+; hl = a table of bytes in Pokédex order, a = species -> a = its entry, carry if a is not a
+; species. Keeps bc, de and hl.
+BreedTableByte:
+	push hl
+	push bc
+	call BreedDexIndex
+	jr c, .done
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	and a ; no carry
+.done
+	pop bc
+	pop hl
+	ret
+
+; a = species -> a = BaseEggGroups entry (Undiscovered twice for what is not a species). Keeps
+; bc, de and hl.
+GetEggGroups:
+	push hl
+	ld hl, BaseEggGroups
+	call BreedTableByte
+	jr nc, .done
+	ld a, EGG_NONE * $11
+.done
+	pop hl
+	ret
+
+; ---------------------------------------------------------------- parents
+
+; Copies the two Day Care mons to the scratch (SRAM enabled, bank 1 selected).
+LoadBreedParents:
+	ld hl, wDayCareMon
+	ld de, wBreedMon1
+	call CopyBreedParent
+	ld hl, sGXDayCare2Mon
+	ld de, wBreedMon2
+	; fall through
+
+; hl = a box struct -> de = its BM_SIZE bytes
+CopyBreedParent:
+	ld a, [hl] ; MON_SPECIES
+	ld [de], a
+	inc de
+	push hl
+	ld bc, MON_DVS
+	add hl, bc
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	inc de
+	pop hl
+	push hl
+	ld bc, MON_OTID
+	add hl, bc
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	inc de
+	pop hl
+	ld bc, MON_MOVES
+	add hl, bc
+REPT NUM_MOVES
+	ld a, [hli]
+	ld [de], a
+	inc de
+ENDR
+	ret
+
+; ---------------------------------------------------------------- compatibility
+
+; Crystal's CheckBreedmonCompatibility on the scratch parents -> a = the compatibility (see
+; breeding_constants.asm): 0 when they cannot breed, BREED_INBRED when their DVs are too alike.
+CheckBreedmonCompatibility::
+	call .CheckBreedingGroupCompatibility
+	ld c, 0
+	jp nc, .done
+	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1 + BM_DVS
+	call GetGender
+	jr c, .genderless
+	ld b, 1
+	jr nz, .breedmon2
+	inc b
+.breedmon2
+	push bc
+	ld a, [wBreedMon2 + BM_SPECIES]
+	ld hl, wBreedMon2 + BM_DVS
+	call GetGender
+	pop bc
+	jr c, .genderless
+	ld a, 1
+	jr nz, .compare_gender
+	inc a
+.compare_gender
+	cp b
+	jr nz, .compute
+.genderless
+	; the same gender, or one of them has none: only with a Ditto
+	ld c, 0
+	ld a, [wBreedMon1 + BM_SPECIES]
+	cp DITTO
+	jr z, .ditto1
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp DITTO
+	jr nz, .done
+	jr .compute
+.ditto1
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp DITTO
+	jr z, .done ; two Dittos
+.compute
+	call .CheckDVs
+	ld c, BREED_INBRED
+	jp z, .done
+	ld a, [wBreedMon2 + BM_SPECIES]
+	ld b, a
+	ld a, [wBreedMon1 + BM_SPECIES]
+	cp b
+	ld c, BREED_SAME_SPECIES
+	jr z, .compare_ids
+	ld c, BREED_OTHER_SPECIES
+.compare_ids
+	; the same trainer made both: slower
+	ld a, [wBreedMon1 + BM_ID]
+	ld b, a
+	ld a, [wBreedMon2 + BM_ID]
+	cp b
+	jr nz, .done
+	ld a, [wBreedMon1 + BM_ID + 1]
+	ld b, a
+	ld a, [wBreedMon2 + BM_ID + 1]
+	cp b
+	jr nz, .done
+	ld a, c
+	sub BREED_SAME_TRAINER
+	ld c, a
+.done
+	ld a, c
+	ret
+
+; z if the Defense DVs match and so do the lower 3 bits of the Special DVs: avoid breeding
+.CheckDVs
+	ld a, [wBreedMon1 + BM_DVS]
+	and %1111
+	ld b, a
+	ld a, [wBreedMon2 + BM_DVS]
+	and %1111
+	cp b
+	ret nz
+	ld a, [wBreedMon1 + BM_DVS + 1]
+	and %111
+	ld b, a
+	ld a, [wBreedMon2 + BM_DVS + 1]
+	and %111
+	cp b
+	ret
+
+; carry if the egg groups of the two parents allow it: neither is Undiscovered, and a Ditto
+; fits anything else, otherwise they share a group
+.CheckBreedingGroupCompatibility
+	ld a, [wBreedMon2 + BM_SPECIES]
+	call GetEggGroups
+	cp EGG_NONE * $11
+	jr z, .Incompatible
+	ld a, [wBreedMon1 + BM_SPECIES]
+	call GetEggGroups
+	cp EGG_NONE * $11
+	jr z, .Incompatible
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp DITTO
+	jr z, .Compatible
+	call GetEggGroups
+	push af
+	and $0f
+	ld b, a
+	pop af
+	and $f0
+	swap a
+	ld c, a
+	ld a, [wBreedMon1 + BM_SPECIES]
+	cp DITTO
+	jr z, .Compatible
+	call GetEggGroups
+	push af
+	and $0f
+	ld d, a
+	pop af
+	and $f0
+	swap a
+	ld e, a
+	ld a, d
+	cp b
+	jr z, .Compatible
+	cp c
+	jr z, .Compatible
+	ld a, e
+	cp b
+	jr z, .Compatible
+	cp c
+	jr z, .Compatible
+.Incompatible
+	and a
+	ret
+.Compatible
+	scf
+	ret
+
+; wBreedMother: Crystal's wBreedMotherOrNonDitto
+SetBreedMother:
+	ld a, [wBreedMon1 + BM_SPECIES]
+	cp DITTO
+	ld a, 1
+	jr z, .store
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp DITTO
+	ld a, 0
+	jr z, .store
+	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1 + BM_DVS
+	call GetGender
+	ld a, 0
+	jr z, .store ; mon 1 is female
+	inc a
+.store
+	ld [wBreedMother], a
+	ret
+
+; ---------------------------------------------------------------- the state
+
+; Called when a keeper's script ends (both slots back in place): a new pair that can breed
+; starts the draw (Crystal's DayCare_InitBreeding), a slot that was emptied stops it. Nothing
+; changes while an egg waits or the draw runs, so it can be called after any conversation.
+BreedingUpdate::
+	call EnableBreedSRAM
+	ld a, [sGXDayCare2InUse]
+	ld b, a
+	ld a, [wDayCareInUse]
+	and b
+	jr z, .notBoth
+	ld a, [sGXBreedFlags]
+	and (1 << BIT_BREED_EGG_READY) | (1 << BIT_BREED_COMPATIBLE)
+	jr nz, .done
+	call LoadBreedParents
+	call CheckBreedmonCompatibility
+	ld [sGXCompatibility], a
+	and a
+	jr z, .done
+	inc a ; BREED_INBRED: no egg
+	jr z, .done
+	ld hl, sGXBreedFlags
+	set BIT_BREED_COMPATIBLE, [hl]
+.draw
+	call Random
+	cp BREED_STEPS_MIN
+	jr c, .draw
+	ld [sGXStepsToEgg], a
+	jr .done
+.notBoth
+	ld hl, sGXBreedFlags
+	res BIT_BREED_COMPATIBLE, [hl]
+	res BIT_BREED_EGG_READY, [hl]
+.done
+	jp DisableBreedSRAM
+
+; The draw, once the steps to the egg are over (DayCareStep): new steps, then the chance
+; of an egg by compatibility. Called with farcall.
+BreedEggDraw::
+	call EnableBreedSRAM
+	call Random
+	ld [sGXStepsToEgg], a
+	ld a, [sGXCompatibility]
+	cp 230
+	ld b, 31 percent + 1
+	jr nc, .okay
+	ld a, [sGXCompatibility]
+	cp 170
+	ld b, 16 percent
+	jr nc, .okay
+	ld a, [sGXCompatibility]
+	cp 110
+	ld b, 12 percent
+	jr nc, .okay
+	ld b, 4 percent
+.okay
+	call Random
+	cp b
+	jr nc, .done
+	ld hl, sGXBreedFlags
+	res BIT_BREED_COMPATIBLE, [hl]
+	set BIT_BREED_EGG_READY, [hl]
+.done
+	jp DisableBreedSRAM
+
+; carry if the old man has an egg waiting: the keepers refuse to give a mon back meanwhile
+; (the egg is built from the two mons in their slots). Called with callfar.
+BreedEggWaiting::
+	call EnableBreedSRAM
+	ld a, [sGXBreedFlags]
+	ld b, a
+	call DisableBreedSRAM
+	bit BIT_BREED_EGG_READY, b
+	ret z ; no carry (the xor above)
+	scf
+	ret
+
+; ---------------------------------------------------------------- the egg
+
+; The address of the party mon just added in hl; clobbers a and bc.
+NewEggStruct:
+	ld hl, wPartyMons
+	ld a, [wPartyCount]
+	dec a
+	ld bc, PARTYMON_STRUCT_LENGTH
+	jp AddNTimes
+
+; Pokédex flag action b (FLAG_TEST / FLAG_RESET) on the egg species' bit of the array hl
+; (wPokedexOwned / wPokedexSeen), the result in c.
+BreedDexFlag:
+	ld a, [wCurPartySpecies]
+	call BreedDexIndex
+	ld c, a
+	predef_jump FlagActionPredef
+
+; Creates the egg in the party from the two parents in the Day Care (the party must have room).
+; Crystal builds it when the pair is deposited; this builds it when it is handed over, from the
+; same mons and the same rules, so the odds are the same. Carry if the party is full (nothing is
+; done). Called with farcall.
+CreateEgg::
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH
+	ccf
+	ret c
+	call EnableBreedSRAM
+	call LoadBreedParents
+	call DisableBreedSRAM
+	call SetBreedMother
+	; the egg's species: the lowest stage of the mother's line (a Ditto's partner is the mother)
+	ld a, [wBreedMother]
+	and a
+	ld a, [wBreedMon1 + BM_SPECIES]
+	jr z, .gotMother
+	ld a, [wBreedMon2 + BM_SPECIES]
+.gotMother
+	ld b, a
+	ld hl, EggSpecies
+	call BreedTableByte
+	and a
+	jr nz, .gotEggSpecies
+	ld a, b ; (a species that has no egg species: itself)
+.gotEggSpecies
+	; Nidoran (F) can give birth to either gender of Nidoran
+	cp NIDORAN_F
+	jr nz, .setSpecies
+	call Random
+	cp 50 percent + 1
+	ld a, NIDORAN_F
+	jr c, .setSpecies
+	ld a, NIDORAN_M
+.setSpecies
+	ld [wCurPartySpecies], a
+	; _AddPartyMon marks the species seen and owned: an egg is neither
+	ld hl, wPokedexOwned
+	ld b, FLAG_TEST
+	call BreedDexFlag
+	ld a, c
+	ld [wBreedDexOwned], a
+	ld hl, wPokedexSeen
+	ld b, FLAG_TEST
+	call BreedDexFlag
+	ld a, c
+	ld [wBreedDexSeen], a
+	ld a, EGG_LEVEL
+	ld [wCurEnemyLevel], a
+	ld a, $40 ; the player's party, without the nickname question
+	ld [wMonDataLocation], a
+	call AddPartyMon
+	xor a
+	ld [wMonDataLocation], a
+	ld a, [wBreedDexOwned]
+	and a
+	jr nz, .ownedKept
+	ld hl, wPokedexOwned
+	ld b, FLAG_RESET
+	call BreedDexFlag
+.ownedKept
+	ld a, [wBreedDexSeen]
+	and a
+	jr nz, .seenKept
+	ld hl, wPokedexSeen
+	ld b, FLAG_RESET
+	call BreedDexFlag
+.seenKept
+	call InheritEggDVs
+	call InitEggMoves
+	; PP of the moves
+	call NewEggStruct
+	ld bc, MON_PP - 1
+	add hl, bc
+	ld d, h
+	ld e, l
+	call NewEggMovesPtr
+	predef LoadMovePPs
+	; 0 HP, the hatch counter (cycles of the species) in the happiness byte
+	call NewEggStruct
+	ld bc, MON_HP
+	add hl, bc
+	xor a
+	ld [hli], a
+	ld [hl], a
+	ld a, [wCurPartySpecies]
+	ld hl, BaseEggCycles
+	call BreedTableByte
+	ld e, a ; (NewEggStruct clobbers bc)
+	call NewEggStruct
+	ld bc, MON_HAPPINESS
+	add hl, bc
+	ld [hl], e
+	; the stats follow the inherited DVs (a hatched egg recalculates them again)
+	ld a, [wCurPartySpecies]
+	ld [wCurSpecies], a
+	call GetMonHeader
+	call NewEggStruct
+	push hl
+	ld bc, MON_MAXHP
+	add hl, bc
+	ld d, h
+	ld e, l
+	pop hl
+	ld bc, MON_HP_EXP - 1
+	add hl, bc
+	ld b, 0
+	call CalcStats
+	; the name and the species list say EGG
+	ld a, [wPartyCount]
+	dec a
+	ld hl, wPartyMonNicks
+	call SkipFixedLengthTextEntries
+	ld d, h
+	ld e, l
+	ld hl, EggNickname
+	ld bc, EggNicknameEnd - EggNickname
+	call CopyData
+	ld a, [wPartyCount]
+	ld c, a
+	ld b, 0
+	ld hl, wPartySpecies - 1
+	add hl, bc
+	ld [hl], EGG
+	and a ; no carry
+	ret
+
+EggNickname:
+	db "OEUF@"
+EggNicknameEnd:
+
+; hl = the moves of the new party mon; clobbers a and bc
+NewEggMovesPtr:
+	call NewEggStruct
+	ld bc, MON_MOVES
+	add hl, bc
+	ret
+
+; Gen 2: the egg takes the Defense DV and the lower 3 bits of the Special DV of the parent of the
+; opposite gender (a male egg from the mother, a female one from the father), or of the Ditto;
+; the other DVs stay random. A genderless egg inherits nothing, unless a Ditto is involved.
+; That makes a shiny parent's egg shiny about 1 time in 64: Defense 10 and Special 010 are
+; passed on, the other bits of the shiny rule are left to chance (1/16 x 1/2 x 8/16).
+InheritEggDVs:
+	call NewEggStruct
+	ld bc, MON_DVS
+	add hl, bc
+	ld de, wBreedMon1 + BM_DVS
+	ld a, [wBreedMon1 + BM_SPECIES]
+	cp DITTO
+	jr z, .gotDVs
+	ld de, wBreedMon2 + BM_DVS
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp DITTO
+	jr z, .gotDVs
+	ld a, [wCurPartySpecies]
+	call GetGender
+	ret c ; genderless
+	ld de, wBreedMon1 + BM_DVS
+	jr z, .female
+	ld a, [wBreedMother]
+	and a
+	jr z, .gotDVs ; mon 1 is the mother
+	ld de, wBreedMon2 + BM_DVS
+	jr .gotDVs
+.female
+	ld a, [wBreedMother]
+	and a
+	jr nz, .gotDVs ; mon 2 is the mother: the father is mon 1
+	ld de, wBreedMon2 + BM_DVS
+.gotDVs
+	ld a, [de]
+	inc de
+	and $0f
+	ld b, a
+	ld a, [hl]
+	and $f0
+	add b
+	ld [hli], a
+	ld a, [de]
+	and %111
+	ld b, a
+	ld a, [hl]
+	and $f8
+	add b
+	ld [hl], a
+	ret
+
+; ---------------------------------------------------------------- egg moves
+
+; The egg knows what a Pokémon of its species knows at EGG_LEVEL (_AddPartyMon). Then Crystal's
+; rules (InitEggMoves): each move of the father (a Ditto's partner, or the Ditto when the
+; partner is female) that the egg does not know is passed on if
+; - it is an egg move of the egg's species, or
+; - the mother also knows it and the egg's species learns it by level, or
+; - it is a TM or an HM that the egg's species can learn.
+InitEggMoves:
+	call SetBreedMoveLists
+	ld de, wBreedHeritable
+	ld b, NUM_MOVES
+.loop
+	ld a, [de]
+	and a
+	ret z
+	push de
+	push bc
+	call .try
+	pop bc
+	pop de
+	inc de
+	dec b
+	jr nz, .loop
+	ret
+
+.try ; a = a move of the father
+	ld d, a
+	call NewEggMovesPtr
+	ld b, NUM_MOVES
+.known
+	ld a, [hli]
+	cp d
+	ret z ; the egg knows it
+	dec b
+	jr nz, .known
+	call GetEggMove
+	ret nc
+	; LoadEggMove: the first free slot, or the last one after the others moved up
+	call NewEggMovesPtr
+	ld b, NUM_MOVES
+.free
+	ld a, [hli]
+	and a
+	jr z, .put
+	dec b
+	jr nz, .free
+	call NewEggMovesPtr
+	inc hl
+	ld a, [hld]
+	ld [hli], a
+	inc hl
+	ld a, [hld]
+	ld [hli], a
+	inc hl
+	ld a, [hld]
+	ld [hli], a
+	ld [hl], d
+	ret
+.put
+	dec hl
+	ld [hl], d
+	ret
+
+; d = a move of the father, carry if the egg inherits it. Keeps d.
+GetEggMove:
+	ld a, [wCurPartySpecies]
+	call BreedDexIndex
+	ld c, a
+	ld b, 0
+	ld hl, EggMovePointers
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+.eggMoves
+	ld a, [hli]
+	cp -1
+	jr z, .notEggMove
+	cp d
+	jr nz, .eggMoves
+	scf
+	ret
+.notEggMove
+	; the mother knows it too, and the egg's species learns it by level
+	ld hl, wBreedOther
+	ld b, NUM_MOVES
+.motherKnows
+	ld a, [hli]
+	cp d
+	jr z, .levelUp
+	dec b
+	jr nz, .motherKnows
+	jr .tmhm
+.levelUp
+	ld a, [wCurPartySpecies]
+	dec a
+	ld c, a
+	ld b, 0
+	ld hl, EvosMovesPointerTable
+	add hl, bc
+	add hl, bc
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	ld e, a
+	inc hl
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	ld h, a
+	ld l, e
+.skipEvolutions
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	inc hl
+	and a
+	jr nz, .skipEvolutions
+.learnset ; (level, move) pairs
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	and a
+	jr z, .tmhm
+	inc hl
+	ld a, BANK(EvosMovesPointerTable)
+	call GetFarByte
+	inc hl
+	cp d
+	jr nz, .learnset
+	scf
+	ret
+.tmhm
+	ld hl, TechnicalMachines
+	ld b, NUM_TM_HM
+.machines
+	ld a, BANK(TechnicalMachines)
+	call GetFarByte
+	inc hl
+	cp d
+	jr z, .isMachine
+	dec b
+	jr nz, .machines
+	and a ; no carry
+	ret
+.isMachine
+	ld a, d
+	ld [wMoveNum], a
+	push de
+	predef CanLearnTM ; the egg species (wCurPartySpecies): c = 1 if it can
+	pop de
+	ld a, c
+	and a ; no carry
+	ret z
+	scf
+	ret
+
+; Fills wBreedHeritable with the father's moves and wBreedOther with the other parent's
+; (Crystal's GetHeritableMoves and GetBreedmonMovePointer).
+SetBreedMoveLists:
+	ld a, [wBreedMon1 + BM_SPECIES]
+	cp DITTO
+	jr z, .ditto1
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp DITTO
+	jr z, .ditto2
+	ld a, [wBreedMother]
+	and a
+	ld hl, wBreedMon1 + BM_MOVES ; mon 2 is the mother: the father is mon 1
+	ld de, wBreedMon2 + BM_MOVES
+	jr nz, .copy
+	ld hl, wBreedMon2 + BM_MOVES
+	ld de, wBreedMon1 + BM_MOVES
+	jr .copy
+.ditto1
+	; the partner (mon 2) passes its moves on, unless it is female: then the Ditto's
+	ld a, [wBreedMon2 + BM_SPECIES]
+	ld hl, wBreedMon2 + BM_DVS
+	call GetGender
+	ld hl, wBreedMon2 + BM_MOVES
+	ld de, wBreedMon1 + BM_MOVES
+	jr c, .copy
+	jr nz, .copy
+	ld hl, wBreedMon1 + BM_MOVES
+	jr .copy
+.ditto2
+	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1 + BM_DVS
+	call GetGender
+	ld hl, wBreedMon1 + BM_MOVES
+	ld de, wBreedMon2 + BM_MOVES
+	jr c, .copy
+	jr nz, .copy
+	ld hl, wBreedMon2 + BM_MOVES
+.copy
+	push de
+	ld de, wBreedHeritable
+	ld bc, NUM_MOVES
+	call CopyData
+	pop hl
+	ld de, wBreedOther
+	ld bc, NUM_MOVES
+	jp CopyData
+
+; ---------------------------------------------------------------- the old man (Route 5)
+
+; His script: the egg if there is one, else a remark on how the two Day Care mons get along.
+; Called with farcall from Route5.
+DaycareOldMan::
+	call BreedingUpdate ; (idempotent: a pair kept before the draw existed, or a block that lost its flags, starts it now)
+	call EnableBreedSRAM
+	ld a, [sGXBreedFlags]
+	ld b, a
+	ld a, [sGXDayCare2InUse]
+	ld c, a
+	ld a, [sGXCompatibility]
+	ld d, a
+	call DisableBreedSRAM
+	ld a, [wDayCareInUse]
+	and c
+	jr z, .noPair
+	bit BIT_BREED_EGG_READY, b
+	jr nz, .egg
+	; no egg yet: how do the two mons get along?
+	ld a, d
+	ld hl, OldManBrimmingText
+	cp BREED_INBRED
+	jr z, .print
+	ld hl, OldManNoInterestText
+	and a
+	jr z, .print
+	ld hl, OldManCareText
+	cp 230
+	jr nc, .print
+	ld hl, OldManFriendlyText
+	cp 70
+	jr nc, .print
+	ld hl, OldManInterestText
+	jr .print
+.noPair
+	ld hl, OldManNoPairText
+.print
+	jp PrintText
+.egg
+	ld hl, OldManEggText
+	call PrintText
+	call YesNoChoice
+	ld a, [wCurrentMenuItem]
+	and a
+	ld hl, OldManKeepEggText
+	jr nz, .print
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH
+	ld hl, OldManNoRoomText
+	jr nc, .print
+	call CreateEgg
+	call EnableBreedSRAM
+	ld hl, sGXBreedFlags
+	res BIT_BREED_EGG_READY, [hl]
+	call DisableBreedSRAM
+	call BreedingUpdate ; the pair can start another egg
+	ld hl, OldManReceivedEggText
+	call PrintText
+	ld a, SFX_GET_EGG
+	call PlaySoundWaitForCurrent
+	ld c, 120 ; Crystal waits as long as the jingle
+	call DelayFrames
+	ld hl, OldManTakeCareText
+	jr .print
+
+OldManNoPairText:
+	text "Ma femme et moi"
+	line "gardons des"
+	cont "#MON. Si deux"
+	cont "s'entendent bien,"
+	cont "un OEUF peut"
+	cont "apparaître!"
+	done
+
+OldManBrimmingText:
+	text "Tes deux #MON"
+	line "débordent"
+	cont "d'énergie, mais"
+	cont "rien de plus."
+	para "Pas d'OEUF pour"
+	line "le moment."
+	done
+
+OldManNoInterestText:
+	text "Tes deux #MON"
+	line "ne s'intéressent"
+	cont "pas l'un"
+	cont "à l'autre."
+	para "Pas d'OEUF pour"
+	line "le moment."
+	done
+
+OldManCareText:
+	text "Tes deux #MON"
+	line "semblent très"
+	cont "bien s'entendre!"
+	para "Pas d'OEUF pour"
+	line "le moment."
+	done
+
+OldManFriendlyText:
+	text "Tes deux #MON"
+	line "sont plutôt"
+	cont "amicaux entre"
+	cont "eux."
+	para "Pas d'OEUF pour"
+	line "le moment."
+	done
+
+OldManInterestText:
+	text "Tes deux #MON"
+	line "se regardent avec"
+	cont "un peu d'intérêt."
+	para "Pas d'OEUF pour"
+	line "le moment."
+	done
+
+OldManEggText:
+	text "Ah, te voilà!"
+	line "Tes #MON ont"
+	cont "eu un OEUF!"
+	para "On ne sait pas"
+	line "comment, mais il"
+	cont "était à la"
+	cont "pension."
+	para "Veux-tu le"
+	line "prendre?"
+	done
+
+OldManReceivedEggText:
+	text "<PLAYER> reçoit"
+	line "un OEUF!@"
+	text_end
+
+OldManTakeCareText:
+	text "Prends-en bien"
+	line "soin!"
+	done
+
+OldManKeepEggText:
+	text "Bon, je le garde."
+	line "Reviens quand tu"
+	cont "voudras!"
+	done
+
+OldManNoRoomText:
+	text "Tu n'as plus de"
+	line "place dans ton"
+	cont "équipe. Reviens"
+	cont "plus tard."
+	done

@@ -2,9 +2,11 @@
 ; docs/alpha-pokemon.md and docs/shiny.md.
 ;
 ; An alpha is a random wild encounter (grass, water, caves: not fishing nor the
-; static encounters) that is 5 levels higher and has all its DVs at 15. Nothing new
-; is saved: in battle, an alpha is a wild mon of a random encounter whose DVs are
-; $ffff (a plain roll gives that 1 time in 65536); a caught alpha keeps its DVs.
+; static encounters) that is 5 levels higher and has its Defense, Speed and Special
+; DVs at 15, and its Attack DV at 15 or, for a female (gender is drawn like a plain
+; mon's), at the highest value that keeps it female (RollAlphaDVs, docs/breeding.md).
+; Nothing new is saved: in battle, an alpha is a wild mon of a random encounter with
+; such DVs (a plain roll gives them 1 time in 32768); a caught alpha keeps its DVs.
 
 DEF ALPHA_ENCOUNTER_CHANCE EQU 3 ; out of 256
 DEF ALPHA_LEVEL_BONUS EQU 5
@@ -15,7 +17,7 @@ DEF ALPHA_CRY_PITCH_DOWN EQU $10
 DEF SHINY_CHARM_ROLLS EQU 3
 
 ; DetermineWildOpponent, once a random encounter happens: decide whether it is an
-; alpha. wEnemyMonDVs = $ffff marks an alpha for RollWildMonDVs, 0 a plain mon.
+; alpha. The alpha DVs set here make RollWildMonDVs keep them, 0 a plain mon.
 ; (Deciding here and not in LoadEnemyMonData keeps it to one roll per encounter:
 ; with the SILPH SCOPE, the Pokémon Tower loads the enemy mon twice.)
 RollAlphaEncounter::
@@ -31,7 +33,7 @@ RollAlphaEncounter::
 	ld a, MAX_LEVEL
 .gotLevel
 	ld [wCurEnemyLevel], a
-	ld a, $ff
+	jpfar RollAlphaDVs
 .store
 	ld [wEnemyMonDVs], a
 	ld [wEnemyMonDVs + 1], a
@@ -42,7 +44,7 @@ RollAlphaEncounter::
 ; modern 3 / 4096 for the Gen 2 rule).
 RollWildMonDVs::
 	call IsAlphaWildMon
-	ret c ; all 15 already
+	ret c ; alpha DVs already
 	ld b, SHINY_CHARM
 	call IsItemInBag
 	ld c, 1
@@ -63,7 +65,8 @@ RollWildMonDVs::
 	ret
 
 ; Returns carry if the enemy is an alpha: a random wild encounter (no
-; wCurOpponent) whose DVs are all 15.
+; wCurOpponent) whose Defense, Speed and Special DVs are 15 and whose Attack DV is 15
+; or the female maximum of its species.
 IsAlphaWildMon::
 	ld a, [wIsInBattle]
 	cp WILD_BATTLE
@@ -71,21 +74,34 @@ IsAlphaWildMon::
 	ld a, [wCurOpponent]
 	and a
 	jr nz, .no
-	ld a, [wEnemyMonDVs]
-	inc a
-	jr nz, .no
 	ld a, [wEnemyMonDVs + 1]
 	inc a
 	jr nz, .no
+	ld a, [wEnemyMonDVs]
+	or $f0
+	inc a
+	jr nz, .no ; Defense DV
+	ld a, [wEnemyMonDVs]
+	cp $f0
+	jr nc, .yes ; Attack DV 15
+	push bc
+	push hl
+	callfar IsFemaleAlphaDVs
+	pop hl
+	pop bc
+	ret
+.yes
 	scf
 	ret
 .no
 	and a
 	ret
 
-; Enemy HUD: an α after the level of an alpha, for the whole battle (the glyph
-; uses a blank tile of the font, $de; the HUD area is cleared at each redraw)
-PlaceAlphaMark::
+; Enemy HUD marks, after the level: the gender at (9,1), then an α for an alpha or a
+; ◆ for a mega at (10,1), for the whole battle (the glyphs use blank tiles of the
+; font, $dd-$df; the HUD area is cleared at each redraw)
+PlaceEnemyHUDMarks::
+	callfar PlaceEnemyGender
 	call IsAlphaWildMon
 	ld a, 'α'
 	jr c, .place

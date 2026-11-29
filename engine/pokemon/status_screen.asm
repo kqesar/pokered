@@ -63,6 +63,11 @@ DrawHP_:
 
 StatusScreen:
 	call LoadMonData
+	ld a, [wCurPartySpecies]
+	cp EGG
+	jr nz, .notEgg
+	farjp EggStatusScreen ; GX: its own screen (StatusScreen2 returns at once)
+.notEgg
 	ld a, [wMonDataLocation]
 	cp BOX_DATA
 	jr c, .DontRecalculate
@@ -149,7 +154,7 @@ ENDC
 	ld e, l
 	hlcoord 9, 1
 	call PlaceString ; Pokémon name
-	callfar StatusScreenShinyStar ; GX
+	callfar StatusScreenMarks ; GX
 	call StatusScreenBottomBoxes
 	call Delay3
 	call GBPalNormal
@@ -357,6 +362,9 @@ PrintStatsBoxSplit:
 	next "D.SP@"
 
 StatusScreen2:
+	ld a, [wCurPartySpecies]
+	cp EGG
+	ret z ; GX: the egg's page was all of it
 	ldh a, [hTileAnimations]
 	push af
 	xor a

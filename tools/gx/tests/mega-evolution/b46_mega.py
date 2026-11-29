@@ -75,6 +75,12 @@ def start_battle(mon, level=100):
     assert gx.battle_menu(), "no battle"
     gx.w8("wBattleMonMoves", C("GROWL"))           # the enemy survives
     gx.w8("wBattleMonPP", 40)
+    # the enemy only growls too: a high roll of Snorlax's Double-Edge could faint Mewtwo (any change
+    # of timing changes the rolls), and the checks below need it standing
+    for i in range(4):
+        gx.w8("wEnemyMonMoves", C("GROWL") if i == 0 else 0, i)
+    gx.w8("wEnemyMonPP", 40)
+    gx.w8("wEnemyMoveNum", 0)
 
 
 def party_fixed(data=None):

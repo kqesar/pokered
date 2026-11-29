@@ -63,9 +63,10 @@ flowchart TD
 | `SetWalkCounter` | home/overworld_fps.asm (ROM0) | `wWalkCounter` = 8 or 16; resets the sprite toggle (the first iteration of a step updates the sprites in `OverworldLoop`) |
 | `IsFirstWalkAdvancement` | same file | "first advancement of the step" (map column / row redraw) at 7 of 8 or 15 of 16; keeps `b`, `c` |
 | `GetWalkScrollDeltas` | same file | step vectors doubled at 30 fps only |
+| `ExtraWalkAdvancement` | same file | the extra advancements of `DoBikeSpeedup`, skipped when `wWalkCounter` is below 2 (see below) |
 | `_HandleMidJump` | engine/overworld/player_animations.asm | the ledge arc advances on even walk counters at 60 fps |
 
-The three ROM0 routines run in the middle of `AdvancePlayerSprite`, where `b` and
+The ROM0 routines run in the middle of `AdvancePlayerSprite`, where `b` and
 `c` hold the step vectors: a `farcall` would clobber them (`Bankswitch` takes the
 bank in `b`). They sit in their own floating `ROM0` section ("Overworld FPS"):
 `Home` is full. Moving the spinner and sprite code out of `Home` left it 10 more
@@ -74,7 +75,17 @@ free bytes than before (37).
 The bike and running with B (`DoBikeSpeedup`) call `AdvancePlayerSprite` again in
 the same iteration: 2 or 4 px per frame at 60 fps, the same speed as 4 or 8 px every
 other frame at 30. With 16 counts per step and 1, 2 or 4 calls per iteration, a
-step always ends on an iteration boundary.
+step always ends on an iteration boundary. That holds only while the speed is the
+same for the whole step. Nothing in the game changes it mid-step (the joypad, the
+bike flag and the FPS option are only read or written while the player stands), but
+a state poked into WRAM at an odd `wWalkCounter` (a test, a cheat) made the extra
+advancement take the counter from 1 to 0 and the normal one from 0 to 255: the step
+never ended, the player walked off the map and `CheckMapConnections` loaded map
+`$FF`, whose header overwrote WRAM (the audio structs first). `ExtraWalkAdvancement`
+(9 bytes of ROM0) makes the extra advancements stop at 1, so the counter always
+reaches 0 in `OverworldLoop`'s own `AdvancePlayerSprite`; the step then ends on the
+next tile with the scroll aligned. Switching the FPS option mid-step still leaves the
+scroll a few pixels off the tile grid until the next map load.
 
 ### State
 
@@ -117,3 +128,7 @@ spinner (same stop, 447 / 448 frames); a door.
 `b44b_60fps_side_by_side.py` records `b44b_60fps_side_by_side.mp4` at 60 fps: two
 emulators fed the same inputs, 30 fps on the left, 60 on the right, walking,
 running, bike and bike + B; both players stop on the same cell after each run.
+
+`b44c_speed_change_mid_step.py` writes the bike flag at an odd walk counter (30 fps at
+7, 60 fps at 15 and 9): the step must end (counter 0, never above 16) one tile further
+on the same map. It fails on a ROM without `ExtraWalkAdvancement`.

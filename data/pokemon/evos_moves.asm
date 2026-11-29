@@ -207,7 +207,12 @@ EvosMovesPointerTable:
 	dw PorygonZEvosMoves
 	dw SylveonEvosMoves
 	dw AnnihilapeEvosMoves
-	assert_table_length NUM_POKEMON_INDEXES
+	dw EggEvosMoves
+	assert_table_length NUM_POKEMON_INDEXES + 1
+
+EggEvosMoves: ; no evolution, no level-up move
+	db 0
+	db 0
 
 RhydonEvosMoves:
 ; Evolutions

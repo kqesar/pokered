@@ -328,6 +328,17 @@ class GX:
                 self.pb.stop(save=True, ram_file=f)
         self._stopped = True
 
+    # ---------------------------------------------------------------- cartridge RAM
+    # SRAM as the emulator holds it (the game's saved data), read and written directly:
+    # the game selects its bank before every access, so nothing is left to restore.
+    def sram(self, bank, addr, n=1):
+        """`n` bytes of SRAM bank `bank` from the address `addr` ($a000-$bfff), as bytes."""
+        return bytes(self.pb.memory[bank, addr + i] for i in range(n))
+
+    def set_sram(self, bank, addr, data):
+        for i, b in enumerate(data):
+            self.pb.memory[bank, addr + i] = b
+
     # ---------------------------------------------------------------- memory
     def addr(self, name):
         return self.sym[name][1] if isinstance(name, str) else name
@@ -413,16 +424,19 @@ class GX:
 
     REGS = ("A", "F", "B", "C", "D", "E", "HL", "SP", "PC")
 
-    def call(self, label, regs=None, max_frames=600, button="a"):
+    def call(self, label, regs=None, max_frames=600, button="a", on_return=None, on_start=None):
         """Run a ROM routine as a unit test: `call label` from the current point,
         then put every register back so the interrupted code resumes as if
         nothing happened (a hook on the return address restores them at the
         exact instruction). For a ROMX routine the ROM bank is switched before
-        the call and restored on return, so every register reaches the routine
-        unchanged. Texts waiting for a button get `button`.
+        the call, so every register reaches the routine unchanged; the ROM bank
+        is always restored on return, even if the routine changed it. Texts
+        waiting for a button get `button`.
         regs: registers to set on entry ({"A": 1, "HL": 0xd000...}).
+        on_start / on_return: called at the instant the routine is entered / returns (the game runs
+        frames of its own before and after, up to the next DelayFrame).
         Returns the registers on exit (dict)."""
-        done = self.call_async(label, regs)
+        done = self.call_async(label, regs, on_return, on_start)
         prompts = self.hits[PROMPT]
         for _ in range(max_frames):
             if done():
@@ -433,7 +447,7 @@ class GX:
             self.tick()
         raise TimeoutError(label)
 
-    def call_async(self, label, regs=None):
+    def call_async(self, label, regs=None, on_return=None, on_start=None):
         """Start `call label` like call(), but return at once: the test keeps
         driving the game (button presses...) while the routine runs. Returns a
         function that is true once the routine has returned (its registers on
@@ -471,14 +485,19 @@ class GX:
                 rf.SP = sp
                 rf.PC = target
                 state["step"] = 1
+                if on_start:
+                    on_start()
             elif (state["step"] == 1 and spot == state["spot"]
                   and rf.SP == state["saved"]["SP"]):
                 result.update({r: getattr(rf, r) for r in self.REGS})
                 for r in self.REGS:
                     setattr(rf, r, state["saved"][r])
-                if bank:
-                    switch(state["bank"])
+                # whatever the routine's bank: a routine injected in WRAM (bank 0) may
+                # switch the ROM bank itself and return without putting it back
+                switch(state["bank"])
                 state["step"] = 2
+                if on_return:
+                    on_return()
 
         for spot in spots:
             self.pb.hook_register(0, spot, at_spot, spot)
@@ -742,6 +761,23 @@ class GX:
         ok = self.wait_until(lambda: self.r8("wCurMap") == 0 and self.r8("wJoyIgnore") == 0, 900)
         self.tick(30)
         return ok
+
+    def make_egg(self, slot, cycles=20, species="PIKACHU", where="party"):
+        """Turn party mon `slot` into an egg of `species` as Gen 2 does (B6.4): the species
+        list holds EGG, the struct keeps the real species, 0 HP, the hatch counter (cycles
+        left) in the happiness byte, the name OEUF. where="box": the same in the current box."""
+        lst, mon, size, nicks = {"party": ("wPartySpecies", "wPartyMon1", 44, "wPartyMonNicks"),
+                                 "box": ("wBoxSpecies", "wBoxMon1", 33, "wBoxMonNicks")}[where]
+        self.set_mem(self.addr(lst) + slot, self.const("EGG"))
+        m = self.addr(mon) + slot * size
+        self.set_mem(m, self.const(species))
+        self.set_mem(m + 1, 0)  # HP
+        self.set_mem(m + 2, 0)
+        self.set_mem(m + self.const("MON_HAPPINESS"), cycles)
+        n = self.addr(nicks) + slot * 11
+        for i, ch in enumerate("OEUF"):
+            self.set_mem(n + i, 0x80 + ord(ch) - ord("A"))
+        self.set_mem(n + 4, 0x50)
 
     def on_screen(self, text):
         """True if `text` appears on one line of the screen (tile map)."""

@@ -73,6 +73,8 @@ DEF CHOSE_SECOND_ITEM EQU 2
 	const SWAP_MONS_PARTY_MENU ; $04
 	const EVO_STONE_PARTY_MENU ; $05
 	const TUTOR_PARTY_MENU     ; $06 ; Move Tutor: ABLE / NOT ABLE like TMHM
+	const NOEGG_PARTY_MENU     ; $07 ; GX: like NORMAL_PARTY_MENU, but an egg is refused (B6.4)
+	const DAYCARE_PARTY_MENU   ; $08 ; GX: like NOEGG_PARTY_MENU, with the gender of each mon (B6.5)
 ; party menu message IDs
 ; PartyMenuItemUseMessagePointers indexes (see engine/menus/party_menu.asm)
 	const_next $F0

@@ -49,6 +49,7 @@ Saves made before the 193-entry Pokédex are not compatible. A save made by the 
 - Gen 2 sprites, palettes, cries and the shiny animation: [pret/pokecrystal](https://github.com/pret/pokecrystal)
 - Gen 4+ sprites and the party menu icons: [Polished Crystal](https://github.com/Rangi42/polishedcrystal) and its artists
 - Gen 3 sprites: [pret/pokeemerald](https://github.com/pret/pokeemerald), converted to 4 shades
+- Follower back views: reduced from the overworld sprites of [rh-hideout/pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion) (RHH, Rom Hacking Hideout; commit `f878591`, 1.17.2) and their artists, see [docs/follower.md](docs/follower.md#back-view-b68)
 - Gen 3 party icons: Gen 8 box icons from [PokeAPI/sprites](https://github.com/PokeAPI/sprites), reduced to 16x16 by hand
 - Pokémon data: [PokeAPI](https://github.com/PokeAPI/pokeapi)
 - Color engine: pokered-gbc

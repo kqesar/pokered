@@ -261,18 +261,18 @@ HandlePartyMenuInput::
 	ld a, [wPartyCount]
 	and a
 	jr z, .noPokemonChosen
-	ld a, [wCurrentMenuItem]
-	ld [wWhichPokemon], a
-	ld hl, wPartySpecies
-	ld b, 0
-	ld c, a
-	add hl, bc
-	ld a, [hl]
-	ld [wCurPartySpecies], a
-	ld [wBattleMonSpecies2], a
+	farcall PartyMenuChosen ; GX: also refuses an egg where it makes no sense (carry)
+	jr c, .eggRefused
 	call BankswitchBack
 	and a
 	ret
+.eggRefused
+	ldh a, [hTileAnimations]
+	push af
+	xor a
+	ldh [hTileAnimations], a
+	call RedrawPartyMenu
+	jr HandlePartyMenuInput
 .noPokemonChosen
 	call BankswitchBack
 	scf

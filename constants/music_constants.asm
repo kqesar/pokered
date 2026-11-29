@@ -218,6 +218,9 @@ DEF NUM_MUSIC_SONGS EQU const_value
 
 	const SFX_POKEFLUTE_IN_BATTLE
 	const SFX_SHINE ; GX: Crystal's shiny sparkle (crysaudio Sfx_Shine)
+	const SFX_GET_EGG ; GX: the egg jingle of the old man (crysaudio Sfx_GetEgg)
+	const SFX_EGG_CRACK ; GX: the egg cracks (B6.7, crysaudio Sfx_EggCrack)
+	const SFX_EGG_HATCH ; GX: the egg hatches (B6.7, crysaudio Sfx_EggHatch)
 DEF NUM_SFX EQU const_value
 
 DEF SFX_STOP_ALL_MUSIC EQU $ff

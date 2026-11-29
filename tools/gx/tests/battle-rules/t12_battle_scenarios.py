@@ -102,7 +102,7 @@ end_battle()
 rules(True)
 gx.caption = "Ultra Ball, modern formula"
 start_battle("PIDGEY", 5)
-for throw in range(1, 6):
+for throw in range(1, 11):          # about 2 throws in 3 catch (RNG): 10 throws, 3e-5 of none
     n = gx.hits["DisplayBattleMenu"]
     gx.press("down", after=10)         # ITEM
     gx.press("a", after=20)
@@ -110,11 +110,11 @@ for throw in range(1, 6):
     gx.list_select(ultra)
     gx.press("a", after=20)
     gx.until(lambda: not gx.in_battle() or gx.hits["DisplayBattleMenu"] > n, max_frames=3000)
-    if not gx.in_battle():
+    if not gx.in_battle() or gx.on_screen("surnom"):  # caught: the nickname question follows
         break
     gx.until_called("HandleMenuInput", None, max_frames=120)
     gx.tick(10)
-report(not gx.in_battle(), f"Pidgey caught (throw {throw})")
+report(not gx.in_battle() or gx.on_screen("surnom"), f"Pidgey caught (throw {throw})")
 gx.snap("05_catch")
 gx.settle()
 gx.hold_still(1)

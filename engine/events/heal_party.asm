@@ -7,6 +7,17 @@ HealParty:
 	ld a, [hli]
 	cp $ff
 	jr z, .done
+	cp EGG
+	jr nz, .notEgg
+; GX: an egg stays at 0 HP, or it could fight (and hatch counters are not PP)
+	push hl
+	ld hl, PARTYMON_STRUCT_LENGTH
+	add hl, de
+	ld d, h
+	ld e, l
+	pop hl
+	jr .healmon
+.notEgg
 
 	push hl
 	push de
@@ -90,7 +101,11 @@ HealParty:
 	ld b, a
 .ppup
 	push bc
+	ld a, [wWhichPokemon]
+	call IsPartyMonEgg ; GX: an egg keeps its PP as they are (no PP Up bonus on top)
+	jr z, .nextPPUp
 	call RestoreBonusPP
+.nextPPUp
 	pop bc
 	ld hl, wWhichPokemon
 	inc [hl]

@@ -13,6 +13,7 @@ InitPlayerData2:
 	ld [wGameSettings], a
 	ld a, GX_SAVE_VERSION ; a new game is in the current save format (docs/happiness.md);
 	ld [wGXSaveVersion], a ; PrepareOakSpeech zeroed the rest of wMainData (the step count too)
+	callfar ClearGXExtPlay ; the SRAM extension block of a previous game is not this one's
 
 	ld hl, wPartyCount
 	call InitializeEmptyList

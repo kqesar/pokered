@@ -39,9 +39,9 @@ _DaycareGentlemanMonHasGrownText::
 	prompt
 
 _DaycareGentlemanOweMoneyText::
-	text "Donne-moi ¥@"
+	text "Donne-moi @"
 	text_bcd wDayCareTotalCost, 2 | LEADING_ZEROES | LEFT_ALIGN
-	text_start
+	text "¥"
 	line "et je te rends"
 	cont "ton #MON."
 	done
@@ -61,3 +61,10 @@ _DaycareGentlemanMonNeedsMoreTimeText::
 	cont "doit rester"
 	cont "encore un peu."
 	prompt
+
+_DaycareGentlemanEggWaitingText::
+	text "Un instant!"
+	line "Un OEUF t'attend"
+	cont "dehors. Va le"
+	cont "chercher d'abord."
+	done

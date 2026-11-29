@@ -214,6 +214,13 @@ ROMX $37
 	"Pics 12"
 ROMX $38
 	"NPC Sprites 3"
+; the follower back views, in the new half of the 2 MB ROM (64 views = 8 KiB per section)
+ROMX $40
+	"Follower Backs 1"
+	"Follower Backs 2"
+ROMX $41
+	"Follower Backs 3"
+	"Follower Backs 4"
 WRAM0
 	"Audio RAM"
 	"Follower State"
@@ -236,6 +243,8 @@ SRAM $0
 	"Sprite Buffers"
 SRAM $1
 	"Save Data"
+	org $b530
+	"GX Save Data"
 SRAM $2
 	"Saved Boxes 1"
 SRAM $3

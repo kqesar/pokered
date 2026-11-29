@@ -43,6 +43,8 @@ AnimateHallOfFame:
 	cp $ff
 	jr z, .doneShowingParty
 	inc c
+	cp EGG ; GX: an egg is not in the Hall of Fame
+	jr z, .partyMonLoop
 	push hl
 	push bc
 	ld [wHoFMonSpecies], a
@@ -71,8 +73,8 @@ AnimateHallOfFame:
 	pop hl
 	jr .partyMonLoop
 .doneShowingParty
-	ld a, c
-	inc a
+	callfar EggHoFRecordCount ; GX: the recorded mons are the party without its eggs
+	ld a, e
 	ld hl, wHallOfFame
 	ld bc, HOF_MON
 	call AddNTimes
@@ -278,9 +280,10 @@ DexRatingText:
 	text_end
 
 HoFRecordMonInfo:
+	callfar EggHoFRecordIndex ; GX: e = its place among the recorded mons
 	ld hl, wHallOfFame
 	ld bc, HOF_MON
-	ld a, [wHoFPartyMonIndex]
+	ld a, e
 	call AddNTimes
 	ld a, [wHoFMonSpecies]
 	ld [hli], a

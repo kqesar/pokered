@@ -139,7 +139,7 @@ MoveReminder::
 	jr nz, .bye
 	ld hl, MoveTutorWhichMonText
 	call PrintText
-	xor a ; NORMAL_PARTY_MENU
+	ld a, NOEGG_PARTY_MENU ; GX: an egg learns nothing
 	call ChooseMonForMoveMenu
 	jr c, .bye
 	call MoveReminderBuildList
@@ -305,7 +305,7 @@ MoveDeleter::
 	jr nz, .bye
 	ld hl, MoveTutorWhichMonText
 	call PrintText
-	xor a ; NORMAL_PARTY_MENU
+	ld a, NOEGG_PARTY_MENU ; GX: an egg learns nothing
 	call ChooseMonForMoveMenu
 	jr c, .bye
 	ld a, [wWhichPokemon]
@@ -438,7 +438,7 @@ DeleteMoveSlot:
 ; nickname in wNameBuffer are set. The screen saved in buffer 2 is restored.
 ; The same with the normal party menu (haircut brothers, Daisy), callfar-able.
 ChooseMonForGrooming::
-	xor a ; NORMAL_PARTY_MENU
+	ld a, NOEGG_PARTY_MENU ; GX: an egg is not groomed
 ChooseMonForMoveMenu:
 	ld [wPartyMenuTypeOrMessageID], a
 	xor a

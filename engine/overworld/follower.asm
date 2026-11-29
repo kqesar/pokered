@@ -5,6 +5,7 @@
 ; are in VRAM bank 1 (unused by the game), its colors in object palette 6.
 
 DEF FOLLOWER_VRAM EQUS "vSprites" ; tiles 0-7 of VRAM bank 1: frame 1, then frame 2
+DEF FOLLOWER_BACK_VRAM EQUS "vSprites + 8 * TILE_SIZE" ; tiles 8-15: its back view, 2 frames
 DEF FOLLOWER_PLAYER_Y EQU $3c ; the player's sprite on screen (as x#SPRITESTATEDATA1_YPIXELS)
 DEF FOLLOWER_PLAYER_X EQU $40
 
@@ -29,12 +30,7 @@ FollowerOverworldTick::
 	ld a, [wOptions2]
 	and PALETTE_STYLE_MASK
 	ret nz ; RED / YELLOW colors: the overworld's classic palette for every sprite
-	callfar LoadFollowerPalette
-	ld a, [wFollowerFlags]
-	bit BIT_FOLLOWER_SHINY, a
-	ret z
-	callfar ApplyFollowerShinyColors
-	jp ForceObjectPaletteUpdate
+	farjp LoadFollowerPalette ; (the shiny colors too: they are in FollowerPalettes)
 
 FollowerLoadIcon:
 	ld a, [wPartyCount]
@@ -51,6 +47,13 @@ FollowerLoadIcon:
 	ld c, 8 * TILE_SIZE
 	call FarCopyToVRAMBank1
 	pop af
+	push af
+	call GetFollowerBackPointer ; (its icon when it has no back view)
+	ld a, b
+	ld de, FOLLOWER_BACK_VRAM
+	ld c, 8 * TILE_SIZE
+	call FarCopyToVRAMBank1
+	pop af
 	ld [wFollowerTilesSpecies], a
 	callfar StoreFollowerPaletteID ; (of [wPartySpecies])
 	ld hl, wFollowerFlags
@@ -62,18 +65,6 @@ FollowerLoadIcon:
 	set BIT_FOLLOWER_SHINY, [hl]
 .notShiny
 	set BIT_FOLLOWER_PALETTE_DIRTY, [hl]
-	ret
-
-; [W2_ForceOBPUpdate] = 1, whatever wram bank is mapped (nothing pushed meanwhile)
-ForceObjectPaletteUpdate:
-	ldh a, [rWBK]
-	ld b, a
-	ld a, 2
-	ldh [rWBK], a
-	ld a, 1
-	ld [W2_ForceOBPUpdate], a
-	ld a, b
-	ldh [rWBK], a
 	ret
 
 ; ---------------------------------------------------------------- tracking
@@ -88,7 +79,14 @@ FollowerTrack:
 	ld [hl], a
 	call WalkedIntoConnectedMap ; d, e = the player's last step
 	jp nz, FollowerSnapToPlayer ; a warp: on the player until its first step
-; walked into a connected map: one cell behind the player, against its last step
+; walked into a connected map: one cell behind the player, against its last step;
+; it shows its back when the player walked up
+	ld hl, wFollowerFlags
+	res BIT_FOLLOWER_UP, [hl]
+	bit 7, d
+	jr z, .notUp
+	set BIT_FOLLOWER_UP, [hl]
+.notUp
 	ld a, [wYCoord]
 	sub d
 	ld [wFollowerY], a
@@ -153,11 +151,17 @@ FollowerTrack:
 	or c
 	or b
 	ld b, a
-; facing: the direction of its last horizontal step
+; facing: the direction of its last horizontal step, or its back when it went up
 	ld hl, wFollowerFlags
+	res BIT_FOLLOWER_UP, [hl]
 	ld a, e
 	and a
+	jr nz, .horizontal
+	bit 7, d
 	jr z, .gotFacing
+	set BIT_FOLLOWER_UP, [hl]
+	jr .gotFacing
+.horizontal
 	res BIT_FOLLOWER_RIGHT, [hl]
 	dec a
 	jr nz, .gotFacing
@@ -317,6 +321,8 @@ FollowerHidden:
 	or b
 	jr z, .hidden ; fainted
 	ld a, [wPartySpecies]
+	cp EGG
+	jr z, .hidden ; an egg (0 HP too, but this does not depend on it)
 	ld b, a
 	ld a, [wFollowerTilesSpecies]
 	cp b
@@ -493,6 +499,13 @@ FollowerWriteOAM:
 .gotTile
 	ld e, FOLLOWER_PALETTE | OAM_BANK1
 	ld a, [wFollowerFlags]
+	bit BIT_FOLLOWER_UP, a
+	jr z, .notUp
+	ld a, d
+	add 8 ; its back view (tiles 8-15), never mirrored
+	ld d, a
+	jr .gotAttributes
+.notUp
 	bit BIT_FOLLOWER_RIGHT, a
 	jr z, .gotAttributes
 	ld e, FOLLOWER_PALETTE | OAM_BANK1 | OAM_XFLIP

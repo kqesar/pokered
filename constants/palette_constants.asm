@@ -282,4 +282,5 @@ DEF NUM_CLASSIC_PALS EQU const_value
     	const PAL_PORYGON_Z     ; $FC
     	const PAL_SYLVEON       ; $FD
     	const PAL_ANNIHILAPE    ; $FE
+    	const PAL_EGG           ; $FF (GX: the egg, B6.4)
 DEF NUM_SGB_PALS EQU const_value

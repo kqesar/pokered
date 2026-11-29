@@ -244,6 +244,8 @@ PlayMusic::
 
 PlayCry::
 ; Play monster a's cry.
+	cp EGG ; GX: an egg is silent (no cry, no Pokédex entry)
+	ret z
 
 	push hl
 	push de

@@ -81,8 +81,8 @@ TryDoWildEncounter:
 	ld a, [wRepelRemainingSteps]
 	and a
 	jr z, .willEncounter
-	ld a, [wPartyMon1Level]
-	ld b, a
+	callfar GetRepelLevel ; GX: the first party mon that is not an egg and has HP (e = its level)
+	ld b, e
 	ld a, [wCurEnemyLevel]
 	cp b
 	jr c, .CantEncounter2 ; repel prevents encounters if the leading party mon's level is higher than the wild mon

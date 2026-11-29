@@ -5,7 +5,7 @@ the species' colors), mirrored when it faces right, moving with the player's ste
 (2 px every other frame at 30 fps, 1 px per frame at 60). A in front of it: cry and
 text. It stays behind the player into a connected map, hides on the bike, under a
 text box, when the lead faints, with the option OFF; a new lead brings its icon and
-colors, a shiny lead its shiny colors."""
+colors, a shiny lead its shiny colors. (The back view going up: b68_back_view.py.)"""
 import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
@@ -69,8 +69,9 @@ def turn_in_place(direction, facing):
 pal_names = re.findall(r"^\s*const (PAL_\w+)", (REPO / "constants/palette_constants.asm").read_text(), re.M)
 sgb = {m[1]: [int(v) for v in m[0].replace(" ", "").split(",")]
        for m in re.findall(r"RGB ([\d, ]+) ; (PAL_\w+)", (REPO / "data/sgb/sgb_palettes.asm").read_text())}
-shiny = [[int(v) for v in m.replace(" ", "").split(",")]
-         for m in re.findall(r"RGB ([\d, ]+) ; \d+ ", (REPO / "data/pokemon/shiny_palettes.asm").read_text())]
+# follower_palettes.asm: by internal species index, light / dark, then shiny light / dark (B6.9)
+fcolors = [[int(v) for v in m.replace(" ", "").split(",")]
+           for m in re.findall(r"RGB ([\d, ]+) ;", (REPO / "data/pokemon/follower_palettes.asm").read_text())]
 
 
 def rgb(r, g, b):
@@ -82,9 +83,11 @@ def palette6():
     return [gx.pb.memory[2, base + 2 * i] | gx.pb.memory[2, base + 2 * i + 1] << 8 for i in range(4)]
 
 
-def expected_palette(pal_id):
+def expected_palette(pal_id, species, shiny=False):
+    """Colours 0 and 3 of the species' PAL_*, colours 1-2 of FollowerPalettes (B6.9)."""
     v = sgb[pal_names[pal_id]]
-    return [rgb(*v[3 * i:3 * i + 3]) for i in range(4)]
+    f = fcolors[species - 1][6 if shiny else 0:12 if shiny else 6]
+    return [rgb(*v[0:3]), rgb(*f[0:3]), rgb(*f[3:6]), rgb(*v[9:12])]
 
 
 # ---------------------------------------------------------------- boot
@@ -93,7 +96,7 @@ gx.settle()
 lead = gx.r8("wPartySpecies")
 check("icon of the lead loaded", gx.r8("wFollowerTilesSpecies") == lead, gx.r8("wFollowerTilesSpecies"))
 check("hidden on the player's cell", follower_cell() == gx.pos() and not follower_oam(), follower_cell())
-check("object palette 6 = the species' colors", palette6() == expected_palette(gx.r8("wFollowerPalette")),
+check("object palette 6 = the species' colors", palette6() == expected_palette(gx.r8("wFollowerPalette"), lead),
       [hex(c) for c in palette6()])
 gx.snap("1_boot")
 
@@ -127,6 +130,8 @@ check("on the cell the player just left", all(b == f for b, f in cells), cells)
 f = follower_oam()
 p = player_oam()
 check("4 OAM entries, VRAM bank 1, palette 6", len(f) == 4, f)
+check("no step up: the front tiles (0-7), not the back view (8-15)", all(e[2] < 8 for e in f) and not gx.r8("wFollowerFlags") >> C("BIT_FOLLOWER_UP") & 1,
+      [e[2] for e in f])
 check("drawn one cell to the right of the player (it walked left)",
       f and min(e[1] for e in f) == p[1] + 16 and min(e[0] for e in f) == p[0], (f[:1], p))
 check(f"facing its last horizontal step ({facing}): mirrored only to the right",
@@ -264,7 +269,7 @@ gx.w8("wPartySpecies", C("PIKACHU"))
 gx.step("left")
 gx.tick(8)
 check("new icon loaded", gx.r8("wFollowerTilesSpecies") == C("PIKACHU"))
-check("its colors in palette 6", palette6() == expected_palette(gx.r8("wFollowerPalette")), [hex(c) for c in palette6()])
+check("its colors in palette 6", palette6() == expected_palette(gx.r8("wFollowerPalette"), C("PIKACHU")), [hex(c) for c in palette6()])
 gx.snap("9_pikachu")
 gx.caption = "A shiny lead: its shiny colors"
 gx.w8("wPartyMon1DVs", 0xAA)
@@ -272,10 +277,10 @@ gx.w8("wPartyMon1DVs", 0xAA, 1)
 gx.w8("wFollowerTilesSpecies", 0)                   # (as after a party change)
 gx.step("left")
 gx.tick(8)
-dex = 25
 pal = palette6()
 check("shiny flag", gx.r8("wFollowerFlags") >> C("BIT_FOLLOWER_SHINY") & 1)
-check("shiny colors 1-2", pal[1:3] == [rgb(*shiny[dex - 1][0:3]), rgb(*shiny[dex - 1][3:6])], [hex(c) for c in pal])
+check("shiny colors", pal == expected_palette(gx.r8("wFollowerPalette"), C("PIKACHU"), True), [hex(c) for c in pal])
+check("the shiny colors differ from the normal ones", pal[1:3] != expected_palette(gx.r8("wFollowerPalette"), C("PIKACHU"))[1:3])
 gx.snap("10_shiny")
 
 # ---------------------------------------------------------------- door, connection
@@ -356,7 +361,7 @@ gx.run_away()
 gx.settle()
 gx.tick(20)
 check("same cell, drawn, its colors back", follower_cell() == before and len(follower_oam()) == 4
-      and palette6()[1:3] == [rgb(*shiny[24][0:3]), rgb(*shiny[24][3:6])], (before, follower_cell()))
+      and palette6() == expected_palette(gx.r8("wFollowerPalette"), C("PIKACHU"), True), (before, follower_cell()))
 gx.snap("15_after_battle")
 
 gx.close()

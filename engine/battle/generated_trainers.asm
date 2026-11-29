@@ -72,6 +72,8 @@ ReadGeneratedTrainer:
 	ld hl, wPartySpecies
 	add hl, bc
 	ld a, [hl]
+	cp EGG ; GX: an egg is no opponent
+	jr z, .mirrorNext
 	ld [wCurPartySpecies], a
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMon1Level
@@ -91,7 +93,8 @@ ReadGeneratedTrainer:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	push hl
-	ld a, [wWhichPokemon]
+	ld a, [wEnemyPartyCount] ; (the last one added: eggs leave no gap)
+	dec a
 	ld hl, wEnemyMon1Moves
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
@@ -115,6 +118,7 @@ ReadGeneratedTrainer:
 	pop hl
 	ld bc, NUM_MOVES
 	call CopyData
+.mirrorNext
 	ld a, [wWhichPokemon]
 	inc a
 	jr .mirrorLoop

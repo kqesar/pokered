@@ -4,9 +4,12 @@ Daycare_Script:
 Daycare_TextPointers:
 	def_text_pointers
 	dw_const DaycareGentlemanText, TEXT_DAYCARE_GENTLEMAN
+	dw_const DaycareGrannyText,    TEXT_DAYCARE_GRANNY
 
-DaycareGentlemanText:
-	text_asm
+; Both keepers run the same code (the macro below) with their own texts; the old woman's
+; script swaps the two Day Care slots around it (SwapDayCareSlots, docs/breeding.md).
+; \1 = Gentleman | Granny, \2 = where the script ends.
+MACRO daycare_keeper
 	call SaveScreenTilesToBuffer2
 	ld a, [wDayCareInUse]
 	and a
@@ -18,16 +21,17 @@ DaycareGentlemanText:
 	and a
 	ld hl, .ComeAgainText
 	jp nz, .done
-	ld a, [wPartyCount]
-	dec a
+	callfar CountPartyNonEggs ; GX: eggs do not count (and are refused below)
+	dec e
 	ld hl, .OnlyHaveOneMonText
 	jp z, .done
 	ld hl, .WhichMonText
 	call PrintText
 	xor a
 	ld [wUpdateSpritesEnabled], a
-	ld [wPartyMenuTypeOrMessageID], a
 	ld [wMenuItemToSwap], a
+	ld a, DAYCARE_PARTY_MENU ; GX: an egg is not kept, the party menu shows the gender
+	ld [wPartyMenuTypeOrMessageID], a
 	call DisplayPartyMenu
 	push af
 	call GBPalWhiteOutWithDelay3
@@ -60,6 +64,9 @@ DaycareGentlemanText:
 	jp .done
 
 .daycareInUse
+	callfar BreedEggWaiting ; GX: the egg is built from the two mons in the slots: they stay until it is taken
+	ld hl, .EggWaitingText
+	jp c, .done
 	xor a
 	ld hl, wDayCareMonName
 	call GetPartyMonName
@@ -200,7 +207,7 @@ DaycareGentlemanText:
 	ld hl, .GotMonBackText
 	call PrintText
 	farcall DaycareLearnAndEvolve ; GX: missed moves (with a choice), evolution
-	jp TextScriptEnd
+	jp \2
 
 .leaveMonInDayCare
 	ld a, [wDayCareStartLevel]
@@ -208,62 +215,85 @@ DaycareGentlemanText:
 
 .done
 	call PrintText
-	jp TextScriptEnd
+	jp \2
 
 .IntroText:
-	text_far _DaycareGentlemanIntroText
+	text_far _Daycare\1IntroText
 	text_end
 
 .WhichMonText:
-	text_far _DaycareGentlemanWhichMonText
+	text_far _Daycare\1WhichMonText
 	text_end
 
 .WillLookAfterMonText:
-	text_far _DaycareGentlemanWillLookAfterMonText
+	text_far _Daycare\1WillLookAfterMonText
 	text_end
 
 .ComeSeeMeInAWhileText:
-	text_far _DaycareGentlemanComeSeeMeInAWhileText
+	text_far _Daycare\1ComeSeeMeInAWhileText
 	text_end
 
 .MonHasGrownText:
-	text_far _DaycareGentlemanMonHasGrownText
+	text_far _Daycare\1MonHasGrownText
 	text_end
 
 .OweMoneyText:
-	text_far _DaycareGentlemanOweMoneyText
+	text_far _Daycare\1OweMoneyText
 	text_end
 
 .GotMonBackText:
-	text_far _DaycareGentlemanGotMonBackText
+	text_far _Daycare\1GotMonBackText
 	text_end
 
 .MonNeedsMoreTimeText:
-	text_far _DaycareGentlemanMonNeedsMoreTimeText
+	text_far _Daycare\1MonNeedsMoreTimeText
 	text_end
 
 .AllRightThenText:
-	text_far _DaycareGentlemanAllRightThenText
+	text_far _Daycare\1AllRightThenText
 .ComeAgainText:
-	text_far _DaycareGentlemanComeAgainText
+	text_far _Daycare\1ComeAgainText
 	text_end
 
 .NoRoomForMonText:
-	text_far _DaycareGentlemanNoRoomForMonText
+	text_far _Daycare\1NoRoomForMonText
 	text_end
 
 .OnlyHaveOneMonText:
-	text_far _DaycareGentlemanOnlyHaveOneMonText
+	text_far _Daycare\1OnlyHaveOneMonText
 	text_end
 
 .CantAcceptMonWithHMText:
-	text_far _DaycareGentlemanCantAcceptMonWithHMText
+	text_far _Daycare\1CantAcceptMonWithHMText
 	text_end
 
 .HeresYourMonText:
-	text_far _DaycareGentlemanHeresYourMonText
+	text_far _Daycare\1HeresYourMonText
 	text_end
 
 .NotEnoughMoneyText:
-	text_far _DaycareGentlemanNotEnoughMoneyText
+	text_far _Daycare\1NotEnoughMoneyText
 	text_end
+
+.EggWaitingText:
+	text_far _Daycare\1EggWaitingText
+	text_end
+ENDM
+
+DaycareGentlemanText:
+	text_asm
+	daycare_keeper Gentleman, DaycareGentlemanEnd
+
+DaycareGentlemanEnd:
+	farcall BreedingUpdate ; GX: a new pair can breed, an emptied slot stops it
+	jp TextScriptEnd
+
+DaycareGrannyText:
+	text_asm
+	farcall EnterGrannySlot ; slot 2 plays slot 1's part
+	daycare_keeper Granny, DaycareGrannyEnd
+
+DaycareGrannyEnd:
+	farcall SwapDayCareSlots
+	farcall BreedingUpdate
+	jp TextScriptEnd

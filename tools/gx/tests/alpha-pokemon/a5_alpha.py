@@ -1,7 +1,8 @@
 """5: alpha Pokémon (video). Random encounters in Mt. Moon with the alpha roll
-forced: "Un X ALPHA apparaît!", α in the HUD, 5 levels higher, DVs $ffff, deeper cry,
-x1.5 exp (one more BoostExp than a plain encounter), caught with its DVs. A plain
-roll and a static encounter (even with $ffff left in wEnemyMonDVs) stay plain."""
+forced: "Un X ALPHA apparaît!", α in the HUD, 5 levels higher, Defense / Speed / Special DVs 15
+and Attack DV 15 or the species' female maximum (B6.2), deeper cry, x1.5 exp (one more
+BoostExp than a plain encounter), caught with its DVs. A plain roll and a static encounter
+(even with $ffff left in wEnemyMonDVs) stay plain."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -41,6 +42,14 @@ def on_cry(_):
 
 bank, addr = gx.sym["_PlayCry"]
 gx.pb.hook_register(bank, addr, on_cry, None)
+
+
+def female_max(species):
+    """highest Attack DV that is female with Speed DV 15 (None: no female / genderless)"""
+    gx.w8("wPokedexNum", species)
+    gx.call("IndexToPokedex")
+    t = gx.pb.memory[gx.sym["BaseGender"][0], gx.sym["BaseGender"][1] + gx.r8("wPokedexNum") - 1]
+    return None if t in (0, 0xFF) else (t - 15) >> 4
 
 
 def cry_header(species):
@@ -90,7 +99,9 @@ gx.snap("alpha_intro")
 check("5 levels higher", gx.r8("wEnemyMonLevel") == min(100, rolled["level"] + 5),
       f"{rolled['level']} -> {gx.r8('wEnemyMonLevel')}")
 dvs = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
-check("all DVs 15", dvs == 0xFFFF, hex(dvs))
+alpha_dvs = dvs
+check("alpha DVs: Defense, Speed, Special 15, Attack 15 or the female maximum", dvs & 0x0FFF == 0x0FFF and dvs >> 12 in (15, female_max(species)),
+      f"{dvs:#06x} {name}")
 cry, pitch, length = cry_header(species)
 got = cries[0] if cries else None
 exp = ((pitch - 0x10) & 0xFFFF, length + length // 8, cry)
@@ -129,6 +140,7 @@ ball = gx.give_item("MASTER_BALL")
 encounter(0)
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 assert gx.battle_menu()
+caught_expected = gx.r8("wEnemyMonDVs") << 8 | gx.r8("wEnemyMonDVs", 1)
 gx.press("down", after=10)                         # ITEM
 gx.press("a")
 gx.until_called(LIST, None, max_frames=600)
@@ -138,8 +150,8 @@ gx.press("a")
 gx.a_until(lambda: not gx.in_battle(), 60, gap=30)
 gx.settle()
 caught = gx.r8("wPartyMon1DVs", 5 * 44) << 8 | gx.r8("wPartyMon1DVs", 5 * 44 + 1)
-check("caught alpha keeps DVs $ffff", gx.r8("wPartyCount") == 6 and caught == 0xFFFF,
-      f"party {gx.r8('wPartyCount')}, DVs {hex(caught)}")
+check("caught alpha keeps its DVs", gx.r8("wPartyCount") == 6 and caught == caught_expected,
+      f"party {gx.r8('wPartyCount')}, DVs {hex(caught)}, in battle {hex(caught_expected)}")
 
 # ---------------------------------------------------------------- static
 gx.caption = "Static encounter"

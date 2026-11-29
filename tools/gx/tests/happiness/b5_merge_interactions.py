@@ -126,8 +126,8 @@ gx.encounters = False
 check("CONTINUE on the pre-Batch 5 save", gx.continue_game())
 gx.settle(stable=20)
 C = gx.const
-check("migrated: version 2 and every party mon at happiness 70",
-      gx.r8("wGXSaveVersion") & 0x7F == 2 and all(h == 70 for h in H.all_happy(gx)), (gx.r8("wGXSaveVersion"), H.all_happy(gx)))
+check("migrated: current version and every party mon at happiness 70",
+      gx.r8("wGXSaveVersion") & 0x7F == C("GX_SAVE_VERSION") and all(h == 70 for h in H.all_happy(gx)), (gx.r8("wGXSaveVersion"), H.all_happy(gx)))
 RETURN, FRUSTRATION = C("RETURN"), C("FRUSTRATION")
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurEnemyLevel", 5)

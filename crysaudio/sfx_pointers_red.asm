@@ -115,4 +115,7 @@ SFX:
 
 	dba SFX_PokefluteInBattle
 	dba Sfx_Shine ; GX
+	dba Sfx_GetEgg ; GX
+	dba Sfx_EggCrack ; GX
+	dba Sfx_EggHatch ; GX
 	assert_table_length NUM_SFX

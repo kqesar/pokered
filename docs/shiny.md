@@ -8,7 +8,7 @@ its whole life (the DVs are part of the party / box data, nothing new is saved).
 A mon is shiny when its **Defense, Speed and Special DVs are 10** and its **Attack DV
 is 2, 3, 6, 7, 10, 11, 14 or 15** (bit 1 set): 8 Attack values out of 16, 1/16 for
 each other DV, so **1 in 8192** (`IsShinyDVs`, engine/gfx/shiny.asm). Trainers' Pokémon
-have fixed DVs (Attack 9, others 8): never shiny. Breeding does not exist in Gen 1.
+have fixed DVs (Attack 9, others 8): never shiny. Eggs from the Day Care (batch 6) pass on a shiny parent's Defense and Special: a shiny pair gives a shiny egg 1 time in 64 ([breeding.md](breeding.md#the-egg-createegg)).
 
 ## What changes
 
@@ -20,7 +20,7 @@ have fixed DVs (Attack 9, others 8): never shiny. Breeding does not exist in Gen
 
 The Pokédex keeps the normal colors (it shows species). Since batch 3 the status
 screen also shows a **★** in its top-right corner, where Crystal puts it
-(`StatusScreenShinyStar`, engine/gfx/shiny.asm).
+(`StatusScreenMarks`, engine/gfx/shiny.asm).
 
 The glyph lives in the font, in tile `$df` (`charmap "★"`): codes `$c0-$df` had no
 glyph in the English font (`gfx/gs/font.png`, the font used with `GEN_2_GRAPHICS`;
