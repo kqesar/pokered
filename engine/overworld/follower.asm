@@ -1,11 +1,14 @@
 ; Follower Pokémon (GX, batch 4), see docs/follower.md. The lead party Pokémon walks
 ; one cell behind the player, on the cell the player just left. It is not a map
 ; sprite: PrepareOAMData draws it in 4 OAM entries after the map sprites, so it
-; takes no sprite slot, has no collision, and scripts never move it. Its icon tiles
-; are in VRAM bank 1 (unused by the game), its colors in object palette 6.
+; takes no sprite slot, has no collision, and scripts never move it. Its views are
+; in VRAM bank 1 (unused by the game), its colors in object palette 6.
 
-DEF FOLLOWER_VRAM EQUS "vSprites" ; tiles 0-7 of VRAM bank 1: frame 1, then frame 2
-DEF FOLLOWER_BACK_VRAM EQUS "vSprites + 8 * TILE_SIZE" ; tiles 8-15: its back view, 2 frames
+; VRAM bank 1, tiles 0-23: its three views, 2 frames each (frame 1: 4 tiles, then frame 2)
+DEF FOLLOWER_VRAM EQUS "vSprites" ; tiles 0-7: front (going down)
+DEF FOLLOWER_BACK_TILE EQU 8 ; tiles 8-15: back (going up)
+DEF FOLLOWER_SIDE_TILE EQU 16 ; tiles 16-23: side, facing left (mirrored for right)
+DEF FOLLOWER_VIEW_SIZE EQU 8 * TILE_SIZE
 DEF FOLLOWER_PLAYER_Y EQU $3c ; the player's sprite on screen (as x#SPRITESTATEDATA1_YPIXELS)
 DEF FOLLOWER_PLAYER_X EQU $40
 
@@ -39,21 +42,23 @@ FollowerLoadIcon:
 	ld a, [wPartySpecies]
 	ld hl, wFollowerTilesSpecies
 	cp [hl]
-	ret z
+	jr z, .sameSpecies
+	cp EGG
+	jr z, .loaded ; (it never follows: no views)
 	push af
-	call GetMonIconPointer ; b = bank, hl = icon (frame 1, then frame 2)
-	ld a, b
+	call GetFollowerViewPointer ; b = bank, hl = front, back and side views, one after another
 	ld de, FOLLOWER_VRAM
-	ld c, 8 * TILE_SIZE
-	call FarCopyToVRAMBank1
-	pop af
-	push af
-	call GetFollowerBackPointer ; (its icon when it has no back view)
+	ld c, 3
+.copyViews
+	push bc
 	ld a, b
-	ld de, FOLLOWER_BACK_VRAM
-	ld c, 8 * TILE_SIZE
-	call FarCopyToVRAMBank1
+	ld c, FOLLOWER_VIEW_SIZE
+	call FarCopyToVRAMBank1 ; (hl and de move on to the next view)
+	pop bc
+	dec c
+	jr nz, .copyViews
 	pop af
+.loaded
 	ld [wFollowerTilesSpecies], a
 	callfar StoreFollowerPaletteID ; (of [wPartySpecies])
 	ld hl, wFollowerFlags
@@ -64,6 +69,24 @@ FollowerLoadIcon:
 	jr nc, .notShiny
 	set BIT_FOLLOWER_SHINY, [hl]
 .notShiny
+	set BIT_FOLLOWER_PALETTE_DIRTY, [hl]
+	ret
+
+; the views stay, but the lead may be another mon of the species (swapped, or its
+; neighbour left the party): its shiny state decides the colors
+.sameSpecies
+	callfar IsLeadShiny
+	ld hl, wFollowerFlags
+	jr c, .nowShiny
+	bit BIT_FOLLOWER_SHINY, [hl]
+	ret z
+	res BIT_FOLLOWER_SHINY, [hl]
+	jr .colorsChanged
+.nowShiny
+	bit BIT_FOLLOWER_SHINY, [hl]
+	ret nz
+	set BIT_FOLLOWER_SHINY, [hl]
+.colorsChanged
 	set BIT_FOLLOWER_PALETTE_DIRTY, [hl]
 	ret
 
@@ -80,13 +103,23 @@ FollowerTrack:
 	call WalkedIntoConnectedMap ; d, e = the player's last step
 	jp nz, FollowerSnapToPlayer ; a warp: on the player until its first step
 ; walked into a connected map: one cell behind the player, against its last step;
-; it shows its back when the player walked up
+; it faces the way the player walked
 	ld hl, wFollowerFlags
 	res BIT_FOLLOWER_UP, [hl]
+	res BIT_FOLLOWER_SIDE, [hl]
 	bit 7, d
 	jr z, .notUp
 	set BIT_FOLLOWER_UP, [hl]
 .notUp
+	ld a, e
+	and a
+	jr z, .noSide
+	set BIT_FOLLOWER_SIDE, [hl]
+	res BIT_FOLLOWER_RIGHT, [hl]
+	dec a
+	jr nz, .noSide
+	set BIT_FOLLOWER_RIGHT, [hl]
+.noSide
 	ld a, [wYCoord]
 	sub d
 	ld [wFollowerY], a
@@ -151,17 +184,19 @@ FollowerTrack:
 	or c
 	or b
 	ld b, a
-; facing: the direction of its last horizontal step, or its back when it went up
+; facing: the direction of its own step, kept while it stands
 	ld hl, wFollowerFlags
 	res BIT_FOLLOWER_UP, [hl]
+	res BIT_FOLLOWER_SIDE, [hl]
 	ld a, e
 	and a
 	jr nz, .horizontal
 	bit 7, d
-	jr z, .gotFacing
+	jr z, .gotFacing ; down: the front
 	set BIT_FOLLOWER_UP, [hl]
 	jr .gotFacing
 .horizontal
+	set BIT_FOLLOWER_SIDE, [hl]
 	res BIT_FOLLOWER_RIGHT, [hl]
 	dec a
 	jr nz, .gotFacing
@@ -482,7 +517,7 @@ FollowerWriteOAM:
 	ld a, OAM_PRIO
 .gotGrassPriority
 	ldh [hSpritePriority], a ; (PrepareOAMData's temporary, free by now)
-; frame 2 (the icon's bounce) in the second half of a step, or one second out of two
+; frame 2 in the second half of a step, or one second out of two
 	ld a, [wWalkCounter]
 	and a
 	jr z, .standing
@@ -493,19 +528,20 @@ FollowerWriteOAM:
 	ld a, [wPlayTimeFrames]
 	cp 30
 .gotFrame
-	ld d, 0 ; frame 1: tiles 0-3
+	ld d, 0 ; frame 1: first tile 0 (front), 8 (back) or 16 (side)
 	jr c, .gotTile
-	ld d, 4 ; frame 2: tiles 4-7
+	ld d, 4 ; frame 2: first tile 4, 12 or 20
 .gotTile
 	ld e, FOLLOWER_PALETTE | OAM_BANK1
 	ld a, [wFollowerFlags]
 	bit BIT_FOLLOWER_UP, a
 	jr z, .notUp
-	ld a, d
-	add 8 ; its back view (tiles 8-15), never mirrored
-	ld d, a
+	set 3, d ; the back view (tiles 8-15), never mirrored
 	jr .gotAttributes
 .notUp
+	bit BIT_FOLLOWER_SIDE, a
+	jr z, .gotAttributes ; the front view (tiles 0-7), never mirrored
+	set 4, d ; the side view (tiles 16-23), facing left
 	bit BIT_FOLLOWER_RIGHT, a
 	jr z, .gotAttributes
 	ld e, FOLLOWER_PALETTE | OAM_BANK1 | OAM_XFLIP

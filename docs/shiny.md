@@ -75,7 +75,7 @@ fishing included; alphas keep their DVs (never shiny), trainers keep fixed DVs.
 ```mermaid
 flowchart LR
     S[LoadEnemyMonData, wild] --> A{alpha?}
-    A -->|yes| K[DVs $ffff kept]
+    A -->|yes| K[alpha DVs kept]
     A -->|no| C{CHARMECHROMA<br>in the bag?}
     C -->|no| R1[1 roll]
     C -->|yes| R3[up to 3 rolls,<br>stop on a shiny one]

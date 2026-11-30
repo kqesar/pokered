@@ -251,8 +251,11 @@ whose reader (the old woman's script, B6.5) therefore range-checks the slot ([be
 
 ### Limits
 
-- **No way back:** a version 3 save loaded by an older build is read normally (the block is outside the old
-  checksum) but the old build ignores it and leaves it stale.
+- **No way back (unsupported):** a version 3 save loaded by an older build is read normally (the block is
+  outside the old checksum) but the old build ignores it and leaves it stale. It was only run on a save
+  without eggs (`save-compat/delivered_upgrade.py`). With an egg in the party the old build has no `EGG`
+  species: out-of-range name and icon tables, and a Pokémon Center would heal the egg, which then counts as
+  a live Pokémon on a 6.x build (not run, read from the code). The release notes say never to go back.
 - **Power cut during a save:** `SaveGameData` writes the main data, the current box and the party, each
   followed by the main checksum, so a file cut between two of them still loads, with the **old party**. The
   block is written **last** because a Pokémon moves between it and the party (deposit, withdrawal, an egg
@@ -288,8 +291,10 @@ flowchart LR
   for the callers). `wMonHeader` is therefore always a real species' header after `LoadMonData`.
 - **The struct keeps the real species**, so the stats, moves and DVs are there when it hatches. Everything
   that reads the **list** sees `EGG`; everything that reads the struct must not be reached with an egg. The
-  static audit `breeding/b64_reader_audit.py` lists every source file that reads a species list and why EGG
-  is safe there; a new reader fails the test until it is reviewed.
+  static audit `breeding/b64_reader_audit.py` lists every source file that names `wPartySpecies` /
+  `wBoxSpecies` and why EGG is safe there; a new mention fails the test until it is reviewed. It is **not**
+  exhaustive: readers that reach a list through `wPartyCount` / `wBoxCount`, or read the lead directly
+  (`wPartyMon1*`, `wPartyMonNicks`), are covered case by case by `b64_egg_fixes.py` and `b64_egg_pc.py`.
 - **0 HP**: it counts as fainted for the battle code (not sent out, not healed, no experience, white-out
   when only eggs and fainted mons are left) and no healing routine may fill it: `HealParty` skips it (the HP pass and the PP Up pass) and
   `_MoveMon` needs nothing special when it comes out of the PC: `LoadMonData` reads the box list (still EGG,

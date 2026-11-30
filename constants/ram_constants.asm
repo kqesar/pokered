@@ -64,10 +64,11 @@ DEF PALETTE_STYLE_MASK EQU %1100
 
 ; wFollowerFlags (follower Pokémon, see docs/follower.md)
 	const_def
-	const BIT_FOLLOWER_RIGHT      ; 0 (the follower faces right: its icon is flipped)
+	const BIT_FOLLOWER_RIGHT      ; 0 (with _SIDE: it faces right, the side view is mirrored; else left)
 	const BIT_FOLLOWER_SHINY      ; 1 (the lead is shiny)
 	const BIT_FOLLOWER_PALETTE_DIRTY ; 2 (its colors must be loaded again by OverworldLoop)
 	const BIT_FOLLOWER_UP         ; 3 (its last step was up: it shows its back view)
+	const BIT_FOLLOWER_SIDE       ; 4 (its last step was left / right: its side view; neither _UP nor _SIDE: the front)
 DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one, used by no map sprite)
 
 ; wOverworldFpsFlags (60 fps overworld, see docs/overworld-60fps.md)

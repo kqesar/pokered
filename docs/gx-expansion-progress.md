@@ -187,6 +187,23 @@ Steps B5.1 - B5.12 of [next-batch-plan.md](next-batch-plan.md#batch-5-validated-
 - [x] **Rater, haircut brothers, Daisy's grooming, follower talk, clock on the trainer card** (B5.11); nickname migration, save version 2 (B5.11b)
 - [x] **Docs and verification** (B5.12): this documentation pass; 97 test scripts
 
+### 7. Batch 6 (2026-11-17 / 30): gender, Day Care, eggs, follower views
+
+Steps B6.0 - B6.9 of [next-batch-plan.md](next-batch-plan.md#batch-6-validated-2026-11-17); first release **6.8** ([release.md](release.md)).
+
+- [x] **2 MB ROM** (B6.0c): MBC3 banks up to `$7f`, `bank_space.py` reports the empty banks ([tooling.md](tooling.md#rom-size--2-mb-batch-6-b60c))
+- [x] **Gender** (B6.2): from the DVs and the Gen 2 ratios, shown on the status screen, the HUD, the Day Care party menu, alphas included ([breeding.md](breeding.md#gender-b62))
+- [x] **Save v3** (B6.3): the 257-byte GX extension block in SRAM, converted from v0 / v1 / v2 at the first CONTINUE ([breeding.md](breeding.md#save-v3-b63))
+- [x] **Eggs** (B6.4): `EGG` pseudo-species, picture, icon, every reader of the species list checked ([breeding.md](breeding.md#eggs-b64))
+- [x] **Second Day Care slot and breeding** (B6.5 - B6.6): the old woman, Crystal's compatibility and odds, inherited DVs and egg moves, the old man on Route 5 ([breeding.md](breeding.md#breeding-engine-b66))
+- [x] **Hatching** (B6.7): egg cycles while walking, the scene, nickname, happiness 120 ([breeding.md](breeding.md#hatching-b67))
+- [x] **Follower views** (B6.8 / B6.8b): front, back and side for 193 species, in banks `$40-$44` ([follower.md](follower.md#views-b68-b68b))
+- [x] **Colours per species** (B6.9a): the follower and the party menu icons ([follower.md](follower.md#colours-b69))
+- [x] **Release pipeline**: BPS patches against the English Red, checked upgrade path from 5.11 ([release.md](release.md))
+- Final review of the whole batch (`~/Pokemon-GX/reviews/b6-final-review.md`): its findings are fixed in the commits after the follower views; 150 test scripts.
+
 ## Next batch
+
+Batch 7 (natures and EVs): [batch7-natures-plan.md](batch7-natures-plan.md).
 
 Detailed plan: [next-batch-plan.md](next-batch-plan.md).

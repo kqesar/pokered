@@ -5,7 +5,8 @@ the species' colors), mirrored when it faces right, moving with the player's ste
 (2 px every other frame at 30 fps, 1 px per frame at 60). A in front of it: cry and
 text. It stays behind the player into a connected map, hides on the bike, under a
 text box, when the lead faints, with the option OFF; a new lead brings its icon and
-colors, a shiny lead its shiny colors. (The back view going up: b68_back_view.py.)"""
+colors, a shiny lead its shiny colors. (The views of the 4 directions: b68_back_view.py,
+b68b_four_views.py.)"""
 import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
@@ -130,7 +131,7 @@ check("on the cell the player just left", all(b == f for b, f in cells), cells)
 f = follower_oam()
 p = player_oam()
 check("4 OAM entries, VRAM bank 1, palette 6", len(f) == 4, f)
-check("no step up: the front tiles (0-7), not the back view (8-15)", all(e[2] < 8 for e in f) and not gx.r8("wFollowerFlags") >> C("BIT_FOLLOWER_UP") & 1,
+check("its last step was left: the side tiles (16-23), not the back view (8-15)", all(16 <= e[2] < 24 for e in f) and not gx.r8("wFollowerFlags") >> C("BIT_FOLLOWER_UP") & 1,
       [e[2] for e in f])
 check("drawn one cell to the right of the player (it walked left)",
       f and min(e[1] for e in f) == p[1] + 16 and min(e[0] for e in f) == p[0], (f[:1], p))

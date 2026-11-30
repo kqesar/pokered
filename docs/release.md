@@ -1,0 +1,205 @@
+# Releases: BPS patches
+
+The ROM of Pokémon GX is never distributed: it contains Nintendo's code and data. A release is a set of
+**BPS patches** (byuu / Near's format, the one Rom Patcher JS, Flips and most emulators' patch menus
+apply) that turn a ROM the player already owns into the GX ROM. The pipeline lives in
+`tools/gx/release/` and writes to `~/Pokemon-GX/releases/` (outside the repo: patches are artifacts, not
+sources).
+
+```mermaid
+flowchart LR
+    R["original Pokémon Red (USA, Europe)<br/>SHA1 ea9bcae6…"] -- "pokemon-gx-6.8.bps (full)" --> G["GX 6.8 ROM<br/>2 MiB"]
+    O["an earlier GX release<br/>(5.11, 6.7…)"] -- "pokemon-gx-5.11-to-6.8.bps (upgrade)" --> G
+    P["pret/master<br/>make pokered.gbc"] -. "builds R, SHA1-checked" .-> R
+    H["git archive REF<br/>make pokered.gbc"] -. "builds" .-> G
+```
+
+## Which ROM is the base
+
+The base is the **English** ROM *Pokémon Red Version (USA, Europe)*, SHA1 `ea9bcae617fdf159b045185467ae58b2e4a48b9a`,
+CRC32 `9f7fdd53`, 1 MiB. pret builds it byte for byte (`roms.sha1`), so the pipeline rebuilds it from
+`pret/master` and compares the SHA1; `--base ROM` gives it a ROM file instead.
+
+It is **not** the French *Pokémon Version Rouge* cartridge: that dump has another SHA1 and the patch (BPS
+checks the CRC32 of its source) refuses it. The game is French anyway, since Batch 5 translated it
+([french.md](french.md)): the player needs the English ROM only as a starting point. Every player text
+below, `notes-fr.md` and `checksums.txt` say so, and `releases.json` names the base `RED["name"]` of
+`make_release.py` ("Pokémon Red Version (USA, Europe)"). Never write "Rouge" for the base.
+
+**This repo's `master` is not that ROM.** `master` merges pret with dannye's `pokered-gbc` colour hack
+(its `pokered.gbc` is a Game Boy Color ROM, `-Cjsv`, that no player owns), and its build has SHA1
+`46dd4479…`, not the one in its `roms.sha1`. A patch against it could only be applied by someone who
+rebuilt that fork. The pipeline therefore takes the `pret/master` ref (`git fetch pret` if the ref is
+missing).
+
+## Release ROM
+
+`make pokered.gbc` (the **non-debug** ROM; `pokered_debug.gbc` is the test build, `-p 0xff` padding and a
+debug party). It is built from a clean `git archive REF` in a temp directory, never in the working tree, so
+uncommitted files cannot leak in. `--ref` defaults to `HEAD`; the commit is recorded in `release.json`.
+
+## Version scheme
+
+`BATCH.STEP` or `BATCH.STEP.FIX`, three integers at most.
+
+- `BATCH`: the batch of `docs/next-batch-plan.md` in progress (`6` for Batch 6).
+- `STEP`: the last step **completely** done in that batch (`6.8` after B6.8; a half-done step is not
+  counted: its work ships in the next release). `7.0` starts Batch 7.
+- `FIX`: a patch release that only fixes bugs of `BATCH.STEP`, without a new step (`6.8.1`).
+
+The first patch release is **6.8** (HEAD `82f8394c`: B6.8 done, B6.9 colours in; local annotated tag `gx-6.8` on that commit, not pushed). The build handed out
+before the patches, on 2026-11-17, is registered as **5.11** (Batch 5 complete, commit `ee879cef`,
+release ROM SHA1 `09f1ac171b322317cc697fe1655172e18f3e7ef7`, save version 2). Work after `82f8394c`
+(follower views in four directions, B6.8b) ships in the next release.
+
+## Cutting a release
+
+```sh
+git fetch pret                                   # the ref the original Red is built from
+printf '%s\n' "Nouveauté 1" "Nouveauté 2" > /tmp/changelog.txt      # French, one line per change
+python3 tools/gx/release/make_release.py --version 6.9 --changelog /tmp/changelog.txt \
+    --save-compat ok --save-note "Evidence, in English" [--ref <commit>] [--date YYYY-MM-DD]
+```
+
+The folder is built in a temp folder (`.gxrel-*`) next to the target and renamed into place at the end: a
+failed run, or a second run of the same version, never leaves a half-written folder or a stale `.bps`.
+The run also creates the **local** annotated tag `gx-6.9` on the commit (`--no-tag` skips it; an existing
+tag on another commit stops the run before the build). Tags are not pushed by the script: push them
+yourself when the commit is on a remote, or a rebase / squash orphans the commit named in `release.json`.
+`--rewrite-texts 6.8` rewrites `checksums.txt` and `notes-fr.md` of an existing release from its
+`release.json` (a label or a text fixed in the script) without touching the patches.
+
+For `~/Pokemon-GX/releases/6.9/` it writes:
+
+| File | Content |
+|------|---------|
+| `pokemon-gx-6.9.bps` | full patch, original Red to this build |
+| `pokemon-gx-OLD-to-6.9.bps` | one **upgrade** patch from each earlier release (every release is rebuilt for this, see below) |
+| `checksums.txt` | SHA1 of the base, of the result and of each patch |
+| `notes-fr.md` | French notes for the players: what is new, the base ROM (English Red), which patch to take, the save line per earlier release, the way back, the credits (RHH pokeemerald-expansion, Polished Crystal, pokecrystal, PokeAPI, … as in `README.md`; a test keeps the two in step) and the fan-made, non-affiliated line |
+| `release.json` | the same, machine-readable |
+
+and rewrites `~/Pokemon-GX/releases/releases.json`, the index for the web page: `schema`, `base`,
+`latest`, and `releases[]` newest first, each with `version`, `date`, `commit`, `kind` (`patch` or
+`legacy`), `rom_size`, `sha1` / `crc32` of the result, `save_version`, `save_compat`,
+`save_compat_note`, `tag`, `notes[]` and `patches[]` (`kind` `full` or `upgrade`, `from_label`, `from_version`,
+`from_sha1`, `file`, `size`, `sha1`, `crc32` of the patch; an `upgrade` patch also has `from_save_version` and
+its own `save_compat`). Paths are relative to `releases/`.
+
+**Earlier releases are never stored as ROMs.** A release made of patches is rebuilt by applying its full
+patch to the Red ROM; a `legacy` one (handed out as a ROM before the patches existed) by building its
+recorded commit, and the SHA1 must match or no upgrade patch is made from it. A legacy release is
+registered once:
+
+```sh
+python3 tools/gx/release/make_release.py --register-legacy 5.11=/path/to/old/pokemon-gx.gbc \
+    --date 2026-11-17 --commit ee879cef --save-version 2 --save-note "..."
+```
+
+### What the script checks before writing
+
+- the base is the original Red (SHA1), and no two source ROMs (or a source and the target) are identical;
+- `--save-compat` agrees with the save versions (below), and an earlier release that cannot be rebuilt with
+  its recorded SHA1 stops the run (`--force` skips its upgrade patch, with a warning);
+- each patch applied to its own source gives the target byte for byte;
+- each patch is **refused** (`BpsError`, CRC32) on every other source: the full patch on an old GX ROM,
+  an upgrade patch on Red or on another GX version;
+- the commit and `GX_SAVE_VERSION` read at `--ref` go to `release.json`.
+
+By hand, with the tools alone: `apply_bps.py base.gbc patch.bps out.gbc` (exit status 1 and no output
+file on a wrong base or a damaged patch) and `make_bps.py base target out.bps --verify`. The encoder is
+greedy (equal runs, 8-byte hash for `SourceCopy` / `TargetCopy`) and about 1.4 s for a 2 MiB ROM; it is
+a few percent larger than Flips would make and always correct.
+
+Tests: `tools/gx/tests/tooling/release_bps.py` (synthetic cases, wrong base, damaged patch, the
+`save_compat` rules, the credits; with `GX_BASE_ROM=<original Red>` also the real ROMs) and
+`tools/gx/tests/save-compat/delivered_upgrade.py` (below).
+
+**What CI does not run.** `.github/workflows/main.yml` checks out shallow (`fetch-depth` 1) and has no
+original Red ROM, so two release checks only run locally: part B of `delivered_upgrade.py` (the way back
+needs commit `ee879cef` in the history and a rebuild; it prints `SKIP B`) and the real-ROM half of
+`release_bps.py` (`GX_BASE_ROM` unset; it prints `SKIP real ROMs`). Run both with the full history and
+the Red ROM before cutting a release. The patch files themselves are never built in CI.
+
+## `save_compat`
+
+For a player who updates and keeps playing. Each **upgrade patch** carries its own value, derived from the
+`save_version` of its source release against the new one (`ok` if equal, `upgrade` if it rose, never a
+lower one); `--save-compat` is the value against the **previous** release and the script refuses it when it
+disagrees with the versions (`ok` while the version rose, `upgrade` while it did not), except `break`,
+which applies to every source. `notes-fr.md` lists one line per earlier release, so a 5.11 player using
+a 6.9 patch is told about the 2 → 3 conversion even if 6.8 → 6.9 is `ok`:
+
+| Value | Meaning | Use when |
+|-------|---------|----------|
+| `ok` | the old `.sav` loads as it is, the new build writes the same format | `GX_SAVE_VERSION` unchanged, no layout change |
+| `upgrade` | the old save loads and is converted automatically (`UpgradeGXSave`); going back is not supported | `GX_SAVE_VERSION` raised, with a step for every older version |
+| `break` | the old save does not load or would be corrupted | never intended: the rule is "no save layout change" ([day-night.md](day-night.md#hard-constraint-old-saves)); if it ever happens, say it in the notes and the web page |
+
+Rules: read `GX_SAVE_VERSION` (`constants/ram_constants.asm`) at the release ref and at the previous one;
+`upgrade` iff it rose; always attach evidence (`--save-note`) from a save file: the
+`save-compat/` tests and fixtures, never the code alone. A release that raises the version also needs a
+fixture of the previous format, as `docs/tooling.md` describes.
+
+**Evidence for 6.8 (`upgrade`).** `GX_SAVE_VERSION` is 3 in 6.8 and was 2 in 5.11 ([happiness.md](happiness.md#version-scheme),
+[breeding.md](breeding.md#save-v3-b63)). `delivered_upgrade.py` loads the fixture `v2_ee879cef.sav` (Pallet Town, 4 mons with nicknames and
+happiness, 2 in the box, bag, money, badges, a Day Care mon, clock set) with the 6.8 ROM. The fixture is a
+save file of the delivered 5.11 build, but not a played game: its party, box, Day Care and bag were
+**injected with that build's debug ROM**, then its release ROM did CONTINUE, one step and SAUVER
+(`make_delivered_save.py`, which asserts the rebuilt release ROM has the delivered SHA1):
+
+- CONTINUE works; the 16 byte regions of the save (names, ID, party, nicknames, OTs, money, badges,
+  options, bag, box, Day Care) are identical, the clock stays set and runs;
+- `wGXSaveVersion` is 3; START > SAUVER writes a file whose main checksum and extension-block checksum
+  are right; reloading it gives the same regions and the same version;
+- **the way back** (a save with an empty extension block, **no egg**, no second Day Care mon): the
+  delivered 5.11 ROM (rebuilt from `ee879cef`, SHA1 checked) opens that version 3 save and plays it; the
+  extension block is outside its checksum, and the run prints whether a save by 5.11 left it as found (an
+  `INFO` line, not an assertion); the 6.8 ROM reloads the result with the same regions.
+
+**The way back is not supported.** It was run only on a save without Batch 6 data. With an egg in the party
+5.11 would misbehave, by reading the code and not by a run: it has no `EGG` species (`$C5`), so it reads the
+name, icon and cry tables out of range, treats the hatch counter as happiness (it raises it), and a Pokémon Center
+`HealParty` gives the egg HP. Back on 6.x that egg has HP above 0, which breaks the invariant of
+[breeding.md](breeding.md#hatching-b67): it is alive, can be sent out and no longer hatches. So the notes tell the
+player never to go back to 5.11 after 6.x, and nothing claims the save survives it.
+
+## Players: how to install or update (French text for the web page)
+
+> ### Installer Pokémon GX
+>
+> **Ce qu'il te faut**
+> - Ta propre ROM de **Pokémon Red Version (USA, Europe)**, la version **anglaise** : 1 Mo, SHA1 `ea9bcae617fdf159b045185467ae58b2e4a48b9a`. Le patch ne s'applique **pas** à une ROM de la cartouche française « Pokémon Version Rouge » (autre SHA1, il est refusé). Pas d'inquiétude pour la langue : une fois le patch appliqué, le jeu est entièrement en français. Tu peux lire le SHA1 de ta ROM avec
+>   [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) : la page l'affiche pour le fichier choisi.
+> - Le patch `pokemon-gx-X.Y.bps` de la dernière version (la ROM de Pokémon GX n'est pas fournie : elle est fabriquée chez toi).
+> - Un émulateur Game Boy Color avec **horloge temps réel** (voir la liste vérifiée dans le guide).
+>
+> **Appliquer le patch**
+> 1. Ouvre [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) (tout se passe dans ton navigateur, rien n'est envoyé).
+> 2. « ROM file » : choisis ta ROM de Pokémon Red (anglaise). « Patch file » : choisis le `.bps`.
+> 3. Clique sur « Apply patch » : le fichier obtenu se télécharge. Si la page refuse (erreur de somme de contrôle), ce n'est pas la bonne ROM de départ (une ROM française, par exemple) : revérifie le SHA1 ci-dessus.
+> 4. Renomme le résultat en `pokemon-gx.gbc` (extension `.gbc`) et vérifie son SHA1 : il doit être celui indiqué dans les notes de la version.
+> 5. Lance-le dans ton émulateur et règle l'horloge quand le jeu la demande.
+>
+> ### Mettre à jour
+>
+> - **Le plus simple, toujours valable** : applique le **nouveau patch complet** sur ta ROM de **Pokémon Red (USA, Europe)** d'origine, pas sur ta ROM GX actuelle (un patch complet est refusé sur une ROM GX : il a été fait pour Red).
+> - **Raccourci** : si tu as la ROM GX **exacte** d'une version précédente, tu peux appliquer le patch « mise à jour » qui porte son nom (`pokemon-gx-5.11-to-6.8.bps` pour passer de la 5.11 à la 6.8, environ 5 fois plus léger). Si la page refuse, utilise le patch complet sur Red.
+>
+> ### Ta sauvegarde
+>
+> 1. **Avant tout, copie ton fichier `.sav`** **et** le fichier d'horloge `.rtc` s'il y en a un en lieu sûr.
+> 2. Place la nouvelle ROM **dans le même dossier que l'ancienne sauvegarde et avec le même nom de base** : `pokemon-gx.gbc` + `pokemon-gx.sav`. Un autre nom, c'est une nouvelle partie vide.
+> 3. Au premier « CONTINUER », une sauvegarde d'une ancienne version est convertie automatiquement. Ça ne marche que dans ce sens : une fois ta partie jouée avec la nouvelle version, ne la rouvre pas avec une ancienne (elle ignorerait les œufs et la deuxième place de la Pension). **Ne reviens jamais à la 5.11 après avoir joué en 6.x** : ce n'est pas pris en charge et les œufs pourraient être abîmés. Les notes de chaque version disent si la mise à jour change le format.
+> 4. L'horloge : comme pour une vraie cartouche, l'émulateur doit garder l'heure réelle ; le jeu te la demande à la première ouverture.
+
+The URL was fetched on 2026-11-30: the page is Rom Patcher JS v3.5, lists BPS among its formats and
+shows CRC32 / MD5 / SHA-1 of the loaded ROM. The BPS format itself carries the CRC32 of the source, so a
+wrong ROM is detected by the patch; the text above still gives the SHA1 so a player can check first.
+
+### Credits and disclaimer (French text for the web page, same as `notes-fr.md`)
+
+> *Pokémon GX est un projet de fan, non officiel et sans lien avec Nintendo, Game Freak ou Creatures Inc. ;
+> Pokémon est leur marque. La ROM n'est pas fournie, seuls des patchs le sont.* Crédits : voir la section
+> « Crédits » de `notes-fr.md` (pret/pokered, pret/pokecrystal, pret/pokeemerald, Polished Crystal,
+> rh-hideout/pokeemerald-expansion pour les vues du suiveur, PokeAPI, pokered-gbc, einstein95/pokered-fr).

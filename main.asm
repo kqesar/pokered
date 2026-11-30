@@ -449,7 +449,7 @@ INCLUDE "engine/overworld/follower.asm"
 INCLUDE "gfx/mon_icons_gx.asm"
 
 
-INCLUDE "gfx/follower_backs.asm"
+INCLUDE "gfx/follower_views.asm"
 
 
 SECTION "Clock", ROMX

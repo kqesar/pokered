@@ -63,9 +63,9 @@ GetMonIconPointer::
 	ld hl, MonIconPointers
 	jr GetMonPointer
 
-; a = species -> b = bank, hl = its follower back view (its icon when it has none)
-GetFollowerBackPointer::
-	ld hl, FollowerBackPointers
+; a = species -> b = bank, hl = its follower views: front, back and side, 128 bytes each
+GetFollowerViewPointer::
+	ld hl, FollowerViewPointers
 ; hl = a 3-byte table in Pokédex order (bank, pointer)
 GetMonPointer:
 	cp EGG ; the egg has its own icon
@@ -99,4 +99,4 @@ GetMonPointer:
 	ret
 
 INCLUDE "data/pokemon/mon_icon_pointers.asm"
-INCLUDE "data/pokemon/follower_back_pointers.asm"
+INCLUDE "data/pokemon/follower_view_pointers.asm"

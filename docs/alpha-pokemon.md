@@ -13,7 +13,7 @@ fighting or catching.
 | HUD | | **α** after the level and the gender mark, for the whole battle (`PlaceEnemyHUDMarks`, glyph `$de` of the font, next to the shiny ★ and the Mega ◆ in `$dd-$df`) |
 | Cry | species cry | pitch lowered by $10, length +12.5 %: slightly deeper, still recognizable (a first version used $40 and +25 %, which shifted high notes by up to 7 semitones: the species could not be recognized) |
 | EXP | ×1 | ×1.5 (same boost as trainer battles, stacks with the traded-mon boost) |
-| Caught | | keeps its DVs: a perfect-DV Pokémon |
+| Caught | | keeps its DVs: the best stats its gender allows (Defense, Speed, Special 15; Attack 15, or the female maximum) |
 
 Only random encounters can be alphas (grass, water, caves, Safari Zone): fishing,
 static encounters (Snorlax, legendaries, gifts) and trainer Pokémon never are. An
@@ -62,7 +62,7 @@ gives plain EXP.
 with the roll forced by a hook on `RollAlphaEncounter.roll`: intro text, α in the
 HUD (and none for a plain mon), +5 levels,
 DVs (Defense, Speed, Special 15, Attack 15 or the female maximum), cry pitch / length against `PokemonCries`, one more `BoostExp` than a plain
-encounter, an alpha caught with a Master Ball keeps `$ffff`, a static encounter with
-`$ffff` left in `wEnemyMonDVs` stays plain.
+encounter, a caught alpha keeps its DVs (`$ffff` for a male or genderless alpha, a lower Attack DV for a
+female), a static encounter with `$ffff` left in `wEnemyMonDVs` stays plain.
 
 `alpha-pokemon/b62_alpha_gender.py` (B6.2): the gender of alphas, see [breeding.md](breeding.md#gender-b62).

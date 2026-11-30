@@ -926,7 +926,7 @@ Defaults taken for the rest:
 Rules verified in pret/pokecrystal (`engine/pokemon/breeding.asm`,
 `engine/events/daycare.asm`, `happiness_egg.asm`):
 
-- **Egg test:** `wStepsToEgg` is drawn between 150 and 255, then between 1 and 256 after each try.
+- **Egg test:** `sGXStepsToEgg` (Crystal: `wStepsToEgg`) is drawn between 150 and 255, then between 1 and 256 after each try.
 - **Chance per try:** 80, 40, 30 or 10 out of 256 depending on the compatibility (254, 177,
   128, 51); 255 (inbreeding) or 0 block it.
 - **Hatching:** one cycle every 256 steps, offset by 128 steps from happiness.
@@ -950,7 +950,7 @@ status updated in the table below. Before each commit, `make check` and the full
 | # | Step | Size | Status |
 |---|------|------|--------|
 | B6.0 | Batch 6 section in this file (this plan, with the resume procedure) | S | **done** |
-| B6.0c | 2 MB ROM: MBC3 with banks up to `$7F` (`rgbfix -p`, header size byte, `layout.link`, `roms.sha1`, CI, `docs/tooling.md`); boot and old-save test | S-M, risky | **done** (section `"ROM size"` in bank `$7f`, `bank_space.py`, `tooling/b60c_rom_size.py`; see [tooling.md](tooling.md#rom-size--2-mb-batch-6-b60c)) |
+| B6.0c | 2 MB ROM: MBC3 with banks up to `$7F` (`rgbfix -p`, header size byte, `layout.link`, `docs/tooling.md`; `roms.sha1` and CI turned out to need no change); boot and old-save test | S-M, risky | **done** (section `"ROM size"` in bank `$7f`, `bank_space.py`, `tooling/b60c_rom_size.py`; see [tooling.md](tooling.md#rom-size--2-mb-batch-6-b60c)) |
 | B6.1 | Breeding data: `tools/gx/gen_breeding.py` (re-runnable, writes only its own files) -> `data/pokemon/breeding.asm` | M | **done** (section `"Breeding Data"`, 1.4 KiB, `constants/breeding_constants.asm`; 0 differences from pokecrystal for the 173 Gen 1-2 species; see [breeding.md](breeding.md#data-b61)) |
 | B6.2 | Gender: rule, displays, alphas | M | **done** (`engine/pokemon/gender.asm` in section `"Breeding Data"`, `PlaceEnemyHUDMarks`, status in columns 6 / 14, alphas with a gender; the party-menu gender waits for B6.5; see [breeding.md](breeding.md#gender-b62)) |
 | B6.3 | Save v3: GX extension block in SRAM | M, risky | **done** (`sGXExtPlay` / `sGXExtSaved` / `sGXExtChecksum` at `$b530`-`$b630`, bank 1, in `engine/menus/save.asm`; `GX_SAVE_VERSION` 3; a corrupted block is cleared silently; see [breeding.md](breeding.md#save-v3-b63)) |
@@ -958,7 +958,7 @@ status updated in the table below. Before each commit, `make check` and the full
 | B6.5 | Day Care 2nd slot (old woman) | M | **done** (`daycare_keeper` macro in `scripts/Daycare.asm` assembled for both keepers, `SwapDayCareSlots` / `EnterGrannySlot` / `DayCareStep` in `engine/overworld/daycare_exp.asm`, `DAYCARE_PARTY_MENU` with the gender, an impossible slot 2 is emptied; the compatibility remark stays in B6.6; see [breeding.md](breeding.md#day-care-second-slot-b65)) |
 | B6.6 | Breeding engine, old man on Route 5 | L | **done** (`engine/pokemon/breeding.asm` in `"Breeding Data"`: `CheckBreedmonCompatibility`, `BreedingUpdate`, `BreedEggDraw` from `DayCareStep`, `CreateEgg` at hand-over, egg moves; the old man `SPRITE_GRAMPS` at (11, 22) with `SPRITESET_ROUTE_5`; the keepers refuse a withdrawal while an egg waits; `SFX_GET_EGG` added to the audio tables; see [breeding.md](breeding.md#breeding-engine-b66)) |
 | B6.7 | Hatching: steps, scene, nickname | M-L | **done** (`EggStep` at `wHappinessStepCount == $80`, the scene as a text predef in its own bank, 3 wobble pictures with shared tiles, 4 crack sprites and 8 shell pieces, `AskName`, happiness 120; `SFX_EGG_CRACK` / `SFX_EGG_HATCH` added to the audio tables; the B6.6 review fixes in `1b09ca16`; Opus review fixes: surf/bike state kept through the scene, egg moved to rows 6-11 so the wobble never tears, sprites updated on the restored map, `ExtraWalkAdvancement` guard against a speed change mid-step; see [breeding.md](breeding.md#hatching-b67)) |
-| B6.8 | Follower back view: engine, then graphics by batches | M + L | **done**: engine + 4 batches of back views, all 193 species (37 + 50 + 50 + 56; 14 hand-drawn), full suite 145 scripts passed (`BIT_FOLLOWER_UP` from the follower's own step and the connection, `FollowerBackPointers` with the icon as fallback, sections `"Follower Backs 1-4"` pinned to banks `$40-$41`, `tools/gx/follower_backs.py`; see [follower.md](follower.md#back-view-b68)) |
+| B6.8 | Follower views: engine, then graphics by batches | M + L | **done**: B6.8: back view, 4 batches, all 193 species (14 hand-drawn backs), `BIT_FOLLOWER_UP` from the follower's own step and the connection. **B6.8b** (decided 2026-11-29): front and side views from the same upstream source, so the follower has a picture in the 4 directions (`BIT_FOLLOWER_SIDE`, the side mirrored for right, VRAM bank 1 tiles 0-7 front / 8-15 back / 16-23 side, `FollowerViewPointers`, 384 bytes per species in sections `"Follower Views 1-5"` pinned to banks `$40-$44`, `tools/gx/follower_views.py` with the table colours of B6.9a; 58 fronts use the party icon where the face does not survive 16 pixels; party icons untouched; `b68b_four_views.py` (82 checks); full suite 150 scripts passed; see [follower.md](follower.md#views-b68-b68b)) |
 | B6.9 | Docs, Opus review of the whole, visual polish pass, full suite, delivery | M | **in progress**: follower colours done (`FollowerPalettes` per species from the upstream overworld art, shared by the follower and the party menu icons, generated by `tools/gx/gen_follower_palettes.py`; see [follower.md](follower.md#colours-b69)) |
 
 ### B6.1 Data
@@ -1063,7 +1063,7 @@ The block `SECTION "GX Save Data", SRAM` lives in bank 1 at `$b530` (2,768 bytes
   and the v2 fixture itself, with and without noise in the block's place;
 - `save-compat/b63_corruption.py` (8 damaged files), `save-compat/b63_new_game.py` and
   `save-compat/b63_power_cut.py` (SRAM captured in the middle of a save);
-- update of `b5_old_save.py`, `b5_nick_rename.py` (version 3) and `b5_merge_interactions.py`.
+- update of `save-compat/b5_old_save.py`, `save-compat/b5_nick_rename.py` (version 3) and `happiness/b5_merge_interactions.py`.
 
 ### B6.4 Eggs (tests inject them, breeding comes later)
 
@@ -1125,7 +1125,7 @@ The block `SECTION "GX Save Data", SRAM` lives in bank 1 at `$b530` (2,768 bytes
 
 ### B6.6 Breeding
 
-- **Crystal's logic ported as is:** `CheckBreedmonCompatibility`, `InitBreeding` and the draw in
+- **Crystal's logic ported as is:** `CheckBreedmonCompatibility`, `BreedingUpdate` (Crystal: `InitBreeding`) and the draw in
   `DayCareStep`.
 - **`CreateEgg`:** creates the egg when it is handed over, not at deposit as in Crystal. The
   odds are identical and it saves 55 bytes; the difference is documented.
@@ -1134,7 +1134,7 @@ The block `SECTION "GX Save Data", SRAM` lives in bank 1 at `$b530` (2,768 bytes
     inherited DVs, the moves and the PP.
   - Moves: `GetHeritableMoves` and `GetEggMove`, ported.
 - **Old man:**
-  - `SPRITE_GRAMPS` on Route 5, next to the door (10,21) without blocking it.
+  - `SPRITE_GRAMPS` on Route 5, next to the door, at (11, 22) in the end (planned at (10, 21)), without blocking it.
   - His sprite replaces an unused sprite of the Pewter / Cerulean spriteset; first check that
     the slot accepts a walking sprite.
 - **French texts:**
@@ -1164,7 +1164,7 @@ Nidoran, Ditto, shiny 1/64, 834 move sets), `b66_old_man.py` (the real scripts, 
 
 **Step counting:**
 
-- `DoEggStep` runs when `wHappinessStepCount == $80`. That counter is already saved and is not
+- `EggStep` (Crystal: `DoEggStep`) runs when `wHappinessStepCount == $80`. That counter is already saved and is not
   reset on a map change: no new counter is needed.
 - The scene is started by a new `TextPredefs` entry, after the general faint test in
   `poison.asm`. Cost in ROM0: 0 bytes.
@@ -1200,6 +1200,8 @@ Nidoran, Ditto, shiny 1/64, 834 move sets), `b66_old_man.py` (the real scripts, 
   `b67_hatch_save.py`; no `b67_hatch_video`: the clip `b67_hatch.gif` comes from `b67_hatch_scene.py`.
 
 ### B6.8 Follower back view (Yellow)
+
+*Extended by B6.8b to the 4 directions: see the row of the table above and [follower.md](follower.md#views-b68-b68b); the text below is the B6.8 plan (back view only, `follower_backs.py`, "Follower Backs" sections).*
 
 **Direction:**
 
@@ -1247,27 +1249,31 @@ Nidoran, Ditto, shiny 1/64, 834 move sets), `b66_old_man.py` (the real scripts, 
 
 | Resource | Consumption |
 |----------|-------------|
-| ROM0 | 0 bytes |
-| Battle Core | -2 bytes (room gained) |
-| WRAM0 | 0 bytes |
-| SRAM bank 1 | 257 bytes |
-| ROMX | about 8 KiB of code and data, plus about 25 KiB of back views, in the new half of the 2 MB ROM |
+| ROM0 | not 0: `IsPartyMonEgg` (`home/egg.asm`, 11 bytes), the `PlayCry` guard (3), the predef entry of the hatch scene (2) and `ExtraWalkAdvancement`. Free ROM0: 76 bytes on 2026-11-17 (before Batch 6), 100 on 2026-11-30 (`bank_space.py`; the net figure was not itemised per step) |
+| Battle Core | -2 bytes (room gained); 19 bytes free on 2026-11-30 |
+| WRAM0 | 0 bytes (4 free, as before) |
+| SRAM bank 1 | 257 bytes (`$b530-$b630`), 2 511 bytes left |
+| ROMX | about 8 KiB of code and data, plus **72.4 KiB** of follower views (193 species x 384 bytes: front, back and side, B6.8b; B6.8 alone was 24 KiB of backs), in banks `$40-$44` of the 2 MB ROM |
 
 **Risks:**
 
 - **Main:** a reader of the species list that forgets the egg. The `b64_reader_audit.py` audit
   covers it.
 - **No way back:** a v3 save cannot be read again by an older build.
-- **The 2 MB ROM** changes the header and `roms.sha1`.
-- **The harness** needs `sram(bank, addr)`, `give_egg` and `walk_steps`.
+- **The 2 MB ROM** changes the header size byte, not `roms.sha1` (it holds the hashes of pret's original ROMs and is read only by `make compare`, run by CI for `pret` only: [tooling.md](tooling.md#rom-size--2-mb-batch-6-b60c)). The B6.0c row above predates that decision.
+- **The harness** needed `sram(bank, addr)` (in `harness.py`); the egg and step helpers are `add_egg`, `set_dvs`, `steps_to_boundary` (`tools/gx/hatch_tools.py`) and `put_slot`, `set_flags`, `call_forced` (`tools/gx/breeding_tools.py`); there is no `give_egg` or `walk_steps`.
 
 ### Docs (in English)
 
-- **New pages:** `docs/gender.md`; `docs/breeding.md`, with a Mermaid sequence diagram of the
-  egg flow and a state diagram of the egg.
-- **Updated pages:** `daycare.md`, `follower.md`, `happiness.md`, `shiny.md`,
-  `alpha-pokemon.md`, `status-screen.md`, `french.md`, `new-pokemon.md`, `tooling.md`,
-  `tests/README.md`, `next-ideas.md`, the progress page and this plan.
+- **New page:** `docs/breeding.md` (gender is its [first section](breeding.md#gender-b62): there is
+  no `docs/gender.md`, the rule, the table and the displays live next to the breeding they serve).
+  Its Mermaid diagrams: the old woman's slot swap and the state of the breeding flags; **not
+  delivered:** a sequence diagram of the whole egg flow (deposit, draw, hand-over, steps, hatching).
+- **Updated pages:** `daycare.md`, `follower.md`, `happiness.md`, `shiny.md`, `alpha-pokemon.md`,
+  `status-screen.md`, `tooling.md`, `tests/README.md`, `next-ideas.md`, the progress page
+  (`gx-expansion-progress.md`, Batch 6 section added in the B6.9 review pass) and this plan.
+  `french.md` and `new-pokemon.md` are untouched on purpose: every Batch 6 text was written in French
+  from the start (checked by the text linter and the French tests) and Batch 6 adds no species.
 
 ### Verification
 

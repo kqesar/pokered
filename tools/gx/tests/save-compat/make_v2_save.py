@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import GX, REPO  # noqa: E402
 
 COMMIT = "205ed4d4"
+RELEASE_SHA1 = None  # if set (make_delivered_save.py): the rebuilt release ROM must have this SHA1
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WORK = Path(os.environ["GX_WORKDIR"])
 OLD = Path(os.environ.get("GX_OLD_ROMS") or WORK / f"old-{COMMIT}")
@@ -48,6 +49,13 @@ def build_old():
     subprocess.run(["make", "-j8"], cwd=OLD, check=True, stdout=subprocess.DEVNULL)
 
 
+def check_release_rom():
+    if RELEASE_SHA1:
+        import hashlib
+        got = hashlib.sha1((OLD / "pokered.gbc").read_bytes()).hexdigest()
+        assert got == RELEASE_SHA1, f"the rebuilt release ROM of {COMMIT} is {got}, not the delivered {RELEASE_SHA1}"
+
+
 def charmap(src):
     table = {}
     for line in open(src / "constants/charmap.asm"):
@@ -59,6 +67,7 @@ def charmap(src):
 
 def main():
     build_old()
+    check_release_rom()
     chars = charmap(OLD)
 
     def enc(name):

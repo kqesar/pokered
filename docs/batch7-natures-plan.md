@@ -6,6 +6,8 @@ Batches 4-6. Origin: round-1 proposals #9 (natures) and #12 (modern EVs), "Natur
 table, **option b** chosen by the user on 2026-11-29: the Stat Exp (5 × 2 bytes per Pokémon) become
 Gen 3-style EVs (1 byte per stat), and a freed byte holds a nature drawn at random.
 
+Linked from [next-batch-plan.md](next-batch-plan.md) and [next-ideas.md](next-ideas.md).
+
 Read with: [special-split.md](special-split.md) (Sp. Atk / Sp. Def share the Special DV and stat
 exp today), [status-screen.md](status-screen.md) (DV panel), [happiness.md](happiness.md#version-scheme)
 (save versions, `UpgradeGXSave`), [breeding.md](breeding.md) (save v3 extension block, eggs),
@@ -49,9 +51,10 @@ Ruby / Sapphire:
 ### Status screen, page 1 (MODERNE rules)
 
 ```
- ┌───────┐ BULBIZARRE    ♀★     row 0: gender / shiny (B6.2)
- │       │      :L50            the picture, name, level,
- │ (pic) │ PV ██████            HP bar, status: unchanged
+ ┌───────┐              ♀★     row 0: gender / shiny (B6.2)
+ │       │ BULBIZARRE           row 1: name,
+ │ (pic) │      :L50            level, HP bar,
+ │       │ PV ██████            status: unchanged
  │       │    123/150
  │№.001  │ STATUT/OK
 ┌────────┐ ┌──────────┐
@@ -262,6 +265,8 @@ The values of `b` stay 0 / 1, the meaning is renamed. Every caller, checked in B
 |--------|---------|---------|------|
 | `_AddPartyMon`, HP at creation (`add_mon.asm`) | 0 | 0 | HP ignores the nature; the EVs are not written yet |
 | `_AddPartyMon` `.calcFreshStats` | 0 | **1** | EVs zeroed and nature written just before: gifts, trades, trainer mons |
+| `CreateEgg` (`engine/pokemon/breeding.asm:515-518`, after `AddPartyMon`) | 0 | **1** | `ld bc, MON_HP_EXP - 1` / `ld b, 0` / `call CalcStats`: with b = 0 the egg would take the nature of a stale `wEnemyMonNature`. `AddPartyMon` has already written the egg's nature (random) and zeroed EVs; the Everstone (B7.7) rewrites the nature **before** this call. `MON_HP_EXP` disappears in v4: the line becomes `MON_EVS - 1` |
+| `HatchMakeMon` (`engine/pokemon/hatch.asm:519-522`) | 0 | **1** | same three lines: the hatchling keeps the egg's nature (read from the struct), its stats come from the DVs the egg carries; `MON_HP_EXP` goes the same way |
 | `_MoveMon` box → party | 1 | 1 | |
 | status screen, box / Day Care mon (`status_screen.asm`) | 1 | 1 | `wLoadedMon` holds the nature |
 | evolution (`evos_moves.asm`) | 1 | 1 | |
@@ -709,6 +714,10 @@ against Python; `bank_space.py` shows the ROM0 gain.
 - `engine/pokemon/stats.asm`: EV read (`floor(EV / 4)`), c = 6 (nature not applied yet).
 - `engine/pokemon/add_mon.asm`: EVs 0, nature (random, hash, or `wEnemyMonNature`) with the marker,
   `.calcFreshStats` with b = 1.
+- `engine/pokemon/breeding.asm` (`CreateEgg`, `CalcStats` call at ~515) and `engine/pokemon/hatch.asm`
+  (`HatchMakeMon`, ~519): `MON_HP_EXP - 1` becomes `MON_EVS - 1` and **b = 1** (see the caller table of
+  [3.2](#32-calcstat-contract); the build breaks on `MON_HP_EXP` otherwise, and b = 0 would give the egg a
+  stale enemy nature).
 - `engine/items/item_effects.asm`: `SendNewMonToBox` (EVs 0, nature from `wEnemyMonNature`),
   vitamins and ZINC.
 - `engine/battle/wild_dvs.asm` (`PickEnemyMonDVsAndNature`), `engine/battle/core.asm` (one
@@ -726,7 +735,10 @@ against Python; `bank_space.py` shows the ROM0 gain.
   gone.
 - `natures/b73_struct_audit.py` (static, like `b64_reader_audit.py`): every source file that
   writes or reads `MON_EVS` … `MON_GX_RESERVED` or the `*EV` / `*Nature` labels is in a reviewed
-  list.
+  list; `CreateEgg` and `HatchMakeMon` are on it.
+- Updated tests: `breeding/b66_egg_creation.py` and `breeding/b67_hatch_result.py` compute the egg's and
+  the hatchling's stats with a Python formula: it gains the nature and the zero EVs (both would otherwise
+  fail in B7.3 only because the formula, not the game, is out of date).
 - `save-compat/b73_ev_conversion_unit.py`: the conversion for the 65 536 stat exp values (a loop in
   WRAM, as `b62_gender_unit.py`) against Python, and the bonus equality of [5.1](#51-stat-exp-to-evs).
 - `save-compat/b73_v4_migration.py`: v0, v1, v2, v3 fixtures (+ noise in the reserved places): version
@@ -805,9 +817,15 @@ never saved in Gen 1 format".
 
 ### B7.7 Everstone
 
-**Files:** `scripts/Daycare.asm` and Route 5 old man (prompt), `engine/events/daycare_gx.asm` or the
-B6.6 breeding file (`CreateEgg`), `constants/ram_constants.asm` (bits), texts (official wording to
-check, text linter).
+**Files:** `scripts/Daycare.asm` (the Everstone prompt goes in the `daycare_keeper` macro, which is
+assembled **twice**, once per keeper, about 530 bytes each in bank `$15`: the prompt costs its size twice),
+the Route 5 old man's script (`DaycareOldMan`, the stone given once), `engine/pokemon/breeding.asm`
+(`CreateEgg`), `constants/ram_constants.asm` (bits), texts (official wording to check, text linter). There
+is no `daycare_gx.asm`. `CreateEgg` works on the 29-byte `wEnemyMon` scratch copy of the parents (`wBreedMon1`,
+`wBreedMon2`, no room for a nature), so the holder's nature is read from the Day Care slot in SRAM
+(`LoadBreedParents`) or from the party-format copy, written into the egg's struct after `AddPartyMon`
+and before the `CalcStats` call. A small shared routine called from both keepers (`callfar`) keeps the
+prompt from being paid twice.
 
 **Tests:** `breeding/b77_everstone.py`: the stone given once; the prompt only with the stone in the
 bag and unassigned; holder in slot 1, in slot 2, a Ditto; thousands of `CreateEgg` calls → always the
@@ -829,21 +847,30 @@ the whole diff; old-save run on the user's real save (copy); delivery in `~/Poke
 
 ## 8. Budget
 
-Measured on the build of 2026-11-29 (`bank_space.py`); B6.5-B6.9 will use some of it before.
+Measured on the build of 2026-11-30 (HEAD `0b750303`, `make check` / `bank_space.py`, B6.9 and the
+follower views in); re-measure at B7.0.
 
 | Resource | Room today | Batch 7 |
 |----------|------------|---------|
-| ROM0 | 111 bytes | **about 250 bytes gained** (`CalcStat` / `CalcStats` to ROMX), 1 used (ZINC in the mart list) |
+| ROM0 | 100 bytes | **about 250 bytes gained** (`CalcStat` / `CalcStats` to ROMX), 1 used (ZINC in the mart list) |
 | Battle Core (bank `$0f`) | 19 bytes | about 18 gained (DV choice in the `callfar`, `GetEnemyMonStat` copy removed) |
-| Battle Engine 9 (`$15`, experience) | 4 720 | about 25 gained (stat exp loop → `callfar`) |
-| bank3 (items, `add_mon`) | 1 732 | about +80 |
+| Battle Engine 9 (`$15`, experience; also `Daycare.asm`) | 4 643 | about 25 gained (stat exp loop → `callfar`) |
+| bank3 (items, `add_mon`) | 1 614 | about +80 |
 | bank1 (Cable Club) | 827 | about +20 |
 | Battle Engine 1 (`$04`, status screen) | 1 391 | about +30 |
-| Floating ROMX | about 1 MB | about 3.5 KiB: stats 300, natures 260 (tables 225), EV yields and gain 480, migration 400, link 450, status screen 350, Everstone 250, texts 600 |
+| Floating ROMX | 989 806 bytes (15 345 in banks `$01-$3f`, 974 461 in `$40-$7f`; 58 empty banks `$45-$7e`) | about 3.8 KiB: stats 300, natures 260 (tables 225), EV yields and gain 480, migration 400, link 450, status screen 350, Everstone 600 (the prompt twice in the keeper macro, or about 250 behind one `callfar`), texts 600 |
 | WRAM0 | 4 bytes | 0 |
 | `wMiscBattleData` padding | 8 bytes | 1 (`wEnemyMonNature`) |
 | SRAM | about 2.5 KB free in bank 1 | 0 (sizes unchanged; Everstone bits in `sGXBreedFlags`) |
 | Save main data | 1 reserved byte | 0 |
+
+Unchanged since the first measure: Battle Core 19, bank1 827, Battle Engine 1 1 391. The pinned banks
+`$0f`, `$19`, `$1a`, `$1b` and `$31` are at 0-32 bytes (5 warnings of `make check`): nothing of Batch 7 may
+land there without a `callfar` out. The follower views took banks `$40-$44` (pinned in `layout.link`,
+`"Follower Views 1-5"`, 42 species each, 72.4 KiB in total; bank `$44` has 6 784 bytes left, the others 256):
+Batch 7's new floating sections are placed by `rgblink` after them, so the free banks `$45-$7e` are the
+room, and ROM0 and the low banks stay as listed. Bank `$40-$44` data must not move: the follower code
+reads them through `GetFollowerViewPointer` banks.
 
 ## Risks
 

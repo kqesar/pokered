@@ -15,6 +15,7 @@ import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
 from tint import *
+import happiness_tools as H
 
 GIF = os.environ.get("GX_VIDEO", "1") != "0"
 gx = GX("b69_follower_colours", video=False)
@@ -97,7 +98,6 @@ def lead_palette(idx, shiny):
     dv = 0xAA if shiny else 0x00
     gx.w8("wPartyMon1DVs", dv)
     gx.w8("wPartyMon1DVs", dv, 1)
-    gx.w8("wFollowerTilesSpecies", 0)       # (as after a party change)
     gx.tick(8)
     return pal(P.spr_data(), FOLLOWER_PALETTE)
 
@@ -221,6 +221,30 @@ gx.settle()
 gx.w8("wPartySpecies", C("PIKACHU"))
 walk_a_bit()
 check("a new lead: its colours", now() == expected(gx.r8("wFollowerPalette"), C("PIKACHU")), [hex(w) for w in now()])
+
+# ---------------------------------------------------------------- two mons of one species, shiny and plain
+gx.caption = "Same species lead"
+cache = lambda: gx.r8("wFollowerTilesSpecies")
+shiny_now = lambda: bool(gx.r8("wFollowerFlags") >> C("BIT_FOLLOWER_SHINY") & 1)
+assert gx.r8("wPartyCount") >= 2
+for slot, dv in ((0, 0x00), (1, 0xAA)):
+    gx.w8("wPartySpecies", C("PIKACHU"), slot)
+    gx.w8("wPartyMon1Species", C("PIKACHU"), 44 * slot)
+    gx.w8("wPartyMon1DVs", dv, 44 * slot)
+    gx.w8("wPartyMon1DVs", dv, 44 * slot + 1)
+walk_a_bit()
+check("plain Pikachu leads: normal colours", not shiny_now() and now() == expected(gx.r8("wFollowerPalette"), C("PIKACHU")),
+      [hex(w) for w in now()])
+before = cache()
+H.swap_party(gx, 0, 1)            # ORDRE: the shiny one leads; the cached species stays Pikachu, as in the game
+walk_a_bit()
+check("shiny Pikachu replaces a plain one (no cache reset): shiny colours",
+      cache() == before == C("PIKACHU") and shiny_now() and now() == expected(gx.r8("wFollowerPalette"), C("PIKACHU"), True),
+      [hex(w) for w in now()])
+H.swap_party(gx, 0, 1)
+walk_a_bit()
+check("plain Pikachu replaces the shiny one: normal colours again", not shiny_now() and now() == expected(gx.r8("wFollowerPalette"), C("PIKACHU")),
+      [hex(w) for w in now()])
 
 # ---------------------------------------------------------------- the party menu icons, with an egg
 gx.caption = "Party menu icons"

@@ -9,17 +9,17 @@ OUI / NON** (`wOptions3` bit 1, ON by default: the bit means OFF).
 | Situation | Follower |
 |-----------|----------|
 | Walking (30 or 60 fps, running with B) | one cell behind, on the cell the player just left, moving with the player's step |
-| Facing | the direction of its last step: its back view going up ([below](#back-view-b68)), else its icon, mirrored to the right after a horizontal step |
-| Animation | the icon's second frame (its bounce) in the second half of each step; once a second while standing |
+| Facing | the direction of its own last step, with a picture per direction ([views](#views-b68-b68b)): front going down, back going up, side going left, the side mirrored going right; kept while it stands, after menus, battles and warps |
+| Animation | the view's second frame in the second half of each step; once a second while standing |
 | A in front of it (turn with a short tap, as in Gen 1) | its cry, then a remark by its happiness (six tiers, "MEWTWO est / ravi de marcher / avec toi!" at 200-249; [happiness.md](happiness.md#tiers)) |
 | Tall grass | its bottom half behind the grass, like the map sprites |
 | Boot, door, warp, fly, teleport in the same map | on the player's cell (hidden), behind the player after the first step |
-| Walking into a connected map | behind the player right away, with its back view if the player walked up |
+| Walking into a connected map | behind the player right away, facing the way the player walked |
 | Ledge jump | hidden during the jump, behind after the next step |
 | Bike, Surf, fishing | hidden (still tracked: it is behind when the player gets off) |
 | Text box or START menu over it | hidden, as the map sprites |
 | Lead fainted, empty party, option OFF | hidden |
-| New lead (party reordered, a mon received) | its icon and colors at the next overworld iteration |
+| New lead (party reordered, a mon received) | its views and colors at the next overworld iteration |
 | Shiny lead | its shiny colors |
 | Battles, menus | back at its cell afterwards |
 
@@ -40,8 +40,8 @@ GX draws the follower itself instead. It is not a map object, so:
 - scripts never see it: cutscenes that move the player keep working, the follower
   just keeps following.
 
-The price: it cannot block or push anything, and it does not use NPC-style
-4-direction sprites (see Limits).
+The price: it cannot block or push anything, and its pictures come from a table of
+reduced overworld art, not from NPC-style sprite sets (see Limits).
 
 ## Mechanism
 
@@ -49,18 +49,18 @@ The price: it cannot block or push anything, and it does not use NPC-style
 flowchart TD
     subgraph Main["OverworldLoop iteration (main context, wram bank 1)"]
         T[FollowerOverworldTick] --> I{lead species<br>!= wFollowerTilesSpecies?}
-        I -->|yes| L["GetMonIconPointer → FarCopyToVRAMBank1<br>(ROM0, 128 bytes, HBlank / VBlank)"]
+        I -->|yes| L["GetFollowerViewPointer → FarCopyToVRAMBank1 ×3<br>(ROM0, 128 bytes each, HBlank / VBlank)"]
         L --> P["StoreFollowerPaletteID (PAL_*), shiny flag<br>set PALETTE_DIRTY"]
         I -->|no| D
         P --> D{PALETTE_DIRTY?}
         D -->|yes, GBC colors| C["LoadFollowerPalette (bank 2C):<br>PAL_* + FollowerPalettes (normal or shiny)"]
     end
     subgraph Frame["Every DelayFrame (PrepareOAMData, after the map sprites)"]
-        O[FollowerOAM] --> TR["FollowerTrack<br>(walk counter 0 → n: a step starts;<br>n → 0: it arrives)"]
+        O[FollowerOAM] --> TR["FollowerTrack<br>(walk counter 0 → n: a step starts, sets its direction;<br>n → 0: it arrives)"]
         TR --> H{FollowerHidden?<br>option, HP, bike/surf, jump,<br>on the player, palette dirty}
         H -->|drawn| S["FollowerScreenPosition<br>player + offset·16 + (its step − player step)·pixels walked"]
         S --> X{FollowerUnderTextBox?<br>tile ≥ MAP_TILESET_SIZE}
-        X -->|no| W["FollowerWriteOAM: 4 entries<br>VRAM bank 1, palette 6, mirror, grass priority"]
+        X -->|no| W["FollowerWriteOAM: 4 entries<br>view tiles, VRAM bank 1, palette 6, mirror, grass priority"]
     end
     LO["LoadOverworldSpritePalettes<br>(map load, menus)"] -->|writes palette 6 again| C2[LoadFollowerPalette]
 ```
@@ -90,13 +90,15 @@ camera at both rates, on the bike and with B.
 
 ### Graphics
 
-- **Tiles**: the lead's GX party icon (16×16, two frames, 8 tiles) is copied to tiles
-  0-7 of **VRAM bank 1**, and its back view to tiles 8-15 (see [Back view](#back-view-b68)), which the game never uses for tile data (pokered-gbc only
+- **Tiles**: the lead's three views (16×16, two frames each, 8 tiles per view) are copied
+  to tiles 0-23 of **VRAM bank 1** (front 0-7, back 8-15, side 16-23; see [Views](#views-b68-b68b)),
+  which the game never uses for tile data (pokered-gbc only
   uses bank 1 for background attributes). OAM attribute bit 3 selects that bank, so
-  the follower never competes with the map sprites' tiles. The copy runs with
+  the follower never competes with the map sprites' tiles, and the party menu icons, which
+  are in bank 0, do not depend on it. The copy runs with
   interrupts off, one byte per HBlank / VBlank check, because the interrupt wrapper
   does not save `rVBK` (a VBlank handler running with bank 1 mapped would write the
-  background map into the attribute map). It is a ROM0 routine: the icon's bank must
+  background map into the attribute map). It is a ROM0 routine: the views' bank must
   be mapped while copying.
 - **Colors**: object palette 6, the overworld "tree" palette, which no map sprite uses
   (`SpritePaletteAssignments` never names `SPR_PAL_TREE`). Colours 0 (transparent) and 3
@@ -121,7 +123,7 @@ camera at both rates, on the bike and with B.
 
 | Bytes | Where | Content |
 |-------|-------|---------|
-| `wFollowerY`, `wFollowerX`, `wFollowerSteps`, `wFollowerLastWalkCounter`, `wFollowerFlags`, `wFollowerTilesSpecies`, `wFollowerPalette` | section "Follower State", the 7 free bytes before `$c100` (wram0) | tracking, flags (`BIT_FOLLOWER_RIGHT`, `_SHINY`, `_PALETTE_DIRTY`, `_UP`), loaded icon, PAL_*. In wram0 so that the palette code can read them with wram bank 2 mapped. |
+| `wFollowerY`, `wFollowerX`, `wFollowerSteps`, `wFollowerLastWalkCounter`, `wFollowerFlags`, `wFollowerTilesSpecies`, `wFollowerPalette` | section "Follower State", the 7 free bytes before `$c100` (wram0) | tracking, flags (`BIT_FOLLOWER_RIGHT`, `_SHINY`, `_PALETTE_DIRTY`, `_UP`, `_SIDE`), loaded views, PAL_*. In wram0 so that the palette code can read them with wram bank 2 mapped. |
 | `wFollowerMap` | section "Follower Map", free bytes under the stack | the map the coordinates refer to |
 | `wOptions3` bit 1 | saved | `BIT_FOLLOWER_OFF` |
 
@@ -151,7 +153,7 @@ RED / YELLOW styles. They serve two callers:
   egg keeps `PAL_EGG`).
 
 **The generator.** `tools/gx/gen_follower_palettes.py --upstream DIR` writes the table. Like
-`follower_backs.py` (same upstream clone and commit, see [Back view](#back-view-b68)), it
+`follower_views.py` (same upstream clone and commit, see [Views](#views-b68-b68b)), it
 stretches the front frame of the species' `overworld.png` onto the icon's bounding box and
 looks, for each icon shade, at the source pixels under it: the colour is the weighted mean of
 the dominant colour family there (palette entries within 70 of the heaviest, outline
@@ -172,115 +174,151 @@ back view, ×4 on the grass colour), `--shiny-sheet`, `--night-sheet` (a rough n
 `--only a,b` and `--coverage` make the review sheets: `b69_colours_sheet.png`,
 `b69_shiny_sheet.png`, `b69_night_sheet.png` in `~/Images/pokemon-gx-tests/follower/`.
 
-**For the next step (all four directions from the upstream art).** One palette serves every
-frame of a species, so a reducer should map each source pixel to the nearest of the table's
-colours (light, dark, black), not by luminance: the icon's light shade is not always the
-brighter colour. `follower_backs.py` already holds the pieces: `source_frames` returns the 6
-frames of the sheet, `FRAME_DOWN` / `FRAME_UP` / `FRAME_LEFT` (0, 2, 4; two frames each,
-left mirrored for right) and `auto_view(upstream, name, first)` reduces any of them with the
-centroids learned from the icon. `gen_follower_palettes.py --coverage` lists the species whose
-two colours miss most of the 6 frames (Rhyperior, Venusaur, Aerodactyl, Porygon2, Ivysaur at
-about half): those will look flatter in the side and front views, and are the first
-candidates for a hand-chosen pair.
+**Used by the views (B6.8b).** One palette serves every frame of a species, so the view
+reducer maps each source pixel to the nearest of the table's colours (light, dark, black), not
+by luminance: the icon's light shade is not always the brighter colour. `follower_views.py`
+reads the table (`table_colors`). `gen_follower_palettes.py --coverage` lists the species
+whose two colours miss most of the 6 frames (Rhyperior, Venusaur, Aerodactyl, Porygon2, Ivysaur
+at about half): they look flatter in the side and front views and are the first candidates for
+a hand retouch (see below).
 
-## Back view (B6.8)
+## Views (B6.8, B6.8b)
 
-Going up, the follower turns its back, as Pikachu does in Yellow. Only that direction
-has its own picture: the other three keep the icon (front view going down, the icon on
-the left, mirrored on the right).
+The follower has a picture per direction, as Pikachu in Yellow: its front going down, its back going
+up, its side going left, mirrored going right. Party menu icons are not involved: they keep
+their own tiles and the [colour table](#colours-b69).
 
 ```mermaid
 flowchart LR
-    ST["FollowerTrack: the follower starts a step<br>vector (dy, dx) to the player's cell"] -->|dx != 0| H["clear UP<br>RIGHT = (dx > 0)"]
-    ST -->|dy = -1| U["set UP"]
-    ST -->|dy = +1| D["clear UP"]
-    CN["map connection:<br>the player's last step"] -->|up| U
-    CN -->|else| D
+    ST["FollowerTrack: the follower starts a step<br>vector (dy, dx) to the player's cell"] -->|dx != 0| H["clear UP, set SIDE<br>RIGHT = (dx > 0)"]
+    ST -->|dy = -1| U["set UP, clear SIDE"]
+    ST -->|dy = +1| D["clear UP and SIDE"]
+    CN["map connection:<br>the player's last step"] -->|same rules| ST2["UP / SIDE / RIGHT<br>from that step"]
     U --> W["FollowerWriteOAM<br>tiles 8-15, unmirrored"]
-    H --> W2["tiles 0-7, mirrored if RIGHT"]
-    D --> W2
+    H --> W2["tiles 16-23<br>X flip if RIGHT"]
+    D --> W3["tiles 0-7, unmirrored"]
 ```
 
-**Direction.** `BIT_FOLLOWER_UP` of `wFollowerFlags` is set when the follower's own step
-goes up and cleared by any other step: the follower turns when *it* moves, not when the
-player does (the player turning right with the follower below makes it walk up once more
-before it faces right). It is kept while the follower stands. After a map connection, the
-follower starts behind the player, so the bit comes from the player's last step (up: set,
-else cleared). After a warp it keeps its direction until its first step.
+**Direction.** `wFollowerFlags` holds it in `BIT_FOLLOWER_UP` (back), `BIT_FOLLOWER_SIDE`
+(side) and `BIT_FOLLOWER_RIGHT` (with SIDE: mirrored); neither UP nor SIDE is the front. Each
+step the follower starts sets them from its own step vector: the follower turns when *it* moves,
+not when the player does (the player turning right with the follower below makes it walk up once
+more before it faces right). Standing, menus, battles and warps keep them (after a warp it keeps its
+direction until its first step). After a map connection the follower starts behind the player, so the
+flags come from the player's last step (up, down, left or right). The player's step is the
+follower's own step in the same direction, so a connection gives what the next step would have.
 
-**Display.** `FollowerWriteOAM` draws tiles 8-11 (frame 1) or 12-15 (frame 2) with no
-mirroring when the bit is set; the frame, the palette (6), the grass priority and the
-text-box test are the same as for the icon.
+**Display.** `FollowerWriteOAM` takes the frame (first half of the step: frame 1; second half, or
+one second out of two standing: frame 2), then the view: `set 3` of the first tile for the back
+(8 / 12), `set 4` for the side (16 / 20), nothing for the front (0 / 4). Only the side is mirrored,
+and only to the right: OAM X flip, with the columns swapped (tile of entry *i* = first tile xor *i*).
+The palette (6), the grass priority and the text-box test are the same for every view.
 
-**Loading.** `FollowerLoadIcon` copies the icon to tiles 0-7 and the back view to tiles
-8-15 (`FarCopyToVRAMBank1`, 128 bytes each) before `wFollowerTilesSpecies` is updated.
-`FollowerBackPointers` (`data/pokemon/follower_back_pointers.asm`, 3 bytes per species in
-Pokédex order, generated) points to the species' back view, **or to its icon** when it has
-none, so there is no special case in the engine: a species without a back view just shows
-its icon unmirrored going up. The egg has no view of its own (its icon again) and never
-follows. `GetMonIconPointer` and `GetFollowerBackPointer` share one lookup
-(`GetMonPointer`).
+**VRAM bank 1.**
 
-**ROM.** The views are `INCBIN`s of `gfx/follower_backs/<name>.2bpp` (128 bytes per
-species) in the sections `"Follower Backs 1"` to `"Follower Backs 4"` (64 views each, 8 KiB),
-pinned to banks `$40-$41` in `layout.link`: the new half of the 2 MB ROM, so the views
-never take room from the first megabyte. The four sections exist from the start (empty
-ones too: `rgblink` refuses a pinned section that does not exist). 193 species would take
-about 24 KiB. The engine costs 0 bytes of ROM0, the pointer table and the code 631 bytes
-of floating ROMX.
+| Tiles | Content |
+|-------|---------|
+| 0-3 / 4-7 | front, frame 1 / frame 2 |
+| 8-11 / 12-15 | back |
+| 16-19 / 20-23 | side, facing left |
+
+Bank 1 holds nothing else in the object tile area (`$8000-$87FF`); the other users of
+`rVBK` are the background attribute map (`color/refreshmaps.asm`, `color.asm`, `ssanne.asm`)
+and the follower copy itself. The party menu icons are bank 0.
+
+**Loading.** `FollowerLoadIcon` (named after the icon it first loaded) gets the species' pointer
+from `FollowerViewPointers` (`data/pokemon/follower_view_pointers.asm`, 3 bytes per species in
+Pokédex order, generated) and copies the 384 bytes (front, back, side: 128 each, one after another
+in the ROM) in three `FarCopyToVRAMBank1` calls, before `wFollowerTilesSpecies` is updated. The
+egg never follows: nothing is loaded for it. `GetMonIconPointer` and `GetFollowerViewPointer` share
+one lookup (`GetMonPointer`). When the lead has the **same species** as the one loaded (a swap of two
+Charmanders, a neighbour leaving the party), the views stay but `IsLeadShiny` is asked again on every
+OverworldLoop iteration (one `callfar`): a changed shiny state sets `BIT_FOLLOWER_SHINY` and the palette flag,
+so the colours follow the new lead (`b69_follower_colours.py` swaps a shiny and a plain Pikachu without
+resetting the cache; before, the follower kept the old colours). The engine costs 0 bytes of ROM0 (`home/` is untouched; the code is
+in the floating "Mon Icons Engine" section).
+
+**ROM.** The views are `INCBIN`s of `gfx/follower_views/<name>.2bpp` (384 bytes per species) in
+the sections `"Follower Views 1"` to `"Follower Views 5"` (42 species, 15.75 KiB each), one per
+bank, pinned to banks `$40-$44` in `layout.link`: the new half of the 2 MB ROM, so the views never
+take room from the first megabyte. The five sections always exist (`rgblink` refuses a pinned
+section that does not exist). 193 species take 72.4 KiB. Before B6.8b (back views only) 193 × 128
+bytes sat in `"Follower Backs 1-4"`, banks `$40-$41`.
 
 ### Graphics
 
-`tools/gx/follower_backs.py` makes `gfx/follower_backs/<name>.png` (16×32: 2 frames,
-4 shades, like `gfx/icons/mon/`; the Makefile turns them into `.2bpp`) and the two
-generated assembly files. Frame 2 is frame 1 one pixel higher (the hop), so the top row
-stays empty, as for the icons.
+`tools/gx/follower_views.py` makes `gfx/follower_views/<name>.png` (16×96: front, back, side,
+each 16×32 with 2 frames, 4 shades, like `gfx/icons/mon/`; the Makefile turns them into
+`.2bpp`, 24 tiles in the order the engine copies) and the two generated assembly files.
 
-- **Source**: the back-facing frames of `graphics/pokemon/<name>/overworld.png` in
+- **Source**: the frames of `graphics/pokemon/<name>/overworld.png` in
   [rh-hideout/pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion)
-  (6 frames of 32×32: down, up and left, 2 frames each; palette index 0 is the
-  transparent colour). Commit `f878591dfb6ae73b1da1eee27115a0461a5c8ffa` (2026-11-29,
+  (6 frames of 32×32: down 0-1, up 2-3, left 4-5; palette index 0 is the
+  transparent colour; the left frames face left). Commit `f878591dfb6ae73b1da1eee27115a0461a5c8ffa` (2026-11-29,
   version 1.17.2 by its README). The upstream checkout is not in this repository: a
   shallow, sparse clone of `graphics/pokemon/*/overworld.png` is enough
   (`git clone --depth 1 --filter=blob:none --sparse`, then `git sparse-checkout set --no-cone
-  '/graphics/pokemon/*/overworld.png'`), given to the script with `--upstream` or
-  `$POKEEMERALD_EXPANSION`.
-- **Consistency with the icon**: the palette of a species is shared with its icon (light /
-  dark / black), but which shade an icon gives to which body part varies (the Bulbasaur
-  icon's body is the *dark* shade, which `PAL_BULBASAUR` makes red). So the script learns it
-  from the icon: the front frame is stretched onto the icon's bounding box and the mean
-  source colour under each icon shade becomes that shade's centroid; each pixel of the back
-  frame takes the nearest centroid (black when much darker than the dark one).
-- **Size**: the sprite is scaled uniformly to the icon's height (up to the full 16 columns)
-  and bottom centred; a pixel is opaque when the source covers half of it; the silhouette's
-  edge is black, the outline every icon has.
-- **Hand retouching**: a species listed in `RETOUCH` uses its own 16×16 grid (frame 1, as in
-  `hoenn_icons.py`; the script makes frame 2): 14 species so far, where the automatic view
-  lost the feature that identifies the species (Bulbasaur's and Ivysaur's bulb and bud, Pidgey,
-  Spearow and Fearow's wings and tail, Dodrio's three heads, Lapras's shell, Steelix's segments, Jigglypuff's ears, Mew's tail, Caterpie, Persian,
-  Geodude's fists, Primeape). The retouched view is kept only where it is clearly better.
-  `~/Images/pokemon-gx-tests/follower/b68_retouch_sheet.png` shows auto, retouched and icon.
-- **Review**: `--sheet FILE` makes the sheet for the batch: per species, the source back
-  frame, back frame 1, back frame 2, the source front reduced the same way, and the icon,
-  ×4 on the grass colour (`~/Images/pokemon-gx-tests/follower/b68_batch1_sheet.png`, `b68_batch2_sheet.png`). A back
-  view that is unreadable or inconsistent with its icon is redone before the next batch.
+  '/graphics/pokemon/*/overworld.png' '/graphics/pokemon/*/*.pal'`), given to the script with `--upstream` or
+  `$POKEEMERALD_EXPANSION`. Kadabra's sheet has 8 frames (the script reads the first six), Steelix's
+  frames are 64×64.
+- **Colours**: the three colours of the species' palette (light and dark from `FollowerPalettes`,
+  and black): the same table serves every view, the party icon and the shiny version. A source
+  pixel is black when it is much darker than both body colours *and* darker than a luminance of 25
+  (the upstream outlines are pure black; the dark shades of a body, luminance 40-70, are body: a
+  first version that took them for outline turned Aggron or Gyarados black); otherwise it takes the
+  nearer of the light and dark colours in RGB, never a luminance guess. An output pixel
+  is black when 30 % of its source area is outline. (B6.8 first learned the shades from the icon
+  by luminance, per back view; B6.8b replaced it.)
+- **Faces**: halving a 32×32 sprite loses its eyes, so a small dark blob inside the sprite (not
+  touching the outline, at most 24 pixels: an eye, a nostril, a mouth) is kept as one black
+  pixel at its centre, and lone light / dark pixels inside a patch of the other shade are
+  smoothed away (`smooth`): a scale or a dither is noise at half size.
+- **Size**: each view fits the icon's height and the 16 columns, but is at most 30 % bigger than the
+  species' tightest view (`SCALE_SPREAD`): one scale for all of them made a front tiny because the
+  side view has a tail, and per-view fitting made the sprite jump in size when it turns; it stands on
+  the icon's ground line, centred on the icon's box. A pixel is opaque when the source covers half of
+  it; the silhouette's edge is black, the outline every icon has.
+- **Frames**: the two source frames of the direction on the same grid; when they reduce to the same
+  picture (a standing pose), frame 2 is frame 1 one pixel higher (the hop).
+- **Hand retouching**: a view listed in `RETOUCH_BACK`, `RETOUCH_FRONT` or `RETOUCH_SIDE` is not
+  reduced. The value is its own 16×16 grid (frame 1, as in `hoenn_icons.py`; the script makes frame
+  2: the hop), 32 rows (both frames), or `ICON`: the party menu icon as it is, front view and
+  bounce. `ICON` is what saves a front whose face does not survive 16 pixels (the Pokémon looks
+  like a blob from the front otherwise); the icons are hand-drawn 16×16 art in the same palette.
+  Hand grids drawn for Aggron, Rhyperior and Gyarados looked worse than the automatic views and were
+  dropped. `--dump` prints the automatic grid to start from.
+- **Review**: `--sheet FILE` makes the sheet of a batch: per species the source down / left / up,
+  then front 1-2, side 1-2, back 1-2, ×4 on the grass colour in the table's colours
+  (`~/Images/pokemon-gx-tests/follower/b68b_batchN_sheet.png`). A view that is unreadable or off-model
+  is redone before the batch is committed.
 
 ### Batches
 
-| Batch | Species | State |
-|-------|---------|-------|
-| 1 (37) | the three starter lines, Pikachu, Raichu, Eevee, Vaporeon, Jolteon, Flareon, the Pidgey, Rattata, Caterpie, Weedle and both Nidoran lines, Clefairy, Jigglypuff, Snorlax, Mew, Mewtwo | done |
-| 2 (50) | Spearow to Slowbro in Pokédex order: Spearow, Fearow, Ekans, Arbok, Sandshrew, Sandslash, Clefable, Vulpix, Ninetales, Wigglytuff, Zubat, Golbat, Oddish, Gloom, Vileplume, Paras, Parasect, Venonat, Venomoth, Diglett, Dugtrio, Meowth, Persian, Psyduck, Golduck, Mankey, Primeape, Growlithe, Arcanine, the Poliwag, Abra, Machop and Bellsprout lines, Tentacool, Tentacruel, Geodude, Graveler, Golem, Ponyta, Rapidash, Slowpoke, Slowbro | done |
-| 3 (50) | Magnemite to Gyarados in Pokédex order (Magnemite, Magneton, Farfetch'd, Doduo, Dodrio, Seel, Dewgong, Grimer, Muk, Shellder, Cloyster, the Gastly line, Onix, Drowzee, Hypno, Krabby, Kingler, Voltorb, Electrode, Exeggcute, Exeggutor, Cubone, Marowak, Hitmonlee, Hitmonchan, Lickitung, Koffing, Weezing, Rhyhorn, Rhydon, Chansey, Tangela, Kangaskhan, Horsea, Seadra, Goldeen, Seaking, Staryu, Starmie, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Magikarp, Gyarados) | done |
-| 4 (56) | the other 56: Lapras, Ditto, Porygon, the fossils, Aerodactyl, the three birds, the Dratini line, Steelix, the baby Pokémon (Pichu, Cleffa, Igglybuff, Tyrogue, Smoochum, Elekid, Magby, Mime Jr., Happiny, Munchlax), Crobat, Bellossom, Politoed, Espeon, Umbreon, Slowking, Scizor, Kingdra, Porygon2, Hitmontop, Blissey, the Larvitar, Aron and Bagon lines, Magnezone, Lickilicky, Rhyperior, Tangrowth, Electivire, Magmortar, Leafeon, Glaceon, Porygon-Z, Sylveon, Annihilape | done |
+`follower_views.py --batch N` (1-4) rebuilds the views of the batch from the source; names can also
+be given. The batches are those of the back views:
 
-Every species has an `overworld.png` upstream (Kadabra's has 8 frames instead of 6: the extra
-pair comes after the six, the script reads the first six; Steelix's frames are 64x64). Adding a batch: append the names to `BACKS` in `follower_backs.py`, run it with `--sheet`,
-review, retouch, rebuild. Nothing else changes (the tables and sections are generated).
+| Batch | Species | Retouched |
+|-------|---------|-----------|
+| 1 (37) | the three starter lines, Pikachu, Raichu, Eevee, Vaporeon, Jolteon, Flareon, the Pidgey, Rattata, Caterpie, Weedle and both Nidoran lines, Clefairy, Jigglypuff, Snorlax, Mew, Mewtwo | 9 fronts = icon (Charmander, Charmeleon, Squirtle, Eevee, Raticate, Nidoran♀, Nidorina, Beedrill, Mew); 6 hand backs (B6.8: Bulbasaur, Ivysaur, Pidgey, Jigglypuff, Mew, Caterpie) |
+| 2 (50) | Spearow to Slowbro in Pokédex order | 20 fronts = icon (Spearow, Fearow, Ekans, Arbok, Sandshrew, Clefable, Ninetales, Wigglytuff, Oddish, Venonat, Persian, Golduck, Mankey, Primeape, Arcanine, Poliwhirl, Poliwrath, Machop, Victreebel, Graveler); 5 hand backs (Spearow, Fearow, Persian, Geodude, Primeape) |
+| 3 (50) | Magnemite to Gyarados in Pokédex order | 12 fronts = icon (Magneton, Grimer, Muk, Shellder, Cloyster, Gastly, Drowzee, Voltorb, Rhyhorn, Tangela, Scyther, Magikarp); 1 hand back (Dodrio) |
+| 4 (56) | the other 56: Lapras, Ditto, Porygon, the fossils, Aerodactyl, the three birds, the Dratini line, Steelix, the baby Pokémon, Crobat... Annihilape | 17 fronts = icon (Kabutops, Articuno, Zapdos, Espeon, Slowking, Porygon2, Smoochum, Hitmontop, Politoed, Aron, Lairon, Aggron, Rhyperior, Tyranitar, Sylveon, Happiny, Salamence); 2 hand backs (Lapras, Steelix) |
+
+58 fronts of 193 are the icon; every side and back view comes from the upstream art, except the 14 hand
+backs of B6.8 (Bulbasaur, Ivysaur, Pidgey, Jigglypuff, Mew, Caterpie, Spearow, Fearow, Persian, Geodude,
+Primeape, Dodrio, Lapras, Steelix). Reviewed and kept as reduced although their palette covers little of
+the sprite (`--coverage`): Venusaur, Ivysaur, Jolteon, Weedle, Aerodactyl, Porygon2 (side, back),
+Happiny (side, back), Aron (side, back), Salamence (side, back), Rhyperior (side, back). Weakest of
+the automatic ones: Gyarados (dark teal pair, a coil of fine detail), Aggron (black and white plates),
+Aerodactyl's side. The review sheets are `b68b_batch1_sheet.png` to `b68b_batch4_sheet.png`.
+
+Adding a species or redoing one: edit `RETOUCH_*` if needed, run the script with its name and
+`--sheet`, review, rebuild. The tables and sections are generated. A new species needs a place in a
+batch list and in `SECTION_VIEWS` / `layout.link` (42 per section, 5 sections).
 
 ### Credits
 
-The back views are reductions of pokeemerald-expansion's overworld sprites. Its README asks
+The views are reductions of pokeemerald-expansion's overworld sprites. Its README asks
 projects that use it to credit RHH (Rom Hacking Hideout) and, optionally, the version:
 "Based off RHH's pokeemerald-expansion 1.17.2". The repository has no licence file at
 that commit (checked with `git ls-tree`), and its `CREDITS.md` lists the contributors. The
@@ -288,10 +326,9 @@ credit is in the README's Credits section.
 
 ## Limits
 
-- **Icons, not overworld sprites.** The follower is the party menu icon, mirrored for
-  right, 2 frames; only going up it shows a back view (below), and only for the species
-  that have one. Real 4-direction walking sprites for 193 species would be 193 sprite
-  sheets to draw (HGSS-style) and a VRAM slot each.
+- **16×16 reductions, 2 frames.** The views are 16×16 reductions of the 32×32 upstream overworld sprites
+  with three colours each, not the real walking sheets (HGSS-style, a VRAM slot each). A species
+  with a small palette in the colour table looks flatter from the side than its source.
 - No jump animation over ledges: it reappears behind after the next step.
 - During a scripted scene it keeps following the player; an NPC walking to the player
   may cross it.
@@ -321,13 +358,19 @@ styles keep the classic palette; palette 6 again after the bag, the party menu, 
 battle, a fly and a new lead; the party menu icons (slot N = party mon N, an egg keeps
 `PAL_EGG`).
 
-`tools/gx/tests/follower/b68_back_view.py` (video, and the clip `b68_walk.gif`): the ROM
-table for the 193 species (back view or icon, byte for byte) and the files of
-`gfx/follower_backs/`; VRAM bank 1 tiles 0-7 and 8-15 for species with and without a back
-view and for an egg; going up after walking right (back tiles 8-11 / 12-15 in order, no
-mirroring, palette 6), then right, down and left (the follower's own step decides:
-front tiles, mirrored after a step to the right); 70 frames standing (direction kept, both
-frames shown); per frame at 30 and 60 fps (frame 1 in the first half of the step, frame 2
-in the second); a species without a back view (its icon going up: skipped since batch 4, every species has one); tall grass (bottom
-entries behind it); the map connection with the follower placed on the player, so that only
-the connection code can set (up) or clear (down) the bit.
+`tools/gx/tests/follower/b68_back_view.py` (video): the ROM table for the 193 species (front, back
+and side, 384 bytes, byte for byte) and the files of `gfx/follower_views/`; VRAM bank 1 tiles 0-23 for
+5 species and the egg (nothing loaded); going up after walking right (back tiles 8-11 / 12-15 in
+order, no mirroring, palette 6), then right, down and left (the follower's own step decides);
+70 frames standing (direction kept, both frames shown); per frame at 30 and 60 fps (frame 1 in the first
+half of the step, frame 2 in the second); tall grass (bottom entries behind it); the map connection
+with the follower placed on the player, so that only the connection code can set (up) or clear (down)
+the bit.
+
+`tools/gx/tests/follower/b68b_four_views.py` (video, and the clip `b68b_walk.gif`): VRAM equal to the built
+`.2bpp` for 9 species (Steelix and Kadabra included); the tiles, flags and mirroring after each kind of step
+of a walk in a square (mirrored only to the right); 70 frames standing in each direction; frame 1 then
+frame 2 within a step in each direction at 30 and 60 fps; the same view after the START menu, the party
+menu, a battle and a fly warp (kept until its first step); connections down, right, left and up from
+each previous direction; tall grass priority in each view; the party menu icons unchanged (VRAM bank 0 =
+the icon files, and the screen shows each icon's shades one to one).

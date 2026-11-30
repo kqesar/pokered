@@ -1,7 +1,7 @@
 """B6.0c: the ROM is 2 MB (MBC3, banks $00-$7f).
 Header of both ROMs: MBC3+TIMER+RAM+BATTERY ($10), size byte $06, 4 RAM banks, both checksums
 valid, file size exactly 2 MiB; the ROM space report (tools/gx/bank_space.py) sees 128 banks
-and the free banks $42-$7e (the follower back views sit in $40-$41, B6.8); the release
+and the free banks $45-$7e (the follower views sit in $40-$44, B6.8 / B6.8b); the release
 and debug ROMs boot; the top bank is reached through
 the MBC3 register ($2000 write), by the game's own bank switch (`gx.call` of a routine in
 bank $7f) and by a direct read of the first and last bytes of banks $40 and $7f."""
@@ -42,9 +42,9 @@ for rom in ("pokered", "pokered_debug"):
 banks = bank_space.parse_map(REPO / "pokered.map")
 check("map: banks $00-$7f listed", max(banks) == 0x7F and len(banks) == 128, f"{len(banks)} banks, max ${max(banks):02x}")
 free_new = sum(banks[b]["free"] for b in range(0x40, 0x80))
-check("map: at least 1000000 bytes free in banks $40-$7f", free_new >= 1_000_000, free_new)
-# (B6.8 pins the follower back views to banks $40-$41, see layout.link)
-check("map: banks $42-$7e have no section", all(not banks[b]["sections"] for b in range(0x42, 0x7F)))
+check("map: at least 900000 bytes free in banks $40-$7f", free_new >= 900_000, free_new)
+# (B6.8b pins the follower views to banks $40-$44, see layout.link)
+check("map: banks $45-$7e have no section", all(not banks[b]["sections"] for b in range(0x45, 0x7F)))
 out = subprocess.run([sys.executable, str(REPO / "tools/gx/bank_space.py")], capture_output=True, text=True).stdout
 check("bank_space reports 2048 KiB, 128 banks, header byte $06", "ROM: 2048 KiB, 128 banks ($00-$7f), header size byte $06" in out)
 check("bank_space reports the empty banks up to $7e", "Empty banks:" in out and "-$7e)" in out)

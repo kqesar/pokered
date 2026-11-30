@@ -9,7 +9,7 @@ gx = GX("g17_shiny_charm", video=True)
 gx.boot_debug()
 gx.encounters = False
 C = gx.const
-gx.watch("IsShinyDVs", "DisplayDiploma", "GiveItem")
+gx.watch("IsShinyDVs", "IsLeadShiny", "DisplayDiploma", "GiveItem")
 ok = True
 
 
@@ -26,9 +26,10 @@ def bag_qty(item):
 
 def rolls():
     gx.w8("wIsInBattle", 0)                        # not an alpha context
-    n = gx.hits["IsShinyDVs"]
+    n, lead = gx.hits["IsShinyDVs"], gx.hits["IsLeadShiny"]
     gx.call("RollWildMonDVs")
-    return gx.hits["IsShinyDVs"] - n
+    # (the follower asks IsLeadShiny, which ends in IsShinyDVs, on every OverworldLoop iteration: not a roll)
+    return (gx.hits["IsShinyDVs"] - n) - (gx.hits["IsLeadShiny"] - lead)
 
 
 # ---------------------------------------------------------------- unit

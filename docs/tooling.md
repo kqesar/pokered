@@ -71,7 +71,7 @@ has 14 bytes of room: hooks there stay `callfar`s into their own sections).
 ## ROM size — 2 MB (Batch 6, B6.0c)
 
 The ROM grew from 1 MB (64 banks) to **2 MB (128 banks, `$00-$7f`)** to leave about 1 MiB of
-free ROMX for the follower back views and breeding ([next-batch-plan.md](next-batch-plan.md#batch-6-validated-2026-11-17)).
+free ROMX for the follower views and breeding ([next-batch-plan.md](next-batch-plan.md#batch-6-validated-2026-11-17)).
 MBC3 addresses up to 128 banks with its 7-bit `rROMB` register, so the cartridge type
 `MBC3+TIMER+RAM+BATTERY` (`$10`) is unchanged; only header byte `$0148` changes, from `$05` to `$06`.
 
@@ -79,7 +79,7 @@ MBC3 addresses up to 128 banks with its 7-bit `rROMB` register, so the cartridge
 |-------|--------------|
 | `main.asm`, section `"ROM size"` | 3 bytes (`Rom2MBCheck`: `ldh a, [hLoadedROMBank]` / `ret`) pinned at `ROMX[$7ff0]` of bank `$7f`. `rgblink` writes the file up to the last bank that holds a section, padding the gaps with `-p`; `rgbfix` then derives the size byte from the file size (it only pads up to a *valid* size, it cannot grow a ROM past its last section). Without the section the ROM would stay 1 MB until the first section spilled into bank `$40`, and its size would then jump without notice. |
 | `Makefile` | nothing: `-p 0x00` / `-p 0xff` pad the empty banks, `rgbfix` sets the size byte and both checksums. |
-| `layout.link` | nothing: it pins sections to banks; floating sections go to any bank with room, `rgblink` knows no maximum bank other than the MBC limit. B6.8 pins the four `"Follower Backs"` sections to banks `$40-$41` (empty sections included: a pinned section must exist). Checked by temporary sections: 27 sections of one bank each went to `$2d` ... `$52` and ran through `gx.call`. |
+| `layout.link` | nothing: it pins sections to banks; floating sections go to any bank with room, `rgblink` knows no maximum bank other than the MBC limit. B6.8 pinned the four `"Follower Backs"` sections to banks `$40-$41`; B6.8b replaced them by five `"Follower Views"` sections in banks `$40-$44` (empty sections included: a pinned section must exist). Checked by temporary sections: 27 sections of one bank each went to `$2d` ... `$52` and ran through `gx.call`. |
 | `tools/gx/bank_space.py` | reads the empty banks (`ROMX bank #N: EMPTY` in the map), reports the ROM size, the free bytes below / above `$40` and the empty banks as ranges. |
 | `roms.sha1` | **not updated**: it holds the hashes of the original pokered / pokeblue ROMs and is used only by `make compare`, which the CI runs for the `pret` organization only (`if: github.repository_owner == 'pret'`). In this fork the ROM has differed from those hashes since the first GX batch, so `make compare` fails and is not part of any check. |
 | CI (`.github/workflows/main.yml`) | nothing: it builds with `make`, uploads whatever size the ROMs are. |
@@ -107,7 +107,7 @@ make                                          # both ROMs (the tests need the .g
 GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh [tests]   # default: all of them
 ```
 
-`run_tests.sh` runs `tools/gx/tests/*/*.py`, 146 scripts today, `GX_JOBS` (4) at a time,
+`run_tests.sh` runs `tools/gx/tests/*/*.py`, 150 scripts today (the `make_*` fixture generators and `make_release` helpers among them only print SKIP), `GX_JOBS` (4) at a time,
 one log each, and prints a table with the exit status, the FAIL count and the time of
 every test. Most scripts take seconds to a couple of minutes; the long one is
 `battle-rules/t12_battle_rules.py` (about 10 minutes, thousands of rolls per rule), and
@@ -224,7 +224,7 @@ flowchart LR
 
 Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time, when there were 29 scripts): 0-5 s
 each, `t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
-the job lasts as long as that test. The suite has 135 scripts after B6.6 (many of them
+the job lasts as long as that test. The suite has 150 scripts after B6.8b (many of them
 play menus and clocks, a few tens of seconds each); read the table of `run_tests.sh` for
 the current times. Recording videos is what makes the local runs
 slow: every other frame goes through Pillow and ffmpeg.

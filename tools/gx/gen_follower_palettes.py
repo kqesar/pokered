@@ -11,7 +11,7 @@ Colour 0 (transparent) and colour 3 (black, the outline) keep the PAL_* ones.
 
 Source: the front frame of the overworld sprite of pokeemerald-expansion
 (graphics/pokemon/<name>/overworld.png, with overworld_normal.pal and overworld_shiny.pal;
-same upstream as follower_backs.py, see docs/follower.md). Like follower_backs.py, the
+same upstream as follower_views.py, see docs/follower.md). Like follower_views.py, the
 front frame is stretched onto the icon's bounding box and each icon shade collects the
 source pixels under it. The shade's colour is the mean of the dominant colour family there
 (the palette entries within DIST of the heaviest one), so that a few pixels of another
@@ -36,7 +36,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import follower_backs as fb  # noqa: E402
+import follower_views as fb  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data/pokemon/follower_palettes.asm"
@@ -322,7 +322,7 @@ def sheet(table, path, upstream, cols=3, shiny=False, only=None, tint=None):
     d = ImageDraw.Draw(img)
     for k, (i, name) in enumerate(names):
         cx, cy = (k % cols) * cell_w, (k // cols) * cell_h
-        b1, _ = fb.read_png_frames(fb.OUT / f"{name}.png")
+        b1 = fb.read_png_views(fb.OUT / f"{name}.png")["back"][0]
         icon = fb.icon_frame(name)
         vals = table[i][1]
         ref = reference(upstream, name, False)
