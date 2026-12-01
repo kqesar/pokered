@@ -61,7 +61,7 @@ parameters travel in `d` and `e`; Crystal passes the event in `c`.
 | Event | < 100 | < 200 | >= 200 | Where |
 |-------|------:|------:|-------:|-------|
 | `GAINLEVEL` | +5 | +3 | +2 | level up in battle, Rare Candy |
-| `USEDITEM` | +5 | +3 | +2 | vitamins (PV PLUS, PROTEINE, FER, CARBONE, CALCIUM) |
+| `USEDITEM` | +5 | +3 | +2 | vitamins (PV PLUS, PROTEINE, FER, CARBONE, CALCIUM, ZINC; not when the vitamin has no effect) |
 | `USEDXITEM` | +1 | +1 | 0 | ATTAQUE + / DEFENSE + / VITESSE + / SPECIAL + in battle |
 | `GYMBATTLE` | +3 | +2 | +1 | a battle against a gym leader, the Elite Four or the Champion starts |
 | `LEARNMOVE` | +1 | +1 | 0 | TM taught, Move Tutor |
@@ -179,9 +179,10 @@ the last overworld frame, which is also what Crystal does.
 
 ## Saved data
 
-The block of 7 bytes that was `ds 7` before `wPlayTimeHours` in `wMainData` (padding, always 0:
+The block of 7 bytes that was `ds 7` before `wPlayTimeHours` in `wMainData` (padding, 0:
 WRAM is cleared at boot, and `PrepareOakSpeech` clears `wPlayerName` .. `wBoxDataEnd`
-for a new game, so a save made by any previous build holds zeros there) became:
+for a new game, so a save made by any previous build holds zeros there, **except** the first
+two after a link session, see [below](#the-cable-club-and-the-version-byte)) became:
 
 | Byte | Meaning |
 |------|---------|
@@ -208,11 +209,20 @@ by `save-compat/b5_old_save.py`). `ds 5` no longer exists and `ds 1` (the last o
 the only reserved byte left. A save made with the ROM built before Batch 5 loads and plays;
 `wCurDay` and `wRTCBootStatus` (the clock's other state) are not saved ([day-night.md](day-night.md#hard-constraint-old-saves)).
 
+### The Cable Club and the version byte
+
+The party block the Cable Club receives (424 bytes at `wSerialEnemyDataBlock`) ends on `wGXSaveVersion`, and the `$FE` the
+exchange writes after it lands on `wHappinessStepCount`: in Red / Blue those were padding. Until Batch 7 the next save stored
+the partner's last byte as the version (final review B1). The exchange now keeps both bytes, and a file with the plain checksum
+(6.9 or older) has its version decided from its content, not from that byte: [natures.md](natures.md#version-byte-of-a-plain-file).
+A garbage step count is harmless (any value is a count: the next flip and the next egg cycle move, once).
+
 ### Version scheme
 
 `GX_SAVE_VERSION` (`constants/ram_constants.asm`) is the current format: 1 for
 happiness, 2 for the French nicknames (below), 3 for the SRAM extension block of Batch 6
-([breeding.md](breeding.md#save-v3-b63): both copies zeroed). A new game sets it (`InitPlayerData`). `UpgradeGXSave`
+([breeding.md](breeding.md#save-v3-b63): both copies zeroed), 4 for the EVs and natures of Batch 7 ([natures.md](natures.md): the
+stat exp of every Pokémon becomes EVs, a nature is derived, and the main checksum is keyed). A new game sets it (`InitPlayerData`). `UpgradeGXSave`
 (`engine/pokemon/happiness.asm`) runs after every successful load
 (`TryLoadSaveFile`): a version below the current one gets its upgrade step, then the
 version is raised. A later change of format adds a step there and bumps the constant;
@@ -251,6 +261,13 @@ are 0). The step walks the `wNumHoFTeams` first teams (`HOF_TEAM_CAPACITY`, 50, 
 beyond, the game drops the oldest) and renames the same way; a `$ff` or `0` species is not a
 species, so the end marker and the empty records are skipped by the species check. It
 runs whatever `BIT_HAS_CHANGED_BOXES` says.
+
+Version 3 to 4 (Batch 7, `MigrateToV4`, `engine/pokemon/natures.asm`): every Pokémon struct that does not pass the v4 test
+(party, current box, Day Care slot 1 in WRAM; the 12 PC boxes in SRAM in place; slot 2 of the extension block in its play
+copy) gets its stat exp turned into EVs and a nature. Unlike the steps above it is **not idempotent by nature**
+(converting twice would read EVs as stat exp), so each struct says what it is (the v4 test, [natures.md](natures.md#struct-save-version-4)),
+and `UpgradeGXSave` returns carry: `TryLoadSaveFile` then writes the file at once (`FinishMigration`: party, extension block, main data, with the
+keyed checksum), so the version byte never reaches the file before the structs.
 
 The upgrade only touches WRAM, the SRAM boxes and the Hall of Fame. A save from before Batch 5 has no
 clock either, so CONTINUE asks the time and writes the save at once (B5.6,

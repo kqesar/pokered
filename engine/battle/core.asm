@@ -738,6 +738,8 @@ GiveExpForEnemyMon:
 ; give exp (divided evenly) to the mons that actually fought in battle against the enemy mon that has fainted
 ; if exp all is in the bag, this will be only be half of the stat exp and normal exp, due to the above loop
 .giveExpToMonsThatFought
+	ld a, [wPartyGainExpFlags]
+	ld [wExpAllFighters], a ; GX: the second pass gives these no EVs again (GainEVs)
 	xor a
 	ld [wBoostExpByExpAll], a
 	callfar GainExperience
@@ -4404,16 +4406,9 @@ GetEnemyMonStat:
 	ld a, [wEnemyMonSpecies]
 	ld [wCurSpecies], a
 	call GetMonHeader
-	ld hl, wEnemyMonDVs
-	ld de, wLoadedMonSpeedExp
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hl]
-	ld [de], a
 	pop bc
 	ld b, $0
-	ld hl, wLoadedMonSpeedExp - $b ; this base address makes CalcStat look in [wLoadedMonSpeedExp] for DVs
+	ld hl, wEnemyMonDVs - (MON_DVS - (MON_EVS - 1)) ; this base address makes CalcStat look in wEnemyMonDVs for DVs
 	call CalcStat
 	pop de
 	ret
@@ -6171,14 +6166,9 @@ LoadEnemyMonData:
 	ld a, [hli]
 	ld b, [hl]
 	jr nz, .storeDVs
-	ld a, [wIsInBattle]
-	cp TRAINER_BATTLE
-; fixed DVs for trainer mon
-	ld a, ATKDEFDV_TRAINER
-	ld b, SPDSPCDV_TRAINER
-	jr z, .storeDVs
-; random DVs for wild mon (GX: or all 15 for an alpha)
-	callfar RollWildMonDVs
+; the fixed DVs and the stored nature of a trainer mon, or the random DVs (GX: all 15 for an
+; alpha) and nature of a wild mon
+	callfar PickEnemyMonDVsAndNature
 	jr .gotDVs
 .storeDVs
 	ld hl, wEnemyMonDVs

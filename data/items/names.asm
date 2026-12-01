@@ -118,6 +118,8 @@ ItemNames::
 	li "TYRANOCIVITE"
 	li "GALEKINGITE"
 	li "DRATTAKITE"
+	li "ZINC"
+	li "PIERRE STASE"
 	assert_list_length NUM_ITEMS
 	li "2EME SS"
 	li "1ER SS"

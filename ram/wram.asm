@@ -224,6 +224,10 @@ wSerialPartyMonsPatchList:: ds 200
 
 ; list of indexes to patch with SERIAL_NO_DATA_BYTE after transfer
 wSerialEnemyMonsPatchList:: ds 200
+
+; GX (B7.6): our own party's side channel (Sp. Def EVs, natures), kept while the party is in Gen 1 format
+; for the exchange of the Cable Club; the 480-byte union has the room
+wLinkOwnSideChannel:: ds LINK_SIDE_LENGTH
 ENDU
 
 
@@ -560,7 +564,18 @@ wEnemyMonUnmodifiedSpDef:: dw
 ; Sp. Def of wLoadedMon, for the status screen and the level-up stats box
 wLoadedMonSpDef:: dw
 
-	ds 3
+; The nature byte (NATURE_MASK + BIT_NATURE_V4, as in MON_NATURE) of the enemy battle mon:
+; set by PickEnemyMonDVsAndNature, copied into a caught Pokémon. In the padding of this union
+; member, so it is cleared at battle start; _GivePokemon (a gift for a full party) also
+; sets it outside a battle, see docs/natures.md, "Struct, save version 4".
+wEnemyMonNature:: db
+
+; GiveExpForEnemyMon / ExpShareGiveExp (engine/battle/experience.asm): the party mons that fought,
+; kept across the GainExperience passes (GainEVs skips them in the EXP. ALL item's second pass).
+; Not in wBuffer: a move prompt (TwoOptionMenu_SaveScreenTiles) overwrites wBuffer + 0..29.
+wExpAllFighters:: db
+; ExpShareGiveExp: the party slot being served, cleared at battle start with the rest
+wExpShareSlot:: db
 
 UNION
 ; the amount of damage accumulated by the enemy while biding
@@ -2305,9 +2320,12 @@ wOpponentAfterWrongAnswer:: db
 ; mostly copied from map-specific map script pointer and written back later
 wCurMapScript:: db
 
-; GX: these 7 bytes were unused padding, always 0 in a save made before batch 5
-; (WRAM is zeroed at boot and nothing wrote here). See docs/happiness.md and
-; docs/day-night.md.
+; GX: these 7 bytes were unused padding, 0 in a save made before batch 5, except the
+; first two: the Cable Club exchange overwrote them (the last byte of the partner's block,
+; then $FE) until Batch 7, so a file saved after a link session by any build up to 6.9
+; (or by Red / Blue) can hold anything there. CableClub_DoBattleOrTradeAgain keeps them now,
+; and TryLoadSaveFile does not trust the version of such a file (RepairPlainSaveVersion).
+; See docs/happiness.md and docs/day-night.md.
 ; Format version of the save (GX_SAVE_VERSION, 0 in a save from before batch 5);
 ; bit 7 is the happiness step phase (BIT_HAPPINESS_STEP_PHASE).
 wGXSaveVersion:: db

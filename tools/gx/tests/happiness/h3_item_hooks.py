@@ -91,8 +91,7 @@ for vit in ("PROTEIN", "CALCIUM"):
         bag_clear()
         H.set_all_happy(gx, 33)
         H.set_happy(gx, KADABRA, value)
-        for k in range(10):
-            gx.w8("wPartyMon1HPExp", 0, KADABRA * H.PARTY_STRUCT + k)
+        gx.set_evs(KADABRA, [0] * 6)
         item = gx.give_item(vit, 2)
         use_item_on(item, KADABRA)
         check(f"{vit} at {value}: USEDITEM", H.happy(gx, KADABRA) == H.expected("HAPPINESS_USEDITEM", value),
@@ -100,15 +99,14 @@ for vit in ("PROTEIN", "CALCIUM"):
         check(f"{vit} at {value}: the others untouched",
               all(H.happy(gx, i) == 33 for i in range(6) if i != KADABRA), H.all_happy(gx))
         check(f"{vit} at {value}: used", gx.r8("wBagItems", 1) == 1, gx.r8("wBagItems", 1))
-# a vitamin with no effect (stat exp at the cap) gives nothing
+# a vitamin with no effect (the stat at 252 EVs) gives nothing
 gx.caption = "vitamin without effect"
 bag_clear()
 H.set_all_happy(gx, 150)
-for k in range(0, 10, 2):
-    gx.w8("wPartyMon1HPExp", 100, KADABRA * H.PARTY_STRUCT + k)
+gx.set_evs(KADABRA, [252, 0, 0, 0, 0, 0])
 item = gx.give_item("HP_UP")
 use_item_on(item, KADABRA)
-check("HP UP at the stat exp limit: no effect, no happiness", H.all_happy(gx) == [150] * 6 and gx.r8("wBagItems", 1) == 1,
+check("HP UP at the EV limit: no effect, no happiness", H.all_happy(gx) == [150] * 6 and gx.r8("wBagItems", 1) == 1,
       (H.all_happy(gx), gx.r8("wBagItems", 1)))
 
 # ---------------------------------------------------------------- TM / HM

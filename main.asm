@@ -554,6 +554,25 @@ SECTION "English Nicknames", ROMX
 INCLUDE "engine/pokemon/rename_english_nicks.asm"
 
 
+; CalcStat reads NatureStatEffects with a plain load: the table shares its section (so its bank).
+SECTION "Stats", ROMX
+
+INCLUDE "engine/pokemon/stats.asm"
+INCLUDE "data/pokemon/natures.asm"
+; _CalcStat (stats.asm) is the only plain reader. The status screen reads both tables with BANK() (FarCopyData, GetFarByte).
+ASSERT BANK(NatureStatEffects) == BANK(_CalcStat), "_CalcStat reads NatureStatEffects without a bank switch"
+
+
+; GainEVs reads EVYields with a plain load: the table shares its section (so its bank).
+SECTION "Natures", ROMX
+
+INCLUDE "engine/pokemon/natures.asm"
+INCLUDE "engine/link/link_gx.asm" ; same bank: it calls the routines above without a bank switch
+INCLUDE "data/pokemon/ev_yields.asm"
+ASSERT BANK(EVYields) == BANK(GainEVs), "GainEVs reads EVYields without a bank switch"
+ASSERT BANK(EncodeLinkParty) == BANK(CeilSqrt16), "link_gx.asm calls the routines of natures.asm without a bank switch"
+
+
 ; The ROM is 2 MB (MBC3, banks $00-$7f): this section in the last bank makes rgblink
 ; write every bank, so rgbfix finds 2 MB and sets the header size byte to $06. Floating
 ; sections use the empty banks $40-$7e when the lower ones are full.

@@ -34,15 +34,48 @@ def checksum(data):
     return (~sum(data)) & 0xFF
 
 
+def _v4_key():
+    """GX_V4_CHECKSUM_KEY of constants/ram_constants.asm (read from the source, not from the build)."""
+    m = re.search(r"DEF GX_V4_CHECKSUM_KEY EQU \$([0-9a-fA-F]+)", (REPO / "constants/ram_constants.asm").read_text())
+    return int(m[1], 16) if m else None
+
+
+V4_KEY = _v4_key()
+
+
+def main_sum_kind(sav):
+    """How the main data checksum of a .sav file is stored: "plain" (the complement of the sum: every
+    version up to 3), "keyed" (that XOR GX_V4_CHECKSUM_KEY: written by a build with save version 4),
+    None if neither is right."""
+    start, end = fpos(1, A("sGameData")), fpos(1, A("sGameDataEnd"))
+    want, got = checksum(sav[start:end]), sav[fpos(1, A("sMainDataCheckSum"))]
+    if got == want:
+        return "plain"
+    if V4_KEY is not None and got == want ^ V4_KEY:
+        return "keyed"
+    return None
+
+
 def main_sum_ok(sav):
-    """True if the main data checksum of a .sav file is right."""
-    start, end = fpos(1, A("sGameData")), fpos(1, A("sGameDataEnd"))
-    return sav[fpos(1, A("sMainDataCheckSum"))] == checksum(sav[start:end])
+    """True if the main data checksum of a .sav file is right, plain or keyed (a v4 build reads both)."""
+    return main_sum_kind(sav) is not None
 
 
-def fix_main_sum(sav):
+def fix_main_sum(sav, keyed=False):
+    """Write the main data checksum: the plain one (a file of an old build: the default, so the tests that
+    craft old saves stay as they were) or the keyed one (a file as a v4 build writes it)."""
     start, end = fpos(1, A("sGameData")), fpos(1, A("sGameDataEnd"))
-    sav[fpos(1, A("sMainDataCheckSum"))] = checksum(sav[start:end])
+    sav[fpos(1, A("sMainDataCheckSum"))] = checksum(sav[start:end]) ^ (V4_KEY if keyed else 0)
+
+
+def version(sav):
+    """The save version byte of a .sav (wGXSaveVersion without the step phase bit)."""
+    return sav[fpos(1, A("sMainData")) + A("wGXSaveVersion") - A("wMainDataStart")] & 0x7F
+
+
+def set_version(sav, v):
+    p = fpos(1, A("sMainData")) + A("wGXSaveVersion") - A("wMainDataStart")
+    sav[p] = (sav[p] & 0x80) | v
 
 
 def ext_play(sav):
@@ -95,3 +128,52 @@ def block(tag):
     for i in range(59, GX_EXT_SIZE):
         b[i] = (tag + i) & 0xFF
     return bytes(b)
+
+
+BOX_STRUCT, PARTY_STRUCT = 33, 44
+
+
+def struct_offsets(sav, ext="saved"):
+    """Where every Pokémon struct (33 bytes, the box part) of a .sav is: [(location, index, file offset)]:
+    the party (listed by its count), the current box, Day Care slot 1 (if in use), the 12 PC boxes of SRAM
+    banks 2 and 3 (each with its own count; a count above 20 is a damaged box: none), and slot 2 of the
+    extension block (the `ext` copy, "saved" or "play", if in use). The layout is read from the symbols
+    of the build."""
+    out = []
+    party = fpos(1, A("sPartyData"))
+    for i in range(min(sav[party], 6)):
+        out.append(("party", i, party + A("wPartyMons") - A("wPartyDataStart") + i * PARTY_STRUCT))
+    cur = fpos(1, A("sCurBoxData"))
+    for i in range(sav[cur] if sav[cur] <= 20 else 0):
+        out.append(("curbox", i, cur + A("wBoxMons") - A("wBoxDataStart") + i * BOX_STRUCT))
+    main = fpos(1, A("sMainData"))
+    if sav[main + A("wDayCareInUse") - A("wMainDataStart")]:
+        out.append(("daycare1", 0, main + A("wDayCareMon") - A("wMainDataStart")))
+    for bank, first in ((2, 1), (3, 7)):
+        for k in range(6):
+            b = fpos(bank, A(f"sBox{first + k}"))
+            for i in range(sav[b] if sav[b] <= 20 else 0):
+                out.append((f"box{first + k}", i, b + A("wBoxMons") - A("wBoxDataStart") + i * BOX_STRUCT))
+    blk = fpos(1, A("sGXExtSaved" if ext == "saved" else "sGXExtPlay"))
+    if sav[blk]:
+        out.append(("daycare2", 0, blk + A("sGXDayCare2Mon") - A("sGXExtPlay")))
+    return out
+
+
+def structs(sav, ext="saved"):
+    """Every Pokémon struct of a .sav as (location, index, 33 bytes), see struct_offsets."""
+    return [(loc, i, bytes(sav[o:o + BOX_STRUCT])) for loc, i, o in struct_offsets(sav, ext)]
+
+
+def recalc_box_checksums(sav):
+    """The checksums of the PC boxes as the game writes them (RecalcBoxChecksums): the 6 boxes of each of
+    SRAM banks 2 and 3 as a whole, and each box on its own."""
+    box = A("sBox2") - A("sBox1")
+    for bank in (2, 3):
+        first = A("sBox1")
+        total = fpos(bank, A(f"sBank{bank}AllBoxesChecksum"))
+        sav[total] = checksum(sav[fpos(bank, first):total])
+        ind = fpos(bank, A(f"sBank{bank}IndividualBoxChecksums"))
+        for k in range(6):
+            b = fpos(bank, first) + k * box
+            sav[ind + k] = checksum(sav[b:b + box])

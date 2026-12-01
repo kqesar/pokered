@@ -350,7 +350,7 @@ ENDC
 	xor a
 	ldh [rWBK], a
 	farcall ApplyStatusScreenShinyColors ; GX
-	ret
+	farjp StatusScreenNatureColorsOn ; GX (B7.5): the labels of the stats a nature changes
 
 ; Show pokedex data
 SetPal_Pokedex:

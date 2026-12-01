@@ -1,8 +1,9 @@
 # Batch 7 — Natures and modern EVs (plan)
 
-Status: **draft of 2026-11-29, to validate with the user before any code.** Once validated, the
-decisions and the status table go into [next-batch-plan.md](next-batch-plan.md) (step B7.0), like
-Batches 4-6. Origin: round-1 proposals #9 (natures) and #12 (modern EVs), "Natures: 3 options"
+Status: **validated by the user (decisions of 2026-11-29; Q2, Q4, Q5 answered, the other open questions follow
+the recommendation); built through B7.7.** This page is the design and the reasoning; what the code does today,
+and where it differs from this plan, is [natures.md](natures.md). The decisions and the status table are in [next-batch-plan.md](next-batch-plan.md#batch-7-validated-2026-11-29)
+(step B7.0), where the status of each step is kept up to date. Origin: round-1 proposals #9 (natures) and #12 (modern EVs), "Natures: 3 options"
 table, **option b** chosen by the user on 2026-11-29: the Stat Exp (5 × 2 bytes per Pokémon) become
 Gen 3-style EVs (1 byte per stat), and a freed byte holds a nature drawn at random.
 
@@ -609,8 +610,8 @@ sequenceDiagram
   offset of `wSerialPartyMonsPatchList` (bytes 150-184), after the two lists. Red / Blue / Yellow,
   older GX and Crystal's Time Capsule stop reading at the second terminator. The payload holds no
   `$FE` (EVs ≤ 252, nature `$80-$98`, reserved 0; to revisit when the reserved bytes are used). If
-  the two lists ever reach byte 150 (about 145 `$FE` bytes in the party block), the side channel is
-  left out and the partner derives.
+  the two lists ever reach byte 150 (about 145 `$FE` bytes in the party block), they overwrite the
+  start of the side channel (written first) and the receiver finds no valid channel and derives.
 - **Decoding.** The receiver searches for the magic **after the second terminator** (the received
   block can be shifted by a few bytes, which is why the game already skips leading
   `$00` / `$FD` / `$FE`). Magic, version and sum right: EVs from the squares, the rest from the side
@@ -664,15 +665,15 @@ flowchart LR
 
 | # | Step | Size | Risk | Review | Status |
 |---|------|------|------|--------|--------|
-| B7.0 | This plan validated, Batch 7 section in `next-batch-plan.md`, `make_v3_save.py` and the v3 fixture from the B6.9 build | S | none | | |
-| B7.1 | Data: EV yields, nature tables and names, ZINC and PIERRE STASE items (no effect yet) | S-M | none | | |
-| B7.2 | `CalcStat` / `CalcStats` to ROMX, `CeilSqrt16`, no behaviour change | S | low | | |
-| B7.3 | Save v4: struct, EVs, EV gain, vitamins and ZINC, natures stored (no stat effect yet), migration, migration save, checksum key | L | **high** | Opus xhigh | |
-| B7.4 | Natures in the stats: `CalcStat` modes, enemy paths, Sp. Def EV, Megas, trainer hash, mirror match, party recomputed at migration | M | medium-high | Opus xhigh | |
-| B7.5 | Status screen: nature, colours, DV / EV panel, GEN 1 layout, GX guide text | M | low (visual) | review sheet | |
-| B7.6 | Link cable: wire format, side channel, scripted partner | M-L | **high** | Opus xhigh | |
-| B7.7 | Everstone: the stone, the holder, `CreateEgg` | M | medium | Opus high | |
-| B7.8 | Docs, Opus review of the whole diff, full suite, old-save run, delivery | M | — | Opus xhigh | |
+| B7.0 | This plan validated, Batch 7 section in `next-batch-plan.md`, `make_v3_save.py` and the v3 fixture from the B6.9 build | S | none | | **done** |
+| B7.1 | Data: EV yields, nature tables and names, ZINC and PIERRE STASE items (no effect yet) | S-M | none | | **done** |
+| B7.2 | `CalcStat` / `CalcStats` to ROMX, `CeilSqrt16`, no behaviour change | S | low | | **done** |
+| B7.3 | Save v4: struct, EVs, EV gain, vitamins and ZINC, natures stored (no stat effect yet), migration, migration save, checksum key | L | **high** | Opus xhigh | **done**, reviewed (the findings are fixed; [natures.md](natures.md#after-the-opus-review-of-b73)) |
+| B7.4 | Natures in the stats: `CalcStat` modes, enemy paths, Sp. Def EV, Megas, trainer hash, mirror match, party recomputed at migration | M | medium-high | Opus xhigh | **done**, reviewed, fixes done ([natures.md](natures.md#natures-in-the-stats)) |
+| B7.5 | Status screen: nature, colours, DV / EV panel, GEN 1 layout, GX guide text | M | low (visual) | review sheet | **done** ([natures.md](natures.md#status-screen)) |
+| B7.6 | Link cable: wire format, side channel, scripted partner | M-L | **high** | Opus xhigh | **done**, Opus review pending ([natures.md](natures.md#link-cable-b76)) |
+| B7.7 | Everstone: the stone, the holder, `CreateEgg` | M | medium | Opus high | **done**, reviewed, fixes done ([natures.md](natures.md#everstone)) |
+| B7.8 | Docs, Opus review of the whole diff, full suite, old-save run, delivery | M | — | Opus xhigh | docs **done**; review, suite, old-save run and delivery to do |
 
 ### B7.0 Plan and fixture
 
@@ -697,6 +698,17 @@ Machop 1 Atk, Blissey 3 HP, Gengar 3 SpA, Tentacool 1 SpD); every yield sum is 1
 follow index / 5 and mod 5; the names are the table of [1](#the-25-natures), fit 8 tiles and pass the
 text linter; item names fit 12 characters, ZINC costs 9800.
 
+**As built (B7.1).** Section `"Nature Data"` of `main.asm` (floating ROMX, 611 bytes: `NatureStatEffects` 25,
+`NatureNames` 200, `EVYields` 386), `constants/nature_constants.asm` (nature constants named as in the games,
+`NATURE_STAT_*`, `NATURE_NAME_LENGTH`, `STAT_SP_DEF` = 6). `ev_yields.asm` is generated from PokeAPI's
+`pokemon_stats.csv` pinned at commit `2829e849` of 2026-07-05 (`POKEAPI_REF` in the script; the output does not
+depend on the day it is run): `python -I tools/gx/gen_ev_yields.py <csv dir>` downloads the CSV into the folder if
+missing. The yields: 70 species give 1 EV, 83 give 2, 40 give 3. `ZINC` ($77, ¥9 800, not a key item) and `EVERSTONE`
+($78, key item, price 0) are appended after `SALAMENCITE`; the use pointers of both are `UnusableItem` until B7.3,
+the mart list is untouched (ZINC reaches the shelves in B7.3). The elevator floor ids moved up by two with them
+(they come right after `NUM_ITEMS`; nothing saved uses them). No behaviour change: ROM0 and every pinned bank are
+as before (100 bytes free in ROM0, the 5 `make check` warnings unchanged).
+
 ### B7.2 `CalcStat` to ROMX
 
 **Files:** `home/move_mon.asm` (stubs), new `engine/pokemon/stats.asm` (section "Stats"), `main.asm`;
@@ -706,6 +718,17 @@ text linter; item names fit 12 characters, ZINC costs 9800.
 levels 1, 5, 50, 100 with random DVs and stat exp (party, box via the status screen, wild and
 trainer battle mons, Sp. Def, a Mega), all identical; registers kept; `CeilSqrt16` over 0-65 535
 against Python; `bank_space.py` shows the ROM0 gain.
+
+**As built (B7.2).** Section `"Stats"` of `main.asm` (floating ROMX, `engine/pokemon/stats.asm`): `_CalcStats`,
+`_CalcStat` (the old code, byte for byte; `_CalcStats` calls `_CalcStat` directly, no second bank switch) and
+`CeilSqrt16`. `home/move_mon.asm` keeps two `homecall` stubs, `CalcStats` and `CalcStat` (20 bytes each), so no
+caller changes. Register contract of the stubs: everything the routines kept (`CalcStat`: bc, de, hl; `CalcStats`:
+hl and b, c = 5, de advanced by 10), but `a` and the flags come back as the caller had them (the old code returned
+`a` = 5; no caller reads it, checked for the 14 call sites). **ROM0: 100 -> 345 bytes free
+(245 freed).** The section is 336 bytes (the moved code 285, `CeilSqrt16` 51) and landed in bank `$0b`, which had the room.
+`CeilSqrt16`: in `hl` = x, out `a` = ceil(sqrt(x)), 0 for 0 and 255 for every x above
+65 025 (255 squared); keeps bc, de, hl; clobbers `hMultiplicand`, `hMultiplier` and `hProduct` (it calls `Multiply`
+8 times). Nothing calls it yet: B7.3 (conversion) and B7.6 (link decoding) do, and cap the result at 252.
 
 ### B7.3 Save v4 and EVs
 
@@ -766,6 +789,21 @@ against Python; `bank_space.py` shows the ROM0 gain.
 **Opus review (xhigh):** the struct audit list, the `wMiscBattleData` union exposure, the v4 test,
 the migration order and the power-cut table, the checksum key, every `b` of [3.2](#32-calcstat-contract).
 
+**As built (B7.3).** Documented in [natures.md](natures.md). What differs from the plan above: the new code is one floating
+section, `"Natures"` (`engine/pokemon/natures.asm`, 681 bytes, with `CeilSqrt16` moved there from `Stats`), because
+`CeilSqrt16` returns in `a`, which `callfar` clobbers, so every caller must share its bank; `callfar` also clobbers `b`, `c`
+and `hl`, so `AddVitaminEVs` takes the struct in `de` and reads the stat from `wCurItem`. There is no `save_v4.asm` and no
+`ev_gain.asm`. `PickEnemyMonDVsAndNature` calls `RollWildMonDVs` with `callfar`. **The trainer hash and the mirror match copy
+are in B7.3** (the nature is stored, only its effect waits for B7.4). The Day Care slot 2 is converted in the **play** copy, not
+the saved one (a sealed saved copy would have a wrong checksum for a moment: a cut there empties the slot), and the migration
+save writes the party, then the extension block, then the main data, so that a cut after the block cannot leave a v3
+extension block in a version 4 file. `ConvertBoxMon` computes the new bytes first and writes them in one burst, because a
+struct cut in the middle of its conversion is neither v3 nor v4 (the plan counted it as atomic). `WriteNatureByte` rejects
+a byte that is not a nature (the `wEnemyMonNature` union exposure). The constants are `MON_HP_EV` .. `MON_SPDEF_EV` and the WRAM
+labels `\1HPEV`, `\1AttackEV`, `\1DefenseEV`, `\1SpeedEV`, `\1SpAtkEV`, `\1SpDefEV`, `\1Nature`, `\1Reserved`.
+`b72_calcstat_golden.py` was rewritten for EVs (and `c = 6`), not retired. The old stat exp, struct audit and migration
+tests are in the table of natures.md.
+
 ### B7.4 Natures in the stats
 
 **Files:** `engine/pokemon/stats.asm` (nature multiplier, both modes), `special_split.asm` (c = 6),
@@ -783,6 +821,17 @@ the migration order and the power-cut table, the checksum key, every `b` of [3.2
 
 **Opus review (xhigh):** `CalcStat`, `CalcSpDef`, Megas, the link-battle invariant (stats read from
 structs only).
+
+**As built (B7.4).** Only `stats.asm`, `natures.asm` (`RecalcPartyStats`) and `main.asm` changed in the engine: every other caller of
+`CalcStat` already passed the struct (B7.3), so `special_split.asm`, `mega_evolution.asm`, `add_mon.asm` and the enemy paths needed
+no edit, and the trainer hash and the mirror copy were B7.3's. `_CalcStat` reads the nature from `wEnemyMonNature` (`b` = 0) or the
+struct (`b` not 0) and `NatureEffectOnStat` returns none / raised / lowered after a range check (the marker bit and a value
+below 25, else neutral: B7.3 review N5); the multiplication and the division reuse `Multiply` and `Divide` through a local
+`.divide`. `data/pokemon/natures.asm` moved into the `"Stats"` section (a plain read needs the same bank) and `ev_yields.asm` into
+`"Natures"` with `GainEVs` (B7.3 review N3). `RecalcPartyStats` runs after the party conversion and does not write HP or max HP.
+One thing the plan did not say: a mirror-match mon's stored stats come from its hash nature, its byte from the player's copy; the
+stored stats of an enemy party are read only in link battles (no mirror match there), so the battle mon is computed from the final
+byte and nothing differs in play. Details, tests and budget: [natures.md](natures.md#natures-in-the-stats).
 
 ### B7.5 Status screen
 

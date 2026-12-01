@@ -8,7 +8,9 @@ Real ROMs, only when they are there: $GX_BASE_ROM (the original Pokemon Red, USA
 and the release ROM pokered.gbc of the repo (or $GX_TARGET_ROM): the round trip is byte for byte, and
 the patch is refused on the release ROM itself used as a base.
 make_release.py logic (no ROM): save_compat derived per source from the save versions, a wrong --save-compat
-refused, the French text names the English Red ROM, and every README credit link is in the release credits."""
+refused, the save texts of a version 4 release (converted at the first start, one-way, no NOUVEAU JEU on an older
+version, the .sav / .rtc copy, up to 10 %) and the 6.x texts of a version 3 one unchanged, the French text names the
+English Red ROM, and every README credit link is in the release credits."""
 import hashlib
 import os
 import pathlib
@@ -103,6 +105,35 @@ check("--save-compat ok while the version rose: refused", "wrong" in (exits(MR.c
 check("--save-compat upgrade while the version did not rise: refused", "wrong" in (exits(MR.check_declared, "upgrade", prev, 3) or ""))
 check("--save-compat matching the versions, or break: accepted", exits(MR.check_declared, "ok", prev, 3) is None
       and exits(MR.check_declared, "upgrade", prev, 4) is None and exits(MR.check_declared, "break", prev, 3) is None)
+# the save texts of notes-fr.md (render_texts): a release of save version 4 has its own line for an older source and its own
+# way-back paragraph (docs/release.md "Players"); a release of version 3 keeps the 6.x texts word for word
+def notes(version, save_version, previous):
+    import tempfile
+    rel = {"version": version, "date": "2026-12-02", "sha1": "0" * 40, "crc32": "0" * 8, "rom_size": 1, "save_version": save_version,
+           "save_compat": "upgrade", "notes": [], "patches": []}
+    with tempfile.TemporaryDirectory() as d:
+        MR.render_texts(pathlib.Path(d), rel, MR.with_compat(previous, save_version, "upgrade"))
+        return (pathlib.Path(d) / "notes-fr.md").read_text()
+
+
+history = [{"version": "6.9", "save_version": 3}, {"version": "6.8", "save_version": 3}, {"version": "5.11", "save_version": 2}]
+t70 = notes("7.0", 4, history)
+lines70 = [ln for ln in t70.splitlines() if ln.startswith("- Depuis")]
+want = ("dès le premier lancement de la 7.0", "avant même que tu choisisses", "d'au plus 10 %", "La sauvegarde est détruite",
+        "Copie tes fichiers .sav et .rtc")
+check("notes 7.0: one line per earlier release, each with the version 4 warning", len(lines70) == 3
+      and all(all(w in ln for w in want) for ln in lines70), lines70[:1])
+back = next((ln for ln in t70.splitlines() if ln.startswith("Retour en arrière")), "")
+check("notes 7.0: the way back: older versions call it destroyed, no NOUVEAU JEU there, the copy, and 5.11",
+      all(w in back for w in ("antérieures à la 7.0 la disent détruite", "N'y choisis surtout pas NOUVEAU JEU",
+                              "copie de tes fichiers .sav et .rtc", "5.11")), back)
+t71 = notes("7.1", 4, [{"version": "7.0", "save_version": 4}] + history)
+check("notes 7.1: 7.0 -> 7.1 is `ok`, 6.9 -> 7.1 still names 7.0 as the first one-way version",
+      "**7.0** : " + MR.COMPAT_FR["ok"] in t71 and "dès le premier lancement de la 7.0" in t71
+      and "antérieures à la 7.0 la disent détruite" in t71)
+t69 = notes("6.9", 3, history[1:])
+check("notes of a version 3 release: the 6.x texts unchanged", "- Depuis la **5.11** : " + MR.COMPAT_FR["upgrade"] in t69
+      and MR.OLD_BACK_FR in t69 and "NOUVEAU JEU" not in t69)
 check("the base ROM is named as the English Red", "USA, Europe" in MR.RED["name"] and "Rouge" not in MR.RED["name"], MR.RED["name"])
 readme = (REPO / "README.md").read_text()
 links = set(re.findall(r"\(https://github.com/[^)]+\)", readme.split("## Credits")[1].split("## See also")[0]))

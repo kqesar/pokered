@@ -29,3 +29,12 @@ DEF LINK_STATE_TRADING       EQU $32 ; in a link trade
 DEF LINKBATTLE_RUN       EQU $F
 DEF LINKBATTLE_STRUGGLE  EQU $E
 DEF LINKBATTLE_NO_ACTION EQU $D
+
+; GX side channel of the Cable Club party exchange (Batch 7, B7.6, docs/natures.md "Link cable (B7.6)"): the data a Gen 1 party
+; struct has no room for, sent after the two patch lists (offset LINK_SIDE_OFFSET of the list that is sent)
+DEF LINK_SIDE_VERSION        EQU 4  ; the struct version it describes (save version 4)
+DEF LINK_SIDE_HEADER         EQU 4  ; magic (3 bytes) and version
+DEF LINK_SIDE_PER_MON        EQU 5  ; Sp. Def EV, nature byte, 3 reserved bytes
+DEF LINK_SIDE_PAYLOAD_LENGTH EQU LINK_SIDE_PER_MON * 6 ; PARTY_LENGTH (not defined yet here)
+DEF LINK_SIDE_LENGTH         EQU LINK_SIDE_HEADER + LINK_SIDE_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
+DEF LINK_SIDE_OFFSET         EQU 150

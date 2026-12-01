@@ -75,7 +75,7 @@ StatusScreen:
 	ld a, [wLoadedMonBoxLevel]
 	ld [wLoadedMonLevel], a
 	ld [wCurEnemyLevel], a
-	ld hl, wLoadedMonHPExp - 1
+	ld hl, wLoadedMonHPEV - 1
 	ld de, wLoadedMonStats
 	ld b, $1
 	call CalcStats
@@ -251,29 +251,24 @@ DrawLineBox:
 
 PTile: INCBIN "gfx/font/P.1bpp"
 
+; d = STATUS_SCREEN_STATS_BOX or LEVEL_UP_STATS_BOX.
+; The status screen (page 1) has the same single-row layout for both battle rules (GX, B7.5):
+; the last row of the box holds the nature. Only the level-up box of the GEN 1 rules keeps
+; Gen 1's two-row stats.
 PrintStatsBox:
+	ASSERT STATUS_SCREEN_STATS_BOX == 0
+	ld a, d
+	and a
+	jr z, PrintStatsBoxSplit
 	ld a, [wOptions2]
 	bit BIT_GEN1_BATTLE_RULES, a
 	jr z, PrintStatsBoxSplit
-	ld a, d
-	ASSERT STATUS_SCREEN_STATS_BOX == 0
-	and a
-	jr nz, .LevelUpStatsBox ; battle or Rare Candy
-	hlcoord 0, 8
-	ld b, 8
-	ld c, 8
-	call TextBoxBorder
-	hlcoord 1, 9
-	ld bc, SCREEN_WIDTH + 5 ; one row down and 5 columns right
-	jr .PrintStats
-.LevelUpStatsBox
 	hlcoord 9, 2
 	ld b, 8
 	ld c, 9
 	call TextBoxBorder
 	hlcoord 11, 3
 	ld bc, SCREEN_WIDTH + 4 ; one row down and 4 columns right
-.PrintStats
 	push bc
 	push hl
 	ld de, .StatsText
@@ -305,17 +300,23 @@ PrintStatsBox:
 	next "VIT"
 	next "SPE@"
 
-; Special split: five stats, one per line, value on the same line as its name.
+; Special split: one stat per line, value on the same line as its name. The MODERN rules
+; list five stats (A.SP, D.SP), the GEN 1 rules four (SPE) in the status screen.
 PrintStatsBoxSplit:
+	ld a, [wOptions2]
+	bit BIT_GEN1_BATTLE_RULES, a
+	jr nz, .gen1Rules
 	push de
 	callfar CalcLoadedMonSpDef
 	pop de
+.gen1Rules
 	ld a, d
 	and a
 	jr nz, .levelUpStatsBox ; battle or Rare Candy
 	hlcoord 0, 8
 	lb bc, 8, 8
 	call TextBoxBorder
+	callfar StatusScreenPrintNature ; GX: last row of the box
 	hlcoord 1, 10
 	jr .printStats
 .levelUpStatsBox
@@ -329,7 +330,12 @@ PrintStatsBoxSplit:
 	push af
 	set BIT_SINGLE_SPACED_LINES, a
 	ldh [hUILayoutFlags], a
-	ld de, .StatsText
+	ld de, .StatsTextSplit
+	ld a, [wOptions2]
+	bit BIT_GEN1_BATTLE_RULES, a
+	jr z, .gotText
+	ld de, .StatsTextGen1
+.gotText
 	call PlaceString
 	pop af
 	ldh [hUILayoutFlags], a
@@ -344,6 +350,9 @@ PrintStatsBoxSplit:
 	call .printStat
 	ld de, wLoadedMonSpecial
 	call .printStat
+	ld a, [wOptions2]
+	bit BIT_GEN1_BATTLE_RULES, a
+	ret nz ; GEN 1 rules: no Sp. Def
 	ld de, wLoadedMonSpDef
 .printStat
 	push hl
@@ -354,12 +363,18 @@ PrintStatsBoxSplit:
 	add hl, bc
 	ret
 
-.StatsText:
+.StatsTextSplit:
 	db   "FOR"
 	next "DEF"
 	next "VIT"
 	next "A.SP"
 	next "D.SP@"
+
+.StatsTextGen1:
+	db   "FOR"
+	next "DEF"
+	next "VIT"
+	next "SPE@"
 
 StatusScreen2:
 	ld a, [wCurPartySpecies]

@@ -6,5 +6,7 @@ VitaminStats:
 	li "FOR"
 	li "DEF"
 	li "VIT"
-	li "SPE"
-	assert_list_length NUM_STATS
+	li "ATQ.SPE" ; CALCIUM, as in the battle texts of the special split
+	li "DEF.SPE" ; ZINC
+	assert_list_length NUM_STATS + 1
+	li "SPE" ; CALCIUM with the GEN 1 rules (one Special)

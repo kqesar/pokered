@@ -176,7 +176,7 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld [wMonHIndex], a
 	pop af
 	ld [wPokedexNum], a
-	ld hl, wLoadedMonHPExp - 1
+	ld hl, wLoadedMonHPEV - 1
 	ld de, wLoadedMonStats
 	ld b, $1
 	call CalcStats

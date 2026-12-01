@@ -38,7 +38,7 @@ for rom in ("pokered", "pokered_debug"):
     A = lambda n: sym[n][1]
     B = lambda n: sym[n][0]
     size = const("GX_EXT_SIZE")
-    check(f"{rom}: GX_EXT_SIZE is 128, GX_SAVE_VERSION is 3", size == 128 and const("GX_SAVE_VERSION") == 3,
+    check(f"{rom}: GX_EXT_SIZE is 128, GX_SAVE_VERSION is 4 (3: the block; 4: EVs and natures)", size == 128 and const("GX_SAVE_VERSION") == 4,
           (size, const("GX_SAVE_VERSION")))
     check(f"{rom}: the main data is where it was (sGameData $a598, checksum $b52f, bank 1)",
           A("sGameData") == 0xA598 and A("sMainDataCheckSum") == 0xB52F and A("sGameDataEnd") == 0xB52F
@@ -76,8 +76,9 @@ for rom in ("pokered", "pokered_debug"):
         check(f"{rom}: {r} exists", r in sym)
     # the flags
     consts = re.findall(r"^\tconst (BIT_BREED_\w+)", (REPO / "constants/ram_constants.asm").read_text(), re.M)
-    check(f"{rom}: the 3 flag bits (egg ready, compatible, old woman met) are 0, 1, 2 in this order",
-          consts == ["BIT_BREED_EGG_READY", "BIT_BREED_COMPATIBLE", "BIT_BREED_WOMAN_MET"], consts)
+    check(f"{rom}: the flag bits (egg ready, compatible, old woman met; B7.7: the stone held by slot 1 / 2, given) are 0-5 in this order",
+          consts == ["BIT_BREED_EGG_READY", "BIT_BREED_COMPATIBLE", "BIT_BREED_WOMAN_MET", "BIT_BREED_EVERSTONE_SLOT1",
+                     "BIT_BREED_EVERSTONE_SLOT2", "BIT_BREED_EVERSTONE_GIVEN"], consts)
 
 print("ALL OK" if ok else "FAILURES")
 sys.exit(0 if ok else 1)

@@ -1,4 +1,4 @@
-"""B6.3: a save of every older version becomes version 3 (release ROM, CONTINUE).
+"""B6.3 (updated by B7.3): a save of every older version becomes the current version, 4 (release ROM, CONTINUE).
 
 Four saves, each loaded by the CURRENT release ROM:
   v0     fixtures/b54ff977.sav, written by the last build before Batch 5 (no happiness, English)
@@ -28,6 +28,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
+import nature_tools as N
 import save_tools as S
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
@@ -71,11 +72,11 @@ def untouched(tag, old, new):
 
 
 def compare_regions(gx, tag, skip=()):
-    for r in EXP["regions"]:
+    for r, want in N.converted_regions(EXP["regions"], N.rom_base_stats(gx)):
         if r["name"] in skip:
             continue
         got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
-        bad = [i for i, (g, w) in enumerate(zip(got, r["bytes"])) if g != w]
+        bad = [i for i, (g, w) in enumerate(zip(got, want)) if g != w]
         check(f"{tag}: {r['name']}", not bad, f"{len(got)} bytes" + (f", diffs at {bad[:5]}" if bad else ""))
 
 
@@ -90,7 +91,7 @@ def variant(label, base, version, noisy, rtc=None, tag_no=1):
     check(f"{label}: CONTINUE reaches the overworld", gx.continue_game())
     gx.settle(stable=20)
     gx.snap("1_loaded")
-    check(f"{label}: wGXSaveVersion is GX_SAVE_VERSION (3)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 3,
+    check(f"{label}: wGXSaveVersion is GX_SAVE_VERSION (4)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4,
           gx.r8("wGXSaveVersion"))
     play, saved, csum = ram_ext(gx)
     check(f"{label}: both copies are zero, the saved one has the checksum of zeros ($ff)",
@@ -130,7 +131,7 @@ def variant(label, base, version, noisy, rtc=None, tag_no=1):
     gx.settle(stable=20)
     play, saved, csum = ram_ext(gx)
     check(f"{label}: reload: the play copy is the saved block", play == blk and saved == blk and csum == S.checksum(blk))
-    check(f"{label}: reload: version 3", gx.r8("wGXSaveVersion") & 0x7F == 3)
+    check(f"{label}: reload: version 4", gx.r8("wGXSaveVersion") & 0x7F == 4)
     gx.set_sram(1, S.A("sGXExtPlay"), S.block(9))  # a Pokemon put in the slot, game reset before saving
     gx.reboot()
     check(f"{label}: CONTINUE after the reset", gx.continue_game())

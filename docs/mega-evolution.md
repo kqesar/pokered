@@ -36,8 +36,9 @@ flowchart TD
 ```
 
 - **Stats**: the form's base Attack, Defense, Speed, Sp. Atk and Sp. Def go through
-  the game's own `CalcStat` with the mon's level, DVs and stat exp (the Sp. Def like
-  `CalcSpDef`: the Special DV and stat exp). HP never changes (true of every Mega in
+  the game's own `CalcStat` with the mon's level, DVs, EVs and **nature** (the Sp. Def like
+  `CalcSpDef`: the Special DV, the Sp. Def EV and the nature's Sp. Def column), read from the
+  party struct ([natures.md](natures.md#natures-in-the-stats)). HP never changes (true of every Mega in
   the main series). The unmodified stats are replaced, then the current stats are
   recomputed from them with the stat stages, burn / paralysis and badge boosts, so a
   boosted mon keeps its boosts.
@@ -107,8 +108,9 @@ Names are the official French ones and fit 12 characters (`data/items/names.asm`
 
 `tools/gx/tests/mega-evolution/b46_mega.py` (video): START refused without the GEMME
 SESAME; "◆MEGA X" / "◆MEGA Y" / none; the mega evolution of Mewtwo X (texts, form,
-stats equal to the Gen 1 formula on the form's base stats, HP unchanged, types,
+stats equal to the formula (EVs, nature) on the form's base stats, HP unchanged, types,
 HUD ◆, party data untouched); START refused afterwards; switched out and back: mega
 again; post-game Lance's Mega Salamence (text, types, ◆, stats from the formula);
+the 20 forms with a nature are in `natures/b74_battle.py` ([natures.md](natures.md#tests));
 Oak gives the GEMME SESAME once, then offers his battle; the 4F counters (10 + 10
 stones, a purchase at ¥9800).

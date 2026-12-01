@@ -8,12 +8,13 @@ fighting or catching.
 |-|----------------|-------|
 | Level | from the encounter table | +5 (100 at most) |
 | DVs | random | Defense, Speed and Special 15, Attack 15 (male, genderless) or the highest female Attack DV (female): best stats for its level, HP DV 15 unless female |
+| Nature | uniform random | uniform random, as any wild Pokémon ([natures.md](natures.md#nature-sources)): an alpha is strong through its DVs and level, not its nature |
 | Intro | "Un NOSFERAPTI sauvage apparaît!" | "Un NOSFERAPTI ALPHA apparaît!" (the adjective follows the name; a 10-letter name leaves no room for "sauvage") |
 | Gender | from the DVs | drawn like a plain mon's ratio (see [breeding.md](breeding.md#alphas)) |
 | HUD | | **α** after the level and the gender mark, for the whole battle (`PlaceEnemyHUDMarks`, glyph `$de` of the font, next to the shiny ★ and the Mega ◆ in `$dd-$df`) |
 | Cry | species cry | pitch lowered by $10, length +12.5 %: slightly deeper, still recognizable (a first version used $40 and +25 %, which shifted high notes by up to 7 semitones: the species could not be recognized) |
 | EXP | ×1 | ×1.5 (same boost as trainer battles, stacks with the traded-mon boost) |
-| Caught | | keeps its DVs: the best stats its gender allows (Defense, Speed, Special 15; Attack 15, or the female maximum) |
+| Caught | | keeps its DVs: the best stats its gender allows (Defense, Speed, Special 15; Attack 15, or the female maximum), and the nature it was drawn with |
 
 Only random encounters can be alphas (grass, water, caves, Safari Zone): fishing,
 static encounters (Snorlax, legendaries, gifts) and trainer Pokémon never are. An

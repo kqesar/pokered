@@ -1,7 +1,7 @@
 """B6.5: a save of the build before B6.3 (version 2: no slot 2) with the two Day Care slots (release ROM).
 
 fixtures/v2_205ed4d4.sav has a mon in the gentleman's slot and four mons in the party. After CONTINUE:
-  - version 3, both copies of the extension block empty (the old woman's slot is empty), the gentleman's
+  - version 4 (3 when it was written), both copies of the extension block empty (the old woman's slot is empty), the gentleman's
     mon still there;
   - the gentleman gives it back (fee = (levels + 1) x 100), the old woman keeps BULBASAUR, the gentleman PIKACHU;
   - 4 steps: both slots gain 1 + badges exp per step;
@@ -49,7 +49,7 @@ def into_room(gx):
 old = (FIX / "v2_205ed4d4.sav").read_bytes()
 gx = load("b65_old_save", FIX / "v2_205ed4d4.sav", FIX / "v2_205ed4d4.rtc")
 C = gx.const
-check("version 3", gx.r8("wGXSaveVersion") & 0x7F == 3)
+check("version 4 (the migration of Batch 7 on a version 2 file)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4)
 check("both copies of the block are empty", not any(gx.sram(1, S.A("sGXExtPlay"), 128)) and not any(gx.sram(1, S.A("sGXExtSaved"), 128)))
 s1 = D.slot1(gx)
 check("the gentleman's mon of the old save is there, the old woman's slot is empty",

@@ -1,12 +1,13 @@
 """B6.3: a New Game does not inherit the extension block of the previous game (release ROM).
 
-A version 3 save with a block in both copies (the v2 fixture, version set to 3). NEW GAME is
+A version 4 save (keyed checksum; the v2 fixture with its version set to 4: a version 3 file would be migrated and written
+at once by the load, which this test is not about) with a block in both copies. NEW GAME is
 chosen on the main menu and Oak's speech is played to the end:
   - the PLAY copy is zero (InitPlayerData clears it), the SAVED copy is still the old block
     with its checksum, nothing else of the old file's SRAM moved;
   - the game is reset before saving: CONTINUE loads the old save and its block is the play
     copy again (the old game was never overwritten);
-  - a new game saved over the old one: the saved copy is zero with the checksum $ff, version 3,
+  - a new game saved over the old one: the saved copy is zero with the checksum $ff, version 4,
     main checksum right."""
 import json
 import os
@@ -67,15 +68,15 @@ def new_game(tag):
 
 
 base = bytearray(V2)
-base[S.fpos(1, S.A("sMainData")) + S.A("wGXSaveVersion") - S.A("wMainDataStart")] = 3
-S.fix_main_sum(base)
+S.set_version(base, 4)
+S.fix_main_sum(base, keyed=True)
 S.set_ext(base, play=BLK, saved=BLK)
 (TMP / "base.sav").write_bytes(bytes(base))
 BANK1_REST = (S.fpos(1, S.A("sGXExtChecksum")) + 1, S.fpos(1, 0xC000))
 
 gx = new_game("b63_new_game_1")
 gx.snap("1_new_game")
-check("new game: wGXSaveVersion = 3", gx.r8("wGXSaveVersion") & 0x7F == 3, gx.r8("wGXSaveVersion"))
+check("new game: wGXSaveVersion = 4", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4, gx.r8("wGXSaveVersion"))
 check("new game: the play copy is zero", not any(gx.sram(1, S.A("sGXExtPlay"), S.GX_EXT_SIZE)))
 check("new game: the saved copy and its checksum are still the old block",
       gx.sram(1, S.A("sGXExtSaved"), S.GX_EXT_SIZE) == BLK and gx.sram(1, S.A("sGXExtChecksum"))[0] == S.checksum(BLK))
@@ -100,7 +101,7 @@ gx.stop_save(TMP / "new.sav", TMP / "new.rtc")
 gx.close()
 new = (TMP / "new.sav").read_bytes()
 check("the new save: main checksum right", S.main_sum_ok(new))
-check("the new save: version 3", new[S.fpos(1, S.A("sMainData")) + S.A("wGXSaveVersion") - S.A("wMainDataStart")] & 0x7F == 3)
+check("the new save: version 4, the keyed checksum", S.version(new) == 4 and S.main_sum_kind(new) == "keyed")
 check("the new save: both copies zero, checksum $ff",
       not any(S.ext_play(new)) and not any(S.ext_saved(new)) and S.ext_sum(new) == 0xFF)
 check("the new save: bank 1 after the block is the old one", new[BANK1_REST[0]:BANK1_REST[1]] == base[BANK1_REST[0]:BANK1_REST[1]])

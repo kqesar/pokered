@@ -8,8 +8,15 @@ TryLoadSaveFile:
 	jr c, .badsum
 	call LoadPartyAndDexData
 	jr c, .badsum
+	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp GX_SAVE_VERSION + 1
+	jr nc, .badsum ; GX: a file of a newer build (a future version) is refused like a damaged one
 	callfar UpgradeGXSave ; GX: an older save gets the current format (batch 5)
+	push af ; its carry: the save was migrated
 	call LoadGXExtData ; GX: the saved extension block becomes the play copy (batch 6)
+	pop af
+	call c, FinishMigration ; GX: version 4 is written at once (docs/natures.md)
 	ld a, $2 ; good checksum
 	jr .done
 .badsum
@@ -37,24 +44,10 @@ LoadMainData:
 	ld a, BANK("Save Data")
 	ld [rRAMB], a
 ; It is defined here because it refers to the same labels as the two lines below.
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
-	jp z, .checkSumMatched
-
-; If the computed checksum didn't match the saved on, try again.
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call CheckMainChecksum
 	jp nz, CheckSumFailed
+	call RepairPlainSaveVersion ; GX: before anything reads the version byte
 
-.checkSumMatched
 	ld hl, sPlayerName
 	ld de, wPlayerName
 	ld bc, NAME_LENGTH
@@ -86,12 +79,7 @@ LoadCurrentBoxData:
 	ld [rRAMG], a
 	ld a, BANK("Save Data")
 	ld [rRAMB], a
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call CheckMainChecksum
 	jr nz, CheckSumFailed
 	ld hl, sCurBoxData
 	ld de, wBoxDataStart
@@ -105,12 +93,7 @@ LoadPartyAndDexData:
 	ld [rRAMG], a
 	ld a, BANK("Save Data")
 	ld [rRAMB], a
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call CheckMainChecksum
 	jp nz, CheckSumFailed
 	ld hl, sPartyData
 	ld de, wPartyDataStart
@@ -123,6 +106,32 @@ LoadPartyAndDexData:
 	and a
 	jp GoodCheckSum
 
+; GX: the main checksum of version 4 is stored XOR GX_V4_CHECKSUM_KEY, so that a build that does not
+; know version 4 (its checksum is the plain one) refuses the file. This build reads both (an old save
+; has the plain one) and writes the keyed one, whatever the version in the file: even a version 3 file
+; with a version 4 party, as FinishMigration leaves it for a moment, must not load in an old build.
+; Z if the checksum of the file is right (either form).
+CheckMainChecksum:
+	ld hl, sGameData
+	ld bc, sGameDataEnd - sGameData
+	call CalcCheckSum
+	ld c, a
+	ld a, [sMainDataCheckSum]
+	cp c
+	ret z
+	xor GX_V4_CHECKSUM_KEY
+	cp c
+	ret
+
+; The keyed main checksum of the file (SRAM bank of the save data selected).
+SealMainChecksum:
+	ld hl, sGameData
+	ld bc, sGameDataEnd - sGameData
+	call CalcCheckSum
+	xor GX_V4_CHECKSUM_KEY
+	ld [sMainDataCheckSum], a
+	ret
+
 CheckSumFailed:
 	scf
 	; fallthrough
@@ -131,6 +140,79 @@ GoodCheckSum:
 	ld a, RAMG_SRAM_DISABLE ; (not xor a: preserve flags)
 	ld [rRAMG], a
 	ret
+
+; GX: a file with the plain main checksum was written by a build of version 3 or older (every version 4
+; build seals the keyed one), and up to 6.9 the Cable Club exchange overwrote the version byte with a
+; byte of the partner's data before the next save. So the byte of such a file is not trusted
+; (docs/natures.md "Version byte of a plain file"):
+; - above 3 it can only be that garbage: the file is taken as version 3;
+; - below 3 the file is taken as version 3 if its extension block is one a version 3 build wrote
+;   (IsV3ExtBlock), else the byte stands (a real older file, or an empty block: no proof either way).
+; The new byte goes into the file with the plain checksum it implies, so the migration (and a power cut
+; in it) sees one consistent version 3 file. Bit 7, the happiness step phase, is kept.
+; SRAM enabled, the save bank selected, the checksum already checked (either form).
+RepairPlainSaveVersion:
+	ld hl, sGameData
+	ld bc, sGameDataEnd - sGameData
+	call CalcCheckSum
+	ld hl, sMainDataCheckSum
+	cp [hl]
+	ret nz ; keyed: a version 4 build, whose exchange keeps the byte
+	ld a, [sGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp GX_LAST_PLAIN_SAVE_VERSION
+	ret z
+	jr nc, .repair
+	call IsV3ExtBlock
+	ret nz
+.repair
+	ld hl, sGXSaveVersion
+	ld a, [hl]
+	ld b, a
+	and 1 << BIT_HAPPINESS_STEP_PHASE
+	or GX_LAST_PLAIN_SAVE_VERSION
+	ld c, a
+	ld a, [sMainDataCheckSum] ; the complement of the sum: replacing b by c lowers it by c - b
+	add b
+	sub c
+	ld [hl], c
+	ld [sMainDataCheckSum], a ; right after the byte (a cut between the two stores: "file destroyed")
+	ret
+
+; Z if the saved extension block is one that a version 3 or later build wrote: its checksum right, the
+; reserved bytes 0 (no build writes them), and not empty (a version 3 build that loads an older file
+; writes the empty block at once, ResetGXExtData, before the file is ever saved with version 3).
+; Cartridge RAM never written passes only with 69 zero bytes and a matching checksum.
+IsV3ExtBlock:
+	ld hl, sGXExtSaved
+	ld bc, GX_EXT_SIZE
+	call CalcCheckSum
+	ld hl, sGXExtChecksum
+	cp [hl]
+	ret nz
+	ld hl, sGXExtSaved
+	lb bc, GX_EXT_SIZE - (sGXExtReserved - sGXExtPlay), sGXExtReserved - sGXExtPlay
+	xor a
+.used
+	or [hl]
+	inc hl
+	dec c
+	jr nz, .used
+	and a
+	jr z, .empty
+	xor a
+.reserved
+	or [hl]
+	inc hl
+	dec b
+	jr nz, .reserved
+	and a
+	ret
+.empty
+	inc a ; nz
+	ret
+	ASSERT BANK(sGXExtSaved) == BANK(sGameData), "IsV3ExtBlock reads the block in the save bank"
+	ASSERT sGXExtReserved > sGXExtPlay && sGXExtReserved < sGXExtPlay + GX_EXT_SIZE
 
 TryLoadSaveFileIgnoreChecksum: ; unreferenced
 ; don't update wSaveFileStatus upon success or failure
@@ -220,10 +302,7 @@ SaveMainData:
 
 	ldh a, [hTileAnimations]
 	ld [sTileAnimations], a
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld [sMainDataCheckSum], a
+	call SealMainChecksum
 	xor a
 	ld [rRAMG], a
 	ret
@@ -237,10 +316,7 @@ SaveCurrentBoxData:
 	ld de, sCurBoxData
 	ld bc, wBoxDataEnd - wBoxDataStart
 	call CopyData
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld [sMainDataCheckSum], a
+	call SealMainChecksum
 	xor a
 	ld [rRAMG], a
 	ret
@@ -258,13 +334,27 @@ SavePartyAndDexData:
 	ld de, sMainData
 	ld bc, wPokedexSeenEnd - wPokedexOwned
 	call CopyData
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld [sMainDataCheckSum], a
+	call SealMainChecksum
 	xor a
 	ld [rRAMG], a
 	ret
+
+; TryLoadSaveFile, a save that UpgradeGXSave migrated: the second Day Care slot is converted in the
+; play copy of the extension block, then the whole file is written. Nothing has been played since
+; the load, so the order is free, and it is chosen so that a power cut at any point still loads right
+; (docs/natures.md, "The migration save and a power cut"): the party first, the extension block second, the main data
+; (which holds the version byte, and the current box) last. A cut leaves
+; - after the party: version 3 and a v4 party, the next load converts again and skips the party;
+; - after the block: version 3 and a v4 party and block, the same;
+; - during a copy: a wrong checksum ("file destroyed"), as a cut in any save of this game.
+; The checksum written each time is the keyed one, so an old build never reads the half-written file.
+FinishMigration:
+	callfar ConvertDayCare2Play
+	ld a, $2
+	ld [wSaveFileStatus], a
+	call SavePartyAndDexData
+	call SaveGXExtData
+	jp SaveMainData ; (it copies the current box too: SaveCurrentBoxData would write the same)
 
 SaveGameData::
 	ld a, $2
@@ -669,12 +759,7 @@ CheckPreviousSaveFile:
 	ld a, [sPlayerName]
 	and a
 	jr z, .next
-	ld hl, sGameData
-	ld bc, sGameDataEnd - sGameData
-	call CalcCheckSum
-	ld c, a
-	ld a, [sMainDataCheckSum]
-	cp c
+	call CheckMainChecksum
 	jr nz, .next ; return z set if save data is corrupted
 	ld hl, sMainData + (wPlayerID - wMainDataStart) ; player ID
 	ld a, [hli]

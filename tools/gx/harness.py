@@ -949,6 +949,59 @@ class GX:
         ok = self.wait_until(lambda: self.cur_map() != m, max_frames)
         return self.wait_ready(extra=30) and ok
 
+    # ---------------------------------------------------------------- EVs and natures (save version 4)
+    def mon_addr(self, slot, where="party"):
+        """Address of the struct of party / current box mon `slot` ("party", "box"), the Day Care mon
+        ("daycare", slot ignored) or the enemy party ("enemy")."""
+        if where == "daycare":
+            return self.addr("wDayCareMon")
+        base, size = {"party": ("wPartyMon1", 44), "box": ("wBoxMon1", 33), "enemy": ("wEnemyMon1", 44)}[where]
+        return self.addr(base) + slot * size
+
+    def evs(self, slot, where="party"):
+        """The 6 EVs (HP, Atk, Def, Spe, SpA, SpD) of a mon, bytes 17-22 of its struct."""
+        a = self.mon_addr(slot, where) + self.const("MON_EVS")
+        return [self.mem(a + i) for i in range(6)]
+
+    def set_evs(self, slot, evs, where="party"):
+        a = self.mon_addr(slot, where) + self.const("MON_EVS")
+        for i, v in enumerate(evs):
+            self.set_mem(a + i, v)
+
+    def nature_byte(self, slot, where="party"):
+        return self.mem(self.mon_addr(slot, where) + self.const("MON_NATURE"))
+
+    def nature(self, slot, where="party"):
+        """The nature (0-24) of a mon; the marker bit is checked separately (assert_v4_structs)."""
+        return self.nature_byte(slot, where) & self.const("NATURE_MASK")
+
+    def struct33(self, slot, where="party"):
+        a = self.mon_addr(slot, where)
+        return bytes(self.mem(a + i) for i in range(33))
+
+    def v4_struct_failures(self):
+        """Every Pokémon struct of WRAM (party, current box, Day Care slot 1) that does not pass the v4 test:
+        a nature byte $80-$98 and 3 reserved bytes at 0. Returns [(where, slot, raw bytes)]."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import nature_tools as N
+        bad = []
+        lists = [("party", self.r8("wPartyCount"), 6), ("box", self.r8("wBoxCount"), 20)]
+        if self.r8("wDayCareInUse"):
+            lists.append(("daycare", 1, 1))
+        for where, n, cap in lists:
+            for i in range(min(n, cap)):
+                raw = self.struct33(i, where)
+                if not N.is_v4(raw):
+                    bad.append((where, i, raw))
+        return bad
+
+    def assert_v4_structs(self):
+        """True if every Pokémon struct of WRAM passes the v4 test (prints the first failures)."""
+        bad = self.v4_struct_failures()
+        for where, i, raw in bad[:3]:
+            print(f"  not v4: {where} {i}: {raw.hex()}")
+        return not bad
+
     # ---------------------------------------------------------------- battle
     def in_battle(self):
         return self.r8("wIsInBattle") != 0

@@ -3,7 +3,7 @@
 Living checklist for the "bike / run / special split / moves update / new Pokémon" batch.
 Updated as work progresses so another session can resume from here. This is the log of the
 first batch (2026-10-13): where a later batch changed a decision, the line says so and links the
-current page. Batch 5 (French, happiness, day / night) is summarised at the end.
+current page. Batches 5 to 7 (French, happiness, day / night; gender, eggs, follower views; natures and EVs) are summarised at the end.
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 
@@ -25,7 +25,8 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
   party/box structs (and therefore save compatibility for parties) stay untouched.
   - The existing `Special` stat becomes Sp. Atk.
   - Sp. Def is **computed** from a new ROM table `BaseSpecialDefense` (1 byte per dex
-    number) + the Special DV + Special stat exp (exactly what Gen 2 does).
+    number) + the Special DV + Special stat exp (exactly what Gen 2 does). **Batch 7:** the sixth EV
+    replaces the shared stat exp and the nature applies ([special-split.md](special-split.md)).
   - Battle-only WRAM: `w{BattleMon,EnemyMon}SpDef`, `w{Player,Enemy}MonUnmodifiedSpDef`,
     `w{Player,Enemy}MonSpDefMod` (10 bytes).
   - Option off → damage uses the defender's Special as in Gen 1.
@@ -202,8 +203,20 @@ Steps B6.0 - B6.9 of [next-batch-plan.md](next-batch-plan.md#batch-6-validated-2
 - [x] **Release pipeline**: BPS patches against the English Red, checked upgrade path from 5.11 ([release.md](release.md))
 - Final review of the whole batch (`~/Pokemon-GX/reviews/b6-final-review.md`): its findings are fixed in the commits after the follower views; 150 test scripts.
 
+### 8. Batch 7 (from 2026-11-29): natures and modern EVs
+
+Steps B7.0 - B7.7 of [next-batch-plan.md](next-batch-plan.md#batch-7-validated-2026-11-29); design in [batch7-natures-plan.md](batch7-natures-plan.md), as built in [natures.md](natures.md). Not delivered yet: the run on a real save and the delivery (B7.8); the reviews are done and fixed.
+
+- [x] **Data** (B7.1, B7.2): EV yields from PokeAPI, the 25 natures with French names, ZINC and PIERRE STASE; `CalcStat` moved to ROMX (ROM0 100 -> 345 bytes free)
+- [x] **Save v4** (B7.3): six EVs and a nature byte in the struct (same sizes), EV gain with the caps 252 / 510, vitamins and ZINC, migration of every Pokémon of an old save (PC boxes, party, both Day Care slots, eggs), keyed main checksum so older builds refuse the file ([natures.md](natures.md#migration-save-version-4), [happiness.md](happiness.md#version-scheme))
+- [x] **Natures in the stats** (B7.4): +10 % / -10 % after the +5, wild, trainer (hash), mirror match, Megas, Sp. Def with its own EV, the party recomputed at the migration
+- [x] **Status screen** (B7.5): the nature, red / blue labels, the DV / EV panel with the total ([status-screen.md](status-screen.md))
+- [x] **Link cable** (B7.6): the Gen 1 wire format plus a side channel, so Red / Blue / Yellow still trade with GX ([natures.md](natures.md#link-cable-b76))
+- [x] **Everstone** (B7.7): PIERRE STASE from the Day Care old woman, the holder's nature goes to the egg ([breeding.md](breeding.md#everstone-b77))
+- Reviews: B7.3, B7.4, B7.6, B7.7 and the whole batch reviewed and fixed (the final review found that the Cable Club exchange overwrote the save version: fixed at the source, and a 6.x file is identified by its content, [natures.md](natures.md#version-byte-of-a-plain-file)); 173 test scripts.
+
 ## Next batch
 
-Batch 7 (natures and EVs): [batch7-natures-plan.md](batch7-natures-plan.md).
+The next batch is not planned yet. Follow-ups of Batch 7: [next-ideas.md](next-ideas.md#follow-ups-of-batch-7).
 
 Detailed plan: [next-batch-plan.md](next-batch-plan.md).

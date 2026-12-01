@@ -2,7 +2,7 @@
 START in the FIGHT menu shows "◆MEGA X", then "◆MEGA Y", then nothing; a move with
 MEGA X on: the sparkles, the form's pic and colors, "a MEGA-EVOLUE!", the ◆ mark
 in the HUD; its stats are the form's base stats through the Gen 1 formula (level,
-DVs, stat exp; HP unchanged), its types the form's; START is refused afterwards
+DVs, EVs; HP unchanged), its types the form's; START is refused afterwards
 (once per battle); it is mega again when sent back in; the party data never
 changes. Without the KEY STONE, START is refused. A post-game Champion mega evolves
 his starter."""
@@ -10,6 +10,7 @@ import math
 import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
+import nature_tools as N
 
 gx = GX("b46_mega", video=True)
 gx.boot_debug()
@@ -34,24 +35,25 @@ for m in re.finditer(r"; (MEGA_\w+)\n\tdb (\w+), (\w+)\n\tdb\s+(\d+),\s+(\d+),\s
 
 def party_mon(slot=0):
     base = gx.addr("wPartyMon1") + slot * 44
-    exp = [gx.mem(base + 0x11 + 2 * i) << 8 | gx.mem(base + 0x12 + 2 * i) for i in range(5)]  # MON_HP_EXP..
+    exp = gx.evs(slot)  # HP, Atk, Def, Spe, SpA, SpD EVs
     dv = gx.mem(base + 0x1B) << 8 | gx.mem(base + 0x1C)
     level = gx.mem(base + 0x21)
     return exp, dv, level
 
 
-def gen1_stat(base, dv, statexp, level):
-    return ((base + dv) * 2 + math.ceil(math.isqrt(statexp) if math.isqrt(statexp) ** 2 == statexp else math.sqrt(statexp)) // 4) * level // 100 + 5
+def gen1_stat(base, dv, ev, level):
+    return ((base + dv) * 2 + ev // 4) * level // 100 + 5
 
 
 def expected_stats(form, slot=0):
     exp, dv, level = party_mon(slot)
     atk_dv, def_dv, spd_dv, spc_dv = dv >> 12, dv >> 8 & 15, dv >> 4 & 15, dv & 15
     a, d, s, sa, sd = forms[form]["stats"]
-    # stat exp: HP, Atk, Def, Spd, Spc (the Special one also feeds Sp. Def)
-    return [gen1_stat(a, atk_dv, exp[1], level), gen1_stat(d, def_dv, exp[2], level),
-            gen1_stat(s, spd_dv, exp[3], level), gen1_stat(sa, spc_dv, exp[4], level),
-            gen1_stat(sd, spc_dv, exp[4], level)]
+    nat = gx.nature_byte(slot)  # B7.4: the mon's nature applies to the form's stats (Atk, Def, Spe, SpA, SpD columns)
+    # EVs: HP, Atk, Def, Spe, SpA, SpD (Sp. Def has its own EV, the Special DV is shared)
+    return [N.apply_nature(gen1_stat(a, atk_dv, exp[1], level), nat, 0), N.apply_nature(gen1_stat(d, def_dv, exp[2], level), nat, 1),
+            N.apply_nature(gen1_stat(s, spd_dv, exp[3], level), nat, 2), N.apply_nature(gen1_stat(sa, spc_dv, exp[4], level), nat, 3),
+            N.apply_nature(gen1_stat(sd, spc_dv, exp[5], level), nat, 4)]
 
 
 def battle_stats():
@@ -140,7 +142,7 @@ gx.until_called("DisplayBattleMenu", "a", max_frames=2000)
 gx.until_called(MENU, None, max_frames=120)
 gx.tick(10)
 gx.snap("4_after_turn")
-check("party data untouched (species, types, DVs, stat exp, level, stats)", party_fixed() == party_fixed(party0))
+check("party data untouched (species, types, DVs, EVs, level, stats)", party_fixed() == party_fixed(party0))
 
 gx.caption = "Once per battle"
 open_fight()
@@ -229,15 +231,16 @@ check("enemy form recorded", gx.r8("wEnemyMegaForm") == C("MEGA_SALAMENCE") and 
 check("enemy types DRAGON / FLYING", (gx.r8("wEnemyMonType1"), gx.r8("wEnemyMonType2")) == tuple(C("DRAGON", "FLYING")))
 check("◆ in the enemy's HUD", gx.tile(10, 1) == 0xDD, hex(gx.tile(10, 1)))
 base = gx.addr("wEnemyMon1")                       # (SALAMENCE, swapped first)
-sexp = [gx.mem(base + 0x11 + 2 * i) << 8 | gx.mem(base + 0x12 + 2 * i) for i in range(5)]
+sexp = [gx.mem(base + 0x11 + i) for i in range(6)]  # the 6 EVs
 dv = gx.mem(base + 0x1B) << 8 | gx.mem(base + 0x1C)
 lvl = gx.r8("wEnemyMonLevel")
 a_, d_, sp_, sa_, sd_ = forms["MEGA_SALAMENCE"]["stats"]
-exp_e = [gen1_stat(a_, dv >> 12, sexp[1], lvl), gen1_stat(d_, dv >> 8 & 15, sexp[2], lvl),
-         gen1_stat(sp_, dv >> 4 & 15, sexp[3], lvl), gen1_stat(sa_, dv & 15, sexp[4], lvl),
-         gen1_stat(sd_, dv & 15, sexp[4], lvl)]
+enat = gx.mem(base + C("MON_NATURE"))             # the trainer's hash nature applies to the form's stats (B7.4)
+exp_e = [N.apply_nature(gen1_stat(a_, dv >> 12, sexp[1], lvl), enat, 0), N.apply_nature(gen1_stat(d_, dv >> 8 & 15, sexp[2], lvl), enat, 1),
+         N.apply_nature(gen1_stat(sp_, dv >> 4 & 15, sexp[3], lvl), enat, 2), N.apply_nature(gen1_stat(sa_, dv & 15, sexp[4], lvl), enat, 3),
+         N.apply_nature(gen1_stat(sd_, dv & 15, sexp[5], lvl), enat, 4)]
 got_e = [gx.r16("wEnemyMonUnmodifiedAttack", 2 * i) for i in range(4)] + [gx.r16("wEnemyMonUnmodifiedSpDef")]
-check("enemy stats: MEGA SALAMENCE's base stats through the Gen 1 formula", got_e == exp_e, f"{got_e} expected {exp_e}")
+check("enemy stats: MEGA SALAMENCE's base stats through the Gen 1 formula with the nature", got_e == exp_e, f"{got_e} expected {exp_e}")
 gx.until_called("DisplayBattleMenu", "a", max_frames=3000)
 gx.tick(20)
 gx.snap("7_enemy_mega_turn")

@@ -128,6 +128,8 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const TYRANITARITE  ; $74
 	const AGGRONITE     ; $75
 	const SALAMENCITE   ; $76
+	const ZINC          ; $77 ; GX: vitamin for the Special Defense EVs (docs/batch7-natures-plan.md)
+	const EVERSTONE     ; $78 ; GX: key item, the nature of the Day Care parent that holds it passes to the egg
 DEF FIRST_MEGA_STONE EQU VENUSAURITE
 DEF LAST_MEGA_STONE EQU SALAMENCITE
 DEF NUM_ITEMS EQU const_value - 1

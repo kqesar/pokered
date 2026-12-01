@@ -1,3 +1,8 @@
+; the player data block of the exchange: preamble, name, party count, species list, structs, OT names,
+; nicknames, then 3 bytes past the nicknames (424 bytes)
+DEF SERIAL_PLAYER_DATA_BLOCK_LENGTH EQU SERIAL_PREAMBLE_LENGTH + NAME_LENGTH + 1 + PARTY_LENGTH + 1 + \
+	(PARTYMON_STRUCT_LENGTH + NAME_LENGTH * 2) * PARTY_LENGTH + 3
+
 ; performs the appropriate action when the player uses the gameboy on the table in the Colosseum or Trade Center
 ; In the Colosseum, it starts a battle. In the Trade Center, it displays the trade selection screen.
 ; Before doing either action, it swaps random numbers, trainer names and party data with the other gameboy.
@@ -67,6 +72,7 @@ CableClub_DoBattleOrTradeAgain:
 	ld a, b
 	or c
 	jr nz, .zeroEnemyPartyLoop
+	callfar EncodeLinkParty ; GX: the party in Gen 1 format for the exchange (docs/natures.md)
 	ld hl, wPartyMons - 1
 	ld de, wSerialPartyMonsPatchList + 10
 	ld bc, 0
@@ -128,12 +134,28 @@ CableClub_DoBattleOrTradeAgain:
 	call Serial_ExchangeBytes
 	ld a, SERIAL_NO_DATA_BYTE
 	ld [de], a
+; GX: the last byte received lands on wGXSaveVersion and the $FE written after the block on
+; wHappinessStepCount, two saved bytes that were padding in Gen 1 (docs/happiness.md "The Cable Club
+; and the version byte"):
+; both are kept across the exchange, or the next save would store the partner's byte as the version.
+	ld hl, wGXSaveVersion
+	ld a, [hli]
+	ld b, [hl]
+	ld c, a
+	push bc
 	ld hl, wSerialPlayerDataBlock
 	ld de, wSerialEnemyDataBlock
-	ld bc, SERIAL_PREAMBLE_LENGTH + NAME_LENGTH + 1 + PARTY_LENGTH + 1 + (PARTYMON_STRUCT_LENGTH + NAME_LENGTH * 2) * PARTY_LENGTH + 3
+	ld bc, SERIAL_PLAYER_DATA_BLOCK_LENGTH
 	call Serial_ExchangeBytes
 	ld a, SERIAL_NO_DATA_BYTE
 	ld [de], a
+	pop bc
+	ld hl, wGXSaveVersion
+	ld a, c
+	ld [hli], a
+	ld [hl], b
+	ASSERT wSerialEnemyDataBlock + SERIAL_PLAYER_DATA_BLOCK_LENGTH - 1 == wGXSaveVersion, "link block end moved: which saved bytes does it hit?"
+	ASSERT wHappinessStepCount == wGXSaveVersion + 1
 	ld hl, wSerialPartyMonsPatchList
 	ld de, wSerialEnemyMonsPatchList
 	ld bc, 200
@@ -256,6 +278,7 @@ CableClub_DoBattleOrTradeAgain:
 	ld hl, wEnemyMons + (SERIAL_PREAMBLE_BYTE - 1)
 	dec c
 	jr nz, .unpatchEnemyMonsLoop
+	callfar DecodeLinkParties ; GX: our party and the partner's back to save version 4 (docs/natures.md)
 	ld a, LOW(wEnemyMonOT)
 	ld [wUnusedNamePointer], a
 	ld a, HIGH(wEnemyMonOT)

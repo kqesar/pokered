@@ -16,11 +16,14 @@ MACRO box_struct
 \1Moves::      ds NUM_MOVES
 \1OTID::       dw
 \1Exp::        ds 3
-\1HPExp::      dw
-\1AttackExp::  dw
-\1DefenseExp:: dw
-\1SpeedExp::   dw
-\1SpecialExp:: dw
+\1HPEV::       db ; save version 4: EVs (docs/natures.md), the stat exp of v3
+\1AttackEV::   db
+\1DefenseEV::  db
+\1SpeedEV::    db
+\1SpAtkEV::    db
+\1SpDefEV::    db
+\1Nature::     db
+\1Reserved::   ds 3
 \1DVs::        dw
 \1PP::         ds NUM_MOVES
 ENDM

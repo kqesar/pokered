@@ -70,8 +70,13 @@ best = max(((n, c) for c in grid for n in [next(i for i in range(40) if not grid
            key=lambda t: t[0])
 length, (cx, cy) = best
 for gx in pair:
+    # walk_to steps one tile per button press: at 60 fps a press overshoots by a tile (docs/overworld-60fps), which once
+    # walked the 60 fps player through the door of its house; both get to the start cell at 30 fps, then the option is set
+    gx.w8("wOptions3", 0)
     gx.walk_to(cx, cy)
     gx.settle(stable=20)
+for gx, fps in ((left, 0), (right, 1)):
+    gx.w8("wOptions3", fps)
 caption("Walk")
 tick(30)
 runs = (("Walk", [], "right", 16), ("Run (hold B)", ["b"], "left", 8))

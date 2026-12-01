@@ -85,8 +85,19 @@ def flags(gx):
     return bool(f >> BIT_EGG_READY & 1), bool(f >> BIT_COMPATIBLE & 1), steps, comp
 
 
-def set_flags(gx, egg=False, compatible=False, steps=0, compat=0):
-    gx.set_sram(1, gx.addr("sGXBreedFlags"), bytes([egg << BIT_EGG_READY | compatible << BIT_COMPATIBLE, steps, compat]))
+BIT_EVERSTONE_SLOT1, BIT_EVERSTONE_SLOT2, BIT_EVERSTONE_GIVEN = 3, 4, 5
+
+
+def raw_flags(gx):
+    """The whole sGXBreedFlags byte (the PIERRE STASE bits included)."""
+    return gx.sram(1, gx.addr("sGXBreedFlags"))[0]
+
+
+def set_flags(gx, egg=False, compatible=False, steps=0, compat=0, given=True, held=0):
+    """given: the old man has already given the PIERRE STASE (B7.7: he gives it at his first talk, so the
+    tests that talk to him start from "given"); held: the PIERRE STASE bits 3-4 (1 = slot 1, 2 = slot 2, 3 = both)."""
+    gx.set_sram(1, gx.addr("sGXBreedFlags"), bytes([egg << BIT_EGG_READY | compatible << BIT_COMPATIBLE
+                                                    | held << BIT_EVERSTONE_SLOT1 | given << BIT_EVERSTONE_GIVEN, steps, compat]))
 
 
 def slot_bytes(gx, species, dvs=(0, 0), moves=(33, 0, 0, 0), otid=0x1234, level=20, name="TEST", ot="OT"):

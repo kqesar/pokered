@@ -107,7 +107,7 @@ make                                          # both ROMs (the tests need the .g
 GX_PYTHON=/tmp/gxvenv/bin/python GX_WORKDIR=/tmp/gxwork tools/gx/run_tests.sh [tests]   # default: all of them
 ```
 
-`run_tests.sh` runs `tools/gx/tests/*/*.py`, 150 scripts today (the `make_*` fixture generators and `make_release` helpers among them only print SKIP), `GX_JOBS` (4) at a time,
+`run_tests.sh` runs `tools/gx/tests/*/*.py`, 171 scripts after Batch 7 (the 4 `make_*` fixture generators among them only print SKIP), `GX_JOBS` (4) at a time,
 one log each, and prints a table with the exit status, the FAIL count and the time of
 every test. Most scripts take seconds to a couple of minutes; the long one is
 `battle-rules/t12_battle_rules.py` (about 10 minutes, thousands of rolls per rule), and
@@ -142,7 +142,17 @@ by the release ROM of commit `205ed4d4` (the build just before B6.3: happiness b
 Bulbasaur nicknamed `BULBASAUR`, a Day Care mon, no SRAM extension block). Rebuilt by
 `save-compat/make_v2_save.py --regenerate`. `b63_v3_migration.py`, `b63_corruption.py`, `b63_new_game.py`
 and `b63_power_cut.py` ([breeding.md](breeding.md#save-v3-b63)) derive their saves from it. Each later save version gets
-its own fixture the same way, made from the commit just before the change.
+its own fixture the same way, made from the commit just before the change: `save-compat/fixtures/v3_14480da6.sav` + `.rtc` + `.json`
+(made by `make_v3_save.py --regenerate` from the release 6.9 build, 87 Pokémon, 9 eggs, both Day Care slots, two Hall of Fame teams) is the input of every
+Batch 7 migration test ([natures.md](natures.md#migration-save-version-4)).
+
+**Helpers added by Batch 7.** Two Python modules write the rules again, independently of the assembly, so that a test compares the ROM
+with a model and not with itself: `tools/gx/nature_tools.py` (the stat formula with EVs and nature, the EV gain and vitamins, `DerivedNature`, the trainer hash,
+the v3 to v4 struct conversion, and `run_in_wram` for the small test programs) and `tools/gx/link_tools.py` (the Cable Club wire format and the scripted `Partner`
+of the harness); `save_tools.py` gains the keyed checksum (plain or keyed, read from `GX_V4_CHECKSUM_KEY`) and the struct walkers. `gen_ev_yields.py` is a generator like the others (`python -I`,
+writes only `data/pokemon/ev_yields.asm`), with one difference worth knowing: it reads PokeAPI's `pokemon_stats.csv` **pinned at a commit**
+(`POKEAPI_REF`), so a re-run gives the same table on any day. `GX_POKEAPI=<csv dir>` makes `natures/b71_data.py` compare the ROM with
+that CSV through an independent unpacking; without it the comparison is skipped.
 
 ### Pitfall: the MBC3 clock in PyBoy
 
@@ -224,7 +234,7 @@ flowchart LR
 
 Measured locally (2026-10-16, `GX_VIDEO=0`, 4 at a time, when there were 29 scripts): 0-5 s
 each, `t12_battle_rules` (4000 rolls per rule, statistical checks) about 10 minutes, so
-the job lasts as long as that test. The suite has 150 scripts after B6.8b (many of them
+the job lasts as long as that test. The suite had 150 scripts after B6.8b (171 after Batch 7) (many of them
 play menus and clocks, a few tens of seconds each); read the table of `run_tests.sh` for
 the current times. Recording videos is what makes the local runs
 slow: every other frame goes through Pillow and ffmpeg.

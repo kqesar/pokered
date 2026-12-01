@@ -59,7 +59,7 @@ ReadGeneratedTrainer:
 	ld a, e
 	ret
 
-; mirror match: the player's party, same species, levels and moves
+; mirror match: the player's party, same species, levels, moves and natures
 .mirror
 	xor a
 .mirrorLoop
@@ -118,10 +118,24 @@ ReadGeneratedTrainer:
 	pop hl
 	ld bc, NUM_MOVES
 	call CopyData
+; and the nature (AddPartyMon gave the copy a trainer's)
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1Nature
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld a, [hl]
+	push af
+	ld a, [wEnemyPartyCount]
+	dec a
+	ld hl, wEnemyMon1Nature
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	pop af
+	ld [hl], a
 .mirrorNext
 	ld a, [wWhichPokemon]
 	inc a
-	jr .mirrorLoop
+	jp .mirrorLoop
 
 ; Returns in b the highest level in the player's party.
 HighestPartyLevel:

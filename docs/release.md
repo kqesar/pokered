@@ -49,8 +49,13 @@ uncommitted files cannot leak in. `--ref` defaults to `HEAD`; the commit is reco
 
 The first patch release is **6.8** (HEAD `82f8394c`: B6.8 done, B6.9 colours in; local annotated tag `gx-6.8` on that commit, not pushed). The build handed out
 before the patches, on 2026-11-17, is registered as **5.11** (Batch 5 complete, commit `ee879cef`,
-release ROM SHA1 `09f1ac171b322317cc697fe1655172e18f3e7ef7`, save version 2). Work after `82f8394c`
-(follower views in four directions, B6.8b) ships in the next release.
+release ROM SHA1 `09f1ac171b322317cc697fe1655172e18f3e7ef7`, save version 2).
+
+The second is **6.9** (commit `14480da6`: Batch 6 complete, B6.9 final review fixes in; local annotated tag
+`gx-6.9`, not pushed; release ROM SHA1 `0d14b2a12ec17b24bd86e2ff4f3bd673079c98e6`, save version 3). Its patches:
+full 734 115 bytes; 6.8 to 6.9 44 016 bytes, `save ok` (`GX_SAVE_VERSION` stays 3, `ram/sram.asm` unchanged since
+6.8); 5.11 to 6.9 165 614 bytes, `upgrade`. `delivered_upgrade.py` and `release_bps.py` (with the real ROMs) pass against
+6.9. Work after `14480da6` (Batch 7: natures and EVs, save version 4) ships in the next release, `7.x`.
 
 ## Cutting a release
 
@@ -76,7 +81,7 @@ For `~/Pokemon-GX/releases/6.9/` it writes:
 | `pokemon-gx-6.9.bps` | full patch, original Red to this build |
 | `pokemon-gx-OLD-to-6.9.bps` | one **upgrade** patch from each earlier release (every release is rebuilt for this, see below) |
 | `checksums.txt` | SHA1 of the base, of the result and of each patch |
-| `notes-fr.md` | French notes for the players: what is new, the base ROM (English Red), which patch to take, the save line per earlier release, the way back, the credits (RHH pokeemerald-expansion, Polished Crystal, pokecrystal, PokeAPI, … as in `README.md`; a test keeps the two in step) and the fan-made, non-affiliated line |
+| `notes-fr.md` | French notes for the players: what is new, the base ROM (English Red), which patch to take, the save line per earlier release (the crossing to save version 4 has its own, one-way wording), the way back, the credits (RHH pokeemerald-expansion, Polished Crystal, pokecrystal, PokeAPI, … as in `README.md`; a test keeps the two in step) and the fan-made, non-affiliated line |
 | `release.json` | the same, machine-readable |
 
 and rewrites `~/Pokemon-GX/releases/releases.json`, the index for the web page: `schema`, `base`,
@@ -150,14 +155,25 @@ save file of the delivered 5.11 build, but not a played game: its party, box, Da
 
 - CONTINUE works; the 16 byte regions of the save (names, ID, party, nicknames, OTs, money, badges,
   options, bag, box, Day Care) are identical, the clock stays set and runs;
-- `wGXSaveVersion` is 3; START > SAUVER writes a file whose main checksum and extension-block checksum
+- `wGXSaveVersion` is the current one (4 since Batch 7; the Pokémon structs are converted, [natures.md](natures.md)); START > SAUVER writes a file whose main checksum (keyed since version 4) and extension-block checksum
   are right; reloading it gives the same regions and the same version;
-- **the way back** (a save with an empty extension block, **no egg**, no second Day Care mon): the
-  delivered 5.11 ROM (rebuilt from `ee879cef`, SHA1 checked) opens that version 3 save and plays it; the
-  extension block is outside its checksum, and the run prints whether a save by 5.11 left it as found (an
-  `INFO` line, not an assertion); the 6.8 ROM reloads the result with the same regions.
+- **the way back, closed by Batch 7**: the delivered 5.11 ROM (rebuilt from `ee879cef`, SHA1 checked) reads the version 4
+  file as damaged ("file destroyed", no CONTINUE) and leaves it untouched; the current ROM loads it again. Up to
+  version 3 (Batch 6) the old ROM played a save without an egg (the extension block is outside its checksum).
 
-**The way back is not supported.** It was run only on a save without Batch 6 data. With an egg in the party
+**Evidence for 7.0 (`upgrade`, version 3 -> 4, one-way).** `GX_SAVE_VERSION` is 4 ([natures.md](natures.md#migration-save-version-4)):
+the file is converted and written **at the main menu**, before CONTINUE, with a keyed checksum that every older build reads as
+damaged. `--save-note` cites `save-compat/b73_v4_migration.py` (the 6.9 fixture against a Python model, byte for byte; v0, v1, v2),
+`b73_power_cut.py`, `b73_downgrade.py` (the 6.9 build refuses the v4 file untouched), `delivered_upgrade.py` (the delivered 5.11 save
+up, and refused by 5.11 after), and the final review's B1 tests: `save-compat/b7f_plain_version.py` (a 6.x file whose version byte
+a link session overwrote loads as version 3) and `natures/b7f_link_clobber.py` (the exchange keeps the byte; a 6.9 file written
+after a link session loads in 7.0). `make_release.py` gives the 3 -> 4 crossing its own French line and way-back paragraph
+(`V4_UPGRADE_FR`, `V4_BACK_FR`): converted at the first start, "La sauvegarde est détruite !" on an older version, no NOUVEAU
+JEU there (it overwrites the file without asking), keep the `.sav` / `.rtc`, stats within 10 %. A release of version 3 or
+below keeps the 6.x texts word for word (`tooling/release_bps.py`). Before cutting it, run `tooling/release_bps.py` with
+`GX_BASE_ROM` (the real-ROM half, local only).
+
+**The way back was never supported** (and since Batch 7 it is refused, by the keyed checksum, [natures.md](natures.md#checksum-key-and-no-way-back)). It was run only on a save without Batch 6 data. With an egg in the party
 5.11 would misbehave, by reading the code and not by a run: it has no `EGG` species (`$C5`), so it reads the
 name, icon and cry tables out of range, treats the hatch counter as happiness (it raises it), and a Pokémon Center
 `HealParty` gives the egg HP. Back on 6.x that egg has HP above 0, which breaks the invariant of
@@ -190,7 +206,7 @@ player never to go back to 5.11 after 6.x, and nothing claims the save survives 
 >
 > 1. **Avant tout, copie ton fichier `.sav`** **et** le fichier d'horloge `.rtc` s'il y en a un en lieu sûr.
 > 2. Place la nouvelle ROM **dans le même dossier que l'ancienne sauvegarde et avec le même nom de base** : `pokemon-gx.gbc` + `pokemon-gx.sav`. Un autre nom, c'est une nouvelle partie vide.
-> 3. Au premier « CONTINUER », une sauvegarde d'une ancienne version est convertie automatiquement. Ça ne marche que dans ce sens : une fois ta partie jouée avec la nouvelle version, ne la rouvre pas avec une ancienne (elle ignorerait les œufs et la deuxième place de la Pension). **Ne reviens jamais à la 5.11 après avoir joué en 6.x** : ce n'est pas pris en charge et les œufs pourraient être abîmés. Les notes de chaque version disent si la mise à jour change le format.
+> 3. Une sauvegarde d'une ancienne version est convertie automatiquement. Depuis la 7.0, la conversion a lieu **dès le premier lancement**, quand le menu CONTINUER / NOUVEAU JEU s'affiche, avant même que tu choisisses quoi que ce soit : chaque Pokémon reçoit une nature, qui peut changer certaines de ses statistiques d'au plus 10 %. Ça ne marche que dans ce sens : une fois convertie, ta sauvegarde ne s'ouvre plus avec une version plus ancienne, qui affiche « La sauvegarde est détruite ! ». **N'y choisis surtout pas NOUVEAU JEU** : la première sauvegarde de cette nouvelle partie écraserait la tienne sans rien demander. Pour revenir en arrière, il faut la copie de l'étape 1. **Ne reviens jamais à la 5.11 après avoir joué en 6.x** : ce n'est pas pris en charge et les œufs pourraient être abîmés. Les notes de chaque version disent si la mise à jour change le format.
 > 4. L'horloge : comme pour une vraie cartouche, l'émulateur doit garder l'heure réelle ; le jeu te la demande à la première ouverture.
 
 The URL was fetched on 2026-11-30: the page is Rom Patcher JS v3.5, lists BPS among its formats and

@@ -8,7 +8,7 @@ get the modern rules.
 
 | Rule | GEN 1 | MODERN |
 |------|-------|--------|
-| Special stat | one Special stat | Sp. Atk / Sp. Def split ([special-split.md](special-split.md)) |
+| Special stat | one Special stat (the Sp. Atk column of the nature applies to it) | Sp. Atk / Sp. Def split ([special-split.md](special-split.md)) |
 | Physical / special | by type (Fire, Water, Grass, Electric, Psychic, Ice, Dragon, Ghost, Fairy are special) | by move, Gen 4+ split (44 special moves) |
 | Critical hits | from base Speed (up to ~25 %, high-crit moves ×8); Focus Energy *divides* the rate by 4 (bug) | 1/24, high-crit move 1/8, Focus Energy 1/2, both 100 % (Gen 6+ stages) |
 | Accuracy 100 % | can miss (255/256) | never misses |
@@ -19,11 +19,16 @@ get the modern rules.
 | Catch formula | Gen 1 (status = flat bonus, HP/12 or HP/8) | Gen 3+ (HP ratio, ball ×1 / ×1.5 / ×2, status ×1.5 / ×2.5) |
 | Counter | Normal / Fighting moves | physical moves |
 
-Not tied to the option: the Gen 6+ type chart ([type-chart.md](type-chart.md)) and the
-latest move data are always on.
+Not tied to the option: the Gen 6+ type chart ([type-chart.md](type-chart.md)), the
+latest move data, and since Batch 7 the **natures and EVs** ([natures.md](natures.md)) are always on. The GEN 1
+rules only change what the split touches: the Special is one stat, so it takes the nature's Sp. Atk column and
+the Sp. Def column goes unused (the Sp. Def is still computed, with its own EV). The status screen shows the
+nature under both rule sets; only the level-up box keeps Gen 1's layout.
 
 Link battles always use GEN 1: each Game Boy computes the battle locally, so two
-different settings would desynchronise it. Every rule asks `ModernRulesActive`
+different settings would desynchronise it. For the same reason a link battle never recomputes the partner's
+stats from its EVs and nature: they are read from the struct it sent, so a nature cannot make the two
+Game Boys disagree ([natures.md](natures.md#natures-in-the-stats)). Every rule asks `ModernRulesActive`
 (`home/battle_rules.asm`), which returns "Gen 1" when `wLinkState` is
 `LINK_STATE_BATTLING`.
 

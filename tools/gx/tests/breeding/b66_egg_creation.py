@@ -18,6 +18,7 @@ import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 import breeding_tools as B
+import nature_tools as N
 
 gx = GX("b66_egg_creation", video=False, feature="breeding")
 gx.boot_debug()
@@ -37,7 +38,7 @@ EGG, NIDORAN_F, NIDORAN_M, DITTO = C("EGG"), C("NIDORAN_F"), C("NIDORAN_M"), C("
 male, female = (0xFF, 0xFF), (0x00, 0x00)
 MOVE_PP, MOVE_LENGTH = C("MOVE_PP"), C("MOVE_LENGTH")
 F = {k: C(k) for k in ("MON_SPECIES", "MON_HP", "MON_BOX_LEVEL", "MON_STATUS", "MON_HAPPINESS", "MON_MOVES", "MON_OTID", "MON_EXP",
-                       "MON_DVS", "MON_PP", "MON_LEVEL", "MON_MAXHP")}
+                       "MON_DVS", "MON_PP", "MON_LEVEL", "MON_MAXHP", "MON_NATURE")}
 NEW = 5      # the egg is added after 5 mons
 
 
@@ -48,14 +49,14 @@ def exp_l5(idx):
     return a * n ** 3 // b + c * n * n + d * n - e
 
 
-def stats_l5(idx, dvs):
-    """MaxHP, Attack, Defense, Speed, Special of a level 5 mon with no stat exp."""
+def stats_l5(idx, dvs, nature=0):
+    """MaxHP, Attack, Defense, Speed, Special of a level 5 mon with no EVs and this nature byte (B7.4)."""
     base = rom.base_stats(idx)
     atk, df, spd, spc = dvs[0] >> 4, dvs[0] & 15, dvs[1] >> 4, dvs[1] & 15
     hp_dv = (atk & 1) << 3 | (df & 1) << 2 | (spd & 1) << 1 | (spc & 1)
     out = [((base[0] + hp_dv) * 2) * 5 // 100 + 5 + 10]
-    for b, dv in zip(base[1:], (atk, df, spd, spc)):
-        out.append(((b + dv) * 2) * 5 // 100 + 5)
+    for i, (b, dv) in enumerate(zip(base[1:], (atk, df, spd, spc))):
+        out.append(N.apply_nature(((b + dv) * 2) * 5 // 100 + 5, nature, i))
     return out
 
 
@@ -76,16 +77,17 @@ def egg_species_model(m1, m2, nidoran_roll=0):
     return e
 
 
-def make(m1, m2, dv_bytes=(0x35, 0x62), roll=0):
+def make(m1, m2, dv_bytes=(0x35, 0x62), roll=0, nature_draw=7):
     """Both parents in the slots, 5 mons in the party; runs CreateEgg with the random values: [the Nidoran roll if
-    the mother is Nidoran F] + the two bytes of the DVs (the second value drawn is the Attack / Defense byte).
+    the mother is Nidoran F] + the two bytes of the DVs (the second value drawn is the Attack / Defense byte), then the nature of Batch 7 (a draw
+    of 7 by default: nature 7).
     Returns (registers, the 44 bytes of the egg, the forced RNG)."""
     B.clear_slots(gx)
     B.put_slot(gx, 1, m1["species"], dvs=m1["dvs"], otid=m1["otid"], moves=m1["moves"])
     B.put_slot(gx, 2, m2["species"], dvs=m2["dvs"], otid=m2["otid"], moves=m2["moves"])
     B.set_party_size(gx, NEW)
     mother = (m1, m2)[rom.mother((m1["species"], m1["dvs"]), (m2["species"], m2["dvs"]))]
-    values = ([roll] if (rom.egg_species(mother["species"]) or 0) == NIDORAN_F else []) + [dv_bytes[1], dv_bytes[0]]
+    values = ([roll] if (rom.egg_species(mother["species"]) or 0) == NIDORAN_F else []) + [dv_bytes[1], dv_bytes[0], nature_draw]
     regs, r = B.call_forced(gx, "CreateEgg", values)
     return regs, B.party_mon(gx, NEW), r
 
@@ -125,8 +127,8 @@ for a, b, want, label in CASES:
           and gx.r8("wPartyCount") == 6 and not regs["F"] & 0x10, regs["F"])
     check(f"{label}: 0 HP, no status, hatch counter {rom.cycles(C(want))} cycles in the happiness byte",
           e["hp"] == 0 and e["status"] == 0 and e["happiness"] == rom.cycles(C(want)) != 0, (e["hp"], e["happiness"]))
-    check(f"{label}: exp of level 5, the stats of level 5 with its DVs {e['dvs']}", e["exp"] == exp_l5(C(want)) and e["stats"] == stats_l5(C(want), e["dvs"]),
-          (e["exp"], exp_l5(C(want)), e["stats"], stats_l5(C(want), e["dvs"])))
+    check(f"{label}: exp of level 5, the stats of level 5 with its DVs {e['dvs']}", e["exp"] == exp_l5(C(want)) and e["stats"] == stats_l5(C(want), e["dvs"], raw[F["MON_NATURE"]]),
+          (e["exp"], exp_l5(C(want)), e["stats"], stats_l5(C(want), e["dvs"], raw[F["MON_NATURE"]])))
     ot = bytes(gx.mem(gx.addr("wPartyMonOT") + NEW * 11 + i) for i in range(11))
     nick = bytes(gx.mem(gx.addr("wPartyMonNicks") + NEW * 11 + i) for i in range(11))
     check(f"{label}: OT = the player (name and ID), the name OEUF", ot == name and e["otid"] == pid and nick[:5] == bytes([0x8E, 0x84, 0x94, 0x85, 0x50]),
@@ -134,7 +136,10 @@ for a, b, want, label in CASES:
     check(f"{label}: PP = the base PP of each move, nothing for an empty slot", all(
         e["pp"][i] == (rom.byte("Moves", (e["moves"][i] - 1) * MOVE_LENGTH + MOVE_PP) if e["moves"][i] else 0) for i in range(4)),
         (e["moves"], e["pp"]))
-    check(f"{label}: no random draw left over, none missing", r.overrun == 0 and r.used == 2, (r.used, r.overrun))
+    check(f"{label}: no random draw left over, none missing (2 DV bytes, 1 nature)", r.overrun == 0 and r.used == 3, (r.used, r.overrun))
+    check(f"{label}: the egg's nature is the draw (7), with the v4 marker, 0 EVs, 3 reserved zeros",
+          raw[C("MON_NATURE")] == 0x80 | 7 and raw[C("MON_EVS"):C("MON_EVS") + 6] == bytes(6) and raw[C("MON_NATURE") + 1:C("MON_NATURE") + 4] == bytes(3),
+          raw[17:27].hex())
 
 # ---------------------------------------------------------------- Pokédex bits, the parents' slots
 for lead, want in (("PIDGEY", "PIDGEY"), ("PIKACHU", "PICHU")):

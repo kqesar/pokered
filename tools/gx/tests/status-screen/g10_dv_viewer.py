@@ -1,6 +1,6 @@
-"""G10: DV panel on the status screen (video): SELECT on page 1 shows
-the panel, SELECT again brings the boxes back unchanged, A goes on to page 2;
-from the START menu and from a battle."""
+"""G10: DV / EV panel on the status screen (video): SELECT on page 1 shows
+the panel (B7.5: DVs and EVs; the nature and its colours are in b75_nature_screen.py), SELECT again
+brings the boxes back unchanged, A goes on to page 2; from the START menu and from a battle."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 
@@ -21,10 +21,10 @@ def check(name, cond, detail=""):
 # Mewtwo: Atk 9, Def 14, Spd 5, Spc 7 -> HP DV = 1 0 1 1 (lowest bits) = 11
 gx.w8("wPartyMon1DVs", 0x9E)
 gx.w8("wPartyMon1DVs", 0x57, 1)
-STAT_EXP = (65535, 0, 1234, 300, 12345)
-for i, v in enumerate(STAT_EXP):
-    gx.w16("wPartyMon1HPExp", v, 2 * i)
-EXPECTED = [f"     {n:<3}  {dv:>2}" for n, dv in zip(("PV", "FOR", "DEF", "VIT", "SPE"), (11, 9, 14, 5, 7))]
+EVS = (252, 0, 117, 17, 111, 3)  # total 500
+gx.set_evs(0, EVS)
+EXPECTED = [[n, str(dv), str(ev)] for n, dv, ev in zip(("PV", "FOR", "DEF", "VIT", "A.SP", "D.SP"),
+                                                       (11, 9, 14, 5, 7, 7), EVS)]
 
 
 def bottom():
@@ -40,8 +40,9 @@ def panel_round_trip(label):
     rows = [gx.screen_text(1, row, 18).rstrip() for row in range(9, 17)]
     print("\n".join(rows))
     gx.snap(f"{label}_2_panel")
-    check(f"{label}: panel header", rows[0] == "        DV", repr(rows[0]))
-    check(f"{label}: DVs only (no stat exp)", rows[2:7] == EXPECTED, rows[2:7])
+    check(f"{label}: panel header", rows[0].split() == ["DV", "EV"], repr(rows[0]))
+    check(f"{label}: DV and EV of the six stats", [r.split() for r in rows[1:7]] == EXPECTED, rows[1:7])
+    check(f"{label}: EV total", rows[7].split() == ["TOTAL", str(sum(EVS))], rows[7])
     gx.tick(30)
     gx.press("select", after=20)
     gx.snap(f"{label}_3_boxes_again")

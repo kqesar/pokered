@@ -37,11 +37,18 @@ DEF MON_HAPPINESS  rb
 DEF MON_MOVES      rb NUM_MOVES
 DEF MON_OTID       rw
 DEF MON_EXP        rb 3
-DEF MON_HP_EXP     rw
-DEF MON_ATK_EXP    rw
-DEF MON_DEF_EXP    rw
-DEF MON_SPD_EXP    rw
-DEF MON_SPC_EXP    rw
+; Save version 4 (docs/natures.md): the 5 stat exp words became 6 EVs (1 byte each), the nature
+; and 3 reserved bytes. The old MON_*_EXP names are gone on purpose: a reader that still
+; assumes stat exp does not assemble.
+DEF MON_EVS        EQU _RS ; the base pointer CalcStat takes is MON_EVS - 1
+DEF MON_HP_EV      rb
+DEF MON_ATK_EV     rb
+DEF MON_DEF_EV     rb
+DEF MON_SPE_EV     rb
+DEF MON_SPA_EV     rb
+DEF MON_SPDEF_EV   rb
+DEF MON_NATURE     rb ; NATURE_MASK: the nature, bit BIT_NATURE_V4: always 1
+DEF MON_GX_RESERVED rb 3 ; must stay 0 (the v4 test of the migration relies on it)
 DEF MON_DVS        rw
 DEF MON_PP         rb NUM_MOVES
 DEF BOXMON_STRUCT_LENGTH EQU _RS ; $21

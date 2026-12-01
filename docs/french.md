@@ -157,7 +157,7 @@ Everything GX added was translated by three agents on separate worktrees (data, 
 scripts) and merged: ~800 strings (names, Pokédex texts, guide, tutor, options, Mega
 Evolution, Indigo lobby, field-move prompts, trades, modified scripts).
 
-**Official names.** The 42 GX species, the 24 moves and the 36 items use the official French
+**Official names.** The 42 GX species, the 24 moves and the 38 items (ZINC and PIERRE STASE of B7.1 included) use the official French
 names from PokeAPI (`language_id` 5); the Pokédex categories and texts are adapted from the
 official French flavour texts. Where the game has no official name (the `ACIER` / `TENEBRES` /
 `FEE` types, `ATQ.SPE` / `DEF.SPE`) the name was chosen to read like its neighbours.
@@ -181,7 +181,7 @@ Abbreviations in use:
 | Pokédex categories | COURROUSIN, MAISONJEU, SINGEFURAX, TETEDEROC |
 | moves | POUV.LUNAIRE, POINGMETEORE, ECLATMAGIQUE, VENTFEERIQUE, DRACOSOUFFLE, PSYKOUD'BOUL, BALL'OMBRE |
 | items | PIERRESOLEIL, ECAIL. DRACO, BOITE CT, CHARMECHROMA (12 tiles) |
-| stat labels | PV, FOR, DEF, VIT, SPE (the Gen 1 Special), A.SP / D.SP (status screen, Pokédex page), ATQ.SPE / DEF.SPE (stat messages in battle), PRE / ESQ (accuracy, evasion), PUI / PRE (move info box: power, accuracy) |
+| stat labels | PV, FOR, DEF, VIT, SPE (the Gen 1 Special), A.SP / D.SP (status screen, Pokédex page), TOTAL and EV (the DV / EV panel), ATQ.SPE / DEF.SPE (stat messages in battle), PRE / ESQ (accuracy, evasion), PUI / PRE (move info box: power, accuracy) |
 
 ### Vocabulary
 
@@ -195,16 +195,19 @@ exactly that item in the bag. The words GX needed that the official text did not
 | Mega Evolve | MEGA-EVOLUER ("a MEGA-EVOLUE!") | the battle mark stays "◆MEGA", "◆MEGA X" / "Y" |
 | Shiny Charm | CHARMECHROMA | one word: a dialogue that wrote "CHARME CHROMA" was fixed |
 | TM case | BOITE CT | TM = CT, HM = CS (`CT24`) |
+| Zinc | ZINC, the Sp. Def vitamin; its stat message is `DEF.SPE` (`ATQ.SPE` for CALCIUM, plain `SPE` under the GEN 1 rules) | item `ZINC` (B7.3) |
+| Everstone | PIERRE STASE (12 tiles); "Lui faire tenir" at the Day Care, "NATURE" for the nature | item `EVERSTONE` (B7.7) |
 | happiness | BONHEUR | Pokédex pages BONHEUR / BONHEUR JOUR / BONHEUR NUIT |
 | difficulty | NORMAL / DIFFICILE | the battle style SET is DEFINI |
 | split stats | ATQ.SPE / DEF.SPE; A.SP / D.SP on screens | |
+| natures (B7.5) | the 25 official French names in capitals without accents: HARDI, SOLO, BRAVE, RIGIDE, MAUVAIS, ASSURE, DOCILE, RELAX, MALIN, LACHE, TIMIDE, PRESSE, SERIEUX, JOVIAL, NAIF, MODESTE, DOUX, DISCRET, PUDIQUE, FOUFOU, CALME, GENTIL, MALPOLI, PRUDENT, BIZARRE; "NATURE" in the GX guide | `data/pokemon/natures.asm`, [natures.md](natures.md) |
 | types | ACIER, TENEBRES, FEE | GX adds Steel, Dark and Fairy |
 | options | VIT. TEXTE, ANIMATION COMBAT, STYLE COMBAT, MUSIQUE VELO, MUSIQUE SURF, SPRITES POKéMON, PALETTE COULEURS, REGLES COMBAT (MODERNE / GEN 1), MULTI EXP, FPS EXPLORATION, POKéMON SUIVEUR | [options.md](options.md) |
 | menus | OBJET, SAUVER, QUITTER, ATTAQ, FUITE, UTIL. / JETER, APTE / PAS APTE, STOCKER / RETIRER, DECONNEXION | |
 | NPCs | LEO (Bill), CHEN (Oak), MR. PSY, MAITRE des ATTAQUES (Move Tutor), RAPPELEUR (Reminder), EFFACEUR (Deleter), GUIDE GX, DESIGNER | |
 | places | BOURG PALETTE, JADIELLE, ARGENTA, AZURIA, LAVANVILLE, CARMIN SUR MER, CELADOPOLE, PARMANIE, CRAMOIS'ILE, SAFRANIA, PLATEAU INDIGO, FORET DE JADE, MONT SELENITE | `data/maps/names.asm` |
 
-Kept as is, because the French text keeps them: PP, PC, TOTAL, EVOLUTION, NORMAL, DEF, DV,
+Kept as is, because the French text keeps them: PP, PC, TOTAL, EVOLUTION, NORMAL, DEF, DV, EV,
 CABLE LINK, ALPHA, and the species / categories identical in French (STEELIX, PICHU,
 ELEKID, MAGBY, MIME JR., PORYGON-Z, DRAGON, ROYAL, MIME).
 

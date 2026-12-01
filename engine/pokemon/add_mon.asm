@@ -142,7 +142,7 @@ ENDC
 	pop bc
 	ld [hli], a
 	ld [hl], b         ; write IVs
-	ld bc, (MON_HP_EXP - 1) - (MON_DVS + 1)
+	ld bc, (MON_EVS - 1) - (MON_DVS + 1)
 	add hl, bc
 	ld a, 1
 	ld c, a
@@ -233,12 +233,17 @@ ENDC
 	ldh a, [hExperience + 2]
 	ld [de], a
 	xor a
-	ld b, NUM_STATS * 2
+	ld b, NUM_EVS
 .writeEVsLoop              ; set all EVs to 0
 	inc de
 	ld [de], a
 	dec b
 	jr nz, .writeEVsLoop
+	inc de
+	callfar WriteNewMonNature ; the nature byte and the 3 reserved zeros after it (de is kept)
+	inc de
+	inc de
+	inc de ; the last reserved byte
 	inc de
 	inc de
 	pop hl
@@ -257,9 +262,9 @@ ENDC
 	jr .done
 .calcFreshStats
 	pop hl
-	ld bc, MON_HP_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
-	ld b, $0
+	ld b, TRUE             ; the EVs just zeroed (and, from B7.4, the nature just written)
 	call CalcStats         ; calculate fresh set of stats
 .done
 	scf
@@ -533,8 +538,8 @@ _MoveMon::
 	ld [hli], a
 	ld d, h
 	ld e, l
-	ld bc, (MON_HP_EXP - 1) - MON_STATS
-	add hl, bc ; hl = wPartyMon*HPExp - 1
+	ld bc, (MON_EVS - 1) - MON_STATS
+	add hl, bc ; hl = wPartyMon*HPEV - 1
 	ld b, $1
 	call CalcStats
 .done

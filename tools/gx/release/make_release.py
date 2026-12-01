@@ -53,6 +53,22 @@ COMPAT_FR = {
                 ".rtc avant de mettre à jour."),
     "break": "ta sauvegarde n'est pas compatible : il faut recommencer une partie.",
 }
+# Save version 4 (Batch 7, docs/natures.md "Checksum key and no way back"): converted and written as soon as the main menu
+# appears, then every older build calls the file destroyed, and a NEW GAME saved there overwrites it. Replaces the "upgrade"
+# line for a source below 4, and the way-back paragraph, when the target is version 4 or later.
+V4_UPGRADE_FR = ("ta sauvegarde est convertie automatiquement dès le premier lancement de la {first}, quand le menu "
+                 "CONTINUER / NOUVEAU JEU s'affiche, avant même que tu choisisses quoi que ce soit. Tu ne perds rien, "
+                 "mais chaque Pokémon reçoit une nature, qui peut changer certaines de ses statistiques d'au plus 10 %. "
+                 "Il n'y a pas de retour possible : une fois convertie, ta sauvegarde ne s'ouvre plus avec une version "
+                 "antérieure à la {first}, qui affiche « La sauvegarde est détruite ! ». Copie tes fichiers .sav et .rtc "
+                 "avant de mettre à jour.")
+V4_BACK_FR = ("Retour en arrière : dès que la {first} (ou une version plus récente) a ouvert ta sauvegarde, ne serait-ce "
+              "qu'une fois, les versions antérieures à la {first} la disent détruite. N'y choisis surtout pas NOUVEAU "
+              "JEU : la première sauvegarde de cette nouvelle partie écraserait la tienne sans rien demander. Pour revenir en arrière, reprends la "
+              "copie de tes fichiers .sav et .rtc faite avant la mise à jour, avec la version qui les avait écrits.")
+OLD_BACK_FR = ("Retour en arrière : ne reviens jamais à la 5.11 (ni à une version plus ancienne) avec une sauvegarde "
+               "jouée en 6.x. La 5.11 ne connaît pas les ŒUFS : elle les soignerait au Centre Pokémon et ils "
+               "deviendraient des Pokémon ordinaires à la reprise. Ce chemin n'est pas testé et n'est pas pris en charge.")
 # README.md "Credits" (test: tooling/release_bps.py checks that every link there is here)
 CREDITS_FR = [
     "Pokémon est une marque de Nintendo, Game Freak et Creatures Inc. Pokémon GX est un projet de fan, non officiel et sans lien avec eux ; la ROM n'est pas fournie, seuls des patchs le sont.",
@@ -206,22 +222,38 @@ def render_texts(folder, rel, previous):
                else f"Tu as déjà **{p['from_label']}**")
         md.append(f"- {who} : `{Path(p['file']).name}` ({p['size'] // 1024} Ko, à appliquer sur une ROM de SHA1 `{p['from_sha1']}`).")
     md += ["", "## Ta sauvegarde", ""]
+    first_v4 = first_v4_release(rel, previous)
     if previous:
         md.append("Selon la version que tu jouais (le patch complet ne change rien à cela) :")
         md.append("")
         for r in previous:
-            compat = r["_compat"]
-            md.append(f"- Depuis la **{r['version']}** : {COMPAT_FR[compat]}")
+            md.append(f"- Depuis la **{r['version']}** : {compat_text(r, rel, first_v4)}")
     else:
         md.append("Première version à patchs : commence une partie.")
-    if previous:
-        md += ["", "Retour en arrière : ne reviens jamais à la 5.11 (ni à une version plus ancienne) avec une sauvegarde "
-               "jouée en 6.x. La 5.11 ne connaît pas les ŒUFS : elle les soignerait au Centre Pokémon et ils "
-               "deviendraient des Pokémon ordinaires à la reprise. Ce chemin n'est pas testé et n'est pas pris en charge."]
+    if previous and first_v4:
+        md += ["", V4_BACK_FR.format(first=first_v4)]
+        if any(r["save_version"] < 3 for r in previous):
+            md[-1] += " Avec cette copie, ne reviens pas non plus à la 5.11 si tu as joué en 6.x : elle abîmerait les ŒUFS."
+    elif previous:
+        md += ["", OLD_BACK_FR]
     md += ["", "## Contrôle", "", f"La ROM obtenue doit avoir le SHA1 `{rel['sha1']}`.", "", "## Crédits", ""]
     md += [f"- {c}" for c in CREDITS_FR]
     md.append("")
     (folder / "notes-fr.md").write_text("\n".join(md))
+
+
+def first_v4_release(rel, previous):
+    """The version of the first release with save version 4 or later (its checksum is keyed: no way back), if `rel` is one."""
+    if rel["save_version"] < 4:
+        return None
+    return min([r for r in previous if r["save_version"] >= 4] + [rel], key=lambda r: vkey(r["version"]))["version"]
+
+
+def compat_text(r, rel, first_v4):
+    """The save line of an earlier release `r` toward `rel`: the 3 -> 4 crossing has its own (V4_UPGRADE_FR)."""
+    if r["_compat"] == "upgrade" and first_v4 and r["save_version"] < 4:
+        return V4_UPGRADE_FR.format(first=first_v4)
+    return COMPAT_FR[r["_compat"]]
 
 
 def with_compat(previous, target_version, declared):

@@ -118,4 +118,6 @@ KeyItemFlags:
 	dbit TRUE  ; TYRANITARITE
 	dbit TRUE  ; AGGRONITE
 	dbit TRUE  ; SALAMENCITE
+	dbit FALSE ; ZINC
+	dbit TRUE  ; EVERSTONE
 	end_bit_array NUM_ITEMS

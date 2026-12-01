@@ -15,7 +15,9 @@ SECTION "Save Data", SRAM
 
 sGameData::
 sPlayerName::  ds NAME_LENGTH
-sMainData::    ds wMainDataEnd - wMainDataStart
+sMainData::    ds wGXSaveVersion - wMainDataStart
+sGXSaveVersion:: db ; GX: wGXSaveVersion in the file (RepairPlainSaveVersion, engine/menus/save.asm)
+               ds wMainDataEnd - wGXSaveVersion - 1
 sSpriteData::  ds wSpriteDataEnd - wSpriteDataStart
 sPartyData::   ds wPartyDataEnd - wPartyDataStart
 sCurBoxData::  ds wBoxDataEnd - wBoxDataStart
@@ -41,7 +43,7 @@ sGXDayCare2Mon::    ds BOXMON_STRUCT_LENGTH
 sGXBreedFlags::     db ; BIT_BREED_*
 sGXStepsToEgg::     db
 sGXCompatibility::  db ; cached compatibility of the two Day Care mons
-sGXExtReserved::    ds GX_EXT_SIZE - (@ - sGXExtPlay)
+sGXExtReserved::    ds GX_EXT_SIZE - (@ - sGXExtPlay) ; 0 in every file of a version 3 build (IsV3ExtBlock)
 	ASSERT @ - sGXExtPlay == GX_EXT_SIZE, "sGXExtPlay: fields do not fit GX_EXT_SIZE"
 
 sGXExtSaved::       ds GX_EXT_SIZE

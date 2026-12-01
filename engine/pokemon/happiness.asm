@@ -252,8 +252,10 @@ HappinessStep::
 ; SRAM, then the current version. A later format change adds its step here and raises
 ; GX_SAVE_VERSION. Version 2 renames the default English nicknames
 ; (rename_english_nicks.asm); version 3 zeroes the SRAM extension block (a save from
-; before it never wrote one). Each step runs only for the versions below it: a nickname
+; before it never wrote one); version 4 turns stat exp into EVs and gives every Pokémon a
+; nature (natures.asm). Each step runs only for the versions below it: a nickname
 ; the player typed in version 2 must not be renamed again.
+; Returns carry if the save was upgraded (TryLoadSaveFile then saves it at once, FinishMigration).
 UpgradeGXSave::
 	ld a, [wGXSaveVersion]
 	and GX_SAVE_VERSION_MASK
@@ -274,9 +276,16 @@ UpgradeGXSave::
 	callfar ResetGXExtData
 .extDone
 	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp 4
+	jr nc, .v4Done
+	callfar MigrateToV4 ; stat exp -> EVs, natures (batch 7, docs/natures.md)
+.v4Done
+	ld a, [wGXSaveVersion]
 	and 1 << BIT_HAPPINESS_STEP_PHASE
 	or GX_SAVE_VERSION
 	ld [wGXSaveVersion], a
+	scf ; the save was migrated: TryLoadSaveFile writes it at once
 	ret
 
 ; version 0 to 1

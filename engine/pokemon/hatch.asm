@@ -516,9 +516,9 @@ HatchMakeMon:
 	ld e, l
 	pop hl
 	push hl
-	ld bc, MON_HP_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
-	ld b, 0 ; (no stat exp: the egg has none)
+	ld b, TRUE ; (the egg has no EVs, and keeps its nature)
 	call CalcStats
 	pop hl
 	push hl

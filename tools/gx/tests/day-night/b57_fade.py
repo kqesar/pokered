@@ -12,6 +12,14 @@ from tint import *
 gx = GX("b57_fade")
 gx.boot_debug()
 gx.encounters = False
+# The luma of the whole screen is measured while the map's NPCs (Pallet Town's two walkers) and the follower move:
+# which way they walk, and the colours of the follower (the lead's DVs, drawn by the debug party), depend on the RNG,
+# and a sprite that moves between two samples changes the mean by more than the test's 0.01. A Pokémon more or less
+# drawn at boot (any change in the number of `Random` calls) made "day -> morning" fail by 0.07. So the walkers stand
+# still (movement byte 1 = $ff) and the follower is off: the fade is the only thing that changes the screen.
+gx.set_bit("wOptions3", gx.const("BIT_FOLLOWER_OFF"), True)
+for n in range(1, 16):
+    gx.w8("wSpriteStateData2", 0xFF, n * 16 + 6)
 P = Pal(gx)
 M = gx.pb.memory
 ok = True

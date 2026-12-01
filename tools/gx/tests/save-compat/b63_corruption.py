@@ -1,6 +1,7 @@
 """B6.3: a corrupted extension block is cleared and the game goes on (release ROM, CONTINUE).
 
-The base is a valid version 3 save: the v2 fixture with its version set to 3 and a block in
+The base is a valid version 4 save (keyed checksum; a version 3 file would be migrated, which changes the
+structs and the block's mon: b73_v4_migration.py's job): the v2 fixture with its version set to 4 and a block in
 both copies. One byte of the file is then damaged, and the CURRENT ROM loads it:
   data      one byte of the saved copy flipped (the checksum is stale)
   checksum  the checksum byte flipped
@@ -11,7 +12,7 @@ both copies. One byte of the file is then damaged, and the CURRENT ROM loads it:
   control   nothing damaged: the block loads as it is
   play      only the PLAY copy is noise (it has no checksum): the saved copy replaces it
 For every damaged case: CONTINUE reaches the overworld without "file data destroyed"
-(wSaveFileStatus is 2), both copies are 0 with the checksum $ff, version 3, the rest of
+(wSaveFileStatus is 2), both copies are 0 with the checksum $ff, version 4, the rest of
 the save is the fixture's (16 byte regions) and the main checksum right. The game is then
 saved with a new block, written to the file and loaded again: the block is back."""
 import json
@@ -45,8 +46,8 @@ def check(name, cond, detail=""):
 
 def base():
     d = bytearray(V2)
-    d[S.fpos(1, S.A("sMainData")) + S.A("wGXSaveVersion") - S.A("wMainDataStart")] = 3
-    S.fix_main_sum(d)
+    S.set_version(d, 4)
+    S.fix_main_sum(d, keyed=True)
     S.set_ext(d, play=GOOD, saved=GOOD)
     return d
 
@@ -87,7 +88,7 @@ def run(kind):
     gx.settle(stable=20)
     gx.snap("1_loaded")
     check(f"{kind}: no 'file data destroyed' (wSaveFileStatus 2)", gx.r8("wSaveFileStatus") == 2, gx.r8("wSaveFileStatus"))
-    check(f"{kind}: version 3", gx.r8("wGXSaveVersion") & 0x7F == 3)
+    check(f"{kind}: version 4", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4)
     play = gx.sram(1, S.A("sGXExtPlay"), S.GX_EXT_SIZE)
     saved = gx.sram(1, S.A("sGXExtSaved"), S.GX_EXT_SIZE)
     csum = gx.sram(1, S.A("sGXExtChecksum"))[0]

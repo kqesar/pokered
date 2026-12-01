@@ -274,7 +274,10 @@ for t in range(60):
         break                                              # Whirlwind, Teleport... end a wild battle
 check(f"{turns} random Metronome turns: every move picked is a real move", max(seen) <= C("NUM_ATTACKS"),
       sorted(seen))
-check("the game still answers after them", turns >= 3 and gx.settle(), turns)
+# the battle either ended (a move like Whirlwind or Teleport: back on the map) or each of the 60 turns came
+# back to the battle menu (`alive`): both are "the game still answers". Which one depends on the random draws,
+# so it must not be asked to leave the battle here (end() below does it).
+check("the game still answers after them", turns >= 3 and (alive or gx.settle()), turns)
 end()
 
 stub.__exit__(None, None, None)

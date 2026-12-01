@@ -1,13 +1,14 @@
 ; Special split: Special is shown and used as Sp. Atk, and a separate Sp. Def is
-; derived from the BaseSpecialDefense table, the Special DV and the Special stat
-; exp (like Gen 2). Nothing is stored in the party/box structs, so Sp. Def is
+; derived from the BaseSpecialDefense table, the Special DV and its own EV (save
+; version 4; the Special stat exp of Gen 2 before). Nothing is stored in the party/box
+; structs, so Sp. Def is
 ; recalculated whenever a mon enters battle, levels up, or is displayed.
 ; See docs/special-split.md.
 
 ; Calculates the Sp. Def of a mon.
 ; d: species, e: level
-; b: consider stat exp?
-; hl: struct base for CalcStat (struct + MON_HP_EXP - 1)
+; b: consider EVs?
+; hl: struct base for CalcStat (struct + MON_EVS - 1)
 ; Returns Sp. Def in bc.
 CalcSpDef:
 	push hl
@@ -40,7 +41,7 @@ CalcSpDef:
 	push af
 	ld a, d
 	ld [wMonHBaseSpecial], a
-	ld c, STAT_SPECIAL
+	ld c, STAT_SP_DEF ; its own EV (save version 4)
 	call CalcStat
 	pop af
 	ld [wMonHBaseSpecial], a
@@ -72,7 +73,7 @@ LoadBattleMonSpDef::
 	add hl, bc
 	ld e, [hl]
 	pop hl
-	ld bc, MON_HP_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
 	ld b, TRUE
 	call CalcSpDef
@@ -81,7 +82,7 @@ LoadBattleMonSpDef::
 	ld hl, wBattleMonSpDef
 	jp StoreSpDef
 
-; Enemy mon sent out: wild mons have no stat exp, trainer mons use their party data.
+; Enemy mon sent out: wild mons have no EVs, trainer mons use their party data.
 LoadEnemyMonSpDef::
 	ld a, [wEnemyMonSpecies]
 	ld d, a
@@ -90,13 +91,13 @@ LoadEnemyMonSpDef::
 	ld a, [wIsInBattle]
 	cp TRAINER_BATTLE
 	jr z, .trainer
-	ld hl, wEnemyMonDVs - (MON_DVS - (MON_HP_EXP - 1))
+	ld hl, wEnemyMonDVs - (MON_DVS - (MON_EVS - 1))
 	ld b, FALSE
 	jr .calc
 .trainer
 	push de
 	ld a, [wWhichPokemon]
-	ld hl, wEnemyMon1HPExp - 1
+	ld hl, wEnemyMon1HPEV - 1
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	pop de
@@ -212,7 +213,7 @@ CalcLoadedMonSpDef::
 	ld d, a
 	ld a, [wLoadedMonLevel]
 	ld e, a
-	ld hl, wLoadedMonHPExp - 1
+	ld hl, wLoadedMonHPEV - 1
 	ld b, TRUE
 	call CalcSpDef
 	ld hl, wLoadedMonSpDef

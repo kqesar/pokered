@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import breeding_tools as B
+import nature_tools as N
 from harness import PROMPT
 
 HATCH_HAPPINESS = 120
@@ -81,7 +82,9 @@ def expected_hatch(rom, egg):
     atk, df, spd, spc = d[0] >> 4, d[0] & 15, d[1] >> 4, d[1] & 15
     hp_dv = (atk & 1) << 3 | (df & 1) << 2 | (spd & 1) << 1 | (spc & 1)
     b = rom.base_stats(sp)
-    vals = [stat(b[0], hp_dv, lvl, True), stat(b[1], atk, lvl), stat(b[2], df, lvl), stat(b[3], spd, lvl), stat(b[4], spc, lvl), stat(b[4], spc, lvl)]
+    nat = egg[c("MON_NATURE")]  # B7.4: the egg's nature (kept by the hatchling) applies to its stats
+    vals = [stat(b[0], hp_dv, lvl, True)] + [N.apply_nature(stat(b[1 + i], dv, lvl), nat, i) for i, dv in enumerate((atk, df, spd, spc))]
+    vals.append(N.apply_nature(stat(b[4], spc, lvl), nat, 4))
     o = c("MON_MAXHP")
     for i, v in enumerate(vals[:5]):
         out[o + 2 * i], out[o + 2 * i + 1] = v >> 8, v & 255

@@ -185,7 +185,7 @@ Fields of one copy (`GX_EXT_SIZE` = 128):
 | 1 | 11 | `sGXDayCare2MonName` | |
 | 12 | 11 | `sGXDayCare2MonOT` | |
 | 23 | 33 | `sGXDayCare2Mon` | a box struct (same order as `wDayCareInUse` .. `wDayCareMon`: 56 bytes in all) |
-| 56 | 1 | `sGXBreedFlags` | `BIT_BREED_EGG_READY` (0), `BIT_BREED_COMPATIBLE` (1), `BIT_BREED_WOMAN_MET` (2) |
+| 56 | 1 | `sGXBreedFlags` | `BIT_BREED_EGG_READY` (0), `BIT_BREED_COMPATIBLE` (1), `BIT_BREED_WOMAN_MET` (2), `BIT_BREED_EVERSTONE_SLOT1` (3), `_SLOT2` (4), `_GIVEN` (5) ([Everstone](#everstone-b77)) |
 | 57 | 1 | `sGXStepsToEgg` | |
 | 58 | 1 | `sGXCompatibility` | cached compatibility |
 | 59 | 69 | `sGXExtReserved` | free |
@@ -231,12 +231,19 @@ wrote it.
 
 ### Versioning and migration
 
-`GX_SAVE_VERSION` is 3 ([happiness.md](happiness.md#version-scheme)). A save from before version 3 has no
+`GX_SAVE_VERSION` is 4 since Batch 7 ([happiness.md](happiness.md#version-scheme), [natures.md](natures.md)): the step to 4 converts the Pokémon of
+the second Day Care slot in the **play** copy of the block (after `LoadGXExtData`, so that the saved copy keeps a valid checksum until the
+migration save writes it), and eggs (EGG in the species list) are converted like any struct: EVs 0, a derived nature, HP and the hatch counter untouched. A save from before version 3 has no
 block: whatever is at `$b530` there (a real cartridge's RAM is not zeroed) is not trusted, and
 `UpgradeGXSave` runs `ResetGXExtData` for every version below 3, then raises the version. The step is
 idempotent: a reset before the next save re-runs it on the same file. Each step of `UpgradeGXSave` now runs
 only for the versions **below** it: the English nickname rename used to run for any older version, which
 would have renamed a nickname typed by the player in a version 2 save.
+
+The block is also the witness of a 6.x file: up to 6.9 the Cable Club exchange could overwrite the version byte, so
+a plain-checksum file whose block has a right checksum, reserved bytes 0 and some content is taken as version 3 whatever
+its byte says ([natures.md](natures.md#version-byte-of-a-plain-file)). It relies on the reserved bytes being 0 in every
+file a version 3 build wrote; a keyed (version 4 or later) file is never looked at this way, so a later build may use them.
 
 ### Corruption
 
@@ -251,7 +258,8 @@ whose reader (the old woman's script, B6.5) therefore range-checks the slot ([be
 
 ### Limits
 
-- **No way back (unsupported):** a version 3 save loaded by an older build is read normally (the block is
+- **No way back (unsupported, and refused since version 4):** a version 4 file has a keyed checksum, an older build reads it as damaged and leaves it
+  alone ([natures.md](natures.md#checksum-key-and-no-way-back)). Before that, a version 3 save loaded by an older build is read normally (the block is
   outside the old checksum) but the old build ignores it and leaves it stale. It was only run on a save
   without eggs (`save-compat/delivered_upgrade.py`). With an egg in the party the old build has no `EGG`
   species: out-of-range name and icon tables, and a Pokémon Center would heal the egg, which then counts as
@@ -528,7 +536,8 @@ taken, so the keepers refuse to give a Pokémon back while an egg waits ([below]
    nor owned).
 3. The **DVs**: Defense and the lower 3 bits of Special come from the parent of the **opposite gender** of the egg (a male egg
    from the mother, a female egg from the father), or from the Ditto when there is one; the other bits (Attack, Speed, bit 3
-   of Special) are drawn. A genderless egg inherits nothing. The stats are calculated again with these DVs.
+   of Special) are drawn. A genderless egg inherits nothing. The stats are calculated again with these DVs and the egg's nature.
+   The **nature** is the uniform random one `AddPartyMon` drew, or, with a PIERRE STASE on a parent, that parent's ([Everstone](#everstone-b77)).
    **Shiny:** a parent that is shiny (Defense, Speed and Special 10) passes on Defense 10 and Special `010`; the egg is shiny if
    it also draws Speed 10, bit 3 of Special and an Attack of the shiny set: with both parents shiny, 8 eggs in 512 combinations of
    the random bits, **1 in 64**; with one shiny parent, between 0 and 1/64 depending on the species' gender ratio (1/128 for a 50 % species; a shiny mother of a species that is 87.5 % male gives 1/64, its shiny father 0: a shiny Speed DV 10 makes the egg female only for a mother's species with a low threshold, and the Attack DVs of the shiny set then never give a female).
@@ -589,6 +598,93 @@ unchanged. About 20 bytes of ROMX, twice (the macro is assembled for both).
   B6.6); no pair makes it matter: a genderless mon only breeds with a Ditto, which is tested before.
 - Cost: about 2 KiB of ROMX (1.3 KiB of code, 0.7 KiB of texts) in the `"Breeding Data"` bank, which has about 190 bytes
   left; the 29 bytes of `wEnemyMon` as scratch (asserted); nothing in ROM0 or WRAM0.
+
+## Everstone (B7.7)
+
+Gen 1 has no held item, so the PIERRE STASE (`EVERSTONE`, `$78`, a key item since B7.1) stays in the bag and the Day Care
+records *which parent holds it*, as a bit of the extension block. The rule is the modern one (Gen 6+): the egg **always** takes
+the nature of the holder. Rationale and the alternatives (Emerald's mother / Ditto at 1 / 2, HGSS's 1 / 2) are in
+[batch7-natures-plan.md](batch7-natures-plan.md#43-everstone-b77); [natures.md](natures.md#everstone) has the nature side.
+
+```mermaid
+flowchart LR
+    Man["Route 5 old man<br/>GiveEverstone, once"] -->|"stone in the bag<br/>BIT_BREED_EVERSTONE_GIVEN"| Bag
+    Bag{"stone in the bag<br/>and neither slot holds it?"} -->|"deposit: AskEverstone<br/>(callfar from both keepers)"| Ask["Lui faire tenir la PIERRE STASE?"]
+    Ask -->|OUI| Bit["bit 3 (gentleman) or 4 (old woman)<br/>of sGXBreedFlags"]
+    Bit -->|"withdrawal: ReleaseEverstone"| Off["bit cleared"]
+    Bit -->|"CreateEgg: InheritEggNature"| Egg["egg nature byte =<br/>the holder's, read in its slot"]
+```
+
+### State
+
+| `sGXBreedFlags` bit | |
+|---------------------|-|
+| 3 `BIT_BREED_EVERSTONE_SLOT1` | the gentleman's parent (slot 1, `wDayCareMon`) holds the stone |
+| 4 `BIT_BREED_EVERSTONE_SLOT2` | the old woman's parent (slot 2, `sGXDayCare2Mon`) holds it |
+| 5 `BIT_BREED_EVERSTONE_GIVEN` | the old man has given the stone (once and for all, even if it later leaves the bag) |
+
+Bits 3-5 are 0 in a v3 block (they were reserved), so a save from before B7.7 is read as "no holder, stone not given". No size
+changed and the block checksum is unchanged in kind: the bits are part of the 128 bytes it covers (`SaveGXExtData` keeps a saved
+copy and the play copy apart, so a reset without saving brings back the saved bits with the saved Pokémon).
+
+### The gift
+
+`DaycareOldMan` (Route 5) first tests bit 5. Clear: `GiveEverstone` says "Tu t'occupes bien de tes #MON! Tiens, un petit
+cadeau pour toi.", `GiveItem`, "<PLAYER> reçoit: PIERRE STASE!" with the key item jingle, then one sentence on the use (the
+stone to a parent, the nature to the egg), then **goes on with his normal script** in the same talk (an egg that waits is
+offered right after the gift). A full bag: "Tu es trop chargé.", bit 5 stays clear, he offers the stone again next time, and
+the script goes on all the same: a full bag never hides a waiting egg (B7.7 review I1). The key item cannot be tossed (it can be
+stored in the PC, see Limits).
+
+*Deviation from the plan:* the decision table says "the Day Care woman" while the step list says the old man's script. The old man
+is the one who talks about eggs and lives in `breeding.asm` (one routine, no change to the keepers' macro), so the gift is his.
+
+### The prompt (`AskEverstone`) and the withdrawal (`ReleaseEverstone`)
+
+The keepers' code is one macro assembled twice (`daycare_keeper` in `scripts/Daycare.asm`), so each site only loads the mask of its
+bit in `e` (`1 << BIT_BREED_EVERSTONE_SLOTn`, the third macro argument) and `callfar`s a routine of the breeding bank: 10 bytes per
+site (4 sites, 40 bytes in bank `$15`) instead of a prompt per keeper.
+
+- **Deposit**, after the cry and before "Reviens plus tard": with the stone in the bag (`IsItemInBag`) and neither bit set,
+  "Lui faire tenir la PIERRE STASE?" with OUI / NON. OUI sets the keeper's bit and the keeper adds "Entendu! Sa NATURE ira à l'OEUF."
+  Otherwise nothing is asked, nothing changes. One holder at a time (the one that asked first): the stone cannot be in two places.
+  The prompt first clears the slot's own bit (`ReleaseEverstone`): the slot was empty, so a bit still set there is stale
+  (a damaged block, a power cut between the two saves) and must not pass the stone to the new Pokémon unasked.
+- **Withdrawal** (`.enoughMoney`, the mon leaves its slot): `ReleaseEverstone` clears the keeper's bit. The mon that left is the
+  one that held it; nothing else is touched. An egg that waits blocks the withdrawal already (`BreedEggWaiting`), so a stone cannot
+  leave while an egg is being built from its holder.
+- The bit follows the **slot**, not the Pokémon, and lives in the extension block. Slot 1's Pokémon is in the main data and
+  its bit in the block, written a moment apart by `SaveGameData`: a power cut between the two writes can leave the old Pokémon
+  next to the new bit (or the reverse), and the Pokémon now in the slot "holds" the stone. Harmless, as the plan says.
+
+### The egg (`InheritEggNature`)
+
+`CreateEgg` works on the 29-byte `wEnemyMon` copies of the parents (`CopyBreedParent`: species, DVs, OT ID, moves: no room for
+a nature), so the holder's byte is read **from its slot** (WRAM for slot 1, the SRAM play copy for slot 2). It runs after
+`AddPartyMon` (which has written a random nature) and before the `CalcStats` call, and overwrites the egg's nature byte. The byte read is
+range-checked as `NatureEffectOnStat` does (marker bit 7 set, bits 0-4 below 25; bits 5-6 are not looked at); a damaged one is ignored and the egg keeps its random
+nature. Both bits set (impossible through the scripts) means slot 1. A Ditto holding the stone passes its own nature; the partner
+of a Ditto holding it passes its own: the nature is that of whoever holds, not of the mother.
+
+The nature then follows the egg: `HatchMakeMon` keeps the struct's byte, so the hatched Pokémon has it ([natures.md](natures.md)).
+
+### Limits and choices
+
+- The stone has no effect in the bag other than at the Day Care: it does not block evolutions (a Gen 2 trait; B already cancels one).
+- Cost: one extra yes / no at a deposit while the stone is free; none afterwards.
+- The player cannot toss the stone, but the PC lets him store it (key items can be deposited). Only the bag is tested, and only
+  when a keeper asks: with the stone in the PC the prompt does not appear, and a slot that already holds it keeps passing its
+  nature to the egg. The prompt appears at every deposit while the stone is in the bag and held by nobody.
+- A damaged extension block is reset (`ResetGXExtData`), which clears bit 5: the old man then gives a second stone (it stacks).
+
+### Tests
+
+`breeding/b77_everstone.py`: the gift (full bag, once, never twice; a full bag with an egg waiting offers the egg in the
+same talk; a stale bit cleared at a deposit), the prompt in every state (no stone, free, held by the other
+keeper), NON and OUI for each keeper, the withdrawals, `CreateEgg` called 600 times per case with the real `Random` (slot 1,
+slot 2, a Ditto in either slot, the partner of a Ditto, both bits), 5 000 eggs without a holder (every nature, 5 sigma), six
+non-nature holder bytes, the egg given by the old man, START > SAVE (bits and both checksums), CONTINUE, a reset without saving.
+Captures in `~/Images/pokemon-gx-tests/everstone/`.
 
 ## Hatching (B6.7)
 
@@ -671,7 +767,8 @@ and up.
 | species list `wPartySpecies` | the species of the struct (it held `EGG`) |
 | Pokédex | owned and seen set for it (an egg marked neither) |
 | level, experience, DVs, moves, PP, OT id, OT name | kept: they are the egg's, made by `CreateEgg` |
-| stats | `CalcStats` again at level 5 from the DVs the egg carries, no stat experience (the egg's own were already those: the code does not trust them) |
+| stats | `CalcStats` again at level 5 from the DVs the egg carries, 0 EVs and the nature in the struct (random or the Everstone holder's; the egg's own stats were already those: the code does not trust them) |
+| nature | kept from the egg (`HatchMakeMon` never touches the byte) |
 | HP | the maximum; status cleared |
 | happiness | 120 (`EGG_HATCH_HAPPINESS`, Crystal's `$78`) |
 | nickname | "OEUF" until the question: then the species' name, or the one typed |

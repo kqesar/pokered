@@ -8,7 +8,8 @@ its whole life (the DVs are part of the party / box data, nothing new is saved).
 A mon is shiny when its **Defense, Speed and Special DVs are 10** and its **Attack DV
 is 2, 3, 6, 7, 10, 11, 14 or 15** (bit 1 set): 8 Attack values out of 16, 1/16 for
 each other DV, so **1 in 8192** (`IsShinyDVs`, engine/gfx/shiny.asm). Trainers' Pokémon
-have fixed DVs (Attack 9, others 8): never shiny. Eggs from the Day Care (batch 6) pass on a shiny parent's Defense and Special: a shiny pair gives a shiny egg 1 time in 64 ([breeding.md](breeding.md#the-egg-createegg)).
+have fixed DVs (Attack 9, others 8): never shiny. The nature ([natures.md](natures.md)) is a separate byte
+drawn after the DVs: it neither depends on nor changes shininess, and a Shiny Charm re-roll draws the nature once, not per roll. Eggs from the Day Care (batch 6) pass on a shiny parent's Defense and Special: a shiny pair gives a shiny egg 1 time in 64 ([breeding.md](breeding.md#the-egg-createegg)).
 
 ## What changes
 

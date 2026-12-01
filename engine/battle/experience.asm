@@ -21,39 +21,11 @@ GainExperience:
 	and a ; is mon's gain exp flag set?
 	pop hl
 	jp z, .nextMon ; if mon's gain exp flag not set, go to next mon
-	ld de, (MON_HP_EXP + 1) - (MON_HP + 1)
+	ld de, MON_EVS - (MON_HP + 1)
 	add hl, de
 	ld d, h
 	ld e, l
-	ld hl, wEnemyMonBaseStats
-	ld c, NUM_STATS
-.gainStatExpLoop
-	ld a, [hli]
-	ld b, a ; enemy mon base stat
-	ld a, [de] ; stat exp
-	add b ; add enemy mon base state to stat exp
-	ld [de], a
-	jr nc, .nextBaseStat
-; if there was a carry, increment the upper byte
-	dec de
-	ld a, [de]
-	inc a
-	jr z, .maxStatExp ; jump if the value overflowed
-	ld [de], a
-	inc de
-	jr .nextBaseStat
-.maxStatExp ; if the upper byte also overflowed, then we have hit the max stat exp
-	ld a, $ff
-	ld [de], a
-	inc de
-	ld [de], a
-.nextBaseStat
-	dec c
-	jr z, .statExpDone
-	inc de
-	inc de
-	jr .gainStatExpLoop
-.statExpDone
+	callfar GainEVs ; GX: the EV yield of the defeated species; returns de = MON_DVS - 1 (as the old loop did)
 	xor a
 	ldh [hMultiplicand], a
 	ldh [hMultiplicand + 1], a
@@ -198,9 +170,9 @@ ENDC
 	push bc ; push max HP (from before levelling up)
 	ld d, h
 	ld e, l
-	ld bc, (MON_HP_EXP - 1) - MON_MAXHP
+	ld bc, (MON_EVS - 1) - MON_MAXHP
 	add hl, bc
-	ld b, $1 ; consider stat exp when calculating stats
+	ld b, $1 ; consider EVs when calculating stats
 	call CalcStats
 	pop bc ; pop max HP (from before levelling up)
 	pop hl
@@ -400,18 +372,19 @@ GrewLevelText:
 ; EXP. SHARE option (GX, Gen 6+ style), see docs/quality-of-life.md: the mons that
 ; fought get their usual experience, then every other healthy party mon gets half
 ; of the full experience, not split between them. The Exp. All item is ignored.
-; Scratch in wBuffer + 16..24 (LearnMove only uses wBuffer + 0..5).
+; State: the experience data on the stack (7 bytes), the fighters in wExpAllFighters and the slot
+; in wExpShareSlot (battle-scope WRAM): a move prompt in GainExperience overwrites wBuffer + 0..29.
 DEF EXP_DATA_LENGTH EQU NUM_STATS + 2 ; wEnemyMonBaseStats .. wEnemyMonBaseExp, as in FaintEnemyPokemon
-DEF wExpShareSavedData EQUS "(wBuffer + 16)"
-DEF wExpShareFighters  EQUS "(wBuffer + 16 + EXP_DATA_LENGTH)"
-DEF wExpShareSlot      EQUS "(wBuffer + 17 + EXP_DATA_LENGTH)"
 ExpShareGiveExp::
+	add sp, -EXP_DATA_LENGTH
+	ld hl, sp + 0
+	ld d, h
+	ld e, l
 	ld hl, wEnemyMonBaseStats
-	ld de, wExpShareSavedData
 	ld bc, EXP_DATA_LENGTH
 	call CopyData
 	ld a, [wPartyGainExpFlags]
-	ld [wExpShareFighters], a
+	ld [wExpAllFighters], a
 	xor a
 	ld [wBoostExpByExpAll], a
 	ld [wExpShareSlot], a
@@ -420,16 +393,19 @@ ExpShareGiveExp::
 	ld a, [wExpShareSlot]
 	ld hl, wPartyCount
 	cp [hl]
-	ret nc
+	jr c, .notDone
+	add sp, EXP_DATA_LENGTH
+	ret
+.notDone
 	ld c, a
-	ld a, [wExpShareFighters]
+	ld a, [wExpAllFighters]
 	inc c
 .findFlag
 	rrca
 	dec c
 	jr nz, .findFlag
 	jr c, .next ; it fought: already done
-	ld hl, wExpShareSavedData
+	ld hl, sp + 0
 	ld de, wEnemyMonBaseStats
 	ld bc, EXP_DATA_LENGTH
 	call CopyData

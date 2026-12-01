@@ -77,8 +77,14 @@ DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one,
 	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
 
 ; wGXSaveVersion (see docs/happiness.md)
-DEF GX_SAVE_VERSION EQU 3 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6)
+DEF GX_SAVE_VERSION EQU 4 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7)
 DEF GX_SAVE_VERSION_MASK EQU %01111111
+; Version 4: the main checksum is stored XOR this (nonzero), so a build that does not know version 4
+; reads a wrong checksum and refuses the file (docs/natures.md, "Checksum key and no way back"). A v4 build accepts both.
+DEF GX_V4_CHECKSUM_KEY EQU $a5
+; the last version sealed with the plain checksum: a plain file is of this version or older, whatever
+; its version byte says (RepairPlainSaveVersion, docs/natures.md "Version byte of a plain file")
+DEF GX_LAST_PLAIN_SAVE_VERSION EQU 3
 DEF BIT_HAPPINESS_STEP_PHASE EQU 7 ; flips every 256 steps, +1 happiness when it falls
 
 ; GX extension block of the save (ram/sram.asm sGXExtPlay, docs/breeding.md "Save v3"):
@@ -92,6 +98,10 @@ DEF DAYCARE_SLOT_SIZE EQU 56
 	const BIT_BREED_EGG_READY  ; 0 (the Day Care has an egg for the player)
 	const BIT_BREED_COMPATIBLE ; 1 (the two Day Care mons can breed)
 	const BIT_BREED_WOMAN_MET  ; 2 (the player has talked to the old woman)
+; the PIERRE STASE (B7.7, docs/breeding.md "Everstone"): which Day Care slot holds it, whether the old man gave it
+	const BIT_BREED_EVERSTONE_SLOT1 ; 3 (the gentleman's slot, wDayCareMon)
+	const BIT_BREED_EVERSTONE_SLOT2 ; 4 (the old woman's slot, sGXDayCare2Mon)
+	const BIT_BREED_EVERSTONE_GIVEN ; 5 (the old man of Route 5 has given the stone)
 
 ; wDailyFlags bits (B5.11): things the player can do once per in-game day
 	const_def

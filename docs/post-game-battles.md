@@ -27,7 +27,8 @@ flowchart LR
 - Random parties re-draw a species already in the team; the pool comes from
   `tools/gx/gen_random_pool.py` (re-run it if species or evolutions change).
 - The mirror copies the moves and their PP into the enemy structs after
-  `AddPartyMon`; DVs stay the trainer default, as for every trainer.
+  `AddPartyMon`; DVs stay the trainer default, as for every trainer. The **nature** is the player's Pokémon's,
+  copied after `AddPartyMon` gave the copy a trainer's hash nature ([natures.md](natures.md#natures-in-the-stats)); the EVs stay 0.
 - These battles have no trainer header, so `EndTrainerBattle` never runs: the lobby's
   map script clears `BIT_PRINT_END_BATTLE_TEXT` / `BIT_TALKED_TO_TRAINER` once the
   player is back on the map.

@@ -135,6 +135,8 @@ ItemUsePtrTable:
 	dw UnusableItem     ; TYRANITARITE
 	dw UnusableItem     ; AGGRONITE
 	dw UnusableItem     ; SALAMENCITE
+	dw ItemUseVitamin   ; ZINC
+	dw UnusableItem     ; EVERSTONE
 
 ItemUseBall:
 
@@ -909,6 +911,8 @@ ItemUseMedicine:
 	jr z, ItemUseMedicine ; if so, force another choice
 .checkItemType
 	ld a, [wCurItem]
+	cp ZINC
+	jp z, .useVitamin ; (after the items of the Gen 1 table, so it must come before the Revive test)
 	cp REVIVE
 	jr nc, .healHP ; if it's a Revive or Max Revive
 	cp FULL_HEAL
@@ -1324,30 +1328,27 @@ ItemUseMedicine:
 	cp RARE_CANDY
 	jp z, .useRareCandy
 	push hl
-	sub HP_UP
-	add a
-	ld bc, MON_HP_EXP
-	add hl, bc
-	add l
-	ld l, a
-	jr nc, .noCarry2
-	inc h
-.noCarry2
-	ld a, 10
-	ld b, a
-	ld a, [hl] ; a = MSB of stat experience of the appropriate stat
-	cp 100 ; is there already at least 25600 (256 * 100) stat experience?
-	jr nc, .vitaminNoEffect ; if so, vitamins can't add any more
-	add b ; add 2560 (256 * 10) stat experience
-	jr nc, .noCarry3 ; a carry should be impossible here, so this will always jump
-	ld a, 255
-.noCarry3
-	ld [hl], a
+	ld d, h
+	ld e, l ; (callfar overwrites hl)
+	callfar AddVitaminEVs ; +10 EVs of wCurItem's stat, within 252 and 510 in total; z: nothing added
+	jr z, .vitaminNoEffect
 	pop hl
 	call .recalculateStats
 	ld hl, VitaminStats
 	ld a, [wCurItem]
 	sub HP_UP - 1
+	cp ZINC - (HP_UP - 1)
+	jr nz, .notZinc
+	ld a, 6
+	jr .gotNameIndex
+.notZinc
+	cp 5 ; CALCIUM
+	jr nz, .gotNameIndex
+	call ModernRulesActive ; (changes only a and the flags)
+	ld a, 5
+	jr nz, .gotNameIndex
+	ld a, 7 ; GEN 1 rules: the Special is just "SPE"
+.gotNameIndex
 	ld c, a
 .statNameLoop ; loop to get the address of the name of the stat the vitamin increases
 	dec c
@@ -2883,12 +2884,17 @@ SendNewMonToBox:
 	ld [de], a
 	inc de
 	xor a
-	ld b, NUM_STATS * 2
-.statLoop
+	ld b, NUM_EVS
+.evLoop
 	ld [de], a
 	inc de
 	dec b
-	jr nz, .statLoop
+	jr nz, .evLoop
+	callfar WriteEnemyMonNature ; the nature byte of the Pokémon fought or given, then 3 zeros (de is kept)
+	inc de
+	inc de
+	inc de
+	inc de
 
 	ld hl, wEnemyMonDVs
 	ld a, [hli]

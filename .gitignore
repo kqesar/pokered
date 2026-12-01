@@ -30,4 +30,5 @@
 *.sa*
 *.sg1
 !tools/gx/tests/save-compat/fixtures/*.sav
+!tools/gx/tests/save-compat/fixtures/*.rtc
 .claude/worktrees/

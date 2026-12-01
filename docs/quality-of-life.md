@@ -7,7 +7,7 @@ Small modern conveniences. Unlike the battle rules, they are always on. In-game 
 | 2 | **Reusable TMs** | A TM is not used up (like HMs). Shops sell one copy, and refuse a TM the player already has ("Tu as déjà cette machine!"). TM prices are doubled (2000-10000 ¥). | `ItemUseTMHM` (no `RemoveUsedItem`), `DisplayPokemartDialogue_` (quantity 1), `GetMachinePrice` (×2 with a BCD carry into the ten thousands) |
 | G12 | **TM moves in the bag** | Replaced in batch 3 by the [move info box](move-info-box.md): the move of a TM / HM is shown under the list with its type, power, accuracy, PP and category; the second row of the entry stays empty (no quantity: TMs are reusable). | `ListMenuHandleInput` / `DrawListMenuInfoBox` (engine/menus/list_menu_info.asm) |
 | 8 | **"Réutiliser <item>?"** | When a Repel wears off and the bag still has the same kind, an OUI / NON uses one (same steps: 100 / 200 / 250). | `ItemUseRepelCommon` stores `wLastRepelUsed` (saved, from the 8 padding bytes after `wUnusedCardKeyGateID`); `DisplayRepelWoreOffText` → `RepelWoreOffPrompt` |
-| 9 | **Catch experience** | A capture gives the experience of a KO (Gen 6+), to the mons that fought and with the Exp. All. | `GiveCatchExperience` (core.asm) runs the KO's experience code (`GiveExpForEnemyMon`) after "Top cool! X est capturé!", saving the species, level and bag index the capture code still needs |
+| 9 | **Catch experience** | A capture gives the experience of a KO (Gen 6+), to the mons that fought and with the Exp. All. Since Batch 7 it gives the EVs of the species as well (same code path). | `GiveCatchExperience` (core.asm) runs the KO's experience code (`GiveExpForEnemyMon`) after "Top cool! X est capturé!", saving the species, level and bag index the capture code still needs |
 | G5 | **PC storage** | Changing boxes no longer asks the original "the game will be saved, OK?" question; STOCKER and RETIRER reopen the list after each mon while possible. | `ChangeBox`, `BillsPCDeposit` / `BillsPCWithdraw` |
 | G13 | **Low HP alarm** | Three beeps, then silence until the HP bar leaves the red zone. | `PlayDanger` (crysaudio): bits 5-6 of `wLowHealthAlarm` count the beeps; the battle code clears the byte when the bar is no longer red |
 | G11 | **Owned indicator** | A Poké Ball next to a wild Pokémon's name when it is already owned. | already in the pokered-gbc base (`EnemyHUDHAX`, color/draw_hud_pokeball_gfx.asm) |
@@ -27,9 +27,15 @@ When OUI, after a KO or a capture:
    162 if it fought, 80 if it stayed in the party.
 
 The MULTI EXP item is ignored while the option is OUI (otherwise the bonus would be
-counted twice). Code: `GiveExpForEnemyMon` (core.asm) jumps to `ExpShareGiveExp`
-(experience.asm), which saves the experience data, gives the fighters their share,
-then calls `GainExperience` once per other mon with only its flag set, so
+counted twice).
+
+**EVs follow the experience, not its amount** (Batch 7, [natures.md](natures.md#ev-gain-and-vitamins)): every
+Pokémon that gains experience from a KO gets the species' full EV yield, a recipient of the option or of the
+EXP. ALL item included, whatever the halved experience it receives (Gen 6+ rule). The EXP. ALL item's second pass
+skips the fighters, so that a fighter gets the yield once. Code: `GiveExpForEnemyMon` (core.asm) jumps to `ExpShareGiveExp`
+(experience.asm), which saves the experience data on the stack (the fighters' mask and the slot counter
+are in battle-scope WRAM, `wExpAllFighters` / `wExpShareSlot`: `wBuffer` is overwritten by the yes / no menu of a
+move prompt, B7.4 review I2), gives the fighters their share, then calls `GainExperience` once per other mon with only its flag set, so
 `DivideExpDataByNumMonsGainingExp` does not split the half. Test:
 `tools/gx/tests/quality-of-life/p4_exp_share.py`.
 

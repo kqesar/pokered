@@ -389,6 +389,91 @@ BreedEggWaiting::
 	scf
 	ret
 
+; ---------------------------------------------------------------- the PIERRE STASE (B7.7)
+
+; The player's PIERRE STASE stays in the bag (Gen 1 has no held item): the Day Care keeper of a
+; deposit may "hold" it for that parent, which sets the slot's bit in sGXBreedFlags. The egg then
+; takes the nature of the holder (InheritEggNature). The bit follows the slot, not the Pokémon:
+; the withdrawal clears it (ReleaseEverstone). docs/breeding.md "Everstone".
+DEF EVERSTONE_SLOTS EQU (1 << BIT_BREED_EVERSTONE_SLOT1) | (1 << BIT_BREED_EVERSTONE_SLOT2)
+
+; At a deposit, e = the mask of the slot's bit: with the stone in the bag and held by neither
+; parent, the keeper offers it. Shared by both keepers. Called with callfar (clobbers a, b, c, d, hl).
+AskEverstone::
+	push de
+	call ReleaseEverstone ; the slot was empty: a bit left on it (corruption, power cut) is stale
+	ld b, EVERSTONE
+	call IsItemInBag
+	jr z, .done
+	call EnableBreedSRAM
+	ld a, [sGXBreedFlags]
+	ld b, a
+	call DisableBreedSRAM
+	ld a, b
+	and EVERSTONE_SLOTS
+	jr nz, .done
+	ld hl, EverstoneAskText
+	call PrintText
+	call YesNoChoice
+	ld a, [wCurrentMenuItem]
+	and a
+	jr nz, .done
+	pop de
+	push de
+	call EnableBreedSRAM
+	ld hl, sGXBreedFlags
+	ld a, [hl]
+	or e
+	ld [hl], a
+	call DisableBreedSRAM
+	ld hl, EverstoneHeldText
+	call PrintText
+.done
+	pop de
+	ret
+
+; e = the mask of the slot's bit: the slot is emptied, its stone is free again. Called with callfar.
+ReleaseEverstone::
+	call EnableBreedSRAM
+	ld hl, sGXBreedFlags
+	ld a, e
+	cpl
+	and [hl]
+	ld [hl], a
+	jp DisableBreedSRAM
+
+; CreateEgg: the egg takes the nature of the parent that holds the stone, whatever the other one is
+; (a Ditto too). The parents on the scratch are 29-byte copies without a nature: it is read from the slot
+; itself (WRAM for slot 1, the SRAM play copy for slot 2). A byte that is not a v4 nature (marker
+; set, 0-24) is ignored: the egg keeps the random nature that _AddPartyMon gave it. Must run after
+; _AddPartyMon and before CalcStats. Clobbers a, b, c, d, hl.
+InheritEggNature:
+	call EnableBreedSRAM
+	ld a, [sGXBreedFlags]
+	ld b, a
+	ld a, [sGXDayCare2Mon + MON_NATURE]
+	ld c, a
+	call DisableBreedSRAM
+	ld a, [wDayCareMon + MON_NATURE]
+	bit BIT_BREED_EVERSTONE_SLOT1, b
+	jr nz, .holder
+	bit BIT_BREED_EVERSTONE_SLOT2, b
+	ret z
+	ld a, c
+.holder
+	bit BIT_NATURE_V4, a
+	ret z
+	and NATURE_MASK ; (as NatureEffectOnStat: bits 5-6 are not looked at, and not passed on)
+	cp NUM_NATURES
+	ret nc
+	set BIT_NATURE_V4, a
+	ld d, a
+	call NewEggStruct
+	ld bc, MON_NATURE
+	add hl, bc
+	ld [hl], d
+	ret
+
 ; ---------------------------------------------------------------- the egg
 
 ; The address of the party mon just added in hl; clobbers a and bc.
@@ -477,6 +562,7 @@ CreateEgg::
 	call BreedDexFlag
 .seenKept
 	call InheritEggDVs
+	call InheritEggNature
 	call InitEggMoves
 	; PP of the moves
 	call NewEggStruct
@@ -512,9 +598,9 @@ CreateEgg::
 	ld d, h
 	ld e, l
 	pop hl
-	ld bc, MON_HP_EXP - 1
+	ld bc, MON_EVS - 1
 	add hl, bc
-	ld b, 0
+	ld b, TRUE ; the egg's EVs (0) and nature, both written by AddPartyMon: not wEnemyMonNature
 	call CalcStats
 	; the name and the species list say EGG
 	ld a, [wPartyCount]
@@ -803,6 +889,12 @@ SetBreedMoveLists:
 ; His script: the egg if there is one, else a remark on how the two Day Care mons get along.
 ; Called with farcall from Route5.
 DaycareOldMan::
+	call EnableBreedSRAM
+	ld a, [sGXBreedFlags]
+	ld b, a
+	call DisableBreedSRAM
+	bit BIT_BREED_EVERSTONE_GIVEN, b
+	call z, GiveEverstone ; (B7.7: his first conversation, then once and for all; the script goes on after it)
 	call BreedingUpdate ; (idempotent: a pair kept before the draw existed, or a block that lost its flags, starts it now)
 	call EnableBreedSRAM
 	ld a, [sGXBreedFlags]
@@ -863,6 +955,62 @@ DaycareOldMan::
 	call DelayFrames
 	ld hl, OldManTakeCareText
 	jr .print
+
+; The old man gives the PIERRE STASE the first time he is talked to (B7.7). A full bag: he offers it
+; again the next time. Either way his script goes on (the egg, BreedingUpdate): a full bag never hides an egg.
+GiveEverstone:
+	ld hl, OldManEverstoneText
+	call PrintText
+	lb bc, EVERSTONE, 1
+	call GiveItem
+	ld hl, OldManEverstoneNoRoomText
+	jr nc, .print
+	call EnableBreedSRAM
+	ld hl, sGXBreedFlags
+	set BIT_BREED_EVERSTONE_GIVEN, [hl]
+	call DisableBreedSRAM
+	ld hl, OldManEverstoneReceivedText
+	call PrintText
+	ld hl, OldManEverstoneUseText
+.print
+	jp PrintText ; (tail call: returns to DaycareOldMan)
+
+OldManEverstoneText:
+	text "Tu t'occupes bien"
+	line "de tes #MON!"
+	para "Tiens, un petit"
+	line "cadeau pour toi."
+	prompt
+
+OldManEverstoneReceivedText:
+	text "<PLAYER> reçoit:"
+	line "PIERRE STASE!@"
+	sound_get_key_item
+	text_promptbutton
+	text_end
+
+OldManEverstoneUseText:
+	text "Confie-la à un"
+	line "parent de la"
+	cont "PENSION: l'OEUF"
+	cont "aura sa NATURE!"
+	prompt
+
+OldManEverstoneNoRoomText:
+	text "Tu es trop"
+	line "chargé."
+	prompt
+
+; the keepers, at a deposit
+EverstoneAskText:
+	text "Lui faire tenir"
+	line "la PIERRE STASE?"
+	done
+
+EverstoneHeldText:
+	text "Entendu! Sa NATURE"
+	line "ira à l'OEUF."
+	prompt
 
 OldManNoPairText:
 	text "Ma femme et moi"

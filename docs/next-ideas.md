@@ -1,7 +1,7 @@
 # Ideas after batch 4
 
 Proposals made at the end of batch 4 (2026-10-16), not validated yet. Batch 4 itself
-is done: see [next-batch-plan.md](next-batch-plan.md). The next batch (natures and EVs) has its own plan: [batch7-natures-plan.md](batch7-natures-plan.md).
+is done: see [next-batch-plan.md](next-batch-plan.md). Batch 7 (natures and EVs) has its own plan, [batch7-natures-plan.md](batch7-natures-plan.md), and its as-built page, [natures.md](natures.md); its follow-ups are [at the end of this page](#follow-ups-of-batch-7).
 
 | # | Idea | Why | Size |
 |---|------|-----|------|
@@ -32,9 +32,11 @@ layout change):
   a TM move gives +1 each time up to 200 (Crystal: +1 below 200, nothing from 200).
   Crystal's TMs are single use, so there it costs a TM each time. Options: no
   `LEARNMOVE` event for TMs (Move Tutor only, which costs money), or once per TM and mon.
-- **A cable trade resets happiness to 70**, also between two GX games (the received
-  struct cannot tell a GX partner from vanilla Gen 1, whose byte is a catch rate); Crystal
-  keeps it between two Gen 2 games ([happiness.md](happiness.md#storage)).
+- **A cable trade resets happiness to 70**, also between two GX games (the happiness byte of a
+  received struct is a catch rate for vanilla Gen 1); Crystal keeps it between two Gen 2 games
+  ([happiness.md](happiness.md#storage)). Since B7.6 a GX v4 partner can be told apart by the side
+  channel of the link ([natures.md](natures.md#link-cable-b76)), which makes keeping the happiness
+  between two GX games possible: not done yet.
 - **"PDS202.0kg"**: the Pokédex weight has no space from 100 kg up, as in the official
   French Red / Blue (the field is 10 tiles).
 - **Crystal deviations kept by default** (marked "(default)" in
@@ -42,3 +44,19 @@ layout change):
   closed days (they say so), Daisy's grooming never fails (Crystal's single-row table
   skips it once in 256, a known bug), Return has a minimum power of 1 (Crystal 0), and a
   Day Care withdrawal evolves the mon (Gen 1 behavior).
+
+## Follow-ups of Batch 7
+
+Left out of Batch 7 on purpose ([batch7-natures-plan.md](batch7-natures-plan.md#follow-ups-not-in-this-batch)), each unlocked by
+the nature byte, the sixth EV or the link side channel:
+
+- **Mints** (AROMATES) to change the nature of a Pokémon, with a reserved byte for the original nature if it must stay visible.
+  The names need the 13-character item names decided for later (#5 above).
+- **Held items** (round-1 proposal #13) and berries in the reserved bytes; then a real held Everstone instead of the Day Care holder.
+- **Abilities** (proposal #14): the ability slot in the spare bits of the nature byte or a reserved byte.
+- **Poké Ball caught in**, shown on the status screen.
+- **Pokérus, EV-reducing berries, Macho Brace / Power items, an EV judge NPC.**
+- **Hidden Power** from the DVs (proposal #10, no byte needed).
+- **Happiness kept in a cable trade** between two GX v4 games (proposal #3), thanks to the side channel.
+- **Hand-picked natures for the bosses' Pokémon**: a data table over `TrainerNatureHash`.
+- **A real-hardware or two-emulator link test**: the scripted partner tests what is sent and received, not the serial timing.

@@ -19,7 +19,8 @@ The CURRENT release ROM then:
 4. that save is reloaded (cartridge RAM and clock) in a fresh emulator: CONTINUE does
    not ask the time again, the time went on from Thursday 15:45, and everything is
    compared again.
-Since B6.3 (save version 3) the file also gets the GX extension block, empty with its checksum
+Since Batch 7 (save version 4) the structs are converted (stat exp -> EVs and a nature, b73_v4_migration.py is the
+dedicated test) and the main checksum is the keyed one. Since B6.3 (save version 3) the file also gets the GX extension block, empty with its checksum
 (the 257 bytes at $b530 of bank 1 are 0 in the old file; b63_v3_migration.py is the dedicated test).
 Only the debug ROM is left out: it always starts a new debug game and has no CONTINUE.
 
@@ -38,6 +39,8 @@ import pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
+import nature_tools as N
+import save_tools as S
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 SAV = FIX / "b54ff977.sav"
@@ -57,9 +60,8 @@ def check(name, cond, detail=""):
 
 
 def compare_regions(gx, tag):
-    for r in EXP["regions"]:
+    for r, want in N.converted_regions(EXP["regions"], N.rom_base_stats(gx)):  # the Pokémon structs are version 4 after the load (Batch 7)
         got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
-        want = r["bytes"]
         skip = set(r["skip"])
         if r["mode"] == "superset":
             bad = [i for i, (g, w) in enumerate(zip(got, want)) if g & w != w]
@@ -168,8 +170,14 @@ check("saved at CONTINUE: clock set flag and version",
       [new_main[off(n)] for n in CLOCK])
 hap_party = {A("wPartyMon1Happiness") - A("wPartyDataStart") + i * 44 for i in range(6)}
 hap_box = {A("wBoxMon1Happiness") - A("wBoxDataStart") + i * 33 for i in range(20)}
-old_party = sram(OLD, 1, A("sPartyData"), party_len)
-old_box = sram(OLD, 1, A("sCurBoxData"), box_len)
+old_party = bytearray(sram(OLD, 1, A("sPartyData"), party_len))
+old_box = bytearray(sram(OLD, 1, A("sCurBoxData"), box_len))
+# Batch 7: the stat exp of every Pokémon became EVs, a nature and 0 bytes (convert_struct)
+for blob, first, size in ((old_party, A("wPartyMons") - A("wPartyDataStart"), 44), (old_box, A("wBoxMons") - A("wBoxDataStart"), 33)):
+    for k in range(min(blob[0], 6 if size == 44 else 20)):
+        blob[first + k * size:first + k * size + 33] = N.convert_struct(bytes(blob[first + k * size:first + k * size + 33]))
+        if size == 44:  # B7.4: the party's stored stats follow the derived nature
+            blob[first + k * size:first + k * size + 44] = N.recalc_party_struct(bytes(blob[first + k * size:first + k * size + 44]), N.rom_base_stats(gx))
 check("saved at CONTINUE: party = the old one but the happiness bytes, which are 70",
       all(new_party[i] == old_party[i] for i in range(party_len) if i not in hap_party)
       and all(new_party[i] == 70 for i in sorted(hap_party)[:PARTY]))
@@ -182,8 +190,8 @@ ext = sram_now(gx, 1, A("sGXExtPlay"), 257)
 check("saved at CONTINUE: the extension block is empty in both copies, its checksum is $ff",
       not any(ext[:256]) and ext[256] == 0xFF, ext[:4].hex() + "... " + hex(ext[256]))
 game = sram_now(gx, 1, A("sGameData"), A("sGameDataEnd") - A("sGameData"))
-check("saved at CONTINUE: the main checksum is good",
-      gx.pb.memory[1, A("sMainDataCheckSum")] == (~sum(game)) & 0xFF)
+check("saved at CONTINUE: the main checksum is good (the keyed one of version 4)",
+      gx.pb.memory[1, A("sMainDataCheckSum")] == ((~sum(game)) & 0xFF) ^ S.V4_KEY)
 
 start = (EXP["x"], EXP["y"])
 compare_world(gx, "old save", start)

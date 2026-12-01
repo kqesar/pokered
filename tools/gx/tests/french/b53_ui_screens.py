@@ -187,9 +187,12 @@ rows = [gx.screen_text(1, r, 8) for r in range(10, 15)]
 check("status screen: stat names 1 per line (FOR DEF VIT A.SP D.SP)",
       [r[:4].rstrip() for r in rows] == ["FOR", "DEF", "VIT", "A.SP", "D.SP"], rows)
 gx.press("select", after=20)
-shot(gx, "status_dv_panel", "DV", "PV", "FOR", "DEF", "VIT", "SPE")
-check("DV panel: rows PV FOR DEF VIT SPE", [gx.screen_text(6, r, 3).rstrip() for r in (11, 12, 13, 14, 15)]
-      == ["PV", "FOR", "DEF", "VIT", "SPE"], [gx.screen_text(6, r, 3) for r in (11, 12, 13, 14, 15)])
+shot(gx, "status_dv_panel", "DV", "EV", "PV", "FOR", "DEF", "VIT", "A.SP", "D.SP", "TOTAL")
+# B7.5 panel: a DV / EV header, six stat rows and a TOTAL row (b75_nature_screen checks the values)
+labels = [gx.screen_text(4, r, 5).rstrip() for r in range(18)]
+first = labels.index("PV") if "PV" in labels else -1
+check("DV panel: rows PV FOR DEF VIT A.SP D.SP TOTAL",
+      first > 0 and labels[first:first + 7] == ["PV", "FOR", "DEF", "VIT", "A.SP", "D.SP", "TOTAL"], labels)
 gx.press("select", after=20)
 gx.press("a", after=60)                             # page 2
 shot(gx, "status_2", "PTS EXP.")

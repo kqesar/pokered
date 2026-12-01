@@ -1,6 +1,6 @@
 ; Mega Evolution (GX, batch 4), see docs/mega-evolution.md. A mega is a battle form
 ; of its species: the battle mon gets the form's base stats (recomputed with its
-; level, DVs and stat exp; HP never changes), types, pics and colors, while the
+; level, DVs and EVs; HP never changes), types, pics and colors, while the
 ; party data stays untouched. The player needs the KEY STONE and the species'
 ; stone in the bag, chooses it with START in the FIGHT menu, once per battle; the
 ; mega lasts until the mon faints or the battle ends (it is mega again when sent
@@ -246,10 +246,10 @@ MegaEvolvePlayer:
 	jp PrintText
 
 ; [wPlayerMegaForm]: the battle mon's unmodified and current stats from the form's
-; base stats, with its level, DVs and stat exp (its party struct)
+; base stats, with its level, DVs and EVs (its party struct)
 ApplyPlayerMegaStats:
 	ld a, [wPlayerMonNumber]
-	ld hl, wPartyMon1HPExp - 1
+	ld hl, wPartyMon1HPEV - 1
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	ld d, h
@@ -276,7 +276,7 @@ ApplyPlayerMegaStats:
 	jp CopyData
 
 ; a = MEGA_*, b = species, c = level, de = struct base for CalcStat (struct +
-; MON_HP_EXP - 1), hl = unmodified attack (defense, speed and special follow it).
+; MON_EVS - 1), hl = unmodified attack (defense, speed and special follow it).
 ; The Sp. Def is left in wMegaTemp (big endian).
 ComputeMegaStats:
 	push hl ; destination
@@ -316,7 +316,7 @@ ComputeMegaStats:
 	push hl
 	ld h, d
 	ld l, e
-	ld b, TRUE ; with stat exp
+	ld b, TRUE ; with EVs
 	call CalcStat
 	pop hl
 	ldh a, [hMultiplicand + 1]
@@ -333,7 +333,7 @@ ComputeMegaStats:
 	ld h, d
 	ld l, e
 	ld b, TRUE
-	ld c, STAT_SPECIAL
+	ld c, STAT_SP_DEF ; with the mon's Sp. Def EV
 	call CalcStat
 	ldh a, [hMultiplicand + 1]
 	ld [wMegaTemp], a
@@ -451,7 +451,7 @@ MegaEvolveEnemy:
 	callfar ShinySparkleAnim
 ; stats from its trainer party data
 	ld a, [wEnemyMonPartyPos]
-	ld hl, wEnemyMon1HPExp - 1
+	ld hl, wEnemyMon1HPEV - 1
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	ld d, h

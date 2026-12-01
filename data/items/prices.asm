@@ -118,6 +118,8 @@ ItemPrices::
 	bcd3  9800     ; TYRANITARITE
 	bcd3  9800     ; AGGRONITE
 	bcd3  9800     ; SALAMENCITE
+	bcd3  9800     ; ZINC
+	bcd3     0     ; EVERSTONE
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

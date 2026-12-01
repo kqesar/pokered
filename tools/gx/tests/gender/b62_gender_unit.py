@@ -23,7 +23,7 @@ def check(name, cond, detail=""):
     print(f"{'OK  ' if cond else 'FAIL'} {name}: {detail}")
 
 
-rom = (REPO / "pokered.gbc").read_bytes()
+rom = (REPO / "pokered_debug.gbc").read_bytes()   # the symbols are the debug ROM's: the release ROM can lay a floating section out differently
 
 
 def off(label, add=0):
