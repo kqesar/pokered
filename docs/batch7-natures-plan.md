@@ -673,7 +673,7 @@ flowchart LR
 | B7.5 | Status screen: nature, colours, DV / EV panel, GEN 1 layout, GX guide text | M | low (visual) | review sheet | **done** ([natures.md](natures.md#status-screen)) |
 | B7.6 | Link cable: wire format, side channel, scripted partner | M-L | **high** | Opus xhigh | **done**, Opus review pending ([natures.md](natures.md#link-cable-b76)) |
 | B7.7 | Everstone: the stone, the holder, `CreateEgg` | M | medium | Opus high | **done**, reviewed, fixes done ([natures.md](natures.md#everstone)) |
-| B7.8 | Docs, Opus review of the whole diff, full suite, old-save run, delivery | M | — | Opus xhigh | docs **done**; review, suite, old-save run and delivery to do |
+| B7.8 | Docs, Opus review of the whole diff, full suite, old-save run, delivery | M | — | Opus xhigh | **done**: docs, Opus review (fixes in), full suite (173 scripts green), delivery as release 7.0 ([release.md](release.md)); the old-save run was covered by the `save-compat/` fixtures, not by a copy of the real save |
 
 ### B7.0 Plan and fixture
 

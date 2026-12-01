@@ -11,7 +11,7 @@ link_tools.Partner answers the exchanges (no trade, ANNULER), as in natures/b76_
      wHappinessStepCount unchanged after the exchange; START > SAUVER and a power cycle: CONTINUE, version 4 with the
      phase bit, the counter, the Day Care slot 2 Pokemon and the happiness bytes as they were.
   2. the same with a partner byte of 0 (it owns none of #17-#24).
-  3. the 6.9 build ($GX_OLD_ROM_DIR, else built from `git archive 14480da6`; skipped without the commit): the same
+  3. the 6.9 build ($GX_OLD_ROM_DIR, else built from `git archive 60ead444`; skipped without the commit): the same
      session there still writes the partner's byte into a plain-checksum file (the shipped defect); 7.0 loads that
      file as version 3: CONTINUE, version 4, the slot 2 Pokemon and the happiness bytes kept (partner bytes $15 and 0)."""
 import os
@@ -27,7 +27,8 @@ from harness import GX, PROMPT, REPO
 import link_tools as L
 import save_tools as S
 
-SHA = "14480da6"
+# The squash of 2026-12-02 renamed release 6.9 from 14480da6 to 60ead444 (same tree); fixture file names keep the old id.
+SHA = "60ead444"
 FIX = REPO / "tools/gx/tests/save-compat/fixtures"
 SAV, RTC = FIX / "v3_14480da6.sav", FIX / "v3_14480da6.rtc"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="b7f_", dir=os.environ.get("GX_WORKDIR")))

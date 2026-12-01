@@ -55,7 +55,30 @@ The second is **6.9** (commit `14480da6`: Batch 6 complete, B6.9 final review fi
 `gx-6.9`, not pushed; release ROM SHA1 `0d14b2a12ec17b24bd86e2ff4f3bd673079c98e6`, save version 3). Its patches:
 full 734 115 bytes; 6.8 to 6.9 44 016 bytes, `save ok` (`GX_SAVE_VERSION` stays 3, `ram/sram.asm` unchanged since
 6.8); 5.11 to 6.9 165 614 bytes, `upgrade`. `delivered_upgrade.py` and `release_bps.py` (with the real ROMs) pass against
-6.9. Work after `14480da6` (Batch 7: natures and EVs, save version 4) ships in the next release, `7.x`.
+6.9. Work after `14480da6` (Batch 7) ships in 7.0.
+
+The third is **7.0** (commit `b12e1829`: Batch 7 complete, all reviews fixed; local annotated tag `gx-7.0`, not
+pushed; release ROM SHA1 `973896cb78b12481ebe893b07710b39cbe6098e3`, 2 MiB, save version 4). Its patches: full
+737 253 bytes; 6.9 to 7.0 43 760 bytes, `upgrade`; 6.8 to 7.0 87 135 bytes, `upgrade`; 5.11 to 7.0 171 525 bytes,
+`upgrade` (every crossing to save version 4 is one-way). The full suite (173 scripts) and the real-ROM half of
+`release_bps.py` pass on `b12e1829`; each upgrade patch applied to its rebuilt source gives the 7.0 ROM SHA1. Work
+after `b12e1829` ships in the next release, `7.x` or `8.0`.
+
+## History squashed on 2026-12-02
+
+The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push.
+Each tree is identical to the old commit (the three ROM SHA1s below are unchanged). The tags `gx-6.8`,
+`gx-6.9` and `gx-7.0` point at the new commits.
+
+| Release | Old hash | New hash | Release ROM SHA1 |
+| --- | --- | --- | --- |
+| 6.8 | `82f8394c` | `4b308dbd` | `f64f3e0e72af31e6f95fb043835c3b5658b0af76` |
+| 6.9 | `14480da6` | `60ead444` | `0d14b2a12ec17b24bd86e2ff4f3bd673079c98e6` |
+| 7.0 | `b12e1829` | `9fa07ed9` | `973896cb78b12481ebe893b07710b39cbe6098e3` |
+
+Older step hashes cited in the docs (and the 6.9 save fixture, whose files keep the name
+`v3_14480da6.*` as provenance) resolve through the local bundle
+`~/Pokemon-GX/history/pre-squash-7.0.bundle` (`git fetch <bundle> 'refs/*:refs/bundle/*'`); the docs are not rewritten.
 
 ## Cutting a release
 

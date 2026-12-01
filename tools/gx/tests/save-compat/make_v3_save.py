@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Regenerates the version 3 save fixture (fixtures/v3_14480da6.sav + .rtc + .json).
 
-Commit 14480da6 is the build of release 6.9, the last one before Batch 7 (save version 3: the
+Commit 60ead444 (14480da6 before the history squash of 2026-12-02, same tree; the fixture
+file names keep the old id as provenance) is the build of release 6.9, the last one before Batch 7 (save version 3: the
 SRAM extension block with the second Day Care slot, eggs, gender; stat exp still 5 x 2 bytes per
 Pokémon). The Batch 7 migration to save version 4 (docs/batch7-natures-plan.md, 5.7) is tested
 on this file, next to v0 (b54ff977), v1 (crafted) and v2 (v2_205ed4d4): it is the reference of
@@ -9,7 +10,7 @@ every migration test, so it holds what the migration must cope with.
 
 How it is made (no committed ROM; the old build is rebuilt outside the repo, like
 make_v2_save.py does for 205ed4d4):
-  1. `git archive 14480da6` into $GX_OLD_ROMS (default $GX_WORKDIR/old-14480da6), `make`.
+  1. `git archive 60ead444` into $GX_OLD_ROMS (default $GX_WORKDIR/old-60ead444), `make`.
   2. OLD DEBUG ROM: every Pokémon is made by the game's own routines (AddPartyMon, CreateEgg,
      MoveMon, CopyBoxToOrFromSRAM for the 12 PC boxes), then given the stat exp, DVs and OT ID
      listed here and its stored stats (CalcStats); START > SAUVER writes the .sav. The debug
@@ -50,7 +51,8 @@ import breeding_tools as B  # noqa: E402
 import hatch_tools as H  # noqa: E402
 import save_tools as S  # noqa: E402
 
-COMMIT = "14480da6"
+COMMIT = "60ead444"  # release 6.9; was 14480da6 before the squash
+FIXTURE_ID = "14480da6"  # fixture file names, kept as provenance
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WORK = Path(os.environ["GX_WORKDIR"])
 OLD = Path(os.environ.get("GX_OLD_ROMS") or WORK / f"old-{COMMIT}")
@@ -421,7 +423,7 @@ def main():
                        "MON_DVS", "MON_MAXHP", "EGG"), cn))
     pos = (gx.cur_map(), gx.r8("wXCoord"), gx.r8("wYCoord"))
     ext_play = gx.sram(1, gx.addr("sGXExtPlay"), 128)
-    out_sav, out_rtc = FIXTURES / f"v3_{COMMIT}.sav", FIXTURES / f"v3_{COMMIT}.rtc"
+    out_sav, out_rtc = FIXTURES / f"v3_{FIXTURE_ID}.sav", FIXTURES / f"v3_{FIXTURE_ID}.rtc"
     gx.stop_save(out_sav, out_rtc)
     gx.close()
     shutil.rmtree(rel_work, ignore_errors=True)
@@ -456,7 +458,7 @@ def main():
         "ext_play_hex": ext_play.hex(),
         "regions": regions,
     }
-    (FIXTURES / f"v3_{COMMIT}.json").write_text(json.dumps(expected, indent=1) + "\n")
+    (FIXTURES / f"v3_{FIXTURE_ID}.json").write_text(json.dumps(expected, indent=1) + "\n")
     print("fixture written:", out_sav, f"map={pos[0]} pos={pos[1]},{pos[2]}", f"{len(mons)} Pokémon, {len(eggs)} eggs")
 
 

@@ -1,6 +1,6 @@
 """B7.3: a build that does not know save version 4 refuses a v4 file (keyed main checksum), without touching it.
 
-The older build is the one that made the fixture, release 6.9 (commit 14480da6): $GX_OLD_ROM_DIR if set (a
+The older build is the one that made the fixture, release 6.9 (commit 60ead444, 14480da6 before the history squash): $GX_OLD_ROM_DIR if set (a
 folder holding its pokered.gbc and pokered.sym), else built here from `git archive` in the work folder (a
 minute). Without the commit (a shallow clone) the test is skipped.
 
@@ -28,7 +28,8 @@ from harness import GX, REPO
 import nature_tools as N
 import save_tools as S
 
-SHA = "14480da6"
+# The squash of 2026-12-02 renamed release 6.9 from 14480da6 to 60ead444 (same tree); fixture file names keep the old id.
+SHA = "60ead444"
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 SAV, RTC = FIX / "v3_14480da6.sav", FIX / "v3_14480da6.rtc"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="b73d_", dir=os.environ.get("GX_WORKDIR")))
