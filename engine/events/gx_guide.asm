@@ -197,7 +197,7 @@ GXGuideStatusText:
 	para "Complète le"
 	line "#DEX et le"
 	cont "DESIGNER te donne"
-	cont "un CHARMECHROMA!"
+	cont "un CHARME CHROMA!"
 	prompt
 
 GXGuideExtrasText:

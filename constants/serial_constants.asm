@@ -38,3 +38,12 @@ DEF LINK_SIDE_PER_MON        EQU 5  ; Sp. Def EV, nature byte, 3 reserved bytes
 DEF LINK_SIDE_PAYLOAD_LENGTH EQU LINK_SIDE_PER_MON * 6 ; PARTY_LENGTH (not defined yet here)
 DEF LINK_SIDE_LENGTH         EQU LINK_SIDE_HEADER + LINK_SIDE_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
 DEF LINK_SIDE_OFFSET         EQU 150
+
+; GX 8.0 extension block, sent right after the v4 side channel (docs/natures.md "Extension block (8.0)"): 7.0 stops
+; reading at the v4 sum byte, so it never sees it. Magic (3 bytes), a length n >= 1, n payload bytes, a 7-bit sum of
+; the length and the payload. Payload byte 0: the last move ID the sender knows. Later builds append their fields.
+DEF LINK_EXT_HEADER          EQU 4  ; magic (3 bytes) and length
+DEF LINK_EXT_PAYLOAD_LENGTH  EQU 1  ; 8.0: the last move ID
+DEF LINK_EXT_LENGTH          EQU LINK_EXT_HEADER + LINK_EXT_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
+DEF LINK_OLD_LAST_MOVE       EQU $bf ; FRUSTRATION: the last move of a partner without the block (GX 7.0 and older, Red / Blue / Yellow)
+ASSERT LINK_SIDE_OFFSET + LINK_SIDE_LENGTH + LINK_EXT_LENGTH <= 200, "the extension block must fit in the patch list sent"

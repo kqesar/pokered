@@ -2444,21 +2444,23 @@ MoveSelectionMenu:
 	ret z
 	ld hl, wBattleMonMoves
 	call .loadmoves
-	hlcoord 4, 12
+	; GX (B8.2): the box starts one column to the left (3, not 4) so that a 13-letter move
+	; name (columns 5-17) clears the effectiveness mark of column 18
+	hlcoord 3, 12
 	ld b, 4
-	ld c, 14
+	ld c, 15
 	di ; out of pure coincidence, it is possible for vblank to occur between the di and ei
 	   ; so it is necessary to put the di ei block to not cause tearing
 	call TextBoxBorder
-	hlcoord 4, 12
+	hlcoord 3, 12
 	ld [hl], '─'
 	hlcoord 10, 12
 	ld [hl], '┘'
 	ei
-	hlcoord 6, 13
+	hlcoord 5, 13
 	call .writemoves
 	call PrintMoveEffectivenessMarks
-	ld b, $5
+	ld b, $4
 	ld a, $c
 	jr .menuset
 .mimicmenu
@@ -2556,7 +2558,7 @@ SelectMenuItem:
 	ld a, [wMenuItemToSwap]
 	and a
 	jr z, .select
-	hlcoord 5, 13
+	hlcoord 4, 13
 	dec a
 	ld bc, SCREEN_WIDTH
 	call AddNTimes
@@ -2955,6 +2957,7 @@ PrintMoveEffectivenessMarks:
 	ld a, BANK(Moves)
 	call GetFarByte ; type
 	ld d, a
+	callfar HiddenPowerMarkType ; GX: Hidden Power's type is the DVs'
 	ld a, [wEnemyMonType1]
 	ld b, a
 	ld a, [wEnemyMonType2]
@@ -3213,7 +3216,7 @@ PlayerCanExecuteChargingMove:
 	                    ; resulting in the Pokemon being invulnerable for the whole battle
 	res INVULNERABLE, [hl]
 PlayerCanExecuteMove:
-	call DisplayUsedMoveText
+	callfar DisplayUsedMoveText
 	ld hl, DecrementPP
 	ld de, wPlayerSelectedMove ; pointer to the move just used
 	ld b, BANK(DecrementPP)
@@ -3814,8 +3817,6 @@ HandleSelfConfusionDamage:
 	xor a
 	ldh [hWhoseTurn], a
 	jp ApplyDamageToPlayerPokemon
-
-INCLUDE "engine/battle/used_move_text.asm"
 
 PrintMoveFailureText:
 	ld de, wPlayerMoveEffect
@@ -5161,6 +5162,15 @@ MetronomePickMove:
 	jr z, .pickMoveLoop
 	cp NUM_ATTACKS + 1 ; random numbers greater than NUM_ATTACKS are not moves
 	jr nc, .pickMoveLoop
+	ld b, a ; GX (8.0): in a link battle, only a move both builds know, so both sides reroll the same draws
+	ld a, [wLinkState]
+	cp LINK_STATE_BATTLING
+	jr nz, .anyMove
+	ld a, [wLinkSharedLastMove]
+	cp b
+	jr c, .pickMoveLoop
+.anyMove
+	ld a, b
 	cp STRUGGLE
 	jr z, .pickMoveLoop
 	cp METRONOME
@@ -5674,7 +5684,7 @@ EnemyCanExecuteChargingMove:
 EnemyCanExecuteMove:
 	xor a
 	ld [wMonIsDisobedient], a
-	call DisplayUsedMoveText
+	callfar DisplayUsedMoveText
 	ld a, [wEnemyMoveEffect]
 	ld hl, ResidualEffects1
 	ld de, $1

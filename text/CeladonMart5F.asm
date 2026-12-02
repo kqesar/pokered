@@ -29,3 +29,14 @@ _CeladonMart5FSailorText::
 _CeladonMart5FCurrentFloorSignText::
 	text "4ème: MEDICAMENTS"
 	done
+
+_CeladonMart5FMintClerkNotYetText::
+	text "Nos AROMATES sont"
+	line "réservés aux"
+
+	para "CHAMPIONS de la"
+	line "LIGUE #MON."
+
+	para "Revenez quand vous"
+	line "l'aurez vaincue!"
+	done

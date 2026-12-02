@@ -120,6 +120,27 @@ ItemPrices::
 	bcd3  9800     ; SALAMENCITE
 	bcd3  9800     ; ZINC
 	bcd3     0     ; EVERSTONE
+	bcd3 20000     ; MINT_LONELY
+	bcd3 20000     ; MINT_BRAVE
+	bcd3 20000     ; MINT_ADAMANT
+	bcd3 20000     ; MINT_NAUGHTY
+	bcd3 20000     ; MINT_BOLD
+	bcd3 20000     ; MINT_RELAXED
+	bcd3 20000     ; MINT_IMPISH
+	bcd3 20000     ; MINT_LAX
+	bcd3 20000     ; MINT_TIMID
+	bcd3 20000     ; MINT_HASTY
+	bcd3 20000     ; MINT_SERIOUS
+	bcd3 20000     ; MINT_JOLLY
+	bcd3 20000     ; MINT_NAIVE
+	bcd3 20000     ; MINT_MODEST
+	bcd3 20000     ; MINT_MILD
+	bcd3 20000     ; MINT_QUIET
+	bcd3 20000     ; MINT_RASH
+	bcd3 20000     ; MINT_CALM
+	bcd3 20000     ; MINT_GENTLE
+	bcd3 20000     ; MINT_SASSY
+	bcd3 20000     ; MINT_CAREFUL
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

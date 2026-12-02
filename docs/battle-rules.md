@@ -93,6 +93,27 @@ Only the rate changes. A critical hit still doubles the level in the damage form
 and ignores stat stages (Gen 1), instead of the modern ×1.5 that keeps favourable
 stages: changing it would touch the stat scaling shared with the GEN 1 setting.
 
+## The "used" text (B8.1)
+
+`<mon> / lance <move>!` is printed by `engine/battle/used_move_text.asm`, in its own floating ROMX section
+("Used Move Text", 60 bytes) instead of Battle Core. The two call sites in `core.asm` (`PlayerCanExecuteMove`,
+`EnemyCanExecuteMove`) are `callfar DisplayUsedMoveText`; `PrintText` runs the `text_asm` routines in the bank
+the `callfar` switched to. The routine still stores the move in `wPlayerUsedMove` / `wEnemyUsedMove` (Mirror Move
+reads them, and Metronome / Mirror Move reload the move before the text is shown again).
+
+The original game picked one of 5 sentence structures per move (`GetMoveGrammar`, `data/moves/grammar.asm`: the
+Japanese "did / used / ..." verbs). In French all five were the same text (`UsedMove1Text` = `UsedMove2Text`,
+`EndUsedMove1..5Text` all empty), so the table, the routine and `wMoveGrammar` are gone, and the text chain is
+shorter: `<mon>` -> `lance ` -> `à la place:` (only when disobeying) -> the move name, the last far text ending
+with `done`.
+
+B8.2: "lance " and a 13-letter move name are 19 tiles. `UsedMoveText` looks for the terminator in the first 13
+bytes of `wStringBuffer`; with none (a 13-letter name) it picks `_UsedMoveLongText`: `lance`, a `text_pause` (30 frames, or
+until A / B), `<SCROLL>` (not `text_scroll`: the debug build maps `TX_SCROLL` to `_ContTextNoPause`, a char-mode routine), the name. The box scrolls by itself, with no button wait and no `▼`, so a used move never
+needs an A press (the first version used `cont`, which waits for A: the review flagged it). The player sees `<mon>` /
+`lance`, then `lance` / the name, on both sides, also through Metronome and Mirror Move. When the
+mon disobeys, the name is already on its own line and nothing changes. Battle Core went from 35 to **262 bytes free**.
+
 ## Known limits
 
 - The trainer AI does not know the per-move split yet (step G3).
@@ -106,6 +127,7 @@ stages: changing it would touch the stat scaling shared with the GEN 1 setting.
 | Script | What it measures |
 |--------|------------------|
 | `tools/gx/tests/battle-rules/t12_battle_rules.py [N]` | unit tests: the stats chosen for physical / special moves, critical hit rates per stage, misses at 255 accuracy, paralysis speed, thaw rate, capture rates for six ball / HP / status cases (ROM routines called N times from the harness) |
+| `tools/gx/tests/battle-rules/b81_used_move_text.py` | B8.1: the used-move box for every move, both sides, and the disobedience variant (text and `wPlayerUsedMove` / `wEnemyUsedMove`); real turns, Metronome and Mirror Move. With `GX_REF70_DIR` (a build of the `gx-7.0` tag) every tile map is compared with 7.0: identical for 2 x 191 moves (since B8.2: except the four 13-letter names, whose layout is new) |
 | `tools/gx/tests/battle-rules/t12_battle_scenarios.py` | real battles, video `t12_battle_scenarios.mp4`: option screen, the enemy moves on its wake-up turn (modern) or not (Gen 1), poison 40 / 20 HP of 324, thawing out, a capture |
 
 Measured (N = 1000): crits 0.048 / 0.138 / 0.505 / 1.000 (expected 0.042 / 0.125 /

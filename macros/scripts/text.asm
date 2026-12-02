@@ -192,6 +192,7 @@ ENDM
 
 	const TX_SCRIPT_MART ; $fe
 MACRO script_mart
+	ASSERT _NARG <= MAX_ITEM_LIST_LENGTH - 2, "a shop stock must fit wItemList (count + items + $ff)"
 	db TX_SCRIPT_MART
 	db _NARG ; number of items
 	IF _NARG

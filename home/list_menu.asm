@@ -219,6 +219,9 @@ DisplayChooseQuantityMenu::
 	jr nz, .printInitialQuantity
 	ld a,'¥'
 	ld [wTileMap + 218],a
+; GX: when selling, halve the unit price once (every price is even, so it is exact): halving the
+; total instead overflows the 6 digits for 50+ items at 20 000
+	callfar HalveItemPrice
 	hlcoord 8, 10
 .printInitialQuantity
 	ld de, InitialQuantityText
@@ -281,23 +284,6 @@ DisplayChooseQuantityMenu::
 	pop bc
 	dec b
 	jr nz, .addLoop
-	ldh a, [hHalveItemPrices]
-	and a ; should the price be halved (for selling items)?
-	jr z, .skipHalvingPrice
-	xor a
-	ldh [hDivideBCDDivisor], a
-	ldh [hDivideBCDDivisor + 1], a
-	ld a, $02
-	ldh [hDivideBCDDivisor + 2], a
-	predef DivideBCDPredef3 ; halves the price
-; store the halved price
-	ldh a, [hDivideBCDQuotient]
-	ldh [hMoney], a
-	ldh a, [hDivideBCDQuotient + 1]
-	ldh [hMoney + 1], a
-	ldh a, [hDivideBCDQuotient + 2]
-	ldh [hMoney + 2], a
-.skipHalvingPrice
 	hlcoord 12, 10
 	ld de, SpacesBetweenQuantityAndPriceText
 	call PlaceString

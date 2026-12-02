@@ -197,6 +197,7 @@
 	const ZEN_HEADBUTT ; bd
 	const RETURN       ; be
 	const FRUSTRATION  ; bf
+	const HIDDEN_POWER ; c0
 DEF NUM_ATTACKS EQU const_value - 1
 
 ; Move Tutor (engine/events/move_tutor.asm): every move after STRUGGLE

@@ -32,7 +32,7 @@ def damage(level, power, atk, dfn):
 
 
 # ---------------------------------------------------------------- the data
-check("IDs follow ZEN HEADBUTT", (ZEN, RETURN, FRUSTRATION, NUM_ATTACKS) == (0xBD, 0xBE, 0xBF, 0xBF),
+check("IDs follow ZEN HEADBUTT (Hidden Power, B8.3, comes after)", (ZEN, RETURN, FRUSTRATION, NUM_ATTACKS) == (0xBD, 0xBE, 0xBF, 0xC0),
       (ZEN, RETURN, FRUSTRATION, NUM_ATTACKS))
 bank, base = gx.sym["Moves"]
 for name, mid in (("RETURN", RETURN), ("FRUSTRATION", FRUSTRATION)):
@@ -121,7 +121,7 @@ for enemy in (False, True):
           [run_power(RETURN, h, enemy)[0] for h in (5, 12, 13)] == [2, 4, 5])
 
 # other moves keep the power of their data; so do the IDs around the two
-for move in (TACKLE, C("SURF"), ZEN, 0, 1, 0xC0, 0xFF, C("STRUGGLE"), C("METRONOME")):
+for move in (TACKLE, C("SURF"), ZEN, 0, 1, 0xC1, 0xFF, C("STRUGGLE"), C("METRONOME")):
     check(f"move ${move:02x} keeps its power", run_power(move, 200, False)[0] == 77 and run_power(move, 200, True)[0] == 77)
 
 # ---------------------------------------------------------------- the loaders

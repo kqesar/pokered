@@ -231,6 +231,16 @@ class Walker:
         assert self.stuck < 30, ("the player does not move", self.gx.pos(), self.dir, hex(self.gx.r8("wStatusFlags5")), self.gx.r8("wJoyIgnore"),
                                  self.gx.r8("wFontLoaded"), self.gx.r8("wWalkBikeSurfState"), self.gx.r8("wIsInBattle"))
 
+    def hop_until(self, done, tries=8, settle=1):
+        """`hop` until done() is true: a step can be blocked (an NPC walked onto the tile in front of the player, they move at random), and
+        the tests that start a scene with a step must not depend on where the NPCs are."""
+        for _ in range(tries):
+            self.hop(settle=settle)
+            if done():
+                return True
+            self.dir = "left" if self.dir == "right" else "right"       # blocked: try the other way (hop keeps the direction on column 5)
+        return done()
+
     def stand(self, frames=4):
         """Waits until the player stands (walk counter 0 for `frames` frames in a row): the overshooting step of `hop`
         at 60 fps starts the frame after `step` returns."""

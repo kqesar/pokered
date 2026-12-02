@@ -11,7 +11,7 @@ pokered.sym.
   - the 25 effects follow index / 5 and index mod 5; the names are those of the plan, fit 8 tiles, terminated,
     capitals without accents; the constants and their order;
   - ZINC ($77) and EVERSTONE ($78) follow SALAMENCITE in every table indexed by item id (names, prices, key item
-    flags, use pointers); names within 12 characters, ZINC 9 800, EVERSTONE a key item.
+    flags, use pointers); names within 13 characters, ZINC 9 800, EVERSTONE a key item.
 """
 import csv
 import os
@@ -162,8 +162,8 @@ else:
     print("INFO GX_POKEAPI not set: the comparison with PokeAPI's CSV is skipped")
 
 # ---------------------------------------------------------------- items
-check("ZINC = $77 and EVERSTONE = $78, right after SALAMENCITE; NUM_ITEMS = $78",
-      (salamencite, zinc, everstone, num_items) == (0x76, 0x77, 0x78, 0x78), (salamencite, zinc, everstone, num_items))
+check("ZINC = $77 and EVERSTONE = $78, right after SALAMENCITE; NUM_ITEMS = $8D (the 21 mints of B8.4 follow)",
+      (salamencite, zinc, everstone, num_items) == (0x76, 0x77, 0x78, 0x8D), (salamencite, zinc, everstone, num_items))
 o = off("ItemNames")
 names_it = []
 p = o
@@ -171,8 +171,8 @@ for _ in range(num_items):
     e = rom.index(b"\x50", p)
     names_it.append(text(rom[p:e]))
     p = e + 1
-check("ItemNames: DRATTAKITE, ZINC, PIERRE STASE in the last three slots", names_it[-3:] == ["DRATTAKITE", "ZINC", "PIERRE STASE"], names_it[-3:])
-check("item names fit 12 characters", all(len(n) <= 12 for n in names_it), max(map(len, names_it)))
+check("ItemNames: DRATTAKITE, ZINC, PIERRE STASE at $76-$78, the mints after (B8.4)", names_it[0x75:0x78] == ["DRATTAKITE", "ZINC", "PIERRE STASE"], names_it[0x75:0x78])
+check("item names fit 13 characters", all(len(n) <= 13 for n in names_it), max(map(len, names_it)))
 price = lambda item: int(rd("ItemPrices", 3, (item - 1) * 3).hex())
 check("prices: ZINC 9800, EVERSTONE 0 (key item); SALAMENCITE unchanged 9800", (price(zinc), price(everstone), price(salamencite)) == (9800, 0, 9800),
       (price(zinc), price(everstone)))

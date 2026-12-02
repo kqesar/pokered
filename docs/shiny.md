@@ -62,7 +62,7 @@ of `Joypad`: the battle menu polls the pad in ROMX code and never reaches
 
 ## Shiny Charm (batch 3)
 
-Key item `SHINY_CHARM` ($60, the ID the removed BOX LINK used; CHARMECHROMA in the game), given **once** by the
+Key item `SHINY_CHARM` ($60, the ID the removed BOX LINK used; CHARME CHROMA in the game), given **once** by the
 Game Designer (the DESIGNER, Celadon Mansion 3F) together with the Diploma, when the Pokédex is
 complete (`EVENT_GOT_SHINY_CHARM`, an unused Celadon flag). With a full bag he asks
 to come back and still shows the Diploma.
@@ -77,7 +77,7 @@ fishing included; alphas keep their DVs (never shiny), trainers keep fixed DVs.
 flowchart LR
     S[LoadEnemyMonData, wild] --> A{alpha?}
     A -->|yes| K[alpha DVs kept]
-    A -->|no| C{CHARMECHROMA<br>in the bag?}
+    A -->|no| C{CHARME CHROMA<br>in the bag?}
     C -->|no| R1[1 roll]
     C -->|yes| R3[up to 3 rolls,<br>stop on a shiny one]
 ```

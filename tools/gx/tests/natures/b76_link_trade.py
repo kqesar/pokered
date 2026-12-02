@@ -17,6 +17,18 @@ the patching of the $FE bytes, the unpatching, the trade menus, the trade, the e
      reserved), and the trade gives us that exact struct.
   3. the same GX partner with the stream late by 3 bytes (block) and 4 bytes (patch list), which the real serial
      line does: still identical. The same Red partner with the stream late by 2 / 3 bytes.
+  4. (B8.6) happiness: a GX partner's byte 7 (213 on the Pokemon we get) is kept, wLinkGXPartner is 1 after each exchange;
+     a Red partner's gives 70 and the flag 0; a GX partner whose side channel is damaged (one payload byte flipped: the sum
+     fails) is not a GX partner: flag 0, 70, natures derived; the received happiness is in the saved party (SRAM).
+  5. (8.0) the extension block: we send it at offset 185 (right after the side channel); an 8.0 partner (channel + block)
+     gives wLinkSharedLastMove $C0, a 7.0 partner (channel only), a Red one or a damaged channel $BF.
+  6. (8.0) Hidden Power (move $C0, unknown to 7.0 and Red): our first Pokemon knows it. Against a 7.0 or a Red
+     partner, choosing it for the trade shows the refusal ("PUISS. CACHEE: échange refusé"), sends no choice (no
+     nybble sync) and goes back to our party menu; our second Pokemon is then traded normally. Against an 8.0 partner
+     the Hidden Power Pokemon is traded.
+  7. (8.0) what 7.0 sees: the list 8.0 sent (channel + extension block) given to the 7.0 build's DecodeLinkParties
+     (gx-7.0 built outside the repo, link_tools.ref70_dir; skipped if it cannot be had) decodes our structs from the
+     side channel, natures and Sp. Def EVs included: 7.0 still takes 8.0 for a GX v4 partner.
   Each exchange keeps wGXSaveVersion and wHappinessStepCount, where the block ends (Batch 7 final review B1)."""
 import random
 import sys
@@ -47,7 +59,7 @@ def party_snapshot(gx):
     return read(gx, a, gx.addr("wPartyDataEnd") - a)
 
 
-def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
+def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
     gx = GX(f"b76_link_trade_{label}", video=False)
     gx.boot_debug()
     gx.encounters = False
@@ -63,6 +75,11 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
     gx.set_mem(gx.mon_addr(0) + 36, 0xFE)  # a stat byte: patched to $ff on the wire
     gx.set_mem(gx.mon_addr(1) + 5, 0xFE)  # a byte before the EVs
     gx.set_mem(gx.mon_addr(1) + 28, 0xFE)  # a byte after them (DVs low: still a valid struct)
+    if hp:  # our first Pokemon knows Hidden Power (move $C0), the second does not
+        gx.set_mem(gx.mon_addr(0) + C("MON_MOVES") + 1, C("HIDDEN_POWER"))
+        for k in range(4):
+            if gx.mem(gx.mon_addr(1) + C("MON_MOVES") + k) > 0xBF:
+                gx.set_mem(gx.mon_addr(1) + C("MON_MOVES") + k, 0x21)  # TACKLE
     check(f"{label}: our structs are v4 before", gx.assert_v4_structs())
     before = party_snapshot(gx)
     own_structs = [before[8 + i * S:8 + (i + 1) * S] for i in range(6)]
@@ -75,7 +92,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
         s[3] = s[33] = 5  # levels: nothing evolves
         s[1:3] = bytes([0x00, 0xFE])  # current HP $00fe: patched
         s[36] = 0xFE
-        s[7] = 0xA1  # the catch rate / happiness byte
+        s[7] = 213 if i == 1 else 0xA1  # the catch rate / happiness byte (the Pokemon we get: 213)
         structs.append(bytes(s))
     if kind == "red":
         wire, chans = structs, None
@@ -84,6 +101,10 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
         enc = [L.encode_struct(s) for s in structs]
         wire, chans = [e[0] for e in enc], [e[1] for e in enc]
         expect = list(structs)
+        if kind == "gx_damaged":  # the channel is sent but damaged below: the partner is taken for an older build
+            expect = [L.decode_struct(w) for w in wire]
+    is_gx = kind in ("gx", "gx_late", "gx80")
+    last_move = 0xC0 if kind == "gx80" else 0xBF
     # re-encode the struct the model decoded: bytes 1-2, 36 hold $FE: the block is patched below
     name = bytes([0x91, 0x84, 0x83, 0x50])
     ots = [bytes([0x81 + i, 0x50]) for i in range(3)]
@@ -92,6 +113,11 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
     if chans:
         lst = bytearray(lst)
         lst[150:185] = L.side_channel(chans)
+        if kind == "gx_damaged":
+            lst[150 + 4 + 7] ^= 0x01  # a payload byte: the 7-bit sum no longer matches
+            lst[185:185 + L.EXT_LEN] = L.EXT_80  # a good extension block does not make a damaged channel valid
+        if kind == "gx80":
+            lst[185:185 + L.EXT_LEN] = L.EXT_80
         lst = bytes(lst)
     # menu choices of the partner, in the order the game asks: the first sync of the exchange, its pick (the
     # second of its party), the confirmation (2), the sync after the trade, the first sync of the second
@@ -104,6 +130,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
     saved_bytes = gx.r8("wGXSaveVersion"), 0x5A
     partner = L.Partner(gx, block, lst, choices=[0, 1, 2, 0, 0, 15], shift=shift, list_shift=list_shift)
     gx.watch("TradeCenter_SelectMon", "TradeCenter_Trade", "CableClub_DoBattleOrTradeAgain")
+    gx.w8("wLinkGXPartner", int(not is_gx))  # a stale value from an earlier partner: every exchange must overwrite it (review N1)
     gx.w8("wLinkState", C("LINK_STATE_START_TRADE"))
     gx.w8("hSerialConnectionStatus", C("USING_EXTERNAL_CLOCK"))
     done = gx.call_async("CableClub_DoBattleOrTrade")
@@ -131,14 +158,19 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
     want_patched, want_list = L.patch_lists([e[0] for e in enc_own])
     want_list = bytearray(want_list)
     want_list[150:185] = L.side_channel([e[1] for e in enc_own[:n_own_cap]])
+    want_list[185:185 + L.EXT_LEN] = L.EXT_80
     got_structs = sent_block[25:25 + 6 * S]
     check(f"{label}: our structs on the wire = squares in 17-26, $FE patched to $FF (bytes 1-2, 5, 28, 36)", got_structs == want_patched,
           [i for i in range(6 * S) if got_structs[i] != want_patched[i]][:6])
-    check(f"{label}: the list on the wire = the stock patch list + the side channel at 150", sent_list == bytes(want_list),
+    check(f"{label}: the list on the wire = the stock patch list + the side channel at 150 + the extension block at 185", sent_list == bytes(want_list),
           [i for i in range(200) if sent_list[i] != want_list[i]][:6])
     check(f"{label}: name, count and species list of the block", sent_block[6 + 11] == n_own and sent_block[6:6 + 11] == read(gx, gx.addr("wPlayerName"), 11), sent_block[:30].hex())
     check(f"{label}: no struct byte is $FE on the wire (all patched)", 0xFE not in sent_block[25:25 + 6 * S])
-    check(f"{label}: no $FE in the side channel sent", 0xFE not in sent_list[150:185])
+    check(f"{label}: no $FD-$FF in the side channel and the extension block sent", max(sent_list[150:185 + L.EXT_LEN]) < 0xFD)
+    check(f"{label}: wLinkSharedLastMove = ${last_move:02X} after the exchange", gx.r8("wLinkSharedLastMove") == last_move, hex(gx.r8("wLinkSharedLastMove")))
+    if kind == "gx80":
+        seen["sent_list"], seen["own_structs"], seen["n_own"] = sent_list, own_structs, n_own_cap
+        seen["sent_block"] = sent_block
 
     after = party_snapshot(gx)
     check(f"{label}: our party area is byte for byte what it was after the exchange", after == before,
@@ -151,6 +183,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
         got = enemy[i * S:(i + 1) * S]
         check(f"{label}: partner struct {i} ({gx.species[species[i]]}) = " + ("the migration's conversion of its Gen 1 struct" if kind == "red" else "the v4 struct it has"),
               got == expect[i], [j for j in range(S) if got[j] != expect[i][j]])
+    check(f"{label}: wLinkGXPartner = {int(is_gx)} after the exchange", gx.r8("wLinkGXPartner") == int(is_gx), gx.r8("wLinkGXPartner"))
     check(f"{label}: the received stats (34-43) are as sent, never recomputed", all(enemy[i * S + 34:(i + 1) * S] == structs[i][34:] for i in range(3)))
     check(f"{label}: the partner's natures are valid, reserved 0", all(0x80 <= enemy[i * S + 23] <= 0x98 and enemy[i * S + 24:i * S + 27] == bytes(3) for i in range(3)))
 
@@ -159,10 +192,48 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
         return
     # trade our first Pokemon for its second: A (the Pokemon), RIGHT (to ECHANGE), A
     own0 = own_structs[0]
+    refused = hp and kind != "gx80"
+    syncs = partner.sync_calls
     gx.press("a", after=30)
     gx.press("right", after=20)
     gx.press("a", after=10)
+    if refused:
+        check(f"{label}: the Hidden Power Pokemon is refused: page 1 in the Cable Club box",
+              wait(lambda: gx.on_screen("ne conna"), 600) and gx.on_screen("Le jeu de ton ami") and gx.tile(0, 12) == 0x78,
+              [gx.screen_text(0, r) for r in range(12, 18)])
+        gx.tick(30)
+        gx.snap("page1")
+        gx.press("a", after=10)
+        check(f"{label}: page 2 says why", wait(lambda: gx.on_screen("change refus"), 300) and gx.on_screen("PUISS. CACHEE:"),
+              [gx.screen_text(0, r) for r in range(12, 18)])
+        gx.tick(30)
+        gx.snap("page2")
+        gx.press("a", after=60)
+        check(f"{label}: nothing sent (no menu sync), no trade, back in our party menu", partner.sync_calls == syncs and
+              gx.hits["TradeCenter_Trade"] == 0 and not gx.on_screen("PUISS. CACHEE:") and gx.screen_text(5, 0, 4) != "", (partner.sync_calls, syncs, gx.hits))
+        own0 = own_structs[1]
+        gx.press("down", after=20)
+        gx.press("a", after=30)
+        gx.press("right", after=20)
+        gx.press("a", after=10)
     check(f"{label}: TradeCenter_Trade starts", wait(lambda: gx.hits["TradeCenter_Trade"] >= 1, 1200), gx.hits)
+    if hp:
+        check(f"{label}: the Pokemon traded is our " + ("second (no Hidden Power)" if refused else "first (Hidden Power: an 8.0 partner knows it)"),
+              gx.r8("wTradingWhichPlayerMon") == int(refused), gx.r8("wTradingWhichPlayerMon"))
+        for _ in range(400):
+            if gx.hits["TradeCenter_SelectMon"] >= 2 or done():
+                break
+            if gx.hits["CableClub_DoBattleOrTradeAgain"] >= 2:
+                gx.tick(5)
+                continue
+            gx.press("a", hold=4, after=20)
+        count = gx.r8("wPartyCount")
+        post = party_snapshot(gx)
+        moves_left = [gx.mem(gx.mon_addr(i) + C("MON_MOVES") + 1) for i in range(count - 1)]
+        check(f"{label}: the trade went through: the Hidden Power Pokemon " + ("stayed" if refused else "left"),
+              gx.hits["TradeCenter_SelectMon"] >= 2 and (C("HIDDEN_POWER") in moves_left) == refused, moves_left)
+        gx.close()
+        return
     # the text prompts get A, then the OUI / NON menu A, the animation, the save: until the second exchange
     for _ in range(400):
         if gx.hits["TradeCenter_SelectMon"] >= 2 or done():
@@ -181,8 +252,9 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
     post = party_snapshot(gx)
     new = post[8 + (count - 1) * S:8 + count * S]
     want_new = bytearray(expect[1])
-    want_new[7] = 70  # BASE_HAPPINESS (on another version the byte is a catch rate)
-    check(f"{label}: the Pokemon received is the partner's second struct (happiness 70)", new == bytes(want_new), [j for j in range(S) if new[j] != want_new[j]])
+    want_new[7] = expect[1][7] if is_gx else 70  # a GX partner: its happiness; another version: BASE_HAPPINESS (a catch rate)
+    check(f"{label}: the Pokemon received is the partner's second struct (happiness {want_new[7]})", new == bytes(want_new), [j for j in range(S) if new[j] != want_new[j]])
+    check(f"{label}: wLinkGXPartner still {int(is_gx)} after the trade and the second exchange", gx.r8("wLinkGXPartner") == int(is_gx), gx.r8("wLinkGXPartner"))
     check(f"{label}: our Pokemon left: the party is the old one without the first, plus the new",
           count == n_own and post[8:8 + (count - 1) * S] == before[8 + S:8 + n_own * S], count)
     # the party saved at the end of the trade (before the second exchange): v4, equal to the WRAM party
@@ -203,14 +275,53 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True):
         gx.press("down", after=12)
     gx.press("a", after=10)
     check(f"{label}: the Cable Club routine returns after CANCEL", wait(done, 3000), gx.hits)
+    if kind == "gx":  # B8.6: the kept happiness is in the file a real save (START > SAVE) writes
+        # (the debug build has no CONTINUE: the SRAM party is what the release build loads)
+        gx.settle()
+        check(f"{label}: START > SAVE", gx.save_game())
+        n = gx.r8("wPartyCount")
+        file_party = gx.sram(1, gx.addr("sPartyData"), 8 + n * S)
+        check(f"{label}: the saved party holds the Pokemon we got with its happiness ({want_new[7]})",
+              file_party[0] == n and file_party[8 + (n - 1) * S + 7] == want_new[7], (n, file_party[8 + (n - 1) * S + 7]))
     gx.close()
 
 
+seen = {}
 rng = random.Random(0x7606)
 scenario("red", "red", rng)
 scenario("gx", "gx", rng)
+scenario("gx80", "gx80", rng)
 scenario("gx_late", "gx", rng, shift=3, list_shift=4)
 scenario("red_late", "red", rng, shift=2, list_shift=3, trade=False)
+scenario("gx_damaged", "gx_damaged", rng)
+scenario("hp_vs_70", "gx", rng, hp=True)
+scenario("hp_vs_red", "red", rng, hp=True)
+scenario("hp_vs_80", "gx80", rng, hp=True)
+
+# 7. what 7.0 sees: the list and the structs 8.0 sent, decoded by the 7.0 build
+ref = L.ref70_dir()
+if ref is None:
+    print("SKIP 7: the gx-7.0 build cannot be had here (tag missing, build failed or SHA1 not 7.0's)")
+else:
+    g7 = GX("b76_link_trade_seen_by_70", rom_dir=ref, video=False)
+    g7.boot_debug()
+    n = seen["n_own"]
+    wire = seen["sent_block"][25:25 + n * S]  # our structs as 8.0 sent them (Gen 1 format; the $FE patched to $FF are not in 17-26)
+    g7.w8("wPartyCount", 0)
+    g7.w8("wEnemyPartyCount", n)
+    for i, b in enumerate(wire):
+        g7.set_mem(g7.addr("wEnemyMons") + i, b)
+    for i, b in enumerate(seen["sent_list"]):
+        g7.set_mem(g7.addr("wSerialEnemyMonsPatchList") + i, b)
+    g7.call("DecodeLinkParties")
+    got = read(g7, g7.addr("wEnemyMons"), n * S)
+    want = seen["own_structs"][:n]
+    ok_fields = all(got[i * S + 17:i * S + 27] == want[i][17:27] for i in range(n))
+    not_derived = sum(want[i][23] != N.V4_MARK | N.derived_nature(want[i][27:29], want[i][12:14]) for i in range(n))
+    check(f"7: the 7.0 build decodes 8.0's structs from the side channel (EVs, Sp. Def EV, nature: ours; {not_derived} natures differ from the derived one)",
+          ok_fields and not_derived > 0,
+          [(got[i * S + 17:i * S + 27].hex(), want[i][17:27].hex()) for i in range(n) if got[i * S + 17:i * S + 27] != want[i][17:27]][:2])
+    g7.close()
 
 print("ALL OK" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)

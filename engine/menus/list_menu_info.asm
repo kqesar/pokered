@@ -189,7 +189,16 @@ DrawListMenuInfoBox:
 	call GetFarByte
 	ld [wListInfoType], a ; for the category
 	hlcoord 6, LIST_INFO_TOP + 2
+	ld a, [wNamedObjectIndex]
+	cp HIDDEN_POWER
+	jr z, .variableType ; its type depends on the DVs of the mon that uses it
+	ld a, [wListInfoType]
 	call PlaceTypeName
+	jr .typeDone
+.variableType
+	ld de, ListInfoVariableText
+	call PlaceString
+.typeDone
 ; power: "---" for status and fixed-damage moves (1 in the data)
 	pop hl
 	push hl
@@ -275,6 +284,10 @@ MoveCategoryText:
 .damaging
 	call ModernRulesActive
 	jr nz, .byMove
+	ld a, [wNamedObjectIndex]
+	cp HIDDEN_POWER
+	ld de, ListInfoVariableText ; by type with GEN 1, and its type is not known here
+	ret z
 	ld a, [wListInfoType]
 	cp SPECIAL
 	jr nc, .special
@@ -314,6 +327,9 @@ MoveCategoryText:
 	db "SPECIAL@"
 .StatusText:
 	db "STATUT@"
+
+ListInfoVariableText:
+	db "VARIABLE@" ; Hidden Power's type (and its category with GEN 1)
 
 ; a = accuracy (0-255, as in the move data) -> a = percent, rounded: the data
 ; stores percent * 255 / 100 truncated, so rounding gives the percent back

@@ -1,7 +1,7 @@
 """B5.4: the text uses the item, move and species names exactly as the name tables spell them
 (data/items/names.asm, data/moves/names.asm, data/pokemon/names.asm). The tables are limited to
-12 / 12 / 10 tiles, so abbreviations such as CHARMECHROMA or PIERRESOLEIL exist, and a dialogue
-that wrote "CHARME CHROMA" would name an item the player cannot find. For every name, every
+13 / 13 / 10 tiles (B8.2), so abbreviations such as POUV.LUNAIRE exist, and a dialogue
+that spelled an abbreviated name in full would name an item or a move the player cannot find. For every name, every
 place the text spells the same letters with other spaces, dots, dashes or apostrophes is reported.
 Also checks that no dialogue still uses the English names the tables had before B5.2.
 Data level, no emulator."""
@@ -67,8 +67,8 @@ ENGLISH_ITEMS = ("SHINY CHARM", "KEY STONE", "TM CASE", "MEGA STONE", "SUN STONE
 left = [f"{w}: {e}" for w, t in blocks for e in ENGLISH_ITEMS if e in t]
 check("no English item name left in the text", not left, left[:10])
 
-# the Shiny Charm and its 12-tile name
+# the Shiny Charm and its 13-tile name (B8.2: it used to be the one word CHARMECHROMA)
 items = table("data/items/names.asm", "li")
-check("the Shiny Charm is spelled CHARMECHROMA everywhere", "CHARMECHROMA" in items
-      and not [w for w, t in blocks if re.search(r"CHARME ?-?CHROMA", t) and "CHARMECHROMA" not in t])
+check("the Shiny Charm is spelled CHARME CHROMA everywhere", "CHARME CHROMA" in items
+      and not [w for w, t in blocks if re.search(r"CHARME ?-?CHROMA", t) and "CHARME CHROMA" not in t])
 print("ALL OK" if ok else "FAILURES")

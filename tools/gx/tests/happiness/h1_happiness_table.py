@@ -125,10 +125,13 @@ for name in others:
     gx.call("HappinessGymBattle")
     check(f"not a gym leader: {name}", H.all_happy(gx) == [150] * n, H.all_happy(gx))
 gx.w8("wTrainerClass", C("GIOVANNI"))
+cur_map = gx.r8("wCurMap")
 for map_name, gain in (("VIRIDIAN_GYM", True), ("ROCKET_HIDEOUT_B4F", False), ("SILPH_CO_11F", False), ("PALLET_TOWN", False)):
     H.set_all_happy(gx, 150)
-    gx.w8("wCurMap", C(map_name))
-    gx.call("HappinessGymBattle")
+    # wCurMap holds the test's map only while the routine runs: the game must not run frames on a map
+    # it is not on (it would stall differently with every ROM layout)
+    gx.call("HappinessGymBattle", on_start=lambda m=C(map_name): gx.w8("wCurMap", m),
+            on_return=lambda: gx.w8("wCurMap", cur_map))
     check(f"Giovanni in {map_name}: {'gain' if gain else 'nothing'}",
           H.all_happy(gx) == [152 if gain else 150] * n, H.all_happy(gx))
 gx.w8("wCurMap", 0)

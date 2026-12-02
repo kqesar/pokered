@@ -49,6 +49,9 @@ under the cursor. GX adds:
 | info box, 2nd row, first column | category with the current battle rules: **P** physique, **S** spécial (by type with GEN 1, by move with MODERN, see [battle-rules.md](battle-rules.md)), **-** statut (`PrintMoveCategory`) |
 | move list, after each name | effectiveness against the enemy's types: **!** very effective ("très efficace"), **▼** not very effective, **×** no effect; nothing for neutral, status and fixed-damage moves (`PrintMoveEffectivenessMarks`, using `CalcTypeEffectiveness`) |
 
+Since B8.2 the FIGHT box starts one column to the left (box at column 3, cursor at column 4, names at
+columns 5-17) so that a 13-letter move name clears the mark of column 18.
+
 "▲" would read better than "!", but that tile only exists in the town map font: in
 battle the same tile id is the "▶" cursor. Test screenshots: `p4_move_info_*.png`
 (Geodude: Earthquake !, Thunderbolt ×, Flamethrower ▼; French move names SEISME, TONNERRE, LANCE-FLAMME).

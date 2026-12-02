@@ -78,6 +78,9 @@ class GX:
         self.out_dir = OUT_DIR / (feature or _script_feature())
         # GX_VIDEO=0 turns the recording off (CI: faster, no ffmpeg needed)
         video = video and os.environ.get("GX_VIDEO", "1") != "0"
+        # GX_MEDIA_CLEAN=1: showcase clips, no caption bar (the frame is the bare 160x144 screen)
+        self.clean_media = os.environ.get("GX_MEDIA_CLEAN") == "1"
+        self.frame_h = 144 if self.clean_media else 160
         self.video_path = None
         rom = "pokered_debug" if debug else "pokered"
         # scratch dir: $GX_WORKDIR (e.g. the session scratchpad) or the system temp
@@ -125,8 +128,8 @@ class GX:
             self._audio = open(self._audio_path, "wb")
             self._ff = subprocess.Popen(
                 ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo",
-                 "-pix_fmt", "rgb24", "-s", "160x160", "-r", "30", "-i", "-",
-                 "-vf", "scale=480:480:flags=neighbor", "-c:v", "libx264",
+                 "-pix_fmt", "rgb24", "-s", f"160x{self.frame_h}", "-r", "30", "-i", "-",
+                 "-vf", f"scale=480:{3 * self.frame_h}:flags=neighbor", "-c:v", "libx264",
                  "-pix_fmt", "yuv420p", "-crf", "20", str(self._video_tmp)],
                 stdin=subprocess.PIPE)
 
@@ -278,9 +281,9 @@ class GX:
 
     # ---------------------------------------------------------------- frames
     def _frame_image(self):
-        img = Image.new("RGB", (160, 160), (16, 16, 24))
+        img = Image.new("RGB", (160, self.frame_h), (16, 16, 24))
         img.paste(self.pb.screen.image.convert("RGB"), (0, 0))
-        if self.caption:
+        if self.caption and not self.clean_media:
             ImageDraw.Draw(img).text((2, 146), self.caption[:32], fill=(240, 240, 240))
         return img
 

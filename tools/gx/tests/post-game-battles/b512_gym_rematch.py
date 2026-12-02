@@ -110,6 +110,127 @@ for gym, beat, tm, script, number, opp, team in GYMS:
         gx.snap("pewter_after")
     gx.settle()
 
+# ---------------------------------------------------------------- Giovanni (B8.5)
+# He leaves the gym after his first defeat (his object is hidden). Once the League is beaten the gym script
+# (ViridianGymShowGiovanni) shows him again, at his tile (2, 1) facing down, with his own challenge / end text.
+GIO_CHALLENGE = ["Fwahaha! Te voilà,", "NINTEN.", "Retiré, mais pas", "fini! Mes POKéMON", "se sont endurcis.",
+                 "Voyons si tu es", "un vrai CHAMPION!"]
+GIO_TOGGLE = C("TOGGLE_VIRIDIAN_GYM_GIOVANNI")
+
+
+def giovanni_hidden():
+    return bool(gx.r8("wToggleableObjectFlags", GIO_TOGGLE // 8) >> (GIO_TOGGLE % 8) & 1)
+
+
+def enter_viridian_gym(league):
+    gx.set_event("EVENT_BEAT_ELITE_FOUR", league)
+    gx.set_event("EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI", True)
+    gx.set_event("EVENT_GOT_TM27", True)
+    gx.w8("wToggleableObjectFlags", gx.r8("wToggleableObjectFlags", GIO_TOGGLE // 8) | 1 << (GIO_TOGGLE % 8), GIO_TOGGLE // 8)
+    gx.fly_to("PALLET_TOWN")
+    x, y = gx.warp_door(0, "VIRIDIAN_GYM", 1)
+    gx.walk_to(x, y)
+    gx.wait_ready(extra=60)
+    assert gx.cur_map() == C("VIRIDIAN_GYM"), gx.cur_map()
+
+
+def sprite1():
+    """(visible, x, y, facing) of the object 1 (Giovanni)."""
+    vis = gx.r8("wSpriteStateData1", 16) != 0  # (a loaded sprite: its image index is $FF while it is off the screen)
+    return vis, gx.r8("wSpriteStateData2", 16 + 5) - 4, gx.r8("wSpriteStateData2", 16 + 4) - 4, gx.r8("wSpriteStateData1", 16 + 9)
+
+
+gx.caption = "Viridian Gym before the League: Giovanni stays away"
+enter_viridian_gym(False)
+check("before the League: Giovanni stays hidden (flag still set)", giovanni_hidden(), sprite1())
+gx.caption = "Viridian Gym after the League: Giovanni is back"
+enter_viridian_gym(True)
+gx.tick(30)
+vis, sx, sy, facing = sprite1()
+check("after the League: his hidden flag is reset, his sprite is on the map at (2, 1) facing down",
+      not giovanni_hidden() and vis and (sx, sy) == (2, 1) and facing == 0, (giovanni_hidden(), vis, sx, sy, facing, gx.r8("wSpriteStateData1", 16), gx.r8("wSpriteStateData1", 18)))
+passable = gx._passable_tiles()
+tiles = gx.map_tiles()
+# (the player cannot be walked there by the harness: the arrow tiles of the gym throw it back)
+check("the tile he is talked to from, (2, 2), is walkable (standing tile)", tiles[(2, 2)] in passable, hex(tiles[(2, 2)]))
+gx.snap("giovanni_gym")
+seen.clear()
+gx.w8("wEnemyMonSpecies", 0)
+gx.w8("hSpriteIndex", 1)
+done = gx.call_async("DisplayTextID")
+check("Giovanni: the battle starts", run(gx.in_battle) and done(), seen)
+check("Giovanni: his own challenge, nothing of the first speech", seen == GIO_CHALLENGE, seen)
+check("Giovanni: rematch team (4th party), gym leader 8",
+      gx.r8("wCurOpponent") == C("OPP_GIOVANNI") and gx.r8("wTrainerNo") == 4 and gx.r8("wGymLeaderNo") == 8,
+      (gx.r8("wCurOpponent"), gx.r8("wTrainerNo"), gx.r8("wGymLeaderNo")))
+gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
+gx.tick(60)
+check("Giovanni: the rematch party (NIDOQUEEN first)", gx.r8("wEnemyMonSpecies") == C("NIDOQUEEN"), gx.r8("wEnemyMonSpecies"))
+seen.clear()
+badges = gx.r8("wObtainedBadges")
+for _ in range(3):
+    gx.ko_enemy_party()
+    run(lambda: not gx.in_battle(), max_frames=1200, press_every=20)
+    if not gx.in_battle():
+        break
+check("Giovanni: battle won", not gx.in_battle())
+run(gx.ready, max_frames=1500, press_every=20)
+end = seen[[i for i, l in enumerate(seen) if l.endswith(": Superbe!")][0]:][:4] if any(l.endswith(": Superbe!") for l in seen) else seen
+check("Giovanni: his end text after his name", end[0].startswith("GIOVANNI") and end[1:] == ["Tu es bien le", "meilleur dresseur", "que j'aie connu."], end)
+check("Giovanni: no badge nor TM again, he stays in the gym, default map script",
+      not any(f in line for line in seen for f in FORBIDDEN) and gx.r8("wObtainedBadges") == badges and not giovanni_hidden()
+      and gx.r8("wViridianGymCurScript") == 0, (seen, giovanni_hidden(), gx.r8("wViridianGymCurScript")))
+
+# ---------------------------------------------------------------- the TM is given first (review fix M3)
+# A TM refused for a full bag leaves EVENT_GOT_TMxx clear. After the League the rematch used to come first and the TM
+# was lost for good: now the first talk gives it, the second one starts the rematch. Eight gyms, same path.
+TM_GYMS = [  # map, leader event, TM event, TM, Viridian's Giovanni is object 1 like the others
+    ("VIRIDIAN_GYM", "EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI", "EVENT_GOT_TM27", "TM_FISSURE"),
+    ("PEWTER_GYM", "EVENT_BEAT_BROCK", "EVENT_GOT_TM34", "TM_BIDE"),
+    ("CERULEAN_GYM", "EVENT_BEAT_MISTY", "EVENT_GOT_TM11", "TM_BUBBLEBEAM"),
+    ("VERMILION_GYM", "EVENT_BEAT_LT_SURGE", "EVENT_GOT_TM24", "TM_THUNDERBOLT"),
+    ("CELADON_GYM", "EVENT_BEAT_ERIKA", "EVENT_GOT_TM21", "TM_MEGA_DRAIN"),
+    ("FUCHSIA_GYM", "EVENT_BEAT_KOGA", "EVENT_GOT_TM06", "TM_TOXIC"),
+    ("SAFFRON_GYM", "EVENT_BEAT_SABRINA", "EVENT_GOT_TM46", "TM_PSYWAVE"),
+    ("CINNABAR_GYM", "EVENT_BEAT_BLAINE", "EVENT_GOT_TM38", "TM_FIRE_BLAST"),
+]
+for gym, beat, got, tm in TM_GYMS:
+    gx.caption = f"{gym}: the missed TM, then the rematch"
+    gx.set_event("EVENT_BEAT_ELITE_FOUR", True)
+    gx.set_event(beat, True)
+    gx.set_event(got, False)
+    for e in ("EVENT_GOT_TM27", "EVENT_GOT_TM34", "EVENT_GOT_TM11", "EVENT_GOT_TM24", "EVENT_GOT_TM21", "EVENT_GOT_TM06",
+              "EVENT_GOT_TM46", "EVENT_GOT_TM38"):
+        if e != got:
+            gx.set_event(e, True)
+    gx.w8("wToggleableObjectFlags", gx.r8("wToggleableObjectFlags", GIO_TOGGLE // 8) & ~(1 << (GIO_TOGGLE % 8)), GIO_TOGGLE // 8)
+    gx.fly_to("PALLET_TOWN")
+    x, y = gx.warp_door(0, gym, 1)
+    gx.walk_to(x, y)
+    gx.wait_ready(extra=60)
+    assert gx.cur_map() == C(gym), (gym, gx.cur_map())
+    byte, bit = gx._machine_bit(tm)
+    gx.w8("wTMCaseFlags", gx.r8("wTMCaseFlags", byte) & ~(1 << bit), byte)
+    seen.clear()
+    gx.w8("hSpriteIndex", 1)
+    done = gx.call_async("DisplayTextID")
+    run(lambda: done() and gx.ready(), max_frames=3000, press_every=20)
+    check(f"{gym}: first talk after the League gives the missed TM, no battle",
+          gx.has_machine(tm) and gx.event(got) and not gx.in_battle(), (gx.has_machine(tm), gx.event(got), gx.in_battle(), seen))
+    seen.clear()
+    gx.w8("hSpriteIndex", 1)
+    done = gx.call_async("DisplayTextID")
+    check(f"{gym}: second talk starts the rematch", run(gx.in_battle) and done(), seen)
+    gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
+    gx.tick(60)
+    for _ in range(3):                                  # leave the battle: win it
+        gx.ko_enemy_party()
+        run(lambda: not gx.in_battle(), max_frames=1200, press_every=20)
+        if not gx.in_battle():
+            break
+    run(gx.ready, max_frames=1500, press_every=20)
+    gx.settle()
+
 gx.close()
 print("ALL OK" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)

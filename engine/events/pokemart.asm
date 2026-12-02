@@ -164,6 +164,15 @@ DisplayPokemartDialogue_::
 	ld a, 1
 	ld [wMaxItemQuantity], a
 .notMachine
+; GX: a mint costs 20 000: 99 of them would overflow the 6 digits of the price (and of the money)
+	ld a, [wCurItem]
+	cp FIRST_MINT
+	jr c, .quantityCapped
+	cp LAST_MINT + 1
+	jr nc, .quantityCapped
+	ld a, 49
+	ld [wMaxItemQuantity], a
+.quantityCapped
 	xor a
 	ldh [hHalveItemPrices], a ; don't halve item prices when buying
 	call DisplayChooseQuantityMenu
@@ -188,7 +197,7 @@ DisplayPokemartDialogue_::
 ; check already catches it.
 	ld a, [wChosenMenuItem]
 	dec a
-	jr z, .buyMenuLoop
+	jp z, .buyMenuLoop
 
 ; buy item
 	call .isThereEnoughMoney
@@ -292,3 +301,36 @@ PokemartThankYouText:
 PokemartAnythingElseText:
 	text_far _PokemartAnythingElseText
 	text_end
+
+; GX: halves hItemPrice (3 BCD bytes) when selling. Halving the unit price before the
+; quantity loop is exact because every price is even, and a total of 99 items at
+; 10 000 then fits the 6 digits (halving the total overflowed from 50 items at 20 000).
+; A BCD number shifted right one bit has a digit >= 8 wherever a carry came in: subtract 3.
+HalveItemPrice::
+	ldh a, [hHalveItemPrices]
+	and a ; clears the carry
+	ret z
+	ld hl, hItemPrice
+	ld b, 3
+.shiftLoop
+	ld a, [hl]
+	rra
+	ld [hli], a
+	dec b
+	jr nz, .shiftLoop
+	ld hl, hItemPrice
+	ld b, 3
+.fixLoop
+	ld a, [hl]
+	bit 7, a
+	jr z, .highOk
+	sub $30
+.highOk
+	bit 3, a
+	jr z, .lowOk
+	sub 3
+.lowOk
+	ld [hli], a
+	dec b
+	jr nz, .fixLoop
+	ret

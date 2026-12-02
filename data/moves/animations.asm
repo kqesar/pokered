@@ -191,6 +191,7 @@ AttackAnimationPointers:
 	dw HeadbuttAnim ; ZEN_HEADBUTT
 	dw TackleAnim ; RETURN
 	dw ThrashAnim ; FRUSTRATION
+	dw ConversionAnim ; HIDDEN_POWER
 	assert_table_length NUM_ATTACKS
 	dw ShowPicAnim
 	dw EnemyFlashAnim

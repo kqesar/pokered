@@ -252,7 +252,7 @@ for chosen, name in ((RETURN, "Return"), (FRUSTRATION, "Frustration")):
         P = power_of[chosen](happiness)
         lost = 0
         for _ in range(6):
-            seq[:] = [0xC0, 0xFF, chosen]                    # IDs above NUM_ATTACKS are refused, then the chosen
+            seq[:] = [0xC1, 0xFF, chosen]                    # IDs above NUM_ATTACKS are refused, then the chosen
             lost = my_turn(0)
             if lost:
                 break

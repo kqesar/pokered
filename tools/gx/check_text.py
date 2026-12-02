@@ -23,11 +23,18 @@ ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {"tools", ".git", ".claude", "gfx", "audio", "crysaudio"}
 SPECIAL = {"#": 4, "<PLAYER>": 7, "<RIVAL>": 7, "<PKMN>": 2, "<USER>": 10, "<TARGET>": 10,
            "<CURRENCY>": 1}
-# widest content of the buffers texts print (names are 10 tiles, players 7)
+# widest content of the buffers texts print (names are 10 tiles, players 7). Item and move names are 13
+# (ITEM_NAME_LENGTH / MOVE_NAME_LENGTH - 1, B8.2): the buffers that can hold one are counted at 13, so a
+# dialogue that only fits a 12-letter name fails. Where such a buffer holds a Pokémon name (10) or a stat
+# name in a given text, the line is listed in check_text_baseline.txt with the reason.
+ITEM_MOVE_NAME = 13
 RAM_WIDTHS = {
     "wPlayerName": 7, "wRivalName": 7, "wEnemyMonNick": 10, "wBattleMonNick": 10,
-    "wNameBuffer": 10, "wStringBuffer": 12, "wTempMoveNameBuffer": 12, "wLearnMoveMonName": 10,
-    "wcd6d": 12, "wTrainerName": 13, "wGrassMons": 0,
+    "wNameBuffer": ITEM_MOVE_NAME, "wStringBuffer": ITEM_MOVE_NAME, "wTempMoveNameBuffer": ITEM_MOVE_NAME,
+    "wcd6d": ITEM_MOVE_NAME, "wOaksAideRewardItemName": ITEM_MOVE_NAME,
+    "wLearnMoveMonName": 10, "wTrainerName": 13, "wGrassMons": 0,
+    "wBoxMonNicks": 10, "wDayCareMonName": 10, "wInGameTradeGiveMonName": 10,
+    "wInGameTradeReceiveMonName": 10, "wBoxNumString": 2, "wBuffer": 10,
 }
 TEXT_W, BOTTOM_WAIT_W = 18, 17
 
@@ -82,12 +89,15 @@ class Checker:
 
     def check_file(self, path):
         self.path = path
+        self.label = ""
         self.reset()
         for n, raw in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
             self.n = n
             line = raw.split(";")[0].rstrip() if '"' not in raw.split(";")[0] else raw.rstrip()
             code = line.strip()
-            if re.match(r"^[.\w]+:{1,2}", code):      # a label starts a new text
+            lm = re.match(r"^([.\w]+):{1,2}", code)
+            if lm:      # a label starts a new text
+                self.label = lm.group(1)
                 self.reset()
                 code = re.sub(r"^[.\w]+:{1,2}\s*", "", code)
                 if not code:
@@ -106,7 +116,7 @@ class Checker:
         if w > limit:
             where = "bottom line before a ▼ wait" if limit == BOTTOM_WAIT_W else "line"
             self.issues.append((f"{self.path.relative_to(ROOT)}", self.start, self.first,
-                                f"{where} is {w} tiles (max {limit})"))
+                                f"{where} is {w} tiles (max {limit})", self.label))
 
     def add(self, s):
         self.w += width(s)
@@ -126,10 +136,13 @@ class Checker:
         # text_end alone does not end a string: the processor reads the next byte as a command (the text after it
         # was printed over this one in B6.6). A string that ends the text needs its own "@".
         if cmd == "text_end" and self.last and self.last[0] in ("text", "line", "cont", "para", "next") and "@" not in self.last[1]:
-            self.issues.append((f"{self.path.relative_to(ROOT)}", self.n, self.last[1], "text_end after a string without \"@\""))
+            self.issues.append((f"{self.path.relative_to(ROOT)}", self.n, self.last[1], "text_end after a string without \"@\"", self.label))
         self.last = (cmd, s)
-        if cmd == "text":
-            if self.row is None:
+        if cmd in ("text", "text_start"):
+            if s.startswith("<SCROLL>") and self.row is not None:      # scrolls the box: the rest is on the bottom row
+                self.flush(False)
+                self.new_line("bottom", s)
+            elif self.row is None:
                 self.new_line("top", s)
             else:
                 self.add(s)
@@ -149,7 +162,9 @@ class Checker:
         elif cmd in ("done", "text_end", "text_asm", "text_far"):
             self.flush(False)
             self.reset()
-        elif cmd == "text_ram" and self.row is not None:
+        elif cmd == "text_ram":
+            if self.row is None:      # a text that starts with a buffer: the buffer is on the top row
+                self.new_line("top", "")
             buf = arg.split(",")[0].strip()
             if buf not in RAM_WIDTHS:
                 self.unknown.add(buf)
@@ -181,15 +196,15 @@ def main(argv):
     baseline = {}
     for line in open(Path(__file__).with_name("check_text_baseline.txt"), encoding="utf-8"):
         if line.strip() and not line.startswith("#"):
-            path, first, reason = (x.strip() for x in line.split("|", 2))
-            baseline[(path, first.strip('"'))] = reason
-    new = [i for i in c.issues if (i[0], i[2]) not in baseline]
-    for path, n, first, msg in new:
-        print(f"{path}:{n}: {msg}: \"{first}\"")
+            path, label, first, reason = (x.strip() for x in line.split("|", 3))
+            baseline[(path, label, first.strip('"'))] = reason
+    new = [i for i in c.issues if (i[0], i[4], i[2]) not in baseline]
+    for path, n, first, msg, label in new:
+        print(f"{path}:{n}: {msg}: \"{first}\" ({label})")
     if verbose:
-        for path, n, first, msg in c.issues:
-            if (path, first) in baseline:
-                print(f"(known) {path}:{n}: {msg}: {baseline[(path, first)]}")
+        for path, n, first, msg, label in c.issues:
+            if (path, label, first) in baseline:
+                print(f"(known) {path}:{n}: {msg}: {baseline[(path, label, first)]}")
         if c.unknown:
             print("text_ram buffers counted as 0:", ", ".join(sorted(c.unknown)))
     print(f"check_text: {len(files)} files, {len(new)} too wide, {len(c.issues) - len(new)} known")

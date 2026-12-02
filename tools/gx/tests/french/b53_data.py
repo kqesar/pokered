@@ -1,5 +1,5 @@
 """B5.3 (data): the GX species, items and moves in French.
-Data level (no emulator): every species name fits the 10-tile field, items 12, moves 12,
+Data level (no emulator): every species name fits the 10-tile field, items 13, moves 13 (B8.2: the real 13-letter names),
 the Pokédex categories 10, every Pokédex text is 6 lines of at most 18 tiles (17 on the last
 line of a page) and none of the names is the old English one.
 Screens: the Pokédex entry of Crobat, Blissey, Espeon, Tyranitar and Annihilape (name,
@@ -40,8 +40,10 @@ gx_moves = moves[moves.index("MACHOUILLE"):][:24]
 check("42 GX species (Steelix included), 24 moves, 36 items found", (len(gx_species), len(gx_moves), len(gx_items)) == (42, 24, 36),
       (len(gx_species), len(gx_moves), len(gx_items), gx_items[-3:], gx_moves[-2:]))
 check("species names fit 10 tiles", all(width(n) <= 10 for n in species), [n for n in species if width(n) > 10])
-check("item names fit 12 tiles", all(width(n) <= 12 for n in items), [n for n in items if width(n) > 12])
-check("move names fit 12 tiles", all(width(n) <= 12 for n in moves), [n for n in moves if width(n) > 12])
+check("item names fit 13 tiles", all(width(n) <= 13 for n in items), [n for n in items if width(n) > 13])
+check("move names fit 13 tiles", all(width(n) <= 13 for n in moves), [n for n in moves if width(n) > 13])
+check("Hidden Power (B8.3) is the last move, PUISS. CACHEE, exactly 13 tiles",
+      moves[-1] == "PUISS. CACHEE" and width(moves[-1]) == 13, (moves[-1], width(moves[-1])))
 old_english = {"CROBAT", "BLISSEY", "ESPEON", "TYRANITAR", "ANNIHILAPE", "SLOWKING", "SALAMENCE", "LEAFEON",
                "SYLVEON", "SCIZOR", "KINGDRA", "BAGON", "MUNCHLAX", "HAPPINY", "IGGLYBUFF", "CLEFFA"}
 check("no GX species keeps its English name", not old_english & set(species), old_english & set(species))
@@ -149,11 +151,11 @@ gx.tick(20)
 shown = set()
 for i in range(40):
     for r in (4, 6, 8, 10):
-        shown.add(gx.screen_text(6, r, 12).strip())
+        shown.add(gx.screen_text(6, r, 13).strip())
     if i in (0, 20, 38):
         gx.snap(f"bag_{i}")
     gx.press("down", after=6)
-for name in ("GEMME SESAME", "MEWTWOITE X", "CHARMECHROMA", "PIERRESOLEIL", "ROCHE ROYALE", "ECAIL. DRACO"):
+for name in ("GEMME SESAME", "MEWTWOITE X", "CHARME CHROMA", "PIERRE SOLEIL", "ROCHE ROYALE", "ECAILLE DRACO"):
     check(f"bag lists {name}", name in shown, sorted(shown))
 gx.settle()
 

@@ -1,6 +1,7 @@
 MoveNames::
-	; in-battle "used <move name>!" text can only fit 12 (MOVE_NAME_LENGTH - 2) characters
-	list_start MOVE_NAME_LENGTH - 2
+	; 13 characters (MOVE_NAME_LENGTH - 1): the FIGHT menu fits 13 (box at column 3), and the
+	; "used <move>" text puts "lance" alone on its line for a 13-letter name (B8.2)
+	list_start MOVE_NAME_LENGTH - 1
 	li "ECRAS'FACE"
 	li "POING-KARATE"
 	li "TORGNOLES"
@@ -174,22 +175,23 @@ MoveNames::
 	li "GRIFFE ACIER"
 	li "TETE DE FER"
 	li "LUMINOCANON"
-	li "POINGMETEORE"
+	li "POING METEORE"
 	li "POUV.LUNAIRE"
-	li "ECLATMAGIQUE"
+	li "ECLAT MAGIQUE"
 	li "CALINERIE"
 	li "VAMPIBAISER"
 	li "CHARME"
 	li "DOUX BAISER"
-	li "VENTFEERIQUE"
+	li "VENT FEERIQUE"
 	li "DRACO-GRIFFE"
 	li "COLERE"
 	li "DRACO-CHOC"
-	li "DRACOSOUFFLE"
+	li "DRACO-SOUFFLE"
 	li "BALL'OMBRE"
 	li "GRIFFE OMBRE"
 	li "PLAIE CROIX"
 	li "PSYKOUD'BOUL"
 	li "RETOUR"
 	li "FRUSTRATION"
+	li "PUISS. CACHEE"
 	assert_list_length NUM_ATTACKS

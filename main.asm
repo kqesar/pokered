@@ -216,6 +216,12 @@ INCLUDE "engine/battle/core.asm"
 ;INCLUDE "engine/battle/effects.asm"
 
 
+; B8.1: out of Battle Core (reached with callfar; PrintText runs its text_asm in this bank)
+SECTION "Used Move Text", ROMX
+
+INCLUDE "engine/battle/used_move_text.asm"
+
+
 SECTION "bank10", ROMX
 
 INCLUDE "engine/menus/pokedex.asm"
@@ -434,6 +440,8 @@ SECTION "Evolution Movie", ROMX
 
 ; moved out of bank1E (full)
 INCLUDE "engine/movie/evolution.asm"
+INCLUDE "engine/gfx/night_screen.asm"
+INCLUDE "engine/pokemon/hatch.asm" ; shares the night screen: same section
 
 
 SECTION "Base Stats", ROMX
@@ -534,11 +542,6 @@ EggPic:: INCBIN "gfx/pokemon/front/egg.pic" ; 6x6 tiles (GetMonHeader)
 EggIcon:: INCBIN "gfx/icons/mon/egg.2bpp"   ; 2 frames of 4 tiles (GetMonIconPointer)
 
 
-SECTION "Hatching", ROMX
-
-INCLUDE "engine/pokemon/hatch.asm"
-
-
 SECTION "Happiness", ROMX
 
 INCLUDE "engine/pokemon/happiness.asm"
@@ -569,6 +572,7 @@ SECTION "Natures", ROMX
 INCLUDE "engine/pokemon/natures.asm"
 INCLUDE "engine/link/link_gx.asm" ; same bank: it calls the routines above without a bank switch
 INCLUDE "data/pokemon/ev_yields.asm"
+INCLUDE "data/trainers/boss_natures.asm"
 ASSERT BANK(EVYields) == BANK(GainEVs), "GainEVs reads EVYields without a bank switch"
 ASSERT BANK(EncodeLinkParty) == BANK(CeilSqrt16), "link_gx.asm calls the routines of natures.asm without a bank switch"
 

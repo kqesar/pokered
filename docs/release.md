@@ -47,18 +47,18 @@ uncommitted files cannot leak in. `--ref` defaults to `HEAD`; the commit is reco
   counted: its work ships in the next release). `7.0` starts Batch 7.
 - `FIX`: a patch release that only fixes bugs of `BATCH.STEP`, without a new step (`6.8.1`).
 
-The first patch release is **6.8** (HEAD `82f8394c`: B6.8 done, B6.9 colours in; local annotated tag `gx-6.8` on that commit, not pushed). The build handed out
+The first patch release is **6.8** (HEAD `82f8394c`: B6.8 done, B6.9 colours in; annotated tag `gx-6.8`, now on GitHub). The build handed out
 before the patches, on 2026-11-17, is registered as **5.11** (Batch 5 complete, commit `ee879cef`,
 release ROM SHA1 `09f1ac171b322317cc697fe1655172e18f3e7ef7`, save version 2).
 
-The second is **6.9** (commit `14480da6`: Batch 6 complete, B6.9 final review fixes in; local annotated tag
-`gx-6.9`, not pushed; release ROM SHA1 `0d14b2a12ec17b24bd86e2ff4f3bd673079c98e6`, save version 3). Its patches:
+The second is **6.9** (commit `14480da6`: Batch 6 complete, B6.9 final review fixes in; annotated tag
+`gx-6.9`, now on GitHub; release ROM SHA1 `0d14b2a12ec17b24bd86e2ff4f3bd673079c98e6`, save version 3). Its patches:
 full 734 115 bytes; 6.8 to 6.9 44 016 bytes, `save ok` (`GX_SAVE_VERSION` stays 3, `ram/sram.asm` unchanged since
 6.8); 5.11 to 6.9 165 614 bytes, `upgrade`. `delivered_upgrade.py` and `release_bps.py` (with the real ROMs) pass against
 6.9. Work after `14480da6` (Batch 7) ships in 7.0.
 
-The third is **7.0** (commit `b12e1829`: Batch 7 complete, all reviews fixed; local annotated tag `gx-7.0`, not
-pushed; release ROM SHA1 `973896cb78b12481ebe893b07710b39cbe6098e3`, 2 MiB, save version 4). Its patches: full
+The third is **7.0** (commit `b12e1829`: Batch 7 complete, all reviews fixed; annotated tag `gx-7.0`, now on
+GitHub; release ROM SHA1 `973896cb78b12481ebe893b07710b39cbe6098e3`, 2 MiB, save version 4). Its patches: full
 737 253 bytes; 6.9 to 7.0 43 760 bytes, `upgrade`; 6.8 to 7.0 87 135 bytes, `upgrade`; 5.11 to 7.0 171 525 bytes,
 `upgrade` (every crossing to save version 4 is one-way). The full suite (173 scripts) and the real-ROM half of
 `release_bps.py` pass on `b12e1829`; each upgrade patch applied to its rebuilt source gives the 7.0 ROM SHA1. Work
@@ -66,7 +66,8 @@ after `b12e1829` ships in the next release, `7.x` or `8.0`.
 
 ## History squashed on 2026-12-02
 
-The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push.
+The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push
+(the squashed branch and the three tags `gx-6.8`, `gx-6.9`, `gx-7.0` have been on GitHub since 2026-12-02).
 Each tree is identical to the old commit (the three ROM SHA1s below are unchanged). The tags `gx-6.8`,
 `gx-6.9` and `gx-7.0` point at the new commits.
 
@@ -91,9 +92,10 @@ python3 tools/gx/release/make_release.py --version 6.9 --changelog /tmp/changelo
 
 The folder is built in a temp folder (`.gxrel-*`) next to the target and renamed into place at the end: a
 failed run, or a second run of the same version, never leaves a half-written folder or a stale `.bps`.
-The run also creates the **local** annotated tag `gx-6.9` on the commit (`--no-tag` skips it; an existing
-tag on another commit stops the run before the build). Tags are not pushed by the script: push them
-yourself when the commit is on a remote, or a rebase / squash orphans the commit named in `release.json`.
+The run also creates the annotated tag `gx-6.9` on the commit, locally (`--no-tag` skips it; an existing
+tag on another commit stops the run before the build). Tags are not pushed by the script: push the branch and
+the tag together (`git push origin feat-gx-expansion gx-6.9`, never with force). A rebase or squash after the
+push would orphan the commit named in `release.json`: from now on the history is public, one commit per release.
 `--rewrite-texts 6.8` rewrites `checksums.txt` and `notes-fr.md` of an existing release from its
 `release.json` (a label or a text fixed in the script) without touching the patches.
 

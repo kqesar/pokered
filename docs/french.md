@@ -157,7 +157,7 @@ Everything GX added was translated by three agents on separate worktrees (data, 
 scripts) and merged: ~800 strings (names, Pokédex texts, guide, tutor, options, Mega
 Evolution, Indigo lobby, field-move prompts, trades, modified scripts).
 
-**Official names.** The 42 GX species, the 24 moves and the 38 items (ZINC and PIERRE STASE of B7.1 included) use the official French
+**Official names.** The 42 GX species, the 24 moves and the 38 items (ZINC and PIERRE STASE of B7.1 included; the 21 mints of B8.4 follow the pattern below) use the official French
 names from PokeAPI (`language_id` 5); the Pokédex categories and texts are adapted from the
 official French flavour texts. Where the game has no official name (the `ACIER` / `TENEBRES` /
 `FEE` types, `ATQ.SPE` / `DEF.SPE`) the name was chosen to read like its neighbours.
@@ -168,8 +168,8 @@ checked by `french/b53_data.py`.
 | Field | Limit (tiles) | Where |
 |-------|--------------:|-------|
 | species name and nickname | 10 | `NAME_LENGTH` 11 with the terminator |
-| item name | 12 | `ITEM_NAME_LENGTH` 13 |
-| move name | 12 | the battle text "used <move>!" only fits 12 (`MOVE_NAME_LENGTH` 14 - 2) |
+| item name | 13 | `ITEM_NAME_LENGTH` 14 (`list_start ITEM_NAME_LENGTH - 1`) |
+| move name | 13 | `MOVE_NAME_LENGTH` 14 (`list_start MOVE_NAME_LENGTH - 1`); the battle text puts "lance" alone on its line for 13 letters (B8.2) |
 | Pokédex category | 10 | `dex_entries.asm` |
 | player and rival name | 7 | `PLAYER_NAME_LENGTH` 8 |
 | stat label (battle text) | 9 | `STAT_NAME_LENGTH` 10, `li` entries of `stat_mod_names.asm` |
@@ -179,8 +179,8 @@ Abbreviations in use:
 | Kind | Abbreviated names |
 |------|-------------------|
 | Pokédex categories | COURROUSIN, MAISONJEU, SINGEFURAX, TETEDEROC |
-| moves | POUV.LUNAIRE, POINGMETEORE, ECLATMAGIQUE, VENTFEERIQUE, DRACOSOUFFLE, PSYKOUD'BOUL, BALL'OMBRE |
-| items | PIERRESOLEIL, ECAIL. DRACO, BOITE CT, CHARMECHROMA (12 tiles) |
+| moves | POUV.LUNAIRE (the official POUVOIR LUNAIRE has 15 letters), PSYKOUD'BOUL, BALL'OMBRE |
+| items | BOITE CT |
 | stat labels | PV, FOR, DEF, VIT, SPE (the Gen 1 Special), A.SP / D.SP (status screen, Pokédex page), TOTAL and EV (the DV / EV panel), ATQ.SPE / DEF.SPE (stat messages in battle), PRE / ESQ (accuracy, evasion), PUI / PRE (move info box: power, accuracy) |
 
 ### Vocabulary
@@ -193,10 +193,11 @@ exactly that item in the bag. The words GX needed that the official text did not
 | Key Stone | GEMME SESAME | item `KEY_STONE`; the guide, Oak's lobby and the Mega text use it |
 | Mega Stone | MEGA-GEMME in prose; the item names are official (FLORIZARRITE, DRACAUFITE X / Y...) | 20 stones, all within 12 tiles |
 | Mega Evolve | MEGA-EVOLUER ("a MEGA-EVOLUE!") | the battle mark stays "◆MEGA", "◆MEGA X" / "Y" |
-| Shiny Charm | CHARMECHROMA | one word: a dialogue that wrote "CHARME CHROMA" was fixed |
+| Shiny Charm | CHARME CHROMA | two words since B8.2 (13 tiles; it was the one word CHARMECHROMA while items were limited to 12) |
 | TM case | BOITE CT | TM = CT, HM = CS (`CT24`) |
 | Zinc | ZINC, the Sp. Def vitamin; its stat message is `DEF.SPE` (`ATQ.SPE` for CALCIUM, plain `SPE` under the GEN 1 rules) | item `ZINC` (B7.3) |
 | Everstone | PIERRE STASE (12 tiles); "Lui faire tenir" at the Day Care, "NATURE" for the nature | item `EVERSTONE` (B7.7) |
+| Mint | AROMATE, abbreviated to "AROM." + the official French nature name in capitals without accents (13 tiles at most: AROM. MALPOLI, AROM. MAUVAIS, AROM. SERIEUX...); "La nature de X est devenue MODESTE!" | items `MINT_*` (B8.4); the clerk's text says AROMATES |
 | happiness | BONHEUR | Pokédex pages BONHEUR / BONHEUR JOUR / BONHEUR NUIT |
 | difficulty | NORMAL / DIFFICILE | the battle style SET is DEFINI |
 | split stats | ATQ.SPE / DEF.SPE; A.SP / D.SP on screens | |
@@ -226,17 +227,18 @@ PORYGON2, ELEKID, MAGBY, MIME JR., MAGNEZONE, PORYGON-Z. Vanilla ones follow pok
 
 Moves: CRUNCH = MACHOUILLE, DARK PULSE = VIBROBSCUR, NIGHT SLASH = TRANCHE-NUIT, FEINT ATTACK
 = FEINTE, IRON TAIL = QUEUE DE FER, METAL CLAW = GRIFFE ACIER, IRON HEAD = TETE DE FER, FLASH
-CANNON = LUMINOCANON, METEOR MASH = POINGMETEORE, MOONBLAST = POUV.LUNAIRE, DAZZLING GLEAM =
-ECLATMAGIQUE, PLAY ROUGH = CALINERIE, DRAINING KISS = VAMPIBAISER, CHARM = CHARME, SWEET KISS =
-DOUX BAISER, FAIRY WIND = VENTFEERIQUE, DRAGON CLAW = DRACO-GRIFFE, OUTRAGE = COLERE, DRAGON
-PULSE = DRACO-CHOC, DRAGONBREATH = DRACOSOUFFLE, SHADOW BALL = BALL'OMBRE, SHADOW CLAW =
+CANNON = LUMINOCANON, METEOR MASH = POING METEORE, MOONBLAST = POUV.LUNAIRE, DAZZLING GLEAM =
+ECLAT MAGIQUE, PLAY ROUGH = CALINERIE, DRAINING KISS = VAMPIBAISER, CHARM = CHARME, SWEET KISS =
+DOUX BAISER, FAIRY WIND = VENT FEERIQUE, DRAGON CLAW = DRACO-GRIFFE, OUTRAGE = COLERE, DRAGON
+PULSE = DRACO-CHOC, DRAGONBREATH = DRACO-SOUFFLE, SHADOW BALL = BALL'OMBRE, SHADOW CLAW =
 GRIFFE OMBRE, X-SCISSOR = PLAIE CROIX, ZEN HEADBUTT = PSYKOUD'BOUL; RETURN = RETOUR,
-FRUSTRATION = FRUSTRATION (B5.10).
+FRUSTRATION = FRUSTRATION (B5.10); HIDDEN POWER = PUISSANCE CACHEE, abbreviated to PUISS. CACHEE (13 tiles,
+B8.3: the full 15 letters do not fit the 13-tile move field, the way POUV.LUNAIRE is abbreviated).
 
-Items: METAL COAT = PEAU METAL, SUN STONE = PIERRESOLEIL, ICE STONE = PIERRE GLACE, SHINY
+Items: METAL COAT = PEAU METAL, SUN STONE = PIERRE SOLEIL, ICE STONE = PIERRE GLACE, SHINY
 STONE = PIERRE ECLAT, OVAL STONE = PIERRE OVALE, KING'S ROCK = ROCHE ROYALE, DRAGON SCALE =
-ECAIL. DRACO, UP-GRADE = AMELIORATOR, DUBIOUS DISC = CD DOUTEUX, PROTECTOR = PROTECTEUR,
-ELECTIRIZER = ELECTRISEUR, MAGMARIZER = MAGMARISEUR, SHINY CHARM = CHARMECHROMA, TM CASE =
+ECAILLE DRACO, UP-GRADE = AMELIORATOR, DUBIOUS DISC = CD DOUTEUX, PROTECTOR = PROTECTEUR,
+ELECTIRIZER = ELECTRISEUR, MAGMARIZER = MAGMARISEUR, SHINY CHARM = CHARME CHROMA, TM CASE =
 BOITE CT, KEY STONE = GEMME SESAME, the 20 Mega Stones (VENUSAURITE = FLORIZARRITE, CHARIZITE
 X / Y = DRACAUFITE X / Y, BLASTOISITE = TORTANKITE, BEEDRILLITE = DARDARGNITE, PIDGEOTITE =
 ROUCARNAGITE, ALAKAZITE = ALAKAZAMITE, SLOWBRONITE = FLAGADOSSITE, GENGARITE = ECTOPLASMITE,
@@ -257,7 +259,8 @@ PTERAITE, MEWTWONITE X / Y = MEWTWOITE X / Y, STEELIXITE, SCIZORITE = CIZAYOXITE
 | `french/b5p_proofread.py` | the Batch 5 polish of the GX text: English species names, CELADOPOLE, "..." in dialogues, word cuts, official Or / Argent / Cristal wording of the rater and Daisy. Data level |
 | `french/b5p_trade_dialogue.py` | an in-game trade played with the Route 2 trader: offer, refusal, wrong mon, trade, thanks, after-trade line |
 | `happiness/b511_texts.py` | the B5.11 texts: glyphs, vocabulary, spacing, endings, width |
-| `make check` (`tools/gx/check_text.py`) | no text line wider than its box |
+| `make check` (`tools/gx/check_text.py`) | no text line wider than its box, with every item / move name buffer counted at 13 tiles |
+| `move-info-box/b82_long_names.py` | B8.2: the seven 13-letter names on every screen (FIGHT menu, used-move text, Mimic / forget menus, bag, TOSS, PP UP, status page, marts, PC, tutor, reminder), tile-map assertions and contact sheets |
 
 The allowlist of `b52_english_scan.py` is the one place where a "left in English" string is
 accepted; adding to it is a deliberate act.
@@ -301,7 +304,8 @@ French only: there is no English version to keep in step.
 3. **Use the vocabulary table** for GX concepts; add a row when a new concept needs a word.
 4. **Respect the box**: 18 tiles per line, 17 on the line that is followed by a button wait
    (`cont`, `para`, `prompt`) because the ▼ is drawn on the last column. `make check` runs
-   `check_text.py` and fails on a line that is too wide.
+   `check_text.py` and fails on a line that is too wide. Item and move name buffers are counted
+   at 13 tiles (the longest name): a dialogue that only fits a 12-letter name does not pass.
 5. **Elisions**: type `l'eau`, `qu'il`, `d'un` normally (the charmap picks the one-tile
    tokens); for a capital elision (`J'ai`) the cost is two tiles, count it.
 6. **Pokédex entries**: three lines of 18 per page, the last line 17, and **end the text with

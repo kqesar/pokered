@@ -159,8 +159,9 @@ for label, answer, name, expect in (("OUI, typed AB", "yes", "AB", "AB"), ("OUI,
 B.set_party_size(gx, 3)
 s2 = H.add_egg(gx, "RATTATA", cycles=1)
 gx.w8("wHappinessStepCount", 0x7F)
-W.hop(settle=1)
-hatch.run(["no"])
+hatch.scenes = gx.hits["HatchOne"]     # (counted from here: with a stale count run() returns once the screen is ready, which can be before the scene begins)
+assert W.hop_until(lambda: gx.r8("wHappinessStepCount") != 0x7F or hatch.started()), "the step was blocked 8 times"
+assert hatch.run(["no"]), "scene did not finish"
 check("nickname NON: the species' name", H.nick(gx, s2) == name_of(C("RATTATA")), H.nick(gx, s2))
 
 # ---------------------------------------------------------------- the follower: an egg in the lead never follows
@@ -174,8 +175,9 @@ W.hop()
 check("an egg in the lead: no follower on the map after 2 steps", not follower_visible() and gx.r8("wPartySpecies") == EGG, oam()[-6:])
 gx.set_mem(gx.addr("wPartyMon1") + C("MON_HAPPINESS"), 1)
 gx.w8("wHappinessStepCount", 0x7F)
-W.hop(settle=1)
-hatch.run(["no"])
+hatch.scenes = gx.hits["HatchOne"]     # (counted from here: with a stale count run() returns once the screen is ready, which can be before the scene begins)
+assert W.hop_until(lambda: gx.r8("wHappinessStepCount") != 0x7F or hatch.started()), "the step was blocked 8 times"
+assert hatch.run(["no"]), "scene did not finish"
 for _ in range(4):
     W.hop()
 check("the hatched lead follows (its icon is loaded, the follower is drawn)", gx.r8("wPartySpecies") == eevee and gx.r8("wFollowerTilesSpecies") == eevee and follower_visible(),
@@ -190,8 +192,9 @@ s4 = H.add_egg(gx, "EEVEE", cycles=1)
 H.set_dvs(gx, s4, (0xAA, 0xAA))
 swap(0, s4)
 gx.w8("wHappinessStepCount", 0x7F)
-W.hop(settle=1)
-hatch.run(["no"])
+hatch.scenes = gx.hits["HatchOne"]     # (counted from here: with a stale count run() returns once the screen is ready, which can be before the scene begins)
+assert W.hop_until(lambda: gx.r8("wHappinessStepCount") != 0x7F or hatch.started()), "the step was blocked 8 times"
+assert hatch.run(["no"]), "scene did not finish"
 for _ in range(4):
     W.hop()
 check("a shiny hatched lead: the follower has the shiny flag (the lead's DVs are the egg's)", gx.r8("wFollowerFlags") & 2 and gx.r8("wFollowerTilesSpecies") == eevee, gx.r8("wFollowerFlags"))

@@ -1,4 +1,32 @@
-# Known check_text.py findings: path | "first string of the line" | reason
-data/text/text_2.asm | "Contre @" | wStringBuffer holds a Pokémon name (up to 10 letters), as in the official game
-data/text/text_2.asm | "@" | wStringBuffer holds the coins won (3 digits), not a name
-data/text/text_5.asm | "BOITE @" | wStringBuffer holds the box number (2 digits)
+# Known check_text.py findings: path | label | "first string of the line" | reason
+# A buffer is counted at 13 (the longest item or move name); an entry says why its content is shorter there.
+data/text/field_move_prompts.asm | _CutTreePromptText | "avec @" | wNameBuffer holds the Pokémon's name (10 letters) in the field-move prompts, not an item or a move
+data/text/field_move_prompts.asm | _SurfPromptText | "avec @" | wNameBuffer holds the Pokémon's name (10 letters) in the field-move prompts, not an item or a move
+data/text/field_move_prompts.asm | _StrengthPromptText | "avec @" | wNameBuffer holds the Pokémon's name (10 letters) in the field-move prompts, not an item or a move
+data/text/field_move_prompts.asm | _FlashPromptText | "avec @" | wNameBuffer holds the Pokémon's name (10 letters) in the field-move prompts, not an item or a move
+data/text/text_2.asm | _AIBattleUseItemText | "lise @" | wNameBuffer holds the item a trainer's AI uses: only Gen 1 consumables (12 letters at most), never a 13-letter GX item
+data/text/text_2.asm | _TradeForText | "Contre @" | wStringBuffer holds a Pokémon name (10 letters at most), as in the official game
+data/text/text_2.asm | _TradeSendsText | "donne @" | wNameBuffer holds the traded Pokémon's name (10 letters)
+data/text/text_2.asm | _TradeWillTradeText | "offre @" | wNameBuffer holds the traded Pokémon's name (10 letters)
+data/text/text_2.asm | _TradeforText | "Contre @" | wStringBuffer holds a Pokémon name (10 letters at most), as in the official game
+data/text/text_2.asm | _LinedUpText | "@" | wStringBuffer holds the coins won (3 digits), not a name
+data/text/text_2.asm | _GainedText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+data/text/text_2.asm | _GrewLevelText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+data/text/text_2.asm | _RareCandyText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+data/text/text_2.asm | _WillBeTradedText | "@" | wNameBuffer holds the traded Pokémon's name (10 letters)
+data/text/text_3.asm | _EvolvedText | "" | wStringBuffer holds the evolving Pokémon's name (10 letters)
+data/text/text_3.asm | _StoppedEvolvingText | "Hein? @" | wStringBuffer holds the evolving Pokémon's name (10 letters)
+data/text/text_3.asm | _IsEvolvingText | "Hein? @" | wStringBuffer holds the evolving Pokémon's name (10 letters)
+data/text/text_3.asm | _MonsStatsRoseText | "gagne @" | wStringBuffer holds a stat name (9 letters at most)
+data/text/text_5.asm | _SentToBoxText | "BOITE @" | wStringBuffer holds the box number (2 digits)
+data/text/text_6.asm | _NoSurfingHereText | "@" | wNameBuffer holds the Pokémon's name (10 letters)
+data/text/text_7.asm | _UsedCutText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+engine/events/happiness_events.asm | HaircutLittleHappierText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+engine/events/happiness_events.asm | HaircutHappierText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+engine/events/happiness_events.asm | HaircutMuchHappierText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+engine/events/happiness_events.asm | GroomedMonLooksContentText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+engine/events/move_tutor.asm | MoveDeleterOnlyOneMoveText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+engine/pokemon/hatch.asm | HatchedText | "Bravo! @" | wNameBuffer holds the hatched Pokémon's name (10 letters)
+text/ChampionsRoom.asm | _ChampionsRoomOakCongratulatesPlayerText | "avec @" | wNameBuffer holds the starter's name (10 letters)
+text/Daycare_2.asm | _DaycareGrannyWillLookAfterMonText | "sur @" | wNameBuffer holds the Pokémon's name (10 letters)
+text/Daycare_2.asm | _DaycareGrannyMonHasGrownText | "Oh, ton @" | wNameBuffer holds the Pokémon's name (10 letters)

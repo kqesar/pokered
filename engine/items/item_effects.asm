@@ -6,10 +6,10 @@ UseItem_::
 	jp nc, ItemUseTMHM
 	ld hl, ItemUsePtrTable
 	dec a
-	add a
 	ld c, a
 	ld b, 0
 	add hl, bc
+	add hl, bc ; (GX: 16 bits: "add a" would overflow for the items from $81 on, the mints)
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -137,6 +137,27 @@ ItemUsePtrTable:
 	dw UnusableItem     ; SALAMENCITE
 	dw ItemUseVitamin   ; ZINC
 	dw UnusableItem     ; EVERSTONE
+	dw ItemUseVitamin   ; MINT_LONELY
+	dw ItemUseVitamin   ; MINT_BRAVE
+	dw ItemUseVitamin   ; MINT_ADAMANT
+	dw ItemUseVitamin   ; MINT_NAUGHTY
+	dw ItemUseVitamin   ; MINT_BOLD
+	dw ItemUseVitamin   ; MINT_RELAXED
+	dw ItemUseVitamin   ; MINT_IMPISH
+	dw ItemUseVitamin   ; MINT_LAX
+	dw ItemUseVitamin   ; MINT_TIMID
+	dw ItemUseVitamin   ; MINT_HASTY
+	dw ItemUseVitamin   ; MINT_SERIOUS
+	dw ItemUseVitamin   ; MINT_JOLLY
+	dw ItemUseVitamin   ; MINT_NAIVE
+	dw ItemUseVitamin   ; MINT_MODEST
+	dw ItemUseVitamin   ; MINT_MILD
+	dw ItemUseVitamin   ; MINT_QUIET
+	dw ItemUseVitamin   ; MINT_RASH
+	dw ItemUseVitamin   ; MINT_CALM
+	dw ItemUseVitamin   ; MINT_GENTLE
+	dw ItemUseVitamin   ; MINT_SASSY
+	dw ItemUseVitamin   ; MINT_CAREFUL
 
 ItemUseBall:
 
@@ -912,7 +933,7 @@ ItemUseMedicine:
 .checkItemType
 	ld a, [wCurItem]
 	cp ZINC
-	jp z, .useVitamin ; (after the items of the Gen 1 table, so it must come before the Revive test)
+	jp nc, .useVitamin ; ZINC and the mints (EVERSTONE and the mega stones are unusable); they come after the items of the Gen 1 table, so before the Revive test
 	cp REVIVE
 	jr nc, .healHP ; if it's a Revive or Max Revive
 	cp FULL_HEAL
@@ -1327,13 +1348,16 @@ ItemUseMedicine:
 	ld a, [wCurItem]
 	cp RARE_CANDY
 	jp z, .useRareCandy
+	cp FIRST_MINT
+	ASSERT LAST_MINT == NUM_ITEMS, "an item after the last mint would be read as a mint: bound .useMint"
+	jr nc, .useMint ; every usable item from FIRST_MINT up is a mint (the mints are the last items)
 	push hl
 	ld d, h
 	ld e, l ; (callfar overwrites hl)
 	callfar AddVitaminEVs ; +10 EVs of wCurItem's stat, within 252 and 510 in total; z: nothing added
 	jr z, .vitaminNoEffect
 	pop hl
-	call .recalculateStats
+	call .recalculateStatsKeepHP
 	ld hl, VitaminStats
 	ld a, [wCurItem]
 	sub HP_UP - 1
@@ -1378,6 +1402,56 @@ ItemUseMedicine:
 	ld hl, VitaminNoEffectText
 	call PrintText
 	jp GBPalWhiteOut
+.useMint ; GX: a mint sets the nature (docs/natures.md, Mints); a nature never touches HP, but the recalculation applies the pending HP EVs: the current HP follow
+	push hl
+	ld d, h
+	ld e, l
+	callfar ApplyMint ; nz: the nature is written and its name is in wStringBuffer; z: already that nature
+	jr z, .vitaminNoEffect
+	pop hl
+	call .recalculateStatsKeepHP
+	ld a, SFX_HEAL_AILMENT
+	call PlaySound
+	ld hl, MintNatureChangedText
+	call PrintText
+	jp RemoveUsedItem
+.recalculateStatsKeepHP
+; GX: recalculates the stats and, as a level-up does, adds the max HP gained (pending HP EVs
+; are applied too) to the current HP. A fainted mon stays at 0.
+; INPUT: hl = party mon. Clobbers everything.
+	push hl
+	ld bc, MON_MAXHP
+	add hl, bc
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	pop hl
+	push bc
+	push hl
+	call .recalculateStats
+	pop hl
+	pop bc ; bc = the max HP before
+	ld de, MON_MAXHP + 1
+	add hl, de ; hl points to LSB of max HP
+	ld a, [hld]
+	sub c
+	ld c, a
+	ld a, [hl]
+	sbc b
+	ld b, a ; bc = the max HP gained
+	ret c ; the max HP never falls
+	ld de, MON_HP - MON_MAXHP
+	add hl, de ; hl points to MSB of current HP
+	ld a, [hli]
+	or [hl]
+	ret z ; fainted
+	ld a, [hl]
+	add c
+	ld [hld], a
+	ld a, [hl]
+	adc b
+	ld [hl], a ; current HP <= old max HP, so the sum is <= the new max HP
+	ret
 .recalculateStats
 	ld bc, MON_STATS
 	add hl, bc
@@ -1492,6 +1566,10 @@ VitaminStatRoseText:
 
 VitaminNoEffectText:
 	text_far _VitaminNoEffectText
+	text_end
+
+MintNatureChangedText:
+	text_far _MintNatureChangedText
 	text_end
 
 INCLUDE "data/battle/stat_names.asm"
@@ -2707,8 +2785,8 @@ IsKeyItem_::
 	push af
 	ld hl, KeyItemFlags
 	ld de, wBuffer
-	ld bc, 15 ; only 11 bytes are actually used
-	ASSERT 15 >= (NUM_ITEMS + 7) / 8
+	ld bc, 18 ; GX: 18 bytes since the mints
+	ASSERT 18 >= (NUM_ITEMS + 7) / 8
 	call CopyData
 	pop af
 	dec a

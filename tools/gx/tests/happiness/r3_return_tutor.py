@@ -84,7 +84,7 @@ first = C("FIRST_TUTOR_MOVE")
 price = lambda mid: int("".join(f"{gx.pb.memory[bank, base + (mid - first) * 3 + i]:02x}" for i in range(3)))
 check("Return costs 5000", price(RETURN) == 5000, price(RETURN))
 check("Frustration costs 1500", price(FRUSTRATION) == 1500, price(FRUSTRATION))
-check("26 tutor moves", C("NUM_TUTOR_MOVES") == 26, C("NUM_TUTOR_MOVES"))
+check("27 tutor moves (Hidden Power, B8.3, is the last)", C("NUM_TUTOR_MOVES") == 27, C("NUM_TUTOR_MOVES"))
 
 # ---------------------------------------------------------------- the real flow
 gx.w8("wPlayerMoney", 0x02); gx.w8("wPlayerMoney", 0x00, 1); gx.w8("wPlayerMoney", 0x00, 2)  # 20000
@@ -128,7 +128,7 @@ def learn(index, label, mon, forget=True):
 gx.caption = "TUTOR: RETURN"
 open_list()
 entries = gx.r8("wBuffer", 1)
-check("the tutor list holds 26 moves", entries == 26, entries)
+check("the tutor list holds 27 moves", entries == 27, entries)
 check("RETURN is the 25th and FRUSTRATION the 26th entry",
       [gx.r8("wBuffer", 2 + i) for i in (24, 25)] == [RETURN, FRUSTRATION])
 gx.list_select(24)

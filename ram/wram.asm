@@ -1038,6 +1038,12 @@ wEvoOldSpecies:: db
 wEvoNewSpecies:: db
 wEvoMonTileOffset:: db
 wEvoCancelled:: db
+; the sparkles of the evolution screen (B8.7)
+wEvoFrame:: db ; position of the first sparkle on its path, 0-47
+wEvoRings:: db ; sparkle pairs on screen, 1-6 (one more every 8 frames)
+wEvoSparkleOut:: db ; 0 = the sparkles gather into the Pokémon, 1 = they burst out
+wEvoCenterX:: db ; where they spiral, as an OAM position of an 8x8 sprite
+wEvoCenterY:: db
 
 NEXTU
 wNamingScreenNameLength:: db
@@ -1181,11 +1187,28 @@ wExpAmountGained:: dw
 wGainBoostedExp:: db
 ENDU
 
+; GX: wItemList holds 22 items (MAX_ITEM_LIST_LENGTH: the 21 mints of one clerk) and shares the 28 bytes of the Gym statue text (the names
+; are copied when the Gym map loads, and in Viridian every frame of the map script; no wItemList user
+; (marts, elevators, badge house) exists in a Gym, a list put in a Gym would garble the statue text); the 16 bytes that
+; wItemList used to take stay unused here, so that no later address moves.
+UNION
 wGymCityName:: ds GYM_CITY_LENGTH
 
 wGymLeaderName:: ds NAME_LENGTH
+NEXTU
+wItemList:: ds MAX_ITEM_LIST_LENGTH
+ENDU
 
-wItemList:: ds 16
+; GX (B8.6): 1 when the partner of the Cable Club exchange sent a valid GX side channel (a GX v4
+; build), 0 otherwise. Cleared by EncodeLinkParty, set by DecodeLinkParties; _AddEnemyMonToPlayerParty
+; keeps the received happiness byte only when it is 1. Not saved. Outside the union: the trade menus
+; run between the exchange and the trade and reuse the union that holds the side channel.
+wLinkGXPartner:: db
+; GX (8.0): the last move ID both builds of the Cable Club exchange know: min(ours, the partner's), from its
+; extension block, else LINK_OLD_LAST_MOVE. Set by EncodeLinkParty / DecodeLinkParties. A Pokémon with a move
+; above it is not traded and blocks a link battle; Metronome picks no move above it in a link battle. Not saved.
+wLinkSharedLastMove:: db
+	ds 14 ; free (GX)
 
 wListPointer:: dw
 
@@ -1656,9 +1679,9 @@ wMoves:: ds NUM_MOVES
 wMoveNum:: db
 
 ; concatenated move name list where intermediate '@' are replaced with '<NEXT>'
-wMovesString:: ds NUM_MOVES * MOVE_NAME_LENGTH
-
-wUnusedCurMapTilesetCopy:: db
+; Four 13-letter names need 4 x (13 + <NEXT>) + the final '@' = NUM_MOVES * MOVE_NAME_LENGTH + 1 bytes: the extra
+; byte is the former, never-read wUnusedCurMapTilesetCopy, so the WRAM layout is unchanged.
+wMovesString:: ds NUM_MOVES * MOVE_NAME_LENGTH + 1
 
 ; wWalkBikeSurfState is sometimes copied here, but it doesn't seem to be used for anything
 wWalkBikeSurfStateCopy:: db
@@ -1685,7 +1708,6 @@ wPokedexNum::
 wTempTMHM::
 wUsingPPUp::
 wMaxPP::
-wMoveGrammar::
 ; 0 for player, non-zero for enemy
 wCalculateWhoseStats::
 wPokeBallCaptureCalcTemp::

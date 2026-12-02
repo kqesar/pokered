@@ -18,16 +18,21 @@ every text of the repository in a second.
 | Rule | Detail |
 |------|--------|
 | widths | charmap tiles (`'s`, French elisions such as `l'` and `<M>` are one tile), `#` = "POKé" (4), `<PLAYER>` / `<RIVAL>` = 7, `<USER>` / `<TARGET>` = 10 |
-| state machine | a label starts a text on the top row; `text` continues the current line (after `text_ram`...), `line` goes to the bottom row, `cont` / `para` / `prompt` / `text_promptbutton` are waits |
-| variables | `text_ram` uses `RAM_WIDTHS` (nicknames 10, item / move names 12, player 7), `text_decimal` its digit count, `text_bcd` 2 digits per byte |
+| state machine | a label starts a text on the top row (a text that starts with `text_ram` or `text_start` starts it there too); `text` continues the current line (after `text_ram`...), `line` goes to the bottom row, `cont` / `para` / `prompt` / `text_promptbutton` are waits |
+| variables | `text_ram` uses `RAM_WIDTHS` (nicknames 10, item / move names 13: `wNameBuffer`, `wStringBuffer`, `wcd6d`, `wTempMoveNameBuffer`, `wOaksAideRewardItemName`; player 7), `text_decimal` its digit count, `text_bcd` 2 digits per byte |
 | trailing spaces | ignored (a space under the ▼ is invisible) |
 | `text_end` | the byte is also the string terminator (`@`): a text that ends with `text_end` right after a string, without an `@` in it, runs on into whatever follows in the ROM (B6.6: the old man's "reçoit un OEUF!" and the next text were printed over each other). The linter reports `text_end after a string without "@"`; write `line "un OEUF!@"` then `text_end`, or end with `done` / `prompt` |
 
 `tools/gx/check_text_baseline.txt` lists the accepted findings with the reason:
 lines of the original game that already touch the ▼, and buffers that hold
 something shorter than the table says (a coin count in `wStringBuffer`). A finding
-is matched by file and first string of the line, so it survives line moves.
+is matched by file, label and first string of the line, so it survives line moves and one entry cannot hide another text (it was file + first string until the B8.1/B8.2 review: `"@"` hid every other line starting with `@`).
 `--verbose` shows them and the `text_ram` buffers counted as 0.
+
+B8.2 counts every buffer that can hold an item or a move name at 13 tiles (the longest name). Where such a
+buffer holds a Pokémon name (10) or a stat name in a given text ("Pas de SURF sur <mon> ici!", "gagne <stat>"),
+the line is in the baseline with that reason; the two texts a 13-letter name really broke were reworded
+(`PP déjà au max.` / `PP augmentés.` after the move name, `Jeter:` / `<item>?`).
 
 The first run found four GX texts wider than the box, which the scripted tests had
 missed (they checked the ▼ column, not the border): the level cap question, the

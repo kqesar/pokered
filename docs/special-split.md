@@ -70,6 +70,8 @@ between two battles needs no recalculation.
 
 The remapping is done by `RemapSpecialStatMod` in [engine/battle/effects.asm](../engine/battle/effects.asm).
 
+Hidden Power is Special in the table; its type, and so its category with the GEN 1 rules, comes from the user's DVs ([hidden-power.md](hidden-power.md)).
+
 ## Option and link battles
 
 `wOptions2` bit 4 (`BIT_GEN1_BATTLE_RULES`) is **set for the Gen 1 rules**, so the

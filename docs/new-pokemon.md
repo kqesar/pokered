@@ -75,8 +75,8 @@ Celadon Dept. Store 4F, with the existing stones:
 
 | Clerk | Items |
 |-------|-------|
-| left (existing) | Poké Doll, Fire / Thunder / Water / Leaf Stone, **Sun, Ice, Shiny, Oval Stone** (PIERRESOLEIL, PIERRE GLACE, PIERRE ECLAT, PIERRE OVALE; 2100 ¥) |
-| right (new, at (2,7)) | CABLE LINK, PEAU METAL (Metal Coat), **ROCHE ROYALE (King's Rock), ECAIL. DRACO (Dragon Scale), AMELIORATOR (Up-Grade), CD DOUTEUX (Dubious Disc), PROTECTEUR, ELECTRISEUR, MAGMARISEUR** (10000 ¥) |
+| left (existing) | Poké Doll, Fire / Thunder / Water / Leaf Stone, **Sun, Ice, Shiny, Oval Stone** (PIERRE SOLEIL, PIERRE GLACE, PIERRE ECLAT, PIERRE OVALE; 2100 ¥) |
+| right (new, at (2,7)) | CABLE LINK, PEAU METAL (Metal Coat), **ROCHE ROYALE (King's Rock), ECAILLE DRACO (Dragon Scale), AMELIORATOR (Up-Grade), CD DOUTEUX (Dubious Disc), PROTECTEUR, ELECTRISEUR, MAGMARISEUR** (10000 ¥) |
 
 The second clerk exists because `wItemList` holds at most 14 items per mart.
 All the new items use `ItemUseEvoStone`.
@@ -218,9 +218,14 @@ after the first one):
   and fell back into the rest of the text script: the first speech and the advice text
   before the battle, then the badge and TM texts (and the TM) after it.
   `RematchTeam` had no `ret` and fell through into `HasEnoughMoney`; it now returns.
-  Giovanni's script has the same branch, but he leaves the gym after the first defeat
-  (his object is hidden), so his rematch party is not reachable.
-  Test: `tools/gx/tests/post-game-battles/b512_gym_rematch.py` (the seven other leaders).
+  Giovanni (B8.5): he leaves the gym after his first defeat (his object is hidden), so
+  `ViridianGym_Script` shows him again (`ViridianGymShowGiovanni`: `ShowObject` once, when the
+  League is beaten, he was beaten and his "removed" flag is still set; it also covers saves made
+  before 8.0). He stands at his original tile (2, 1) facing down, reached from (2, 2) like the first
+  time. He has his own texts (`GiovanniRematch`, same battle flow as `GymLeaderRematch`): a retired
+  boss who is not "back from training" ("Retiré, mais pas fini!"), and "Superbe! Tu es bien le
+  meilleur dresseur que j'aie connu." after his name. His rematch is the 4th party (number 3 + 1).
+  Test: `tools/gx/tests/post-game-battles/b512_gym_rematch.py` (the seven other leaders, then Giovanni: hidden before the League, shown after it, texts, party, no second badge).
 
 ## How the data is generated
 

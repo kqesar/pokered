@@ -23,6 +23,7 @@ Read with: [happiness.md](happiness.md#version-scheme) (save versions, `UpgradeG
   is older than the update. It raises one stat by 10 % and lowers another by 10 % (5 natures change nothing), as in the
   modern games: [Natures in the stats](#natures-in-the-stats). The status screen shows it ([status screen](#status-screen)).
 - A parent that holds the **PIERRE STASE** (Everstone) at the Day Care passes its nature to the egg ([Everstone](#everstone)).
+- The 21 **AROMATES** (mints, ¥20 000, Celadon Dept. Store 5F after the League) set a Pokémon's nature to the one on the label ([Mints](#mints-b84)).
 - An old save is converted once, at the first load ([migration](#migration-save-version-4)): every stat keeps its stat exp bonus
   exactly, but the party's Attack, Defense, Speed and Special **move by 10 % at most** with the derived nature (HP never does),
   and the file cannot be read by an older build afterwards. **Keep a copy of the `.sav`.**
@@ -151,7 +152,7 @@ flowchart LR
 | Gift, starter, fossil, in-game trade, Magikarp | `_AddPartyMon` | uniform random, after the DVs |
 | Gift with a full party | `_GivePokemon` -> `LoadEnemyMonData` -> `SendNewMonToBox` | the wild path |
 | Egg | `CreateEgg` -> `_AddPartyMon` | uniform random, or the Everstone holder's ([Everstone](#everstone)); hatching keeps it (`HatchMakeMon`) |
-| Trainer | `_AddPartyMon`, enemy branch | `TrainerNatureHash` |
+| Trainer | `_AddPartyMon`, enemy branch | a boss: the hand-picked byte of `BossNatures` ([Boss natures](#boss-natures-b85)); anyone else: `TrainerNatureHash` |
 | Mirror match | `ReadGeneratedTrainer` | the player's Pokémon's byte, copied after the hash gave one |
 | Old save | `ConvertBoxMon` | `DerivedNature` |
 | Cable partner of an older build | `DecodeLinkMon` ([link cable](#link-cable-b76)) | `DerivedNature`, as the migration |
@@ -175,6 +176,45 @@ for instance `wEnemyMonNature` overwritten by overworld data when `_GivePokemon`
 writes the 3 reserved zeros. Exposure of that union byte: between `LoadEnemyMonData` and `SendNewMonToBox` of a gift,
 the game only prints the "obtained" text; the simulated joypad list that shares the bytes is idle. The check turns a
 corruption into a valid, wrong nature instead of a broken struct.
+
+## Boss natures (B8.5)
+
+The hash gave the bosses random natures: a Brock whose Onix is Naughty, a Champion whose Alakazam is Adamant. The 15 boss
+classes now have a hand-picked table, `BossNatures` (`data/trainers/boss_natures.asm`, in the `Natures` section).
+`WriteNewMonNature` calls `FindBossNature` first and falls back to `TrainerNatureHash` when it finds no record, so every
+other trainer, the generated trainers (`RANDOM_TRAINER_NO`) and the mirror match are unchanged.
+
+One record per party, 8 bytes: class, trainer number (1-based, `wTrainerNo`, the order of `data/trainers/parties.asm`) and
+6 natures, one per party slot (unused slots `HARDY`). The key is the party, not the Pokémon, so the rematch (number + 1,
+or +3 for the Champion) has its own record; a party edit in `parties.asm` needs its line edited too, and
+`natures/b85_boss_natures.py` fails when a party has no record or the species noted at the end of a line (a comment the
+test parses) are not the party's. 53 records, 424 bytes + terminator. The lookup is a linear scan (at most 53 x 8 bytes,
+once per Pokémon at party creation, not in the battle loop).
+
+Choices (a physical attacker gets Adamant or Jolly, a special one Modest or Timid, a wall Bold, Impish or Calm; Jolly or
+Timid when the species outspeeds the field; the second copy of a species in a party may differ):
+
+| Trainer | Natures |
+|---------|---------|
+| Rival (starter line) | Squirtle and Bulbasaur lines Modest, Charmander line Timid; Pidgey line and Rattata Jolly; Abra line Timid; Growlithe, Arcanine, Gyarados, Rhyhorn line, Scizor Adamant; Exeggcute line, Magmortar, Kingdra Modest |
+| Brock | Geodude, Graveler, Rhyperior, Kabutops Adamant; Onix, Aggron Impish; Omastar Modest; Aerodactyl Jolly |
+| Misty | Staryu, Starmie Timid; Lapras, Kingdra, Blastoise Modest; Politoed Bold; Gyarados Adamant |
+| Lt. Surge | Voltorb, Electrode, Pikachu, Raichu, Jolteon, Zapdos Timid; Electivire Adamant; Magnezone Modest |
+| Erika | Victreebel, Vileplume, Bellossom, Exeggutor, Venusaur Modest; Tangela, Tangrowth Bold; Leafeon Jolly |
+| Koga | Koffing, Weezing Bold; Muk Adamant; Venusaur Modest; Gengar, Tentacruel Timid; Crobat Jolly |
+| Sabrina | Kadabra, Alakazam, Mr. Mime, Venomoth, Espeon Timid; Hypno, Slowking Calm; Exeggutor Modest |
+| Blaine | Growlithe, Arcanine, Flareon Adamant; Ponyta, Rapidash Jolly; Magmortar, Charizard, the second Ninetales Modest or Timid |
+| Giovanni (all 4 parties) | Onix, Nidoqueen Impish; the Rhyhorn line, Kangaskhan, Nidorino, Nidoking, Marowak, Tyranitar, Sandslash Adamant; Dugtrio Jolly |
+| Lorelei | Dewgong Calm; Cloyster Adamant; Slowbro Bold; Jynx Timid; Lapras, Glaceon Modest; Slowking Calm |
+| Bruno | Onix, Steelix Impish; the Hitmons, Annihilape, Machamp Adamant (Hitmonlee Jolly) |
+| Agatha | Gengar, Haunter Timid (the second Gengar Modest); Golbat, Crobat Jolly; Arbok Adamant |
+| Lance | Gyarados, Dragonite, Salamence, the first Dragonair Adamant; second Dragonair, Kingdra Modest; Aerodactyl Jolly; Charizard Timid |
+| Champion | as the rival |
+
+The exact bytes are the table; the generator that wrote it was a one-shot script from the species above (not kept). The
+enemy takes the byte through the usual path (`PickEnemyMonDVsAndNature` reads the party struct), so the stats, the Sp. Def
+and a Mega's stats (`ComputeEnemyMegaStats`) follow with no other change. The `PickEnemyMonDVsAndNature` DVs stay the fixed
+trainer DVs.
 
 ## EV gain and vitamins
 
@@ -424,6 +464,45 @@ The egg of a pair in which a parent holds the PIERRE STASE has **that parent's n
 - `engine/pokemon/natures.asm` is untouched: the new code is in the breeding bank, next to `CreateEgg`. The other review findings are
   in [breeding.md](breeding.md#everstone-b77).
 
+## Mints (B8.4)
+
+The 21 **AROM. <NATURE>** items (`MINT_LONELY` ... `MINT_CAREFUL`, item IDs `$79`-`$8D`) set the nature of a party Pokémon. One per
+nature that changes a stat (20) plus SERIEUX (`MINT_SERIOUS`, to get back to a neutral nature), as in Sword / Shield; the four other
+neutral natures have no mint. They are not key items (they stack, 99 per slot) and cost ¥20 000.
+
+| Part | How |
+|------|-----|
+| Item | `ItemUsePtrTable` points the 21 entries to `ItemUseVitamin`: in battle it says "CHEN: Allô?..." (nothing used), otherwise it falls into `ItemUseMedicine` and its party menu, where an egg is already refused ("Cela ne s'utilise pas sur un OEUF."). `.useVitamin` (name, level, `GetMonHeader`) then branches on `FIRST_MINT` to `.useMint`. |
+| Effect | `ApplyMint` (`engine/pokemon/natures.asm`, same bank as the other nature code, called with `callfar`) reads the nature of the mint in `MintNatures` (21 bytes, by item order), compares it with the nature of the struct and returns **z** (the "Ca ne marche pas." of the vitamins, mint kept) when it is the same one. Otherwise it writes `(old byte & $E0) \| nature \| $80`: the marker is forced and bits 5-6 are kept, and copies the French nature name from `NatureNames` to `wStringBuffer`. |
+| Stats | `.recalculateStatsKeepHP`, the vitamin's path (`CalcStats`, `b = 1`): the four stored stats follow the new nature. A nature never touches HP, but the recalculation applies the HP EVs not yet applied (a Pokémon at level 100 or at the level cap keeps gaining EVs without new stats), so it also adds the max HP gained to the current HP, as a level-up does, so a full-HP Pokémon stays full; a fainted one stays at 0. |
+| Text | `La nature de / <NOM> est` then `devenue / <NATURE>!` (two boxes of two lines, `_MintNatureChangedText` in `data/text/text_6.asm`). |
+| Status screen | reads the struct each time it opens: the new name and label colours are there at once. |
+| Day Care, link | nothing to do: the Everstone passes the byte of the Day Care slot (`CreateEgg` takes the nature of the Pokémon that holds the stone, so a minted one passes the minted nature), and the link side channel carries the nature byte of the struct. Both are tested with a minted Pokémon. |
+| Save | unchanged (v4): no new field, only the nature byte of an existing struct. |
+
+**The shop.** A third clerk of Celadon 5F (`CeladonMart5FMintClerkText`, at (9, 3); the two others sell the X items and the vitamins)
+runs a `text_asm`: before `EVENT_BEAT_ELITE_FOUR` he says (three boxes) "Nos AROMATES sont réservés aux CHAMPIONS de la LIGUE POKéMON. Revenez
+quand vous l'aurez vaincue!"; after it he does what `DisplayPokemartDialogue` does for a `script_mart` text (greeting, `LoadItemList`,
+`DisplayPokemartDialogue_`, called with `callfar`: `homecall` would switch the bank of the code that is running), with the 21 mints in one
+shop. That needed three changes:
+
+- `wItemList` (the stock of a shop and the other menu lists) was 16 bytes, so 14 items at most (the two Mega Stone clerks and the two
+  4F evolution-item clerks are split for that reason). It is now `MAX_ITEM_LIST_LENGTH` = 24 bytes (22 items) and shares the 28 bytes of
+  `wGymCityName` / `wGymLeaderName` in a `UNION`: those are copied when the Gym map loads (and in Viridian every frame of the map script); no `wItemList` user (marts, elevators, badge house) exists in a Gym, and a list loaded in a Gym would garble the statue text.
+  The 16 bytes it used to take stay in place as free room (`ds 16 ; free`), so no later WRAM address moves (WRAM0 free: 4 + 16 bytes).
+- A shop sells at most 49 mints at a time (`DisplayPokemartDialogue_`, `wMaxItemQuantity`): 99 x ¥20 000 overflows the six digits of the price
+  and of the money (¥999 999). Selling has no cap: `DisplayChooseQuantityMenu` halves the unit price once (`HalveItemPrice`, pokemart bank:
+  shift the BCD right, subtract 3 from every digit >= 8) before the quantity loop. It is exact because every price is even, and 99 x ¥10 000
+  fits; it used to halve the total, which saturated at 999 999 from 50 mints (¥499 999 for 99 mints).
+- `UseItem_` indexed `ItemUsePtrTable` with `dec a / add a`, which overflows for the items from `$81` on (the 9th mint): it adds the
+  index twice in `hl` now (same size). Nothing before B8.4 had an item ID above `$80` that was not a TM / HM (`$C4`+, handled before).
+  `IsKeyItem_` copies 18 bytes of `KeyItemFlags` (was 15: 141 items need 18); the elevator floors (item IDs used as floor names) moved from
+  `$54`... to `$8E`-`$9B`, and their names, prices and the stale `$54`... comments follow the constants.
+
+**Tests.** `natures/b84_mints.py`: the data (IDs, names, prices, flags, use table, `MintNatures`), the 21 mints from the real bag and party menu
+against `nature_tools.stat`, the refusals (same nature with and without a stray bit, egg, in battle), the status screen, the bag, the Everstone,
+the link side channel, the shop before and after the League. Contact sheets in `~/Images/pokemon-gx-tests/mints/`.
+
 ## Budget
 
 Measured at HEAD `446eb6b7` (`make check` / `bank_space.py`), against the plan's measure of 2026-11-30 (HEAD `0b750303`, [plan section 8](batch7-natures-plan.md#8-budget)):
@@ -526,11 +605,13 @@ The new tests live in `tools/gx/tests/natures/`, `save-compat/`, `status-screen/
 | `natures/b7f_link_clobber.py` | the review's repro as a regression: a link session (partner byte `$15`, then 0) keeps the version and the step counter, the saved file reloads with the Day Care slot 2 and the happiness intact; the same session on the 6.9 build still writes the garbage, and 7.0 loads that file as version 3 |
 | `natures/b73_ev_gain.py` | `GainEVs` for the 193 species and 700 random states against the model; real battles (participants, EXP. SHARE, caps, 510, level 100, link); the EXP. ALL item, with the option off and on, and the capture path |
 | `natures/b73_vitamins.py` | the 6 vitamins from the real menus: +10, partial, caps, 510, messages, Sp. Def, GEN 1 `SPE`, the use table and the mart |
-| `natures/b73_creation.py` | every nature source with `Random` forced: wild (256 draws), alpha, Shiny Charm, trainer hash (8 trainers, rematch), mirror, caught, gifts, box, egg, hatch |
+| `natures/b85_boss_natures.py` (B8.5) | every party of the 15 boss classes has a record and its species match; `ReadTrainer` puts each table nature in the enemy struct (twice: rematch); `FindBossNature` found / not found; non-boss trainers keep the hash; a boss Pokémon's `wEnemyMonNature` |
+| `natures/b73_creation.py` | every nature source with `Random` forced: wild (256 draws), alpha, Shiny Charm, trainer hash (8 non-boss trainers, rematch), mirror, caught, gifts, box, egg, hatch |
 | `natures/b74_nature_unit.py` | `CalcStat` by direct calls for 25 natures x 6 stats x levels 1 / 50 / 100 x 8 species x DV / EV bounds x `b` = 0 / 1 against the Python model (`nature_tools.stat`), the guard (no marker, 25-31, free bits), the 20 effects against Bulbapedia, floors at level 1, the cap (raised 912 -> 999, lowered 1 000 -> 900, level 255), HP, registers kept, the Gen 1 Special |
 | `natures/b74_battle.py` | wild battle mons (25 natures, then real battles), `LoadEnemyMonSpDef`, trainers (Brock, Surge, Rival, Lance: stored stats, battle mon, Sp. Def) and the mirror match, `GetEnemyMonStat` for a critical hit, the link invariant, the party's stats and Sp. Def in real battles, a box mon on the status screen, a capture, the 20 Megas x 4 natures, GEN 1 rules |
 | `save-compat/b74_migration_stats.py` | the fixture's party and 5 crafted saves with every nature (30 Pokémon): the party equals the model byte for byte, HP and max HP unchanged, eggs and fainted at 0 HP, the saved file the same |
 | `status-screen/b75_nature_screen.py` | the 25 names from the tile map; the palette map, palette RAM and **rendered pixels** of the labels for each nature (none when neutral); both layouts; the panel values and the 1512 total; colours gone under the panel and on page 2, back after; party, battle, PC box and Day Care entries; the egg page unchanged; the review sheet |
+| `natures/b84_mints.py` (B8.4) | the 21 mints from the real menus, the refusals, the shop ([Mints](#mints-b84)) |
 | `breeding/b77_everstone.py` | the gift, the prompt in each state, the holder bits, `CreateEgg` with each holder and without (uniform), non-nature holder bytes ignored; [breeding.md](breeding.md#everstone-b77) |
 | updated (they computed stats without a nature, or counted the tables) | `b71_data.py` (the tables' banks), `b73_struct_audit.py` (counts), `b72_calcstat_golden.py` (neutral byte, the wild battle with the drawn nature, EVs, `c = 6`), `b73_ev_conversion_unit.py`, `b73_vitamins.py`, `b73_v4_migration.py`, `b5_old_save.py`, `b5_nick_rename.py`, `b63_*`, `b65_old_save.py`, `b66_old_save.py`, `b66_egg_creation.py`, `b67_hatch_result.py` (`hatch_tools.expected_hatch`), `b67_hatch_save.py`, `b46_mega.py`, `g10_dv_viewer.py` (the panel), `h3_item_hooks.py`, `delivered_upgrade.py` (`converted_regions` recomputes the party); `b44b_60fps_side_by_side.py` walks to its start cell at 30 fps (the B7.4 timings moved an NPC and made the 60 fps step overshoot onto a door: a test-setup flake, not a game change) |
 
@@ -622,12 +703,101 @@ the test. `b76_link_unit.py` has that case.
 - The exchange runs again after each trade (`CableClub_DoBattleOrTradeAgain`): the party after the trade is encoded and decoded
   again; `SavePartyAndDexData` (end of the trade) saves the decoded, v4 party.
 
+### Happiness in a trade (B8.6)
+
+Byte 7 of a party struct is the catch rate on Red / Blue / Yellow and the happiness in GX (since Batch 5). It crosses the cable
+untouched in both formats (`EncodeLinkMon` and `DecodeLinkMon` only write bytes 17-26; the scripted-partner test compares whole
+structs), so a GX partner already sends its real happiness. What decided its fate was `_AddEnemyMonToPlayerParty`, which wrote
+`BASE_HAPPINESS` (70) into the received struct for every partner, as Crystal's Time Capsule does for Gen 1 mons.
+
+- `DecodeLinkParties` stores whether `FindLinkSideChannel` found a valid channel in `wLinkGXPartner` (WRAM0, 1 byte at `$CF7B`, the first of the bytes B8.4 reserved, not saved;
+  `EncodeLinkParty` clears it at the start of every exchange, so a session that fails before the decode leaves 0).
+- `_AddEnemyMonToPlayerParty` keeps the received byte when the flag is 1, else writes 70. No new wire byte, no version bump.
+- The flag cannot live next to the side channel: that sits in the union of `wTileMapBackup`, which the trade menus overwrite
+  between the exchange and the trade.
+- **What a partner sends**: a 7.0 / 8.x build its real happiness (valid channel: kept). A Red / Blue / Yellow build a catch rate and
+  a GX build older than 7.0 its happiness without a channel: both 70, as before. A channel damaged in transit (bad sum) also gives
+  70 and the derived nature, the same fallback as for the natures.
+- **Eggs**: the byte of an egg is its hatch counter. The Cable Club refuses a party with an egg (`CableClubNPC`), so no egg
+  is traded and none can come from a vanilla partner; a modified GX partner could send one, and with a valid channel it keeps its
+  counter (resetting it to 70 would add about 70 cycles). `_AddEnemyMonToPlayerParty` also skips the Pokédex marks for an egg: it
+  has no number, and `dec a` on 0 flagged bit 255 (outside `wPokedexOwned`).
+- **Crystal** resets every non-egg Pokémon received in a trade to 70, Gen 2 to Gen 2 included (`AddTempmonToParty`, pokecrystal
+  `engine/pokemon/move_mon.asm`); keeping the value between two GX builds is a deliberate GX deviation. **7.0 and 8.0**: a 7.0
+  receiving from 8.0 still writes 70 (old code); an 8.0 receiving from 7.0 keeps its happiness (7.0 sends a valid v4 channel and byte 7
+  is the happiness since Batch 5).
+- Trading is still not a way to raise happiness: the value is the one the Pokémon had.
+
+Tests: `happiness/h8_link_trade.py` (the routine, 9 cases: flag 0 gives 70 for any byte, flag 1 keeps 213 / 0 / 255 and an egg's
+37, no Pokédex mark for an egg) and `natures/b76_link_trade.py` (the scripted partner: GX keeps 213 and the flag is 1 after both
+exchanges, Red gives 70 with the flag 0, a damaged side channel gives 70 with the flag 0, the saved party holds the byte).
+
+### Extension block (8.0)
+
+**Problem.** 7.0 and 8.0 send the same v4 channel, so `wLinkGXPartner` was 1 for both and 8.0 could not protect a
+7.0 partner from Hidden Power (move `$C0`, unknown to 7.0: [hidden-power.md](hidden-power.md#link-cable)). The
+version byte could not be bumped: 7.0 compares the 4 header bytes and a sum that covers the version, so a v5
+header would make 7.0 treat 8.0 as vanilla (happiness 70, derived natures, Sp. Def = Sp. Atk EV).
+
+**Design.** 8.0 keeps the v4 channel byte for byte and writes a 6-byte block right after its sum byte (offset 185 of
+the 200-byte list), where 7.0 never reads: 7.0's `FindLinkSideChannel` (identical in `gx-7.0`) stops at the v4 sum
+byte, and the stock unpatch loops of every build stop at the second terminator. The reserved bytes of the v4
+payload were the other candidate (7.0 does not read them, and the sum would absorb them); they were left alone
+because they are per Pokémon (zero for empty slots) and belong to a future struct field.
+
+| Bytes | Value (8.0) | Meaning |
+|-------|-------------|---------|
+| 0-2 | `47 58 45` ("GXE") | magic |
+| 3 | `01` | length n of the payload, at least 1 |
+| 4 .. 3+n | `C0` | payload; byte 0 = the last move ID the sender knows (`NUM_ATTACKS`) |
+| 4+n | `41` | 7-bit sum of the length and the payload |
+
+No byte is `$FD`-`$FF` (a move ID stays below `$FD`: asserted). `LinkExtBlock` is a constant copied by
+`EncodeLinkParty`; `FindLinkExtension` runs inside `DecodeLinkParties` only after a valid v4 channel.
+
+```mermaid
+flowchart LR
+    A["v4 channel valid?"] -->|no| R["wLinkGXPartner 0<br/>shared last move $BF"]
+    A -->|yes| B["GXE block after its sum byte:<br/>magic, 1 <= n, fits in the list, sum"]
+    B -->|no: 7.0, or damaged| S["wLinkGXPartner 1<br/>shared last move $BF"]
+    B -->|yes| C["wLinkGXPartner 1<br/>shared last move = min(byte 0, ours)<br/>($BF if byte 0 is below it)"]
+```
+
+`wLinkSharedLastMove` (WRAM0, after `wLinkGXPartner`, not saved) is set to `LINK_OLD_LAST_MOVE` (`$BF`) by
+`EncodeLinkParty` and raised by `FindLinkExtension`. Both sides compute `min(ours, theirs)`, so they agree. It drives
+three checks, all in [hidden-power.md](hidden-power.md#link-cable): the Trade Center refuses a Pokémon with a move
+above it (`CheckLinkTradeMon`, before the choice is sent), the Colosseum does not start a battle when a party Pokémon
+has one (`CheckLinkBattleParty`, right after the exchange), and Metronome rerolls such a draw in a link battle
+(`MetronomePickMove`, 15 bytes in Battle Core). The texts (`PrintLinkRefusal`) live in the `Natures` bank; the Cable
+Club (bank 1, a few bytes left) only calls them. The Colosseum refusal clears the "please wait" box and, before going
+back to the room, plays the trade menu's music again: the exchange stops the music, and the room's fade into the
+Pokémon Center's music needs one playing (silent, the game froze there in the tests).
+
+| Partner | `wLinkGXPartner` | `wLinkSharedLastMove` | Hidden Power trade / battle |
+|---------|------------------|-----------------------|-----------------------------|
+| 8.0 | 1 | `$C0` | allowed |
+| 7.0 | 1 | `$BF` | refused (7.0 still takes 8.0 for a GX v4 partner: natures and happiness as before) |
+| GX older than 7.0, Red / Blue / Yellow | 0 | `$BF` | refused |
+
+**Robustness.** A block cut by a shifted stream, damaged, or overwritten by a very long patch list is simply not
+found: the partner is then taken for one that lacks the new moves, which refuses more, never less. The block needs
+6 bytes after the channel; the shifted-stream tests (-5..+5) keep it. If one side found the block and the other did
+not, they would disagree on Metronome and on the Colosseum check; that needs a transfer damaged on one side only,
+the same exposure the v4 channel already accepts.
+
+**For Batch 9.** Keep the v4 channel and this block; append new fields to the payload and raise the length: an 8.0
+reads byte 0 and ignores the rest. Room: 15 bytes follow the channel at offset 150 (n up to 10); the parsers do not
+rely on the offset, so `LINK_SIDE_OFFSET` can move down for more (the patch lists start at byte 10 and are a few
+bytes long in play). Byte 0 means "the last move I know", not a version: a 9.0 with more moves sends its own last
+move, and `min()` keeps an 8.0 partner at `$C0`.
+
 ### Limits
 
 - No hardware test: the scripted partner tests what is sent and received, not the serial timing. A real-hardware or two-emulator
   check is worth doing before delivery (plan, Risks).
-- A partner that is a GX v4 build is told apart from the others only by the side channel (which also makes happiness
-  transfer possible later, follow-up #3 of the plan).
+- A partner that is a GX v4 build is told apart from the others only by the side channel. That is how the happiness is kept
+  ([above](#happiness-in-a-trade-b86)); a GX build older than 7.0 (no side channel) is a vanilla partner for it. An 8.0+
+  partner is told apart from 7.0 by the [extension block](#extension-block-80).
 - A stream shifted by more than a few bytes (the code already skips leading `$00 / $FD / $FE`) is handled for the side channel by
   skipping zeros after the second terminator; it is lost only if less than 35 bytes remain in the list, and the partner is then
   treated as vanilla (derived nature, Sp. Def = Sp. Atk EV).
@@ -636,7 +806,9 @@ the test. `b76_link_unit.py` has that case.
   them gets a meaning that an old reader can ignore) and appends its own block, with its own magic, after the v4 one. An old
   build never looks past the 35 bytes, so nothing breaks. Bumping the version is for a change that must make old builds fall
   back to the vanilla rules (derived nature, Sp. Def = Sp. Atk EV), both ways. Accepting `version >= 4` was rejected: the sum
-  covers the version byte, so a newer layout would need a rule for what its sum covers, for a gain nobody has asked for.
+  covers the version byte, so a newer layout would need a rule for what its sum covers, for a gain nobody has asked for. Since B8.6 the same rule also decides whether the happiness of a received Pokémon is kept, so Batch 9's new cable block must follow it:
+  an 8.0 that met a 9.0 with a bumped version would treat it as vanilla (happiness 70, derived natures). 8.0 follows the rule:
+  its [extension block](#extension-block-80) comes after the v4 channel, which is unchanged.
 - A stray `$FD` / `$FE` *inside* the 35 bytes still makes the parser give up (the fallback above); only the zeros before the
   magic are skipped. The channel is written where `IE` is `IE_SERIAL` only, so the risk is low.
 - The decode costs about 7 frames at the end of the exchange (12 structs x 5 `CeilSqrt16`, about 480 `Multiply`), half of it on our
@@ -653,9 +825,9 @@ the test. `b76_link_unit.py` has that case.
 
 | Test | Checks |
 |------|--------|
-| `natures/b76_link_unit.py` | `EncodeLinkParty` / `FindLinkSideChannel` / `DecodeLinkParties` through a WRAM program and a hooked exchange: random parties of 1-6, the wire format and the side channel against the Python model (`tools/gx/link_tools.py`), the exact restoration, the shifted stream (-5..+5), a Red party against `nature_tools.convert_struct`, every kind of bad side channel, range checks, hacked structs, counts above 6 |
-| `natures/b76_link_trade.py` | `CableClub_DoBattleOrTrade` with the scripted `Partner`: what is on the wire (patch list included), a trade with a Red and a GX v4 partner, the received struct, v4 after, SRAM party after the trade, the second exchange, streams late by 2-4 bytes |
-| `natures/b76_link_battle.py` | a link battle start with a Red and a GX partner: our party unchanged at `InitOpponent`, the partner's structs, the enemy's stats as sent, EVs untouched |
+| `natures/b76_link_unit.py` | `EncodeLinkParty` / `FindLinkSideChannel` / `DecodeLinkParties` through a WRAM program and a hooked exchange: random parties of 1-6, the wire format and the side channel against the Python model (`tools/gx/link_tools.py`), the exact restoration, the shifted stream (-5..+5), a Red party against `nature_tools.convert_struct`, every kind of bad side channel, range checks, hacked structs, counts above 6; (8.0) the extension block sent at 185 and 18 received cases (8.0, 7.0, Red, a longer later block, bad magic / length / sum / value, cut, after a damaged channel, shifted) against `link_tools.shared_last_move` |
+| `natures/b76_link_trade.py` | `CableClub_DoBattleOrTrade` with the scripted `Partner`: what is on the wire (patch list and extension block included), a trade with a Red, a GX 7.0-style and an 8.0 partner, the received struct, v4 after, SRAM party after the trade, the second exchange, streams late by 2-4 bytes; (8.0) `wLinkSharedLastMove`, the Hidden Power refusal against 7.0 and Red (both text pages, no nybble sent, the next Pokémon traded) and the Hidden Power trade with 8.0; the 7.0 build decoding the list 8.0 sent (natures from the channel) |
+| `natures/b76_link_battle.py` | a link battle start with a Red, a GX 7.0-style and an 8.0 partner: our party unchanged at `InitOpponent`, the partner's structs, the enemy's stats as sent, EVs untouched; (8.0) Hidden Power in the party: no battle against 7.0 or Red (two text pages, back to the room), a battle against 8.0 |
 
 ### Budget and the banks (B7.6)
 

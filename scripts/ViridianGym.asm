@@ -3,6 +3,7 @@ ViridianGym_Script:
 	ld de, .LeaderName
 	call LoadGymLeaderAndCityName
 	call EnableAutoTextBoxDrawing
+	call ViridianGymShowGiovanni
 	ld hl, ViridianGymTrainerHeaders
 	ld de, ViridianGym_ScriptPointers
 	ld a, [wViridianGymCurScript]
@@ -15,6 +16,21 @@ ViridianGym_Script:
 
 .LeaderName:
 	db "GIOVANNI@"
+
+; GX: once the League is beaten, Giovanni is back in his gym for the rematch (he left it after
+; his first defeat). ShowObject resets his "removed" flag once; the flag is tested here first
+; because this script runs every frame (ShowObject redraws the sprites).
+ViridianGymShowGiovanni:
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	ret z
+	CheckEvent EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI
+	ret z
+	ld a, [wToggleableObjectFlags + TOGGLE_VIRIDIAN_GYM_GIOVANNI / 8]
+	bit TOGGLE_VIRIDIAN_GYM_GIOVANNI % 8, a
+	ret z ; already shown
+	ld a, TOGGLE_VIRIDIAN_GYM_GIOVANNI
+	ld [wToggleableObjectIndex], a
+	predef_jump ShowObject
 
 ViridianGymResetScripts:
 	xor a
@@ -209,14 +225,14 @@ ViridianGymGiovanniText:
 	CheckEvent EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI
 	jr z, .beforeBeat
 
-	CheckEvent EVENT_BEAT_ELITE_FOUR ; GX: the rematch, once the League is beaten
-	jr nz, .rematch
-
 	CheckEventReuseA EVENT_GOT_TM27
-	jr nz, .afterBeat
+	jr nz, .gotTM
 	call z, ViridianGymReceiveTM27
 	call DisableWaitingAfterTextDisplay
 	jr .text_script_end
+.gotTM ; GX: the TM comes first, so a TM refused for a full bag is still given after the League
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr nz, .rematch
 .afterBeat
 	ld a, $1
 	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
@@ -231,7 +247,7 @@ ViridianGymGiovanniText:
 	call GBFadeInFromBlack
 	jr .text_script_end
 .rematch
-	callfar GymLeaderRematch
+	callfar GiovanniRematch
 	ld a, $8
 	ld [wGymLeaderNo], a
 	xor a

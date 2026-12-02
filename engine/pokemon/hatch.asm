@@ -7,6 +7,7 @@
 ; predef (HatchEggsText), so the map is put back by the normal end of a text box.
 
 DEF HATCH_PIC_X EQU 7 ; the 6x6 egg picture: tile column and row
+DEF HATCH_BOX_ROW EQU 12 ; the text box: rows 12-17 of the tile map
 DEF HATCH_PIC_Y EQU 6 ; rows 6-11: the egg stays inside one third of the BG copy (rows 6-11), so a pose never tears
 DEF HATCH_MON_X EQU 7 ; the 7x7 box of the hatchling
 DEF HATCH_MON_Y EQU 5 ; rows 5-11, the same middle as the egg, above the text box
@@ -16,6 +17,9 @@ DEF HATCH_CRACKS EQU 4
 DEF HATCH_FRAGMENTS EQU 8
 DEF HATCH_FRAGMENT_PHASES EQU 3
 DEF HATCH_PHASE_FRAMES EQU 16
+DEF HATCH_SPARKLES_AT EQU 2 ; the crack from which sparkles gather into the egg
+DEF HATCH_CENTER_X EQU 86 ; between the egg and the hatchling (screen 82, 70), as an OAM position of an 8x8 sprite
+DEF HATCH_CENTER_Y EQU 82
 
 ; Sprite tiles (gfx/hatch/egg_shell.png), at the start of the sprite tiles
 DEF HATCH_TILE_CRACK_A EQU 0
@@ -145,6 +149,8 @@ HatchOne:
 	ld hl, vSprites
 	lb bc, BANK(HatchShellTiles), 4
 	call CopyVideoData
+	call NightLoadSparkles ; (the 3 tiles after the shell's)
+	call NightStopSparkles
 	ld a, EGG
 	call HatchSetColors
 	ld b, 0
@@ -175,7 +181,7 @@ HatchOne:
 ; appears on its shell (Crystal's EggHatch_AnimationSequence).
 HatchWobble:
 	ld c, 40
-	call DelayFrames
+	call NightWait
 	ld d, 1 ; the round
 	ld e, 0 ; the cracks shown
 .round
@@ -192,11 +198,11 @@ HatchWobble:
 	ld a, 1
 	call HatchShowFrame
 	ld c, 2
-	call DelayFrames
+	call NightWait
 	ld a, 2
 	call HatchShowFrame
 	ld c, 2
-	call DelayFrames
+	call NightWait
 	pop bc
 	pop de
 	dec b
@@ -206,7 +212,7 @@ HatchWobble:
 	xor a
 	call HatchShowFrame
 	ld c, 12
-	call DelayFrames
+	call NightWait
 	pop de
 	ld a, d
 	and 1
@@ -214,12 +220,19 @@ HatchWobble:
 	inc e
 	ld a, SFX_EGG_CRACK
 	call PlaySound
+	ld a, e
+	cp HATCH_SPARKLES_AT
+	jr nz, .noSparkles
+	xor a ; the energy gathers into the egg from the second crack on
+	lb bc, HATCH_CENTER_X, HATCH_CENTER_Y
+	call NightStartSparkles
+.noSparkles
 	push de
 	ld b, e
 	xor a
 	call HatchShowFrame
 	ld c, 10
-	call DelayFrames
+	call NightWait
 	pop de
 .noCrack
 	inc d
@@ -318,16 +331,31 @@ HatchCrackData: ; x of the 8x8 piece, tile: from the middle of the egg outwards
 	db 66, HATCH_TILE_CRACK_A
 	db 90, HATCH_TILE_CRACK_B
 
-; The egg breaks: a flash, the shell flies off, the hatchling's picture and its cry.
+; The egg breaks: a white flash, the hatchling's picture under it fading in from white
+; (its real colors, a shiny one's shiny colors) as sparkles burst out, then the shell
+; flies off and the species' cry.
 HatchReveal:
 	ld a, SFX_STOP_ALL_MUSIC
 	call PlaySound
 	ld a, SFX_EGG_HATCH
 	call PlaySound
-	call GBPalWhiteOut
+	ld a, 2
+	ldh [rWBK], a
+	ld hl, W2_TilesetPaletteMap + HATCH_BOX_ROW * SCREEN_WIDTH
+	ld bc, (SCREEN_HEIGHT - HATCH_BOX_ROW) * SCREEN_WIDTH
+	xor a ; the text box flashes with the rest
+	call FillMemory
+	ld a, 3
+	ld [W2_StaticPaletteMapChanged], a
+	xor a
+	ldh [rWBK], a
+	call NightFlash
 	call HatchHideCracks
+	ld a, 1
+	lb bc, HATCH_CENTER_X, HATCH_CENTER_Y
+	call NightStartSparkles
 	ld c, 4
-	call DelayFrames
+	call NightWait
 	hlcoord 0, 0
 	lb bc, SCREEN_HEIGHT, SCREEN_WIDTH ; (the egg, and "Hein?" with its box)
 	call ClearScreenArea
@@ -338,9 +366,9 @@ HatchReveal:
 	call LoadFrontSpriteByMonIndex
 	ld a, [wCurPartySpecies]
 	call HatchSetColors
-	call Delay3
-	call GBPalNormal
+	call NightFadeIn
 	call HatchFragments
+	call NightStopSparkles
 	call WaitForSoundToFinish
 	ld a, [wCurPartySpecies]
 	call PlayCry
@@ -396,7 +424,7 @@ endr
 	inc hl
 	dec b
 	jr nz, .sprite
-	call DelayFrame
+	call NightFrame
 	pop de
 	pop bc
 	dec c
@@ -444,7 +472,9 @@ HatchFragmentSpeed:
 	db  1, -2,   3, -3,   5, -2,   1,  2,   3,  3,   5,  2,   0, -1,   0,  1
 
 ; The colors of the scene: a = EGG or the species (of party mon [wWhichPokemon]). The
-; whole-screen palette, the shell's sprite palette, and a shiny hatchling's own colors.
+; whole-screen palette, the shell's sprite palette (object palette 0), the sparkles' (1),
+; and a shiny hatchling's own colors. The egg's are on the night screen: its background is
+; night blue, and the text box (rows 12-17) has the night palette in slot 1.
 HatchSetColors:
 	ld [wWholeScreenPaletteMonSpecies], a
 	ld c, 0
@@ -459,10 +489,30 @@ HatchSetColors:
 	ld [W2_ForceOBPUpdate], a
 	xor a
 	ldh [rWBK], a
+	call NightLoadSparklePalette
 	ld a, [wWholeScreenPaletteMonSpecies]
 	cp EGG
-	ret z
+	jr z, .night
 	callfar ApplyHatchShinyColors
+	ret
+.night
+	ld hl, NightPalette ; the background
+	ld de, W2_BgPaletteData
+	ld c, 2
+	call NightCopyColors
+	ld hl, NightPalette ; the text box
+	ld de, W2_BgPaletteData + 8
+	call NightCopyPalette
+	ld a, 2
+	ldh [rWBK], a
+	ld hl, W2_TilesetPaletteMap + HATCH_BOX_ROW * SCREEN_WIDTH
+	ld bc, (SCREEN_HEIGHT - HATCH_BOX_ROW) * SCREEN_WIDTH
+	ld a, 1
+	call FillMemory
+	ld a, 3
+	ld [W2_StaticPaletteMapChanged], a
+	xor a
+	ldh [rWBK], a
 	ret
 
 ; ---------------------------------------------------------------- the data

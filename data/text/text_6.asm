@@ -80,6 +80,18 @@ _VitaminNoEffectText::
 	text "Ca ne marche pas."
 	prompt
 
+_MintNatureChangedText::
+	text "La nature de"
+	line "@"
+	text_ram wNameBuffer
+	text " est"
+
+	para "devenue"
+	line "@"
+	text_ram wStringBuffer
+	text "!"
+	prompt
+
 _ThrewBaitText::
 	text "<PLAYER> lance"
 	line "un APPAT."
@@ -139,18 +151,17 @@ _RestorePPWhichTechniqueText::
 	line "quelle attaque?"
 	done
 
+; the move name leads the first line: "PP de " + a 13-letter name does not fit (B8.2)
 _PPMaxedOutText::
-	text "PP de @"
 	text_ram wStringBuffer
 	text_start
-	line "sont au max."
+	line "PP déjà au max."
 	prompt
 
 _PPIncreasedText::
-	text "PP de @"
 	text_ram wStringBuffer
 	text_start
-	line "augmentés."
+	line "PP augmentés."
 	prompt
 
 _PPRestoredText::

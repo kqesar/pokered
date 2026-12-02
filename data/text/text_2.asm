@@ -1140,44 +1140,34 @@ _ActorNameText::
 	text "<USER>@"
 	text_end
 
-_UsedMove1Text::
+_UsedMoveText::
 	text_start
 	line "lance @"
 	text_end
 
-_UsedMove2Text::
+_UsedMoveLongText::
 	text_start
-	line "lance @"
+	line "lance@"
+	text_pause ; the box then scrolls by itself (<SCROLL>, not <CONT>): no A press, like every other used-move text
+	text "<SCROLL>@"
+	text_ram wStringBuffer
+	text_start
+	done
 	text_end
 
 _UsedInsteadText::
 	text "à la place:"
 	cont "@"
+	text_ram wStringBuffer
+	text_start
+	done
 	text_end
 
 _MoveNameText::
 	text_ram wStringBuffer
-	text "@"
-
-_EndUsedMove1Text::
 	text_start
 	done
-
-_EndUsedMove2Text::
-	text_start
-	done
-
-_EndUsedMove3Text::
-	text_start
-	done
-
-_EndUsedMove4Text::
-	text_start
-	done
-
-_EndUsedMove5Text::
-	text_start
-	done
+	text_end
 
 _AttackMissedText::
 	text "L'attaque de"
@@ -1235,7 +1225,7 @@ _TurnedAwayText::
 _IgnoredOrdersText::
 	text_ram wBattleMonNick
 	text_start
-	line "ignore les ordres!"
+	line "ignore l'ordre!"
 	prompt
 
 _SubstituteTookDamageText::

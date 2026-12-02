@@ -453,6 +453,7 @@ ReadMove:
 	call AddNTimes
 	ld de, wEnemyMoveNum
 	call CopyData
+	callfar HiddenPowerEnemyMove ; GX: Hidden Power takes the type of the DVs
 	pop bc
 	pop de
 	pop hl

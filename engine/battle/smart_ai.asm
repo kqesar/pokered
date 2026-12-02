@@ -9,6 +9,8 @@ DEF wSmartAIDefense     EQUS "(wBuffer + 4)"
 DEF wSmartAIBest        EQUS "(wBuffer + 5)" ; party index, $ff = none
 DEF wSmartAIBestScore   EQUS "(wBuffer + 6)"
 DEF wSmartAIActiveScore EQUS "(wBuffer + 7)"
+DEF wSmartAIMove        EQUS "(wBuffer + 8)" ; the move being rated, and the DVs of its mon
+DEF wSmartAIDVs         EQUS "(wBuffer + 9)" ; (2 bytes): see HiddenPowerSmartAIType
 DEF SMART_AI_NEUTRAL_SCORE EQU 64 ; scores are offense - defense + 64
 
 ; trainers that send out their best mon against the player's
@@ -145,6 +147,14 @@ SmartAIRateParty:
 ; the player's mon - best effectiveness of the player's types on it, + 64.
 SmartAIRateMon:
 	push hl
+	ld bc, MON_DVS
+	add hl, bc
+	ld a, [hli]
+	ld [wSmartAIDVs], a
+	ld a, [hl]
+	ld [wSmartAIDVs + 1], a
+	pop hl
+	push hl
 	xor a
 	ld [wSmartAIOffense], a
 	ld a, [wBattleMonType1]
@@ -160,6 +170,7 @@ SmartAIRateMon:
 	jr z, .movesDone
 	push hl
 	push de
+	ld [wSmartAIMove], a
 	dec a
 	ld hl, Moves + MOVE_POWER
 	ld bc, MOVE_LENGTH
@@ -168,6 +179,7 @@ SmartAIRateMon:
 	and a
 	jr z, .nextMove
 	ld d, [hl] ; type
+	callfar HiddenPowerSmartAIType ; Hidden Power: the type of the DVs
 	callfar CalcTypeEffectivenessFar
 	ld a, [wTypeEffectiveness]
 	ld hl, wSmartAIOffense

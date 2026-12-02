@@ -52,6 +52,10 @@ DEF W2_BattleMonPalette            EQU $d78c
 ; Used by "WindowTransferBgRowsAndColors" function. Analagous to H_VBCOPYBGNUMROWS.
 DEF W2_VBCOPYBGNUMROWS             EQU $d78d
 
+; Set (B8.7) to flip the window's tile map ($9800 / $9C00, LCDC bit 6) at the end of the
+; next VBlank: the evolution's swap of the two silhouettes, in one frame. GbcVBlankHook.
+DEF W2_FlipWindowMap               EQU $d78e
+
 ; Time-of-day colours (B5.7, color/time_of_day.asm). SetColor tints a palette colour
 ; through these tables when W2_TintOn is set (outdoor maps at morning / night); 0 = off.
 DEF W2_TintOn     EQU $d800
@@ -68,3 +72,16 @@ DEF W2_TintTables EQU $d900 ; $d900-$d95f
 ; Tiles under a list menu (rows 12-17) while its move info box is shown, see
 ; engine/menus/list_menu_info.asm.
 DEF W3_ListMenuBottomTiles EQU $d000 ; 20x6 bytes
+
+; WRAM bank 4 (B8.7, free otherwise): the work map of the evolution silhouettes, see
+; engine/movie/evolution.asm. A row of walls, 58 x 58 cells (a 56 x 56 picture in a ring
+; of free ones), a row of walls: $d000-$dd97. Then the seeds of the fill: a software stack
+; of 127 cell addresses in one page, so the CPU stack stays shallow (an interrupt runs its
+; handler on bank 1 with the SP it finds). $df00-$dfff is left to the CPU stack.
+DEF W4_SilhouetteMap EQU $d03a
+DEF W4_SilhouetteLost EQU $dd98 ; not 0: a seed was dropped, the page was full
+DEF W4_SilhouetteSeeds EQU $de00 ; $de00-$deff, indexed by e
+
+; WRAM bank 5 (B8.7, free otherwise): the BG map $9800-$9a3f (tile ids, then attributes)
+; as it was before the evolution scene, which uses it for the second silhouette.
+DEF W5_EvoBGMap EQU $d000 ; $d000-$d47f

@@ -9,11 +9,18 @@
 ; - DecodeLinkParties, once both parties are unpatched, puts ours back from wLinkOwnSideChannel, byte for
 ;   byte, and converts the partner's: from its side channel when the partner is a GX v4 build, else
 ;   as the save migration does (stat exp -> EVs, DerivedNature).
+; Since 8.0 an extension block follows the v4 channel (LinkExtBlock: the last move this build knows, which 7.0 never
+; reads); DecodeLinkParties keeps the last move both builds know in wLinkSharedLastMove, which the Trade Center,
+; the Colosseum (CheckLinkTradeMon, CheckLinkBattleParty) and Metronome respect (docs/natures.md "Extension block").
 ; The party is in Gen 1 format only between the two calls; nothing saves it there. Same bank as natures.asm
 ; (CeilSqrt16, DerivedNature); the Cable Club (bank 1) reaches the two entry points with callfar.
 
 ; EncodeLinkParty: before the patch lists are built (the patching sees the converted bytes).
 EncodeLinkParty::
+	xor a
+	ld [wLinkGXPartner], a ; no GX partner until DecodeLinkParties has seen its side channel (B8.6)
+	ld a, LINK_OLD_LAST_MOVE
+	ld [wLinkSharedLastMove], a ; until DecodeLinkParties has seen an extension block (8.0)
 	ld hl, LinkSideHeader
 	ld de, wLinkOwnSideChannel
 	ld bc, LINK_SIDE_HEADER
@@ -48,10 +55,25 @@ EncodeLinkParty::
 	ld hl, wLinkOwnSideChannel
 	ld de, wSerialPartyMonsPatchList + LINK_SIDE_OFFSET
 	ld bc, LINK_SIDE_LENGTH
+	call CopyData ; de = right after the v4 channel
+	ld hl, LinkExtBlock
+	ld bc, LINK_EXT_LENGTH
 	jp CopyData
 
 LinkSideHeader:
 	db $47, $58, $34, LINK_SIDE_VERSION ; "GX4": none of $00, $fd, $fe, $ff
+
+; The 8.0 extension block (docs/natures.md "Extension block (8.0)"), a constant: none of its bytes is $fd-$ff.
+LinkExtBlock:
+	db $47, $58, $45 ; "GXE"
+	db LINK_EXT_PAYLOAD_LENGTH
+.payload
+	db NUM_ATTACKS ; the last move this build knows
+.end
+	db (LINK_EXT_PAYLOAD_LENGTH + NUM_ATTACKS) & $7f
+	ASSERT .end - LinkExtBlock == LINK_EXT_LENGTH - 1 && .end - .payload == LINK_EXT_PAYLOAD_LENGTH
+	ASSERT LINK_OLD_LAST_MOVE == FRUSTRATION && LINK_OLD_LAST_MOVE < NUM_ATTACKS
+	ASSERT NUM_ATTACKS < SERIAL_PREAMBLE_BYTE
 
 ; a = a party count; b = min(a, 6)
 LinkMonCount:
@@ -147,6 +169,13 @@ DecodeLinkParties::
 	ld de, wLinkOwnSideChannel + LINK_SIDE_HEADER
 	call DecodeLinkParty
 	call FindLinkSideChannel ; de = the partner's payload, or 0
+	ld a, d
+	or e
+	jr z, .storeGXPartner ; a = 0: no valid side channel (Red / Blue / Yellow, an older GX build, a damaged transfer)
+	call FindLinkExtension ; 8.0: the partner's last move, when an extension block follows the channel
+	ld a, 1
+.storeGXPartner
+	ld [wLinkGXPartner], a ; B8.6: a GX v4 partner sends its real happiness, the trade keeps it
 	ld a, [wEnemyPartyCount]
 	call LinkMonCount
 	ld hl, wEnemyMons
@@ -217,10 +246,158 @@ FindLinkSideChannel:
 	jr nz, .sum
 	and $7f
 	cp [hl]
-	ret z
+	ret z ; hl = the sum byte, b = the bytes of the list from the magic on
 .none
 	ld de, 0
 	ret
+
+; After a valid v4 channel: hl = its sum byte, b = the bytes of the list from its magic on. When an extension
+; block follows it (magic, a length n >= 1 that fits in the list, the 7-bit sum of the length and the n bytes),
+; wLinkSharedLastMove = min(its first byte, NUM_ATTACKS), if that is at least LINK_OLD_LAST_MOVE; otherwise it
+; stays LINK_OLD_LAST_MOVE (a 7.0 partner sends zeros there). The bytes after byte 0 are for later builds. Keeps de.
+FindLinkExtension:
+	ld a, b
+	sub LINK_SIDE_LENGTH + LINK_EXT_HEADER
+	ret c
+	ret z
+	ld b, a ; the bytes after the length byte
+	push de
+	ld de, LinkExtBlock
+	ld c, LINK_EXT_HEADER - 1
+.magic
+	inc hl
+	ld a, [de]
+	cp [hl]
+	jr nz, .done
+	inc de
+	dec c
+	jr nz, .magic
+	inc hl
+	ld a, [hl] ; n
+	and a
+	jr z, .done
+	cp b
+	jr nc, .done ; n payload bytes and the sum must lie inside the list
+	ld c, a
+	ld d, a ; the sum
+	inc hl
+	ld e, [hl] ; payload byte 0
+.sum
+	ld a, d
+	add [hl]
+	ld d, a
+	inc hl
+	dec c
+	jr nz, .sum
+	ld a, d
+	and $7f
+	cp [hl]
+	jr nz, .done
+	ld a, e
+	cp LINK_OLD_LAST_MOVE
+	jr c, .done
+	cp NUM_ATTACKS + 1
+	jr c, .store
+	ld a, NUM_ATTACKS
+.store
+	ld [wLinkSharedLastMove], a
+.done
+	pop de
+	ret
+
+; CheckLinkTradeMon: carry if the Pokémon [wTradingWhichPlayerMon] knows a move the partner's build does not
+; (above wLinkSharedLastMove: Hidden Power for a 7.0 or Red / Blue / Yellow partner), after the refusal text.
+; The Trade Center then goes back to the party menu without sending anything.
+CheckLinkTradeMon::
+	ld a, [wTradingWhichPlayerMon]
+	ld hl, wPartyMon1Moves
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	call LinkMovesUnknown
+	ret nc
+	ld hl, LinkTradeRefusedText
+	jr PrintLinkRefusal
+
+; hl = the 4 moves of a party struct. Carry if one is above wLinkSharedLastMove. Keeps de.
+LinkMovesUnknown:
+	ld a, [wLinkSharedLastMove]
+	ld b, a
+	ld c, NUM_MOVES
+.move
+	ld a, b
+	cp [hl]
+	ret c
+	inc hl
+	dec c
+	jr nz, .move
+	ret
+
+; CheckLinkBattleParty: carry if a Pokémon of the party knows a move the partner's build does not, after the
+; refusal text. The Colosseum then does not start the battle: the partner's game would read a move it does not
+; have (a desync).
+CheckLinkBattleParty::
+	call LinkPartyMovesUnknown
+	ret nc
+	call ClearScreen ; the "please wait" box no longer applies
+	ld hl, LinkBattleRefusedText
+	call PrintLinkRefusal
+	; The exchange stopped the music. Back in the room, CableClub_Run fades the current music into the Pokémon
+	; Center's, which needs one playing (silent, the game froze there in the tests): the trade menu's, as after a trade.
+	ld c, 0 ; BANK(Music_GameCorner)
+	ld a, MUSIC_GAME_CORNER
+	call PlayMusic
+	scf
+	ret
+
+; hl = a text of this bank, printed in a Cable Club box at the bottom of the screen, after the "denied" sound.
+; Returns with carry after its last button press.
+PrintLinkRefusal:
+	push hl
+	ld a, SFX_DENIED
+	call PlaySoundWaitForCurrent
+	hlcoord 0, 12
+	lb bc, 4, 18
+	predef Diploma_TextBoxBorder ; CableClub_TextBoxBorder (bank 1), the tiles the Cable Club screens load
+	pop hl
+	bccoord 1, 14
+	call TextCommandProcessor
+	scf
+	ret
+
+; GX (8.0): Hidden Power (move $C0) is unknown to 7.0 and Red / Blue / Yellow (docs/natures.md "Extension block (8.0)")
+LinkTradeRefusedText:
+	text "Le jeu de ton ami"
+	line "ne connaît pas"
+	para "PUISS. CACHEE:"
+	line "échange refusé."
+	prompt
+
+LinkBattleRefusedText:
+	text "Le jeu de ton ami"
+	line "ne connaît pas"
+	para "PUISS. CACHEE:"
+	line "combat annulé."
+	prompt
+
+; Carry if a Pokémon of the party knows a move above wLinkSharedLastMove.
+LinkPartyMovesUnknown:
+	ld a, [wPartyCount]
+	call LinkMonCount
+	ld hl, wPartyMon1Moves
+	ld de, PARTYMON_STRUCT_LENGTH
+.mon
+	ld a, b
+	and a
+	ret z ; no carry
+	push bc
+	push hl
+	call LinkMovesUnknown
+	pop hl
+	pop bc
+	ret c
+	add hl, de
+	dec b
+	jr .mon
 
 ; hl = a party struct in Gen 1 format, de = its 5 bytes of side channel or 0 (none). Out: hl = the next
 ; struct, de = the next 5 bytes (0 stays 0). The five stat exp (EVs squared by EncodeLinkMon, or a Red / Blue

@@ -36,7 +36,11 @@ def expected(move, modern=True):
         cat = "SPECIAL" if move in SPECIAL_MOVES else "PHYSIQUE"
     else:
         cat = "SPECIAL" if d["type"] in SPECIAL_TYPES else "PHYSIQUE"
-    return [NAME[move], "TYPE/" + type_name(d["type"]), f"PUI/{pwr}  PRE/{acc:>3}%",
+    type_text = type_name(d["type"])
+    if move == "HIDDEN_POWER":              # B8.3: the user's DVs decide the type (and the GEN 1 category)
+        type_text = "VARIABLE"
+        cat = "SPECIAL" if modern else "VARIABLE"
+    return [NAME[move], "TYPE/" + type_text, f"PUI/{pwr}  PRE/{acc:>3}%",
             f"PP/  {d['pp']:>2}  {cat}"]
 
 

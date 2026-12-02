@@ -28,7 +28,7 @@ CeladonMart2FClerk2Text::
 CeladonMart4FClerkText::
 	script_mart POKE_DOLL, FIRE_STONE, THUNDER_STONE, WATER_STONE, LEAF_STONE, SUN_STONE, ICE_STONE, SHINY_STONE, OVAL_STONE
 
-; GX: items that evolve the Pokémon which used to need a trade (wItemList holds 14 items)
+; GX: items that evolve the Pokémon which used to need a trade (wItemList holds 22 items)
 CeladonMart4FClerk2Text::
 	script_mart CABLE_LINK, METAL_COAT, KINGS_ROCK, DRAGON_SCALE, UP_GRADE, DUBIOUS_DISC, PROTECTOR, ELECTIRIZER, MAGMARIZER
 

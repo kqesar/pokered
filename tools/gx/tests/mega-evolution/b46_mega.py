@@ -5,7 +5,7 @@ in the HUD; its stats are the form's base stats through the Gen 1 formula (level
 DVs, EVs; HP unchanged), its types the form's; START is refused afterwards
 (once per battle); it is mega again when sent back in; the party data never
 changes. Without the KEY STONE, START is refused. A post-game Champion mega evolves
-his starter."""
+his starter; Lance and the Champion say a line before (B8.5)."""
 import math
 import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
@@ -186,28 +186,40 @@ check("after the battle: party data untouched", party_fixed() == party_fixed(par
 gx.caption = "Post-game LANCE: MEGA SALAMENCE"
 check("post-game (Elite Four beaten)", gx.event("EVENT_BEAT_ELITE_FOUR"))
 swapped = []
+speech = []
 
 
-def salamence_first(_):
-    """First send-out: SALAMENCE swaps places with the first mon of the party."""
-    if swapped:
-        return
-    count = gx.r8("wEnemyPartyCount")
-    team = [gx.r8("wEnemyPartySpecies", i) for i in range(count)]
-    k = team.index(C("SALAMENCE"))
-    base = gx.addr("wEnemyMon1")
-    a = [gx.mem(base + i) for i in range(44)]
-    b = [gx.mem(base + 44 * k + i) for i in range(44)]
-    for i in range(44):
-        gx.set_mem(base + i, b[i])
-        gx.set_mem(base + 44 * k + i, a[i])
-    gx.w8("wEnemyPartySpecies", team[k], 0)
-    gx.w8("wEnemyPartySpecies", team[0], k)
-    swapped.append(team)
+def ace_first(species):
+    """A hook for the first send-out: the ace (`species`) swaps places with the first mon of the party."""
+    def swap(_):
+        if swapped:
+            return
+        count = gx.r8("wEnemyPartyCount")
+        team = [gx.r8("wEnemyPartySpecies", i) for i in range(count)]
+        k = team.index(C(species))
+        base = gx.addr("wEnemyMon1")
+        a = [gx.mem(base + i) for i in range(44)]
+        b = [gx.mem(base + 44 * k + i) for i in range(44)]
+        for i in range(44):
+            gx.set_mem(base + i, b[i])
+            gx.set_mem(base + 44 * k + i, a[i])
+        gx.w8("wEnemyPartySpecies", team[k], 0)
+        gx.w8("wEnemyPartySpecies", team[0], k)
+        swapped.append(team)
+    return swap
+
+
+def sample_speech():
+    """True once the 'a MEGA-EVOLUE!' text shows; the lines of the trainer's line before it are kept (B8.5)."""
+    for r in (14, 16):
+        line = gx.screen_text(1, r, 18).replace("▼", "").rstrip()
+        if line and line not in speech:
+            speech.append(line)
+    return "EVOLUE" in gx.screen_text(1, 16, 18)
 
 
 bank, addr = gx.sym["EnemySendOutFirstMon"]
-gx.pb.hook_register(bank, addr, salamence_first, None)
+gx.pb.hook_register(bank, addr, ace_first("SALAMENCE"), None)
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurOpponent", C("OPP_LANCE"))
 gx.w8("wTrainerNo", 2)                              # the rematch team
@@ -223,9 +235,11 @@ gx.press("a", after=10)
 gx.until_called(MENU, None, max_frames=120)
 gx.tick(10)
 gx.press("a")
-gx.until(lambda: "EVOLUE" in gx.screen_text(1, 16, 18), "a", max_frames=2000)
+gx.until(sample_speech, "a", max_frames=2000)
 gx.tick(10)
 gx.snap("6_enemy_mega")
+check("Lance says his line first (B8.5)", speech[:2] == ["PETER:", "Voici la vraie"] and "puissance des" in speech and "dragons!" in speech
+      and "MEGA-EVOLUTION!" in speech, speech)
 check("text: the enemy DRATTAK (SALAMENCE) mega evolves", "DRATTAK" in gx.screen_text(1, 14, 18), gx.screen_text(1, 14, 18))
 check("enemy form recorded", gx.r8("wEnemyMegaForm") == C("MEGA_SALAMENCE") and gx.r8("wMegaFlags") & 2)
 check("enemy types DRAGON / FLYING", (gx.r8("wEnemyMonType1"), gx.r8("wEnemyMonType2")) == tuple(C("DRAGON", "FLYING")))
@@ -255,6 +269,46 @@ gx.until_called("HandleMenuInput", None, max_frames=120)
 gx.menu_select(0)
 # Lance's AI may heal the fainted foe with its Hyper Potion (a roll on the RNG, so it depends on
 # the timing of the build): faint the party again until the battle ends
+for _ in range(120):
+    if not gx.in_battle():
+        break
+    if gx.r16("wEnemyMonHP"):
+        gx.ko_enemy_party()
+    gx.press("a", after=20)
+gx.settle()
+
+# the Champion (rival, rematch team with BLASTOISE) has a line too (B8.5)
+gx.caption = "Post-game Champion: MEGA BLASTOISE"
+swapped.clear()
+speech.clear()
+gx.pb.hook_register(bank, addr, ace_first("BLASTOISE"), None)
+gx.w8("wCurOpponent", C("OPP_RIVAL3"))
+gx.w8("wTrainerNo", 4)                              # the rematch team of the Squirtle rival
+assert gx.battle_menu(), "no trainer battle"
+gx.pb.hook_deregister(bank, addr)
+check("the Champion's rematch team has BLASTOISE, out first", swapped and gx.r8("wEnemyMonSpecies") == C("BLASTOISE"), swapped)
+gx.w16("wBattleMonHP", gx.r16("wBattleMonMaxHP"))
+gx.w8("wBattleMonMoves", C("GROWL"))
+for i, m in enumerate((C("GROWL"), 0, 0, 0)):
+    gx.w8("wEnemyMonMoves", m, i)
+gx.press("a", after=10)
+gx.until_called(MENU, None, max_frames=120)
+gx.tick(10)
+gx.press("a")
+gx.until(sample_speech, "a", max_frames=2000)
+gx.tick(10)
+gx.snap("6b_champion_mega")
+check("the Champion says his line first", speech[0].endswith(":") and "Tu croyais avoir" in speech and "tout vu, minable?" in speech
+      and "Admire ma" in speech and "MEGA-EVOLUTION!" in speech, speech)
+check("the Champion's form recorded: MEGA BLASTOISE", gx.r8("wEnemyMegaForm") == C("MEGA_BLASTOISE"), gx.r8("wEnemyMegaForm"))
+gx.until_called("DisplayBattleMenu", "a", max_frames=3000)
+gx.w16("wBattleMonHP", gx.r16("wBattleMonMaxHP"))
+gx.ko_enemy_party()
+gx.press("up", after=6)
+gx.press("left", after=6)
+gx.press("a", after=10)
+gx.until_called("HandleMenuInput", None, max_frames=120)
+gx.menu_select(0)
 for _ in range(120):
     if not gx.in_battle():
         break

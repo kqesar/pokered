@@ -162,11 +162,52 @@ TrainerNatureHash:
 	pop de
 	ret
 
+; The hand-picked nature of the trainer Pokémon being added (data/trainers/boss_natures.asm): the record
+; of the opponent's class and trainer number, entry (hNewPartyLength - 1), the party slot. Keeps de.
+; Returns carry set and a = the nature when the party is in the table; carry clear otherwise.
+FindBossNature:
+	ld a, [wCurOpponent]
+	sub OPP_ID_OFFSET
+	ld b, a ; the trainer class
+	ld a, [wTrainerNo]
+	ld c, a
+	ld hl, BossNatures
+.loop
+	ld a, [hl]
+	and a
+	ret z ; the end of the table: no carry
+	cp b
+	jr nz, .next
+	inc hl
+	ld a, [hld]
+	cp c
+	jr z, .found
+.next
+	ld a, BOSS_NATURE_RECORD_SIZE
+	add l
+	ld l, a
+	jr nc, .loop
+	inc h
+	jr .loop
+.found
+	ldh a, [hNewPartyLength]
+	dec a ; the slot
+	add 2 ; after the class and the trainer number
+	add l
+	ld l, a
+	jr nc, .read
+	inc h
+.read
+	ld a, [hl]
+	scf
+	ret
+
 ; ---------------------------------------------------------------- the nature of a new Pokémon
 
 ; _AddPartyMon: de = the nature byte of the new struct. Writes the nature (with the v4 marker) and the
 ; 3 reserved bytes after it; de is kept. The nature is
-; - a trainer's Pokémon: the hash of the trainer and the slot (wMonDataLocation low nibble set);
+; - a trainer's Pokémon (wMonDataLocation low nibble set): the hand-picked nature of a boss (BossNatures),
+;   else the hash of the trainer and the slot;
 ; - a caught Pokémon (wIsInBattle): the one it was fought with, wEnemyMonNature;
 ; - any other (gift, starter, trade, egg, fossil): drawn at random.
 WriteNewMonNature::
@@ -179,6 +220,8 @@ WriteNewMonNature::
 	call RandomNature
 	jr WriteNatureByte
 .trainer
+	call FindBossNature
+	jr c, WriteNatureByte
 	call TrainerNatureHash
 	jr WriteNatureByte
 
@@ -399,6 +442,72 @@ AddVitaminEVs::
 	call AddEV
 	and a
 	ret
+
+; ---------------------------------------------------------------- mints
+
+; ItemUseVitamin, a mint (docs/natures.md, Mints): de = the party struct (callfar overwrites hl, and clobbers a, b, c).
+; Sets the nature to the one of wCurItem, keeping the marker and the two bits of the nature byte nothing uses
+; (bits 5-6), and copies its name to wStringBuffer for the message. Returns nz when it is done, z (nothing
+; written) for a Pokémon that has this nature already: the mint is then not used up. The stats are calculated
+; again by the caller. An egg never gets here: the party menu refuses every item on it (egg.asm).
+ApplyMint::
+	ld a, [wCurItem]
+	sub FIRST_MINT
+	ld c, a
+	ld b, 0
+	ld hl, MintNatures
+	add hl, bc
+	ld c, [hl] ; c = the nature
+	ld hl, MON_NATURE
+	add hl, de
+	ld a, [hl]
+	and NATURE_MASK
+	cp c
+	ret z
+	xor [hl] ; the bits above the nature
+	or c
+	or 1 << BIT_NATURE_V4 ; (a party struct has it already)
+	ld [hl], a
+	ld l, c
+	ld h, 0
+	ASSERT NATURE_NAME_LENGTH == 8
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld de, NatureNames
+	add hl, de
+	ld de, wStringBuffer
+	ld bc, NATURE_NAME_LENGTH
+	ld a, BANK(NatureNames)
+	call FarCopyData
+	or 1 ; nz
+	ret
+
+; the nature of each mint, in the order of the items (FIRST_MINT)
+MintNatures:
+	table_width 1, MintNatures
+	db LONELY
+	db BRAVE
+	db ADAMANT
+	db NAUGHTY
+	db BOLD
+	db RELAXED
+	db IMPISH
+	db LAX
+	db TIMID
+	db HASTY
+	db SERIOUS
+	db JOLLY
+	db NAIVE
+	db MODEST
+	db MILD
+	db QUIET
+	db RASH
+	db CALM
+	db GENTLE
+	db SASSY
+	db CAREFUL
+	assert_table_length NUM_MINTS
 
 ; ---------------------------------------------------------------- save version 4 migration
 

@@ -1,11 +1,12 @@
-"""B5 polish: a Pokémon received in a cable trade starts at happiness 70 (BASE_HAPPINESS).
+"""B5 polish + B8.6: a Pokémon received in a cable trade starts at happiness 70 (BASE_HAPPINESS), unless
+the partner is a GX v4 build, whose byte 7 is its real happiness and is kept.
 
 The partner's party struct crosses the cable as is; on vanilla Gen 1 (or a GX build older
 than Batch 5) its byte 7 is the species' catch rate, not a happiness. As Crystal's Time
 Capsule (Link_ConvertPartyStruct1to2 sets BASE_HAPPINESS for every Gen 1 mon), the received
 mon gets 70: _AddEnemyMonToPlayerParty, which only the Trade Center calls, sets it in
-wLoadedMon before the copy. A trade between two GX games resets it too (the byte alone
-cannot tell the versions apart).
+wLoadedMon before the copy. When DecodeLinkParties found a valid GX side channel
+(wLinkGXPartner = 1) the byte is kept, an egg's hatch counter included (B8.6).
 
 Unit test of AddEnemyMonToPlayerParty (the serial exchange needs two consoles): the partner
 data is written where TradeCenter_Trade leaves it (wLoadedMon = the chosen wEnemyMons
@@ -25,6 +26,18 @@ C = gx.const
 check, verdict = H.checker()
 NAME = 11
 PARTY0 = H.save_party(gx)
+OWNED = gx.addr("wPokedexOwnedEnd") - gx.addr("wPokedexOwned")   # 25 bytes (193 species; Gen 1 had 19)
+SEEN_SPAN = 32  # the whole Seen array plus the bytes up to $D32F, where the old dec-a bug (bit 255) wrote
+assert OWNED == 25, OWNED
+
+
+def species_id(name):
+    base, _, plus = name.partition("+")
+    return C(base) + (int(plus) if plus else 0)
+
+
+def pokedex():
+    return [gx.r8("wPokedexOwned", i) for i in range(OWNED)] + [gx.r8("wPokedexSeen", i) for i in range(SEEN_SPAN)]
 
 
 def name_bytes(base, i):
@@ -51,11 +64,21 @@ callers = [p.relative_to(REPO).as_posix() for p in (REPO / "engine").rglob("*.as
 check("AddEnemyMonToPlayerParty is only called by the Trade Center", callers == ["engine/link/cable_club.asm"], callers)
 
 # ---- partner data: three mons; the received one is the partner's second (index 1)
-for case, partner_byte in (("vanilla Gen 1 partner, catch rate 45", 45),
-                           ("GX partner, happiness 220", 220),
-                           ("partner byte 0", 0),
-                           ("partner byte 255", 255)):
+# (case, the partner's byte 7, wLinkGXPartner, species, the happiness we must end up with)
+CASES = [("vanilla Gen 1 partner, catch rate 45", 45, 0, "MACHAMP", 70),
+         ("no GX channel (damaged transfer or older GX), byte 220", 220, 0, "MACHAMP", 70),
+         ("no GX channel, byte 0", 0, 0, "MACHAMP", 70),
+         ("no GX channel, byte 255", 255, 0, "MACHAMP", 70),
+         ("GX v4 partner, happiness 213", 213, 1, "MACHAMP", 213),
+         ("GX v4 partner, happiness 0", 0, 1, "MACHAMP", 0),
+         ("GX v4 partner, happiness 255", 255, 1, "MACHAMP", 255),
+         ("GX v4 partner, an egg with 37 hatch cycles left", 37, 1, "EGG", 37),
+         ("no GX channel, a byte that looks like an egg counter", 37, 0, "EGG", 70),
+         ("vanilla partner, a glitch species past the egg", 45, 0, "EGG+1", 70)]  # the Pokédex index guard (review N3)
+for case, partner_byte, gx_partner, species_name, want_happy in CASES:
     gx.caption = case
+    gx.w8("wLinkGXPartner", gx_partner)
+    dex = pokedex()
     H.restore_party(gx, PARTY0)
     gx.w8("wPartyCount", 5)
     gx.w8("wPartySpecies", 0xFF, 5)
@@ -63,14 +86,14 @@ for case, partner_byte in (("vanilla Gen 1 partner, catch rate 45", 45),
         H.set_happy(gx, i, 100 + i)
     # the partner's struct: Mewtwo's slot copied, with recognizable bytes
     loaded = struct("wPartyMon1", 0)
-    loaded[0] = C("MACHAMP")
+    loaded[0] = species_id(species_name)
     loaded[7] = partner_byte
     loaded[12:14] = [0x12, 0x34]       # OT ID
     loaded[27:29] = [0xAB, 0xCD]       # DVs
     loaded[33] = 61                    # level
     for k, b in enumerate(loaded):
         gx.w8("wLoadedMon", b, k)
-    gx.w8("wCurPartySpecies", C("MACHAMP"))
+    gx.w8("wCurPartySpecies", species_id(species_name))
     gx.w8("wWhichPokemon", 1)
     ot_name = name_bytes("wPartyMonOT", 0)
     nick = name_bytes("wPartyMonNicks", 2)
@@ -80,10 +103,14 @@ for case, partner_byte in (("vanilla Gen 1 partner, catch rate 45", 45),
     write_name("wEnemyMonNicks", 0, [0x50] * NAME)
     r = gx.call("AddEnemyMonToPlayerParty")
     got = struct("wPartyMon1", 5)
-    check(f"{case}: added (carry clear), 6 mons, MACHAMP last", not r["F"] & 0x10 and gx.r8("wPartyCount") == 6
-          and gx.r8("wPartySpecies", 5) == C("MACHAMP") and gx.r8("wPartySpecies", 6) == 0xFF,
+    check(f"{case}: added (carry clear), 6 mons, the species last", not r["F"] & 0x10 and gx.r8("wPartyCount") == 6
+          and gx.r8("wPartySpecies", 5) == species_id(species_name) and gx.r8("wPartySpecies", 6) == 0xFF,
           (hex(r["F"]), gx.r8("wPartyCount")))
-    check(f"{case}: happiness 70", H.happy(gx, 5) == 70, H.happy(gx, 5))
+    check(f"{case}: happiness {want_happy}", H.happy(gx, 5) == want_happy, H.happy(gx, 5))
+    if species_name.startswith("EGG"):
+        now = pokedex()
+        check(f"{case}: an egg or a species past it marks nothing in the Pokédex (Owned, Seen, and the bytes after them)",
+              now == dex, [i for i in range(len(dex)) if now[i] != dex[i]])
     check(f"{case}: every other struct byte as sent", got[:7] + got[8:] == loaded[:7] + loaded[8:],
           [k for k in range(H.PARTY_STRUCT) if k != 7 and got[k] != loaded[k]])
     check(f"{case}: OT name and nickname of the partner's second mon", name_bytes("wPartyMonOT", 5) == ot_name

@@ -5,6 +5,7 @@
 ; skipped: FarCopyData stores its bank there.
 DEF wTutorMoveList EQUS "(wBuffer + 1)"
 DEF MAX_REMINDER_MOVES EQU 30 - 1 - 2 ; wBuffer size - skipped byte - count/$ff
+ASSERT NUM_TUTOR_MOVES <= MAX_REMINDER_MOVES, "the tutor list (count, moves, $ff) must fit wBuffer: the next tutor move needs a bigger buffer"
 
 ; The tutor teaches the GX moves (FIRST_TUTOR_MOVE to NUM_ATTACKS) for money, to
 ; the species listed in TutorCompatibility (see CanLearnTutorMove).

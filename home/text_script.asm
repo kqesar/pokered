@@ -155,6 +155,7 @@ PokemartGreetingText::
 	text_end
 
 LoadItemList::
+; GX: wItemList shares its bytes with the Gym statue names (ram/wram.asm): never load a list inside a Gym
 	ld a, 1
 	ld [wUpdateSpritesEnabled], a
 	ld a, h

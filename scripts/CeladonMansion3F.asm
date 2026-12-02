@@ -72,12 +72,12 @@ CeladonMansion3FGameDesignerText:
 .ShinyCharmText:
 	text "Tiens, prends"
 	line "aussi ce"
-	cont "CHARMECHROMA!"
+	cont "CHARME CHROMA!"
 	prompt
 
 .ReceivedShinyCharmText:
 	text "<PLAYER> reçoit"
-	line "un CHARMECHROMA!@"
+	line "un CHARME CHROMA!@"
 	sound_get_key_item
 	text_promptbutton
 	text_end

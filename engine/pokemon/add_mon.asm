@@ -303,11 +303,16 @@ AddPartyMon_WriteMovePP:
 ; adds enemy mon [wCurPartySpecies] (at position [wWhichPokemon] in enemy list) to own party
 ; used in the cable club trade center
 _AddEnemyMonToPlayerParty::
-	; GX: on another version the partner's byte is a catch rate, not a happiness:
-	; the received mon starts at 70, as Crystal's Time Capsule does
-	; (Link_ConvertPartyStruct1to2); a trade between two GX games resets it too.
+	; GX: on another version the partner's byte 7 is a catch rate, not a happiness: the received
+	; mon starts at 70, as Crystal's Time Capsule does (Link_ConvertPartyStruct1to2). A GX v4
+	; partner (a valid side channel, wLinkGXPartner set by DecodeLinkParties) sends its real
+	; happiness there, which the mon keeps (an egg: its hatch counter, B8.6).
+	ld a, [wLinkGXPartner]
+	and a
+	jr nz, .keepHappiness
 	ld a, BASE_HAPPINESS
 	ld [wLoadedMonHappiness], a
+.keepHappiness
 	ld hl, wPartyCount
 	ld a, [hl]
 	cp PARTY_LENGTH
@@ -353,9 +358,13 @@ _AddEnemyMonToPlayerParty::
 	ld bc, NAME_LENGTH
 	call CopyData    ; write new mon's nickname (from an enemy mon)
 	ld a, [wCurPartySpecies]
+	cp EGG + 1
+	jr nc, .noPokedexEntry ; GX: a glitch species past the egg would index past PokedexOrder
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
+	and a
+	jr z, .noPokedexEntry ; GX: an egg (B8.6) has no number: dec a would flag bit 255
 	dec a
 	ld c, a
 	ld b, FLAG_SET
@@ -365,6 +374,7 @@ _AddEnemyMonToPlayerParty::
 	pop bc
 	ld hl, wPokedexSeen
 	call FlagAction ; add to seen pokemon
+.noPokedexEntry
 	and a
 	ret                  ; return success
 

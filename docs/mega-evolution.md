@@ -15,7 +15,7 @@ Scizor, Tyranitar, Aggron, Salamence.
 | When | before both moves of the turn: the mega's new Speed decides who moves first (Gen 7 rule) |
 | Limits | once per battle; not while transformed; not in link battles |
 | Duration | until the battle ends or the mon faints; switched out and sent back in, it is mega again |
-| Enemies | post-game rematches: Lance's Salamence, the Champion's starter (Charizard X, Venusaur, Blastoise) |
+| Enemies | post-game rematches: Lance's Salamence, the Champion's starter (Charizard X, Venusaur, Blastoise). Each says one line first (`MegaLanceText`, `MegaChampionText`, B8.5), then "réagit à la GEMME SESAME!" |
 
 Gen 1 has no held items, so the stone only has to be in the bag (key items: they
 cannot be tossed or sold). Abilities do not exist in Gen 1: Mega Evolution changes

@@ -202,4 +202,5 @@ Moves:
 	move ZEN_HEADBUTT, FLINCH_SIDE_EFFECT2,         80, PSYCHIC_TYPE, 90, 15
 	move RETURN,       NO_ADDITIONAL_EFFECT,           1, NORMAL,      100, 20
 	move FRUSTRATION,  NO_ADDITIONAL_EFFECT,           1, NORMAL,      100, 20
+	move HIDDEN_POWER, NO_ADDITIONAL_EFFECT,          60, NORMAL,      100, 15
 	assert_table_length NUM_ATTACKS

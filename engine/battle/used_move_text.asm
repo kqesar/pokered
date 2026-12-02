@@ -1,3 +1,9 @@
+; "<USER> lance <MOVE>!" (and the disobedience variant), run through PrintText.
+; Moved out of Battle Core by B8.1: core.asm reaches it with callfar, and PrintText runs the
+; text_asm routines below in this bank. The Japanese move grammar (5 sentence structures, all
+; identical in French) is gone: GetMoveGrammar had no effect and its tables printed nothing.
+; wPlayerUsedMove / wEnemyUsedMove are still written here (Mirror Move reads them).
+
 DisplayUsedMoveText:
 	ld hl, UsedMoveText
 	jp PrintText
@@ -17,123 +23,45 @@ UsedMoveText:
 
 .playerTurn
 	ld [hl], a
-	ld [wMoveGrammar], a
-	call GetMoveGrammar
+	ld hl, UsedMoveLanceText
 	ld a, [wMonIsDisobedient]
 	and a
-	ld hl, UsedMove2Text
-	ret nz
-
-	; check move grammar
-	ld a, [wMoveGrammar]
-	cp $3
-	ld hl, UsedMove2Text
-	ret c
-	ld hl, UsedMove1Text
+	ret nz ; "à la place:" and the name are on their own lines
+; B8.2: "lance " + a 13-letter move name is 19 tiles: "lance" stays alone on its line.
+; The name is long (13 letters) when none of its first 13 bytes is the terminator (bc must be kept: it is the
+; text cursor, and de is free).
+	ld de, wStringBuffer
+.length
+	ld a, [de]
+	inc de
+	cp '@'
+	ret z
+	ld a, e
+	cp LOW(wStringBuffer + 13)
+	jr nz, .length
+	ld hl, UsedMoveLongText
 	ret
 
-UsedMove1Text:
-	text_far _UsedMove1Text
+UsedMoveLanceText:
+	text_far _UsedMoveText
 	text_asm
-	jr UsedMoveText_CheckObedience
 
-UsedMove2Text:
-	text_far _UsedMove2Text
-	text_asm
-	; fall through
-
-UsedMoveText_CheckObedience:
-; check obedience
 	ld a, [wMonIsDisobedient]
 	and a
-	jr z, .GetMoveNameText
-; print "instead,"
-	ld hl, .UsedInsteadText
-	ret
-
-.UsedInsteadText:
-	text_far _UsedInsteadText
-	text_asm
-	; fall through
-
-.GetMoveNameText:
 	ld hl, MoveNameText
+	ret z
+	ld hl, UsedInsteadText
 	ret
 
+UsedMoveLongText:
+	text_far _UsedMoveLongText
+	text_end
+
+; the far texts below end with `done`: the stream stops there
 MoveNameText:
 	text_far _MoveNameText
-	text_asm
-	ld hl, .endusedmovetexts
-	ld a, [wMoveGrammar]
-	add a
-	push bc
-	ld b, $0
-	ld c, a
-	add hl, bc
-	pop bc
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ret
-
-.endusedmovetexts:
-; entries correspond to MoveGrammar sets
-	dw EndUsedMove1Text
-	dw EndUsedMove2Text
-	dw EndUsedMove3Text
-	dw EndUsedMove4Text
-	dw EndUsedMove5Text
-
-EndUsedMove1Text:
-	text_far _EndUsedMove1Text
 	text_end
 
-EndUsedMove2Text:
-	text_far _EndUsedMove2Text
+UsedInsteadText:
+	text_far _UsedInsteadText
 	text_end
-
-EndUsedMove3Text:
-	text_far _EndUsedMove3Text
-	text_end
-
-EndUsedMove4Text:
-	text_far _EndUsedMove4Text
-	text_end
-
-EndUsedMove5Text:
-	text_far _EndUsedMove5Text
-	text_end
-
-; This function is redundant in the English localization.
-; In Japanese, it selects one of 5 distinct sentence structures.
-; In English, all of these sentences have the exact same structure,
-; so this serves no purpose.
-GetMoveGrammar:
-	push bc
-	ld a, [wMoveGrammar] ; move ID
-	ld c, a
-	ld b, $0
-	ld hl, MoveGrammar
-.loop
-	ld a, [hli]
-; end of table?
-	cp -1
-	jr z, .end
-; match?
-	cp c
-	jr z, .end
-; advance grammar type at 0
-	and a
-	jr nz, .loop
-; next grammar type
-	inc b
-	jr .loop
-
-.end
-; wMoveGrammar now contains move grammar
-	ld a, b
-	ld [wMoveGrammar], a
-	pop bc
-	ret
-
-INCLUDE "data/moves/grammar.asm"

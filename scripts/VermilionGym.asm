@@ -116,14 +116,14 @@ VermilionGymLTSurgeText:
 	CheckEvent EVENT_BEAT_LT_SURGE
 	jr z, .before_beat
 
-	CheckEvent EVENT_BEAT_ELITE_FOUR ; GX: the rematch, once the League is beaten
-	jr nz, .rematch
-
 	CheckEventReuseA EVENT_GOT_TM24
-	jr nz, .got_tm24_already
+	jr nz, .gotTM
 	call z, VermilionGymLTSurgeReceiveTM24Script
 	call DisableWaitingAfterTextDisplay
 	jr .text_script_end
+.gotTM ; GX: the TM comes first, so a TM refused for a full bag is still given after the League
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr nz, .rematch
 .got_tm24_already
 	ld hl, .PostBattleAdviceText
 	call PrintText

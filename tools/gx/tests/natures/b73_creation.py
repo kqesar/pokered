@@ -8,7 +8,7 @@ bounds.
               each nature comes 10 times in 250; an alpha encounter (DVs all 15) and the Shiny Charm rolls still draw
               one after the DVs; the real RNG over 300 loads gives a reasonable spread; the marker bit is kept.
   trainer     ReadTrainer: TrainerNatureHash of (class, trainer no, species, slot), the same at a second read (a rematch);
-              the Python model equals the ROM for 8 trainers; fixed DVs; 0 EVs; the battle mon takes the stored one.
+              the Python model equals the ROM for 8 non-boss trainers (the bosses: b85_boss_natures.py); fixed DVs; 0 EVs; the battle mon takes the stored one.
   mirror      the post-game mirror match copies the player's natures (eggs are skipped).
   caught      AddPartyMon (party) and SendNewMonToBox (a full party) keep the nature of the battle, with 0 EVs and the
               battle's DVs.
@@ -133,7 +133,7 @@ for _ in range(300):
 check("wild, real RNG (300 loads): all with the marker, a reasonable spread", sum(cnt) == 300 and sum(1 for c in cnt if c) >= 15 and max(cnt) <= 36, cnt)
 
 # ---------------------------------------------------------------- trainer
-CLASSES = [("YOUNGSTER", 1), ("BUG_CATCHER", 2), ("LASS", 3), ("BROCK", 1), ("LT_SURGE", 1), ("ERIKA", 1), ("RIVAL1", 1), ("LANCE", 1)]
+CLASSES = [("YOUNGSTER", 1), ("BUG_CATCHER", 2), ("LASS", 3), ("HIKER", 2), ("ROCKET", 1), ("SCIENTIST", 1), ("COOLTRAINER_M", 1), ("CHANNELER", 3)]  # (bosses have their own table: b85)
 bad, first = [], {}
 for cls, no in CLASSES:
     runs = []

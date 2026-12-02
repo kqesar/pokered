@@ -1342,3 +1342,21 @@ partner is wrong: no delivery in between.
 The step details (files, tests, review points), the budget and the risks are in
 [batch7-natures-plan.md](batch7-natures-plan.md#7-steps); the progress notes of each step go in the
 Status column above.
+
+## Batch 8 (validated 2026-12-01)
+
+User request: the small things before Johto (13-letter names, Hidden Power, Aromates, boss natures, Giovanni
+rematch, happiness over a GX trade, a new evolution screen). Save stays **v4**. Plan, decisions, budgets and the
+roadmap to Johto (Batches 9 to 16): [batch8-plan.md](batch8-plan.md).
+
+| # | Step | Review | Status |
+|---|------|--------|--------|
+| B8.0 | Plan, docs after the GitHub push of the squashed history | - | **done** |
+| B8.1 | "X used Y" text out of the Battle Core (35 -> 262 bytes free) | Opus high | **done** |
+| B8.2 | Real 13-letter names, FIGHT menu shifted | Opus high + sheet | **done** (Opus review pending) |
+| B8.3 | HIDDEN POWER | Opus xhigh | todo |
+| B8.4 | 21 Aromates (nature mints) | Opus high | todo |
+| B8.5 | Giovanni rematch, hand-picked boss natures, Mega lines | Sonnet | todo |
+| B8.6 | Happiness kept over a GX-to-GX trade | Opus xhigh | todo |
+| B8.7 | 3rd-generation evolution screen | sheet + video | todo |
+| B8.8 | Docs, final review, release 8.0 | Opus xhigh | todo |

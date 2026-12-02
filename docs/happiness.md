@@ -32,20 +32,27 @@ flowchart LR
     S -->|ChangeHappiness<br/>d = party index, e = event| S
     T[HappinessStep<br/>every 512 steps] --> S
     S -->|copied as is| P[PC boxes, Day Care,<br/>evolution]
-    L[_AddEnemyMonToPlayerParty<br/>cable trade] -->|70| S
+    L[_AddEnemyMonToPlayerParty<br/>cable trade] -->|"70, or kept from a GX partner"| S
 ```
 
 Creation: `AddPartyMon` (capture, gifts, in-game trades, trainer parties, a mon sent
 to a box) and the wild battle mon set `BASE_HAPPINESS` (70). A caught mon keeps 70:
 the box copy is the battle struct, written at battle start.
 
-Cable trade: the partner's party struct crosses the cable unchanged, and on vanilla Gen 1
-(or a GX build older than Batch 5) its byte 7 is a catch rate. As Crystal's Time Capsule
+Cable trade: the partner's party struct crosses the cable unchanged. On vanilla Gen 1 (or a GX build older
+than 7.0, which has no side channel) its byte 7 is a catch rate, so, as Crystal's Time Capsule does
 (`Link_ConvertPartyStruct1to2` writes `BASE_HAPPINESS` in every Gen 1 mon it receives),
-`_AddEnemyMonToPlayerParty` (only the Trade Center calls it) sets 70 in `wLoadedMon` before
-the copy. The struct gives no way to tell a GX partner from another version, so a trade
-between two GX games resets the value too (default); Crystal keeps it between two Gen 2
-games. The mon given away leaves with its value, which the other game reads as it likes.
+`_AddEnemyMonToPlayerParty` (only the Trade Center calls it) sets 70 in `wLoadedMon` before the copy.
+Crystal itself resets every non-egg Pokémon received in a trade to 70, Gen 2 to Gen 2 included
+(`AddTempmonToParty` in pokecrystal `engine/pokemon/move_mon.asm`, called by the link trade in
+`engine/link/link.asm`; only an egg keeps its byte, the hatch counter). Since B8.6 GX deliberately deviates
+from that between two GX builds (8.0 and later): the Pokémon keeps its real value, because moving a Pokémon between
+one's own cartridges should not cost its friendship (approved in the Batch 8 plan). The partner is known to be
+GX when `FindLinkSideChannel` found a valid natures side channel, and `DecodeLinkParties` records that in
+`wLinkGXPartner`; an egg keeps its hatch counter too (as in Crystal). A 7.0 build receiving from 8.0 still resets to
+70 (old code), while 8.0 keeps the value of a Pokémon received from 7.0. Details, the
+flag's lifetime and the egg case: [natures.md](natures.md#happiness-in-a-trade-b86). The mon given
+away leaves with its value, which the other game reads as it likes.
 
 ## ChangeHappiness
 
@@ -153,7 +160,7 @@ flowchart TD
 | Eevee to Espeon | `TR_MORNDAY` (04:00-17:59) |
 | Eevee to Umbreon | `TR_NITE` (18:00-03:59) |
 
-Sun Stone (PIERRESOLEIL) and Moon Stone (PIERRE LUNE) no longer evolve Eevee (they keep Gloom, Clefairy, Jigglypuff,
+Sun Stone (PIERRE SOLEIL) and Moon Stone (PIERRE LUNE) no longer evolve Eevee (they keep Gloom, Clefairy, Jigglypuff,
 Nidorina, Nidorino). Everstone does not exist in this game.
 
 **When it is checked.** The evolution runs after a level up: in `EvolutionAfterBattle`
@@ -358,7 +365,7 @@ holds an independent copy of Crystal's table):
 | `h5_base_and_storage.py` | base 70 for wild battle structs, captures into the party and the box, gifts, in-game trade; catch maths unchanged; PC deposit / withdraw (engine and Bill's PC menu), Day Care (engine and the Gentleman), Moon Stone evolution |
 | `h6_save_migration.py` | an "old" save (version 0, catch rates everywhere, 4 SRAM boxes, one full, one invalid) migrated, SRAM checksums, nothing else touched; a version 1 save left alone, values / step counter / phase saved |
 | `h7_double_faint.py` | both mons fainting on one move: the player's Self-Destruct (the foe seen first, `FAINTED` and `BEATENBYSTRONGFOE`) and the foe's (the player's mon first), one event each time |
-| `h8_link_trade.py` | cable trade: `AddEnemyMonToPlayerParty` with the partner's struct byte at 45 (a Gen 1 catch rate), 220, 0, 255 gives 70, every other byte, the OT and the nickname as sent, a full party refused; the call order in `TradeCenter_Trade` (source) |
+| `h8_link_trade.py` | cable trade: `AddEnemyMonToPlayerParty` without a GX channel (`wLinkGXPartner` 0): the partner's byte 45 (a Gen 1 catch rate), 220, 0, 255 gives 70; with it: 213, 0, 255 and an egg's counter kept, no Pokédex mark for an egg; every other byte, the OT and the nickname as sent, a full party refused; the call order in `TradeCenter_Trade` (source) |
 | `h9_link_battle.py` | link battle: every event at the three bands, the battle mon's copy and the gym hook untouched while `wLinkState` is `LINK_STATE_BATTLING`, changes applied in every other link state |
 
 `save-compat/b5_nick_rename.py` writes default English nicknames into the old fixture

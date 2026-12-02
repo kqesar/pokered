@@ -5,7 +5,7 @@ modern move services to Gen 1:
 
 | NPC | Sprite / position | Service | Cost |
 |-----|-------------------|---------|------|
-| Move Tutor (the MAITRE des ATTAQUES) | Gentleman (2, 1) | Teaches the 26 tutor moves (`CRUNCH` … `ZEN_HEADBUTT`, then `RETURN` and `FRUSTRATION`) to compatible species | 1500 / 3000 / 5000 ¥ |
+| Move Tutor (the MAITRE des ATTAQUES) | Gentleman (2, 1) | Teaches the 27 tutor moves (`CRUNCH` … `ZEN_HEADBUTT`, then `RETURN`, `FRUSTRATION` and `HIDDEN_POWER`) to compatible species | 1500 / 3000 / 5000 ¥ |
 | Move Reminder (the RAPPELEUR) | Super Nerd (0, 4) | Re-teaches a level-up move the mon could know at its level | free |
 | Move Deleter (the EFFACEUR) | Gramps (7, 5) | Forgets any move, **HMs included**, as long as one move remains | free |
 
@@ -20,7 +20,7 @@ Code: [engine/events/move_tutor.asm](../engine/events/move_tutor.asm) (section
 
 ```mermaid
 flowchart TD
-    T[Talk to the tutor] --> L[List of the 26 moves with prices<br/>MOVESLISTMENU]
+    T[Talk to the tutor] --> L[List of the 27 moves with prices<br/>MOVESLISTMENU]
     L -- B --> Bye
     L -- move --> P{Pay the price?}
     P -- no --> L
@@ -57,7 +57,7 @@ flowchart TD
 
 WRAM0 is full, so the lists live in the 30-byte `wBuffer` union, from `wBuffer + 1`:
 `FarCopyData` stores its bank byte in `wBuffer + 0` and is called by the list engine's
-callees. A list holds at most 27 moves (count + moves + `$ff`); the tutor's has 26.
+callees. A list holds at most 27 moves (count + moves + `$ff`); the tutor's has 27 since Hidden Power ([hidden-power.md](hidden-power.md)): it is full.
 
 ### Reminder list
 
@@ -104,7 +104,7 @@ Species per move (2026-10-14): Iron Tail 90, Shadow Ball 60, Zen Headbutt 54, Ch
 Outrage 40, Crunch 35, Shadow Claw 33, Iron Head 32, Dazzling Gleam 30, Dragon Pulse
 29, Dark Pulse 26, Dragonbreath 21, Play Rough 19, Draining Kiss 19, Metal Claw 16,
 Feint Attack 15, Flash Cannon 15, Sweet Kiss 14, X-Scissor 14, Night Slash 12, Dragon
-Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2, Return 186, Frustration 186 (2026-11-16).
+Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2, Return 186, Frustration 186 (2026-11-16), Hidden Power 186 (2026-12-01, 3000 ¥).
 
 ## Pitfalls found while building it
 

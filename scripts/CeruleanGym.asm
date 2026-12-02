@@ -94,14 +94,14 @@ CeruleanGymMistyText:
 	CheckEvent EVENT_BEAT_MISTY
 	jr z, .beforeBeat
 
-	CheckEvent EVENT_BEAT_ELITE_FOUR ; GX: the rematch, once the League is beaten
-	jr nz, .rematch
-
 	CheckEventReuseA EVENT_GOT_TM11
-	jr nz, .afterBeat
+	jr nz, .gotTM
 	call z, CeruleanGymReceiveTM11
 	call DisableWaitingAfterTextDisplay
 	jr .done
+.gotTM ; GX: the TM comes first, so a TM refused for a full bag is still given after the League
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr nz, .rematch
 .afterBeat
 	ld hl, .TM11ExplanationText
 	call PrintText

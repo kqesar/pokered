@@ -86,6 +86,8 @@ SetHappinessMovePower::
 .gotMon
 	ld a, [hli] ; move number
 	inc hl ; hl = the power byte
+	cp HIDDEN_POWER
+	jr z, .hiddenPower
 	sub RETURN
 	ret c
 	cp 2
@@ -117,6 +119,90 @@ SetHappinessMovePower::
 	inc a ; at least 1
 .store
 	ld [hl], a
+	ret
+
+; Hidden Power (B8.3): the type, from the DVs of the mon whose turn it is. hl = the power byte,
+; the type follows it in the move struct.
+.hiddenPower
+	inc hl
+	push hl
+	ld hl, wBattleMonDVs
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .gotDVs
+	ld hl, wEnemyMonDVs
+.gotDVs
+	call HiddenPowerTypeFromDVs
+	pop hl
+	ld [hl], a
+	ret
+
+; hl = DV bytes (Atk / Def, Spd / Spc) -> a = Hidden Power's type. Crystal's formula:
+; type = ((Atk DV & 3) << 2) | (Def DV & 3), an index into HiddenPowerTypes. Keeps de.
+HiddenPowerTypeFromDVs:
+	ld a, [hl]
+	ld c, a
+	swap a
+	and %11
+	add a
+	add a
+	ld b, a
+	ld a, c
+	and %11
+	or b
+	ld c, a
+	ld b, 0
+	ld hl, HiddenPowerTypes
+	add hl, bc
+	ld a, [hl]
+	ret
+
+; Crystal's order, with this game's type constants (Bird, the unused "???" type, has no entry).
+HiddenPowerTypes:
+	db FIGHTING, FLYING, POISON, GROUND
+	db ROCK, BUG, GHOST, STEEL
+	db FIRE, WATER, GRASS, ELECTRIC
+	db PSYCHIC_TYPE, ICE, DRAGON, DARK
+.end
+	assert HiddenPowerTypes.end - HiddenPowerTypes == 16
+
+; The FIGHT menu's effectiveness marks (core.asm) read the types from the move table: d = that
+; type, e = the slot in wBattleMonMoves. d becomes Hidden Power's type if that is the move.
+; Called with callfar; keeps de.
+HiddenPowerMarkType::
+	ld hl, wBattleMonMoves
+	ld c, e
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	cp HIDDEN_POWER
+	ret nz
+	ld hl, wBattleMonDVs
+	call HiddenPowerTypeFromDVs
+	ld d, a
+	ret
+
+; The trainer AI (ReadMove) copied a move into wEnemyMoveNum from the table: Hidden Power gets
+; the type of the enemy mon's DVs. Called with callfar.
+HiddenPowerEnemyMove::
+	ld a, [wEnemyMoveNum]
+	cp HIDDEN_POWER
+	ret nz
+	ld hl, wEnemyMonDVs
+	call HiddenPowerTypeFromDVs
+	ld [wEnemyMoveType], a
+	ret
+
+; The smart AI rates a party mon's moves from its struct (smart_ai.asm keeps the move in
+; wBuffer + 8 and the mon's DVs in wBuffer + 9, + 10). d = the table's type, becomes Hidden
+; Power's. Called with callfar; keeps de.
+HiddenPowerSmartAIType::
+	ld a, [wBuffer + 8]
+	cp HIDDEN_POWER
+	ret nz
+	ld hl, wBuffer + 9
+	call HiddenPowerTypeFromDVs
+	ld d, a
 	ret
 
 HappinessChanges:

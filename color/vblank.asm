@@ -282,6 +282,16 @@ GbcVBlankHook::
 	ld a, 2
 	ldh [rWBK], a
 
+	ld a, [W2_FlipWindowMap]
+	and a
+	jr z, .noFlip
+	xor a
+	ld [W2_FlipWindowMap], a
+	ldh a, [rLCDC]
+	xor LCDC_WIN_9C00
+	ldh [rLCDC], a
+.noFlip
+
 	; Don't try to refresh palette if a row or column was drawn this frame.
 	; This isn't really necessary, but it prevents a 1-frame artifact that occurs when
 	; transitioning between screens, where all sprites are white.

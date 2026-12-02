@@ -17,7 +17,7 @@ the move, in the style of the FireRed / LeafGreen TM case:
 | Field | Source | Notes |
 |-------|--------|-------|
 | name | `GetMoveName` | |
-| TYPE | `MOVE_TYPE`, `TypeNames` | |
+| TYPE | `MOVE_TYPE`, `TypeNames` | `VARIABLE` for Hidden Power (the DVs of the user decide; also its category with the GEN 1 rules), see [hidden-power.md](hidden-power.md) |
 | PUI (power) | `MOVE_POWER` | `---` for status moves and for fixed damage / OHKO moves (power 0 or 1 in the data) and for Return / Frustration (power 1 in the data, computed from the happiness in battle) |
 | PRE (accuracy) | `MOVE_ACC` → `AccuracyToPercent` | rounded: the data stores `percent * 255 / 100` truncated |
 | PP | `MOVE_PP` | base PP |
@@ -91,6 +91,22 @@ Home bank cost: the save call and the input call replace the TM move name print
   | Night Shade | `S--- 100%` (MODERN rules) |
 - The list menu named the chosen item with `GetName` without setting the list type
   (see [quality-of-life.md](quality-of-life.md#start-menu-layout)).
+
+## 13-letter names (B8.2)
+
+Move and item names may have 13 letters (`MOVE_NAME_LENGTH` / `ITEM_NAME_LENGTH` 14 with the terminator).
+Where the names are printed:
+
+| Screen | Layout | Change |
+|--------|--------|--------|
+| list menus (bag, PC, marts, tutor, reminder) | name at column 6, cursor at 5, quantity or price on the line **below** | none: the names take columns 6-18 (13 letters) and the border is column 19 |
+| info box under a move list | name at column 1, 18 tiles | none |
+| FIGHT menu | box at column 3 (was 4, 15 tiles wide), cursor at column 4, names at columns 5-17, mark at column 18; `─` at column 3 and `┘` at column 10 of the top row join the TYPE / PP box; the swap marker `▷` is at column 4; `◆MEGA` (columns 11-18 of the top border) is untouched | one column to the left, otherwise the 13th letter and the `!` / `▼` / `×` mark would share column 18 |
+| Mimic menu (box at 0), forget menu and PP UP menu (box at 4), status screen page 2 | names at columns 2 / 6 / 2 | none: the names end at column 14 / 18 / 14, and the PP sit on the line below on the status screen |
+| used-move text | "lance" alone on its line, the name on the next: the box pauses 30 frames, then scrolls by itself (no A press, no `▼`) | 6 + 13 = 19 tiles do not fit: `UsedMoveText` checks the first 13 bytes of `wStringBuffer` for the terminator |
+
+`tools/gx/tests/move-info-box/b82_long_names.py` asserts every layout on tile maps (names whole, frame tiles,
+cursor and marks) and writes contact sheets to `~/Images/pokemon-gx-tests/long-names/`.
 
 ## Test
 

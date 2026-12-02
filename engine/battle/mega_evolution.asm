@@ -445,6 +445,16 @@ MegaEvolveEnemy:
 	set BIT_ENEMY_MEGA_USED, [hl]
 	ld a, 1
 	ldh [hWhoseTurn], a
+	ld a, [wTrainerClass] ; a line from the trainer first (B8.5), chosen per class: a MegaTrainers class
+	ld hl, MegaLanceText  ; with no line here says nothing (add it below when adding a row to MegaTrainers)
+	cp LANCE
+	jr z, .speech
+	ld hl, MegaChampionText
+	cp RIVAL3
+	jr nz, .noSpeech
+.speech
+	call PrintText
+.noSpeech
 	ld hl, MegaReactingText
 	call PrintText
 	ld d, 1 ; the enemy's side
@@ -644,6 +654,25 @@ PlacePlayerHUDTilesMega::
 	ld a, '◆'
 	ldcoord_a 9, 7
 	ret
+
+; what the enemy trainer says before its Pokémon mega evolves (B8.5)
+MegaLanceText:
+	text "PETER:"
+	line "Voici la vraie"
+	cont "puissance des"
+	cont "dragons!"
+
+	para "MEGA-EVOLUTION!"
+	prompt
+
+MegaChampionText:
+	text "<RIVAL>:"
+	line "Tu croyais avoir"
+	cont "tout vu, minable?"
+
+	para "Admire ma"
+	line "MEGA-EVOLUTION!"
+	prompt
 
 MegaReactingText:
 	text "<USER>"

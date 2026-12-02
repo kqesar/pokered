@@ -37,7 +37,7 @@ _IsItOKToTossItemText::
 	text "Jeter:"
 	line "@"
 	text_ram wStringBuffer
-	text ", OK?"
+	text "?"
 	prompt
 
 _TooImportantToTossText::

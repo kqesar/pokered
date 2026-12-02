@@ -130,25 +130,50 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const SALAMENCITE   ; $76
 	const ZINC          ; $77 ; GX: vitamin for the Special Defense EVs (docs/batch7-natures-plan.md)
 	const EVERSTONE     ; $78 ; GX: key item, the nature of the Day Care parent that holds it passes to the egg
+	const MINT_LONELY  ; $79 ; GX: mints, one per nature that changes a stat plus SERIOUS: they set the nature (docs/natures.md, Mints)
+	const MINT_BRAVE   ; $7A
+	const MINT_ADAMANT ; $7B
+	const MINT_NAUGHTY ; $7C
+	const MINT_BOLD    ; $7D
+	const MINT_RELAXED ; $7E
+	const MINT_IMPISH  ; $7F
+	const MINT_LAX     ; $80
+	const MINT_TIMID   ; $81
+	const MINT_HASTY   ; $82
+	const MINT_SERIOUS ; $83
+	const MINT_JOLLY   ; $84
+	const MINT_NAIVE   ; $85
+	const MINT_MODEST  ; $86
+	const MINT_MILD    ; $87
+	const MINT_QUIET   ; $88
+	const MINT_RASH    ; $89
+	const MINT_CALM    ; $8A
+	const MINT_GENTLE  ; $8B
+	const MINT_SASSY   ; $8C
+	const MINT_CAREFUL ; $8D
+DEF FIRST_MINT EQU MINT_LONELY
+DEF LAST_MINT EQU MINT_CAREFUL
+DEF NUM_MINTS EQU LAST_MINT - FIRST_MINT + 1
+DEF MAX_ITEM_LIST_LENGTH EQU 24 ; wItemList (a shop's stock, a menu list): the count, 22 items and the $ff end
 DEF FIRST_MEGA_STONE EQU VENUSAURITE
 DEF LAST_MEGA_STONE EQU SALAMENCITE
 DEF NUM_ITEMS EQU const_value - 1
 
 ; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm)
-	const FLOOR_B2F     ; $54
-	const FLOOR_B1F     ; $55
-	const FLOOR_1F      ; $56
-	const FLOOR_2F      ; $57
-	const FLOOR_3F      ; $58
-	const FLOOR_4F      ; $59
-	const FLOOR_5F      ; $5A
-	const FLOOR_6F      ; $5B
-	const FLOOR_7F      ; $5C
-	const FLOOR_8F      ; $5D
-	const FLOOR_9F      ; $5E
-	const FLOOR_10F     ; $5F
-	const FLOOR_11F     ; $60
-	const FLOOR_B4F     ; $61
+	const FLOOR_B2F     ; $8E
+	const FLOOR_B1F     ; $8F
+	const FLOOR_1F      ; $90
+	const FLOOR_2F      ; $91
+	const FLOOR_3F      ; $92
+	const FLOOR_4F      ; $93
+	const FLOOR_5F      ; $94
+	const FLOOR_6F      ; $95
+	const FLOOR_7F      ; $96
+	const FLOOR_8F      ; $97
+	const FLOOR_9F      ; $98
+	const FLOOR_10F     ; $99
+	const FLOOR_11F     ; $9A
+	const FLOOR_B4F     ; $9B
 DEF NUM_FLOORS EQU const_value - 1 - NUM_ITEMS
 
 	const_next $C4

@@ -9,7 +9,7 @@ is done: see [next-batch-plan.md](next-batch-plan.md). Batch 7 (natures and EVs)
 | 2 | ~~**4-direction walking sprites for the follower**~~ **done** (B6.8 the back view, B6.8b all four directions, 193 species, own colours B6.9) | Reduced from the pokeemerald-expansion overworld sprites, see [follower.md](follower.md#views-b68-b68b). | done |
 | 3 | **Livelier enemy megas** | A line before Lance's / the Champion's mega evolution; Prof. Oak's mirror match mega evolves the player's mega-capable lead when the player owns the GEMME SESAME (KEY STONE) ([mega-evolution.md](mega-evolution.md)). | S |
 | 4 | **Audio checks in the tests** | The alpha cry regression (unrecognizable species) was only caught by ear. A harness helper that records the emulated audio of a cry and compares variants (plain, shiny, alpha, mega) with the plain one: identical for shiny / mega, close for alpha (duration ratio, pitch shift bound). | S-M |
-| 5 | **Longer move and item names (12 → 13 characters)** — decided by the user (2026-11-16), to do after Batch 5 | Restores the official French names cut in B5.3: POING METEORE, ECLAT MAGIQUE, VENT FEERIQUE, DRACO-SOUFFLE, PIERRE SOLEIL, ECAILLE DRACO, CHARME CHROMA (POUVOIR LUNAIRE is 15: still shortened). These names live in ROM only, so saves are not affected. Layouts to shift: FIGHT menu, move info box, tutor list, status screen moves page, bag (the "×99" quantity), marts, TM case. Species names stay at 10 (nicknames are saved with 10 characters: changing `NAME_LENGTH` breaks old saves; only COURROUSIN is cut). | M |
+| 5 | **Longer move and item names (12 → 13 characters)** — decided by the user (2026-11-16); **done in B8.2** ([batch8-plan.md](batch8-plan.md#b82-as-built)) | Restores the official French names cut in B5.3: POING METEORE, ECLAT MAGIQUE, VENT FEERIQUE, DRACO-SOUFFLE, PIERRE SOLEIL, ECAILLE DRACO, CHARME CHROMA (POUVOIR LUNAIRE is 15: still shortened). These names live in ROM only, so saves are not affected. Layouts to shift: FIGHT menu, move info box, tutor list, status screen moves page, bag (the "×99" quantity), marts, TM case. Species names stay at 10 (nicknames are saved with 10 characters: changing `NAME_LENGTH` breaks old saves; only COURROUSIN is cut). | M |
 
 ## Open limits worth revisiting
 
@@ -24,19 +24,16 @@ is done: see [next-batch-plan.md](next-batch-plan.md). Batch 7 (natures and EVs)
 Found by the Batch 5 polish pass and left as they are (each would need a decision or a
 layout change):
 
-- **Giovanni has no rematch.** His gym script has the rematch branch like the other
-  leaders, but he leaves the gym after his first defeat (his object is hidden), so it is
-  never reached ([new-pokemon.md](new-pokemon.md)). A rematch needs him back in the gym
-  after the League (toggle his object, decide where he stands).
+- **Giovanni's rematch**: done in 8.0 (B8.5): he is back in his gym after the League
+  ([new-pokemon.md](new-pokemon.md)).
 - **LEARNMOVE happiness can be farmed.** GX TMs are reusable, so teaching and forgetting
   a TM move gives +1 each time up to 200 (Crystal: +1 below 200, nothing from 200).
   Crystal's TMs are single use, so there it costs a TM each time. Options: no
   `LEARNMOVE` event for TMs (Move Tutor only, which costs money), or once per TM and mon.
-- **A cable trade resets happiness to 70**, also between two GX games (the happiness byte of a
-  received struct is a catch rate for vanilla Gen 1); Crystal keeps it between two Gen 2 games
-  ([happiness.md](happiness.md#storage)). Since B7.6 a GX v4 partner can be told apart by the side
-  channel of the link ([natures.md](natures.md#link-cable-b76)), which makes keeping the happiness
-  between two GX games possible: not done yet.
+- **Happiness over a cable trade**: done in 8.0 (B8.6). Crystal resets it to 70 on every trade
+  except eggs (`AddTempmonToParty`, pokecrystal `engine/pokemon/move_mon.asm`); GX keeps it
+  between two GX 8.0+ games on purpose, using the side channel of the link to tell a GX partner
+  from a vanilla one ([happiness.md](happiness.md#storage), [natures.md](natures.md#happiness-in-a-trade-b86)).
 - **"PDS202.0kg"**: the Pokédex weight has no space from 100 kg up, as in the official
   French Red / Blue (the field is 10 tiles).
 - **Crystal deviations kept by default** (marked "(default)" in

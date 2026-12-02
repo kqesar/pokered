@@ -39,6 +39,14 @@ def drawn():
     return sum(1 for y, x, t, f in oam() if 0 < y < 160 and 0 < x < 168)
 
 
+def freeze_npcs():
+    """The NPCs of the map stand still (movement byte $ff): one that walks into or out of view during a scene would change the count of
+    sprites on screen, and the frames a scene takes decide where the random walks are."""
+    for i in range(1, 16):
+        if gx.r8("wSpriteStateData2", 16 * i + 0x0D):                      # a picture id: the struct is in use
+            gx.w8("wSpriteStateData2", 0xFF, 16 * i + 6)
+
+
 def shot():
     return np.array(gx.pb.screen.image.convert("RGB"))
 
@@ -46,6 +54,7 @@ def shot():
 # ---------------------------------------------------------------- the wobble and the return of the map (walking, OUI not needed)
 B.set_party_size(gx, 3)
 slot = H.add_egg(gx, "EEVEE", cycles=1)
+freeze_npcs()
 W.hop()
 gx.tick(40)
 sprites_settled = drawn()
@@ -53,7 +62,7 @@ player = [(y, x) for y, x, t, f in oam() if 0 < y < 160 and 56 <= x - 8 + 8 <= 9
 py0, px0 = min(e[0] for e in player), min(e[1] for e in player)
 box = (py0 - 16, py0, px0 - 8, px0 + 8)          # the player's 16 x 16 (OAM y, x are offset by 16, 8)
 gx.w8("wHappinessStepCount", 0x7F)
-frames, wy, wob, stamp = [], [], [], []
+frames, wy, wob, stamp, spark = [], [], [], [], []
 
 
 def rec():
@@ -61,6 +70,7 @@ def rec():
     wy.append(gx.r8("hWY"))
     wob.append(gx.on_screen("bouger"))
     stamp.append(gx._frame)
+    spark.append(any(e[0] for e in oam()[12:24]))       # (B8.7: the sparkles of the night screen, from the 2nd crack on)
 
 
 W.hop(settle=1)
@@ -70,10 +80,11 @@ for _ in range(40):
     rec()
 
 t_hatch = next(fr for fr, kind, v in hatch.log if kind == "sound" and v == C("SFX_EGG_HATCH"))
-idx = [i for i, w in enumerate(wob) if w and stamp[i] < t_hatch]    # (the wobble, up to the flash of the hatch)
-check("the wobble was seen", len(idx) > 100, len(idx))
+idx = [i for i, w in enumerate(wob) if w and stamp[i] < t_hatch and not spark[i]]    # (the wobble, up to the flash of the hatch: since B8.7
+# the sparkles gather round the egg from the 2nd crack on, they are sprites over the picture, so the poses are compared before them)
+check("the wobble was seen", len(idx) > 60, len(idx))
 wf = np.array([frames[i] for i in idx]).astype(int)
-dark = (wf.sum(3) < 200)[:, :96, 32:128]            # the egg's outline, above the text box
+dark = (wf.sum(3) < 100)[:, :96, 32:128]            # the egg's outline (black), above the text box: the night blue is lighter
 ys = np.where(dark.any(axis=(0, 2)))[0]
 xs = np.where(dark.any(axis=(0, 1)))[0]
 y0, y1, x0, x1 = ys.min(), ys.max(), xs.min() + 32, xs.max() + 32

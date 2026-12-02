@@ -296,6 +296,8 @@ CableClub_DoBattleOrTradeAgain:
 	ld a, LINK_STATE_TRADING
 	ld [wLinkState], a
 	jr nz, .trading
+	callfar CheckLinkBattleParty ; GX (8.0): a move the partner's build does not know: refused (docs/natures.md)
+	jp c, ReturnToCableClubRoom
 	ld a, LINK_STATE_BATTLING
 	ld [wLinkState], a
 	ld a, OPP_RIVAL1
@@ -543,6 +545,11 @@ TradeCenter_SelectMon:
 	jp .playerMonMenu
 .choseTrade
 	call PlaceUnfilledArrowMenuCursor
+	pop af
+	push af
+	ld [wTradingWhichPlayerMon], a
+	callfar CheckLinkTradeMon ; GX (8.0): a move the partner's build does not know: refused (docs/natures.md)
+	jp c, .cancelPlayerMonChoice ; nothing was sent: the partner still waits for our choice
 	pop af
 	ld [wCurrentMenuItem], a
 	ld [wTradingWhichPlayerMon], a

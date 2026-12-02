@@ -46,6 +46,9 @@ NEW_MOVES = [
     # engine/pokemon/happiness.asm; the table holds 1: "---" in the info box)
     ("RETURN",       "RETURN",       "return",         "NO_ADDITIONAL_EFFECT",     "TACKLE"),
     ("FRUSTRATION",  "FRUSTRATION",  "frustration",    "NO_ADDITIONAL_EFFECT",     "THRASH"),
+    # B8.3: added by hand too. The table holds Normal; the type comes from the DVs when the move
+    # is loaded (engine/pokemon/happiness.asm), the power (60) is the data's
+    ("HIDDEN_POWER", "PUISS. CACHEE", "hidden-power",  "NO_ADDITIONAL_EFFECT",     "CONVERSION"),
 ]
 HIGH_CRIT = ["NIGHT_SLASH", "SHADOW_CLAW"]
 

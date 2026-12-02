@@ -689,7 +689,7 @@ Captures in `~/Images/pokemon-gx-tests/everstone/`.
 ## Hatching (B6.7)
 
 The egg of B6.4 / B6.6 hatches after its cycles of steps, in a scene ported from Crystal (`EggHatch_AnimationSequence`),
-and becomes an ordinary Pokémon. The code is `engine/pokemon/hatch.asm` (its own section `"Hatching"`, 0 bytes in ROM0
+and becomes an ordinary Pokémon. The code is `engine/pokemon/hatch.asm` (in the same ROMX section as the evolution scene and the night screen they share, `engine/gfx/night_screen.asm`; 0 bytes in ROM0
 but the 2 of the text predef table), the graphics `gfx/hatch/` (made by `tools/gx/gen_hatch_gfx.py`).
 
 ```mermaid
@@ -733,16 +733,22 @@ text box from waiting for a button after it (`wDoNotWaitForButtonPressAfterDispl
 it is a global).
 
 1. The screen goes white, the music stops, the evolution theme of this game (`MUSIC_SAFARI_ZONE`, as `EvolveMon`) plays.
-   The egg's pictures and the sprite tiles are loaded. Colors: `SET_PAL_POKEMON_WHOLE_SCREEN` with the egg (`PAL_EGG`;
-   `DetermineBackSpritePaletteID` knows `EGG` now), object palette 0 = the egg's for the shell. The flower and water tile
+   The egg's pictures and the sprite tiles (the shell's 4, then the 3 of the shiny sparkle) are loaded. Colors (B8.7, the
+   Gen 3 style night screen shared with the evolution, [evolution.md](evolution.md)): `SET_PAL_POKEMON_WHOLE_SCREEN` with the egg
+   (`PAL_EGG`; `DetermineBackSpritePaletteID` knows `EGG` now), then its colour 0 is replaced by the night blue, so the egg
+   stands on a night sky; the text box (tile map rows 12-17) points at palette 1 = the night palette (white text on blue);
+   object palette 0 = the egg's for the shell, object palette 1 = the sparkles'. The flower and water tile
    animations (`hTileAnimations`) are stopped: they write into the tiles the pictures are in (the first version showed a
    flower on the egg).
 2. "Hein? L'OEUF / se met à bouger!" The egg **wobbles**: three pictures (middle, 3 pixels left, 3 right) switched by
    tile map, in 8 rounds of 1, 2, 3, 4, 4, ... wobbles. Every even round a **crack** (a sprite: OAM entries 0-3, moving
-   with the egg) is added across the middle, with `SFX_EGG_CRACK`: 4 cracks.
-3. `SFX_EGG_HATCH`, a white flash, the cracks go; the picture of the species (`LoadFrontSpriteByMonIndex`, in its own
-   colors, a shiny hatchling's shiny colors: `ApplyHatchShinyColors`) and **8 pieces of shell** (OAM entries 0-7, two
-   tiles, flipped) fly off in 3 phases of 16 frames (they go up, then fall faster); then the species' cry.
+   with the egg) is added across the middle, with `SFX_EGG_CRACK`: 4 cracks. From the 2nd crack on, **sparkles gather into
+   the egg** (12 sprites, OAM 12-23, a pair more every 8 frames, hidden below the text box).
+3. `SFX_EGG_HATCH`, a white flash (the text box too: its tile map rows go back to palette 0), the cracks go; the picture
+   of the species (`LoadFrontSpriteByMonIndex`) is put under the white and **fades in** to its real colours (a shiny
+   hatchling's shiny colours: `ApplyHatchShinyColors`) as the sparkles burst out; then **8 pieces of shell** (OAM entries
+   0-7, two tiles, flipped) fly off in 3 phases of 16 frames (they go up, then fall faster), the sparkles still moving;
+   then the species' cry.
 4. "Bravo! NAME / vient d'éclore!", then the **nickname question** (`AskName`, the code of the catch: OUI opens the naming
    screen, NON or B keeps the species' name). Its colors are put back afterwards.
 5. With several eggs at 0 (several cycles ending at once) the scenes follow one another, in party order. At the end:

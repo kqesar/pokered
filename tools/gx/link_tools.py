@@ -4,8 +4,14 @@ exchange written again in Python, independent of the assembly, and a scripted pa
 Wire format: a party struct (44 bytes) has its bytes 17-26 in Gen 1 format (five stat exp, 16 bits each, big
 endian); a GX v4 sender puts the squares of its HP, Atk, Def, Spe and Sp. Atk EVs there and sends the rest
 (Sp. Def EV, nature byte, 3 reserved) in a 35-byte side channel at offset 150 of the patch list:
-"GX4" + version 4, 6 x 5 bytes, a 7-bit sum."""
+"GX4" + version 4, 6 x 5 bytes, a 7-bit sum. Since 8.0 an extension block follows the side channel (offset 185):
+"GXE", a length n >= 1, n payload bytes (byte 0: the last move ID the sender knows), a 7-bit sum of n and the payload."""
+import fcntl
+import hashlib
+import os
+import pathlib
 import random
+import subprocess
 import nature_tools as N
 
 STRUCT = 44
@@ -13,6 +19,19 @@ MAGIC = bytes([0x47, 0x58, 0x34, 4])
 SIDE_OFFSET = 150
 SIDE_LEN = 35
 NO_DATA, PREAMBLE, TERMINATOR = 0xFE, 0xFD, 0xFF
+EXT_MAGIC = bytes([0x47, 0x58, 0x45])
+LAST_MOVE_80 = 0xC0  # HIDDEN_POWER: the last move of 8.0
+LAST_MOVE_OLD = 0xBF  # FRUSTRATION: the last move of GX 6.8-7.0 (and what a partner without the block is taken to know)
+
+
+def ext_block(payload=bytes([LAST_MOVE_80]), n=None, total=None):
+    """The 8.0 extension block for `payload` (n = its length unless forced; total = the sum byte unless forced)."""
+    n = len(payload) if n is None else n
+    return EXT_MAGIC + bytes([n]) + payload + bytes([(n + sum(payload)) & 0x7F if total is None else total])
+
+
+EXT_80 = ext_block()  # what 8.0 sends: 47 58 45 01 c0 41
+EXT_LEN = len(EXT_80)
 
 
 def encode_struct(raw):
@@ -57,6 +76,29 @@ def find_side_channel(lst):
     if (MAGIC[3] + sum(payload)) & 0x7F != lst[i + 34]:
         return None
     return [payload[k:k + 5] for k in range(0, 30, 5)]
+
+
+def shared_last_move(lst, own_last=LAST_MOVE_80):
+    """The model of wLinkSharedLastMove after FindLinkSideChannel / FindLinkExtension over a received list."""
+    if find_side_channel(lst) is None:
+        return LAST_MOVE_OLD
+    i, term = 0, 0
+    while term < 2:
+        term += lst[i] == TERMINATOR
+        i += 1
+    while lst[i] in (0, PREAMBLE, NO_DATA):
+        i += 1
+    j = i + SIDE_LEN  # the extension block's first byte
+    left = len(lst) - j - 4  # the bytes after its length byte
+    if left <= 0 or lst[j:j + 3] != EXT_MAGIC:
+        return LAST_MOVE_OLD
+    n = lst[j + 3]
+    if n == 0 or n >= left:
+        return LAST_MOVE_OLD
+    payload = lst[j + 4:j + 4 + n]
+    if (n + sum(payload)) & 0x7F != lst[j + 4 + n] or payload[0] < LAST_MOVE_OLD:
+        return LAST_MOVE_OLD
+    return min(payload[0], own_last)
 
 
 def decode_struct(raw, chan=None):
@@ -200,3 +242,28 @@ class Partner:
         blk = next(s for n, s in reversed(self.sent) if n == 424)
         lst = next(s for n, s in reversed(self.sent) if n == 200)
         return blk, lst
+
+
+REF70_SHA1 = "973896cb78b12481ebe893b07710b39cbe6098e3"  # the 7.0 release ROM given to the players
+
+
+def ref70_dir():
+    """A build of the gx-7.0 tag, outside the repo: $GX_REF70_DIR, else `git archive gx-7.0` made once in
+    $GX_WORKDIR/old-gx-7.0 (a lock keeps parallel tests from building it twice). None when the tag cannot be had or
+    the release ROM is not 7.0's (SHA1): the caller skips its 7.0 checks."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REF70_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-7.0")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "gx-7.0^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "gx-7.0"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
+                return None
+    if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF70_SHA1:
+        return None
+    return d
