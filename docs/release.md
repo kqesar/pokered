@@ -64,6 +64,17 @@ GitHub; release ROM SHA1 `973896cb78b12481ebe893b07710b39cbe6098e3`, 2 MiB, save
 `release_bps.py` pass on `b12e1829`; each upgrade patch applied to its rebuilt source gives the 7.0 ROM SHA1. Work
 after `b12e1829` ships in the next release, `7.x` or `8.0`.
 
+The fourth is **8.0** (commit `31cd4f91`: Batch 8 complete, the step reviews and the final review fixed; annotated
+tag `gx-8.0`, on GitHub; release ROM SHA1 `55c93e014860b4b5cb5116065968970c7c0c9de8`, 2 MiB, save version 4). Its
+patches: full 740 491 bytes; 7.0 to 8.0 51 198 bytes, `ok`; 6.9 to 8.0 61 650 bytes, 6.8 to 8.0 104 961 bytes and 5.11
+to 8.0 186 515 bytes, `upgrade`. Evidence for `ok`: `save-compat/b8_v4_70_load.py` loads a save written by the real 7.0
+release ROM (nothing written at load, party, box, player, bag and Day Care identical) and the final review found every
+saved label at its 7.0 address and no item or move ID renumbered. The way back is not guaranteed: an 8.0 save opened in
+7.0 loads, but is unsafe once it holds a mint or a Pokémon knowing Hidden Power ([hidden-power.md](hidden-power.md)).
+The full suite (188 scripts), `release_bps.py` with the real Red ROM and `delivered_upgrade.py` pass on `31cd4f91`.
+Batch 8 was squashed into that one commit before the push (pre-squash history: local ref
+`refs/archive/pre-squash-8.0`, bundle `~/Pokemon-GX/history/pre-squash-8.0.bundle`).
+
 ## History squashed on 2026-12-02
 
 The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push
