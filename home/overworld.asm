@@ -2031,16 +2031,17 @@ LoadPlayerSpriteGraphicsCommon::
 
 ; function to load data from the map header
 LoadMapHeader::
+	; GX: a map loaded from a save is reloaded from the ROM like any other (the saved copy of the header holds ROM
+	; addresses of the build that wrote it): before anything reads wCurMap, the hook sends a lost map to the last heal
+	; point, and keeps the saved size, header and NPCs aside (engine/overworld/saved_map.asm)
+	gxhook HOOK_SAVED_MAP_STASH
 	farcall MarkTownVisitedAndLoadToggleableObjects
 	ld a, [wCurMap]
 	call SwitchToMapRomBank
 	ld a, [wCurMapTileset]
-	ld b, a
 	res BIT_NO_PREVIOUS_MAP, a
 	ld [wCurMapTileset], a
 	ldh [hPreviousTileset], a
-	bit BIT_NO_PREVIOUS_MAP, b
-	ret nz
 	ld hl, MapHeaderPointers
 	ld a, [wCurMap]
 	sla a
@@ -2275,6 +2276,7 @@ LoadMapHeader::
 	dec b
 	jp nz, .loadSpriteLoop
 .finishUp
+	gxhook HOOK_SAVED_MAP_PLACE ; GX: the saved cell is kept, or the player goes to warp 1 (hl = the def_warps_to table)
 	predef LoadTilesetHeader
 	callfar LoadWildData
 	pop hl ; restore hl from before going to the warp/sign/sprite data (this value was saved for seemingly no purpose)

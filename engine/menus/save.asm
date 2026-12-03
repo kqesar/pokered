@@ -56,6 +56,16 @@ LoadMainData:
 	ld de, wMainDataStart
 	ld bc, wMainDataEnd - wMainDataStart
 	call CopyData
+; GX: the four sound channels of the sfx (wChannel5-8) are in the saved data with the ROM addresses of the build that
+; wrote the file: off, so the audio engine never reads a stale script (docs/save-v5.md)
+	ld hl, wChannel5Flags1
+	res 0, [hl] ; SOUND_CHANNEL_ON
+	ld hl, wChannel6Flags1
+	res 0, [hl] ; SOUND_CHANNEL_ON
+	ld hl, wChannel7Flags1
+	res 0, [hl] ; SOUND_CHANNEL_ON
+	ld hl, wChannel8Flags1
+	res 0, [hl] ; SOUND_CHANNEL_ON
 	ld hl, wCurMapTileset
 	set BIT_NO_PREVIOUS_MAP, [hl]
 	ld hl, sSpriteData

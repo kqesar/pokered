@@ -174,6 +174,16 @@ class Run:
         self.gx.w16("wPlayerMonUnmodifiedAttack", 300)
         self.gx.w16("wPartyMon1Attack", 300)    # (a critical hit reads the party copy)
         self.gx.w8("wPartyMon1Nature", 0)
+        # the HP, the other stats and the DVs too (the map load of this build takes other cycles than 8.0's, and the debug
+        # party's DVs come from Random: the HP of the MEWTWO differed by 6)
+        for stat, val in (("MaxHP", 330), ("HP", 330), ("Defense", 250), ("Speed", 250), ("Special", 250)):
+            self.gx.w16("wBattleMon" + stat, val)
+            self.gx.w16("wPartyMon1" + stat, val)
+            if stat != "HP":
+                self.gx.w16("wPlayerMonUnmodified" + stat, val)
+        for i in range(2):
+            self.gx.w8("wBattleMonDVs", 0xFF, i)
+            self.gx.w8("wPartyMon1DVs", 0xFF, i)
 
     def ram(self):
         m = self.gx.pb.memory

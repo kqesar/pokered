@@ -201,6 +201,90 @@ rules per partner and the refusals are in [link-protocol.md](link-protocol.md). 
   bytes. Every reader already switches to `BANK(ItemNames)` / `BANK(ItemPrices)`, so the data moved to the floating section
   `"Item Data"` with no code change.
 
+## ROM-derived fields refreshed on load
+
+A save holds a copy of the current map's header and of everything the game derived from the ROM when it entered the map.
+CONTINUE used to trust that copy (`BIT_NO_PREVIOUS_MAP` made `LoadMapHeader` return before reading the ROM), so a build
+that moved a map in ROM crashed there or drew garbage: the saved script pointer ran into other data. 8.0 -> 9.0 moved 70 maps (Day Care, Saffron's Pokémon Center, Route 2, Victory Road 1F...) and 7.0 -> 8.0 moved 75
+(three of them, Viridian Gym, Pewter Gym and Celadon Mansion 3F, only their blocks): **9.0 froze** on an 8.0 file saved in
+Saffron's Pokémon Center or on Victory Road 1F (it migrates and writes the file first, so the player cannot go back to
+8.0). 9.0.1 fixes it, and loads the files 9.0 froze on.
+
+Since 9.0.1 a load from a save runs `LoadMapHeader` in full, like any map change (`SavedMapStash` / `SavedMapPlace`,
+`engine/overworld/saved_map.asm`, hooks `HOOK_SAVED_MAP_STASH` / `HOOK_SAVED_MAP_PLACE`). It is done where the save is
+consumed, so **every path** that loads a map from a save gets it (CONTINUE, the unreachable cable-club reload in
+`home/overworld.asm`, any later one): they all set `BIT_NO_PREVIOUS_MAP` and end in `LoadMapHeader`. The fields below
+are the ROM-derived bytes of the saved WRAM range (`wMainDataStart`-`wMainDataEnd`, `wSpriteData`), found by reading
+`ram/wram.asm` for addresses, banks and tables:
+
+| Saved field | Refreshed by |
+|-------------|--------------|
+| `wCurMapTileset` (without bit 7), `wCurMapHeight`, `wCurMapWidth`, `wCurMapDataPtr`, `wCurMapTextPtr`, `wCurMapScriptPtr`, `wCurMapConnections` | the header copy of `LoadMapHeader` (`MapHeaderPointers`) |
+| `wNorthConnectionHeader` ... `wEastConnectionHeader` (connected map, strip source pointer in the neighbour's blocks, strip length, alignment) | `CopyMapConnectionHeader`, the connections of the new header |
+| `wObjectDataPointerTemp` | the object pointer of the header |
+| `wMapBackgroundTile`, `wNumberOfWarps`, `wWarpEntries`, `wNumSigns`, `wSignCoords`, `wSignTextIDs` | the object data of the map |
+| `wNumSprites`, `wMapSpriteData`, `wMapSpriteExtraData` (movement byte 2, text id, trainer class / set), the picture, cell and movement byte of every NPC | the object data of the map, see "What stays" |
+| `wTilesetBank`, `wTilesetBlocksPtr`, `wTilesetGfxPtr`, `wTilesetCollisionPtr`, `wTilesetTalkingOverTiles`, `wGrassTile`, `hTileAnimations` | `LoadTilesetHeader` (the `Tilesets` table) |
+| `wGrassRate`, `wGrassMons`, `wWaterRate`, `wWaterMons` | `LoadWildData` |
+| `wCurrentMapHeight2`, `wCurrentMapWidth2` | derived from the size, in `LoadMapHeader` |
+| `wMapMusicSoundID`, `wMapMusicROMBank` | `MapSongBanks`, in `LoadMapHeader` |
+| `wToggleableObjectList` | `MarkTownVisitedAndLoadToggleableObjects` (already ran on every load) |
+| `wSpriteSet`, `wSpriteSetID` | `InitMapSprites` (`LoadMapData`) |
+| `wMapViewVRAMPointer` | reset by `LoadMapData` |
+| `wChannel5`-`wChannel8` (the four sfx sound channels: `MusicID`, `MusicBank`, `MusicAddress`, `LastMusicAddress`... all ROM addresses of the build that wrote the file; they sit in the saved range) | switched **off** (`SOUND_CHANNEL_ON` of `Flags1` cleared) in `LoadMainData`, before the menu plays a frame |
+
+Not refreshed, on purpose: `wCurrentTileBlockMapViewPointer` (an address in WRAM, worked out from the cell and the width;
+it is rebuilt when the player is moved), `wTrainerHeaderPtr` (a ROM pointer, but only live while a trainer engages
+the player: no save is possible then), the `wXxxCurScript` bytes (indexes of the map script, not addresses), the toggled
+objects and the event flags (player progress), and the follower (never saved: it snaps onto the player on a new map,
+`FollowerTrack`).
+
+### What stays, and where the player stands
+
+`SavedMapStash` (first line of `LoadMapHeader`; it runs `SavedMapGuard` first) and `SavedMapPlace` (before
+`LoadTilesetHeader`) decide. `SavedMapStash` keeps the saved size, header and NPCs aside in `wOverworldMap` (free until
+`LoadTileBlockMap`).
+
+- **The saved header is the ROM's** (the 10 bytes `wCurMapHeader`: tileset, size, blocks, texts and script pointers,
+  connections byte): nothing moved, so the player stays on the saved cell **whatever the blocks say**. A map script
+  opens cells after the load (Victory Road's boulder barriers, a cut tree) that the static blocks show closed; this
+  is the case of every save made by the same build, and 9.0 kept the cell too (review I1).
+- **The header differs** (a build moved or resized the map): the saved cell stays when it is inside the map, walkable
+  (the bottom-left tile of the 2 x 2 cell against the tileset's list in the ROM, unless the player surfs or stands on a
+  warp) and the size is the same; otherwise the player goes to **warp 1** of the map (`wDestinationWarpID = 0`,
+  `LoadTilesetHeader` loads the position of the warp and the block coordinates) and stops surfing. The follower is not
+  saved, so it snaps onto him.
+  *Price:* a cell that a script opens, in a map that moved in ROM, counts as a wall for this test: an old file saved
+  on Victory Road 1F (9, 12) after the switch, or on a cut tree's cell of Route 2, once, goes to warp 1
+  (and the boulders of the floor start at their ROM cells). It happens on the first load only: the next save has the
+  new header. The alternative (no walkable test unless the size changed) would also let an old save stand in a wall
+  when a future lot redraws a map without resizing it; nothing does that today, and the test is a net for it.
+  The test is not cheaper to refine: the stored layout is not in the save, and the script's blocks are not
+  applied yet when the cell is placed.
+- **The same shape and the ROM still describes the same NPCs** (count, text / movement / trainer tables, pictures): the
+  NPCs come back exactly as saved (cell, facing, a walk in progress). Otherwise they start at the cells of the ROM.
+  `wGXLoadKeep` stops `LoadTilesetHeader` from moving the player on a dungeon-type tileset (caves, gates: it places
+  the player on the destination warp for them on every map load).
+- **A map without warps** has no warp 1 to go to. `SavedMapGuard` handles it before the header is read (it runs first in `SavedMapStash`): if its size
+  changed, or the saved cell is outside it, the player goes to the **last heal point** (`wLastBlackoutMap`: the town or
+  route of the last Pokémon Center the player healed at, the place the game itself sends a blacked-out player to), at that
+  map's **warp 1**, which is not always the Pokémon Center door (Pewter: the Museum, Celadon: the Mart...).
+  No map without warps changes size (`b102_map_data_guards.py` fails the day one does: it needs a warp).
+- **A map id the build does not have** (`wCurMap >= NUM_MAPS`: a save from a future build, or a region renumbering)
+  goes the same way, to the last heal point, or to `REDS_HOUSE_2F` when `wLastBlackoutMap` is not a map either (a new
+  game's value). The script step of the lost map means nothing in the new one: the scratch byte `wCurMapScript` is cleared (the heal map keeps
+its own `wXxxCurScript` step).
+
+**Saved script steps** (`wCurMapScript` and the `wXxxCurScript` bytes) are kept as saved: no map script table has
+ever got shorter (`b102_map_data_guards.py` checks every `def_script_pointers` table against the 9.0 tag), so an index
+is always in range. A bound check was left out: an out-of-range index reset to 0 would replay the first step of a
+map's script (Oak's walk in Pallet Town, a gym's entry), a worse bug than the one it guards against. A change
+that shortens a table must handle the old indexes itself.
+
+Old files are fixed on the fly: nothing is written until the next save. 9.0.1 moves no map: a 9.0.1 file loads in 9.0 as a 9.0 file does.
+
+Tests: `save-compat/b102_moved_maps.py` (below) loads 11 real saves made by the 9.0, 8.0 and 7.0 release ROMs; `b102_c1_followup.py` the cases above; `b91_map_data_unchanged.py` checks that 9.0.1 changes no map data.
+
 ## WRAM
 
 The 14 bytes 8.0 kept free after `wLinkSharedLastMove` are all declared now, so the later steps never edit `ram/wram.asm`
@@ -220,6 +304,11 @@ bytes where the plan says.
 | `save-compat/b93_downgrade.py` | 8.0 and 7.0 refuse a v5 file and write nothing |
 | `save-compat/b93_v3_chain.py` | v3 and v2 reach v5 in one load and one save |
 | `save-compat/b93_layout.py` | offsets, masks, items, WRAM, SRAM, hooks |
+| `save-compat/make_moved_maps_saves.py --regenerate` | builds `fixtures/moved_*.sav` with the **9.0, 8.0 and 7.0 release ROMs** (`link_tools.ref90_dir()` / `ref80_dir()` / `ref70_dir()`, SHA1 checked): Bill's house, Route 22 / 23 outside the gate, three controls, three 8.0 files in maps 9.0 had moved, two 7.0 files (Saffron's Pokémon Center, Pewter's Gym: its blocks alone moved) |
+| `save-compat/b102_moved_maps.py` | each of them CONTINUEs with the current build's header, pointers, blocks and warps, on the saved cell (or warp 1 when the size changed), follower, an NPC's text, a warp (contact sheets in `~/Images/pokemon-gx-tests/save-compat-moved-maps/`) |
+| `save-compat/b102_c1_followup.py` | saves of the current build: Victory Road 1F (9, 12) after the switch with a pushed boulder, a script-opened cell and a surfing save are kept; the same files with a changed header (a cell the blocks forbid goes to warp 1, a surfing player stays, NPCs from the ROM); the guard (unknown id, no-warp map resized or cell outside it, last heal point or Red's house, script step 0; a no-warp map with the right size kept); the sfx channels off after `LoadMainData` |
+| `save-compat/b102_map_data_guards.py` | static, against the `gx-9.0` tag: map ids unchanged, a map whose size changed has a warp, no script table shorter |
+| `save-compat/b91_map_data_unchanged.py` | static: no map data (headers, objects, blocks, scripts, map texts, map constants) differs from the `gx-9.0` tag |
 | `natures/b93_nature_bits.py` | `InitMonGXBytes` by origin, mint, boss, trade, gift, cable, berries |
 
 Updated for v5: `b8_v4_70_load.py` (a 7.0 file is now migrated and written), `b73_v4_migration.py` and `b73_power_cut.py`

@@ -45,8 +45,8 @@ def leave_if_fainted(gx):
 
 
 def clear_states(gx):
-    """A state left by a picked move (recharge, sleep from Rest, THRASH's lock, a two-turn move...) would skip or replace the next turn."""
-    for st in ("wBattleMonStatus", "wPlayerBattleStatus1", "wPlayerBattleStatus2", "wPlayerBattleStatus3",
+    """A state left by a picked move (recharge, sleep from Rest, THRASH's lock, a two-turn move, the foe put to sleep or paralysed...) would skip or replace the next turn."""
+    for st in ("wBattleMonStatus", "wEnemyMonStatus", "wPlayerBattleStatus1", "wPlayerBattleStatus2", "wPlayerBattleStatus3",
                "wEnemyBattleStatus1", "wEnemyBattleStatus2", "wEnemyBattleStatus3", "wPlayerNumAttacksLeft", "wEnemyNumAttacksLeft"):
         gx.w8(st, 0)
 

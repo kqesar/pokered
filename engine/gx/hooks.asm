@@ -89,6 +89,8 @@ GXHookTable::
 	hook_target HOOK_ABILITY_PRE_STAGE_I, AbilityEffectPre
 	hook_target HOOK_ABILITY_ENTRY_RERUN, AbilityEntry
 	hook_target HOOK_SPECIES_WEIGHT, GetSpeciesWeight
+	hook_target HOOK_SAVED_MAP_STASH, SavedMapStash
+	hook_target HOOK_SAVED_MAP_PLACE, SavedMapPlace
 IF DEF(_DEBUG)
 	hook_target HOOK_TEST_REGS, GXHookTestRegs
 	hook_target HOOK_TEST_NESTED, GXHookTestNested

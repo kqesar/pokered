@@ -102,6 +102,8 @@
 	const HOOK_ABILITY_ENTRY_RERUN ; AbilityEntry (stage I): a = a side: its entry ability runs (a GAZ INHIBIT. left); clobbers all
 	const HOOK_SPECIES_WEIGHT      ; GetSpeciesWeight (bank $10), for code in another bank: b = species, c = Mega form -> hl = weight in 0.1 kg; keeps bc
 	const_next $e0 ; Johto ($e0-$ef)
+	const HOOK_SAVED_MAP_STASH ; SavedMapStash (Saved Map): first line of LoadMapHeader: a load from a save (bit 7 of wCurMapTileset) sends a lost map to the last heal point, keeps its size, header and NPCs aside; clobbers all
+	const HOOK_SAVED_MAP_PLACE ; SavedMapPlace (Saved Map): LoadMapHeader .finishUp, hl = the def_warps_to table: keeps the saved cell, or sends the player to warp 1; keeps hl, clobbers the rest
 	const_next $f0 ; debug build only: the dispatcher's own tests
 
 IF DEF(_DEBUG)

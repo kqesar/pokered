@@ -68,7 +68,7 @@ for side in (0, 1):
     check(f"2: side {side}: the move data loaded is Hidden Power's", gx.r8("wPlayerMoveNum" if side == 0 else "wEnemyMoveNum") == HP)
 gx.w8("wLinkSharedLastMove", 0x02)
 picks = {pick(gx, rest + [0x21, 0x21], 0, link=False)[0] for _ in range(12)}
-check("3: outside a link battle the stale byte ($02) is not read: Metronome picks among all moves", max(picks) > 0x02 and all(1 <= p <= HP for p in picks), sorted(picks))
+check("3: outside a link battle the stale byte ($02) is not read: Metronome picks among all moves (up to NUM_ATTACKS, the B9.12 moves too)", max(picks) > 0x02 and all(1 <= p <= C("NUM_ATTACKS") for p in picks), sorted(picks))
 
 ref = L.ref70_dir()
 if ref is None:

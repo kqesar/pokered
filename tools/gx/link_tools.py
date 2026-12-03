@@ -376,3 +376,27 @@ def ref80_dir():
     if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF80_SHA1:
         return None
     return d
+
+
+REF90_SHA1 = "88754102ab82ca28ae8c219927379adef1b347ca"  # the 9.0 release ROM given to the players (releases/9.0/checksums.txt)
+
+
+def ref90_dir():
+    """A build of the gx-9.0 tag, outside the repo, as ref70_dir: $GX_REF90_DIR, else `git archive gx-9.0` made once
+    in $GX_WORKDIR/old-gx-9.0. None when the tag cannot be had or the release ROM is not 9.0's (SHA1)."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REF90_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-9.0")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "gx-9.0^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "gx-9.0"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
+                return None
+    if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF90_SHA1:
+        return None
+    return d

@@ -1954,7 +1954,10 @@ wSpriteSetID:: db
 
 wObjectDataPointerTemp:: dw
 
-	ds 2
+; GX (docs/save-v5.md "ROM-derived fields refreshed on load"): the size of the map as the save has it, kept
+; while LoadMapHeader reloads the header from the ROM (engine/overworld/saved_map.asm); 0 = not a load from a save
+wGXLoadW:: db
+wGXLoadH:: db
 
 ; the tile shown outside the boundaries of the map
 wMapBackgroundTile:: db
@@ -2043,7 +2046,8 @@ wCurrentBoxNum:: dw
 ; number of HOF teams
 wNumHoFTeams:: db
 
-wUnusedMapVariable:: db
+; GX: 1 = the load from a save keeps the saved cell (LoadTilesetHeader must not move the player); was unused
+wGXLoadKeep:: db
 
 wPlayerCoins:: dw ; BCD
 

@@ -42,6 +42,9 @@ LoadTilesetHeader:
 	cp b
 	jr z, .done
 .dungeon
+	ld a, [wGXLoadKeep] ; GX: a load from a save keeps the saved cell (SavedMapPlace)
+	and a
+	jr nz, .done
 	ld a, [wDestinationWarpID]
 	cp $ff
 	jr z, .done
@@ -53,6 +56,8 @@ LoadTilesetHeader:
 	and $1
 	ld [wXBlockCoord], a
 .done
+	xor a
+	ld [wGXLoadKeep], a
 	ret
 
 INCLUDE "data/tilesets/dungeon_tilesets.asm"

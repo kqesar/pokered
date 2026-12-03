@@ -611,6 +611,12 @@ SECTION "Save v5", ROMX
 INCLUDE "engine/pokemon/save_v5.asm"
 
 
+; A save loaded by a newer build: its map header copy is refreshed from the ROM (docs/save-v5.md).
+SECTION "Saved Map", ROMX
+
+INCLUDE "engine/overworld/saved_map.asm"
+
+
 SECTION "Gym Leader Rematch", ROMX
 
 INCLUDE "engine/events/gym_leader_rematch.asm"

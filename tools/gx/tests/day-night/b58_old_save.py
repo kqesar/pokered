@@ -77,6 +77,8 @@ data = bytearray(FIXTURE.read_bytes())
 base = 1 * 0x2000 - 0xA000                       # SRAM bank 1
 main_off = lambda n: base + A("sMainData") + (A(n) - A("wMainDataStart"))
 data[main_off("wCurMap")] = 12                    # ROUTE_1
+data[main_off("wCurMapWidth")], data[main_off("wCurMapHeight")] = 10, 18   # its size: a save always has the size of its map (CONTINUE sends a
+                                                  # save whose size is not the map's, in a map without warps, to the last heal point)
 data[main_off("wYCoord")], data[main_off("wXCoord")] = cell[1], cell[0]
 data[main_off("wGrassRate")] = 25
 for i, (lv, sp) in enumerate(OLD_ROUTE_1):
