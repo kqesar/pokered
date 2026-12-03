@@ -336,7 +336,9 @@ BillsPCRelease:
 	ld a, [wCurrentMenuItem]
 	and a
 	jr nz, .loop
-	inc a
+	callfar BoxMonItemToBag ; GX (B9.6): its held item goes back to the bag first; no room: it stays
+	jr c, .loop
+	ld a, 1
 	ld [wRemoveMonFromBox], a
 	call RemovePokemon
 	call WaitForSoundToFinish

@@ -71,4 +71,7 @@ UsableItems_PartyMenu:
 	db PROTECTOR
 	db ELECTIRIZER
 	db MAGMARIZER
+	db BERRY        ; GX (B9.3): the berries heal from the bag
+	db GOLD_BERRY
+	db MIRACLEBERRY
 	db -1 ; end

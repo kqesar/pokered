@@ -9,15 +9,15 @@ CheckForHiddenEventOrBookshelfOrCardKeyDoor::
 	jr z, .nothingFound
 ; A button is pressed
 	ld a, BANK(CheckForHiddenEvent)
-	ld [rROMB], a
 	ldh [hLoadedROMBank], a
+	ld [rROMB], a
 	call CheckForHiddenEvent
 	ldh a, [hDidntFindAnyHiddenEvent]
 	and a
 	jr nz, .hiddenEventNotFound
 	ld a, [wHiddenEventFunctionRomBank]
-	ld [rROMB], a
 	ldh [hLoadedROMBank], a
+	ld [rROMB], a
 	ld de, .returnAddress
 	push de
 	jp hl
@@ -34,6 +34,6 @@ CheckForHiddenEventOrBookshelfOrCardKeyDoor::
 .done
 	ldh [hItemAlreadyFound], a
 	pop af
-	ld [rROMB], a
 	ldh [hLoadedROMBank], a
+	ld [rROMB], a
 	ret

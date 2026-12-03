@@ -8,12 +8,25 @@ DEF MAX_REMINDER_MOVES EQU 30 - 1 - 2 ; wBuffer size - skipped byte - count/$ff
 ASSERT NUM_TUTOR_MOVES <= MAX_REMINDER_MOVES, "the tutor list (count, moves, $ff) must fit wBuffer: the next tutor move needs a bigger buffer"
 
 ; The tutor teaches the GX moves (FIRST_TUTOR_MOVE to NUM_ATTACKS) for money, to
-; the species listed in TutorCompatibility (see CanLearnTutorMove).
+; the species listed in TutorCompatibility (see CanLearnTutorMove). Two NPCs share the code, each with its list
+; (the 27 moves of list 1 fill wBuffer, so the weather moves and ATTRACTION have their own, B9.12): the entry
+; point sets b = the first move of the list, c = its length and hl = its greeting. They stay on the stack, under
+; the saved scroll offset, until MoveTutorBye (every path out of the tutor goes through it).
 MoveTutor::
+	ld bc, FIRST_TUTOR_MOVE << 8 | NUM_TUTOR_MOVES
+	ld hl, MoveTutorIntroText
+	jr MoveTutorList
+
+MoveTutor2::
+	ld bc, FIRST_TUTOR_MOVE_2 << 8 | NUM_TUTOR_MOVES_2
+	ld hl, MoveTutor2IntroText
+MoveTutorList:
 	ld a, [wListScrollOffset] ; shared with the bag
 	push af
+	push bc
+	push hl
 	call SaveScreenTilesToBuffer2
-	ld hl, MoveTutorIntroText
+	pop hl
 	call PrintText
 	call MoveTutorYesNo
 	jp nz, MoveTutorBye
@@ -27,14 +40,16 @@ MoveTutor::
 	ld a, MONEY_BOX
 	ld [wTextBoxID], a
 	call DisplayTextBoxID
+	pop bc
+	push bc
 	ld hl, wTutorMoveList
-	ld a, NUM_TUTOR_MOVES
+	ld a, c
 	ld [hli], a
-	ld a, FIRST_TUTOR_MOVE
+	ld a, b
 .fillList
 	ld [hli], a
 	inc a
-	cp NUM_ATTACKS + 1
+	dec c
 	jr nz, .fillList
 	ld [hl], $ff
 	ld hl, wTutorMoveList
@@ -124,6 +139,7 @@ MoveTutor::
 MoveTutorBye:
 	ld hl, MoveTutorByeText
 	call PrintText
+	pop bc
 	pop af
 	ld [wListScrollOffset], a
 	ret
@@ -508,6 +524,15 @@ MoveTutorIntroText:
 	cont "attaques venues"
 	cont "de contrées"
 	cont "lointaines."
+	para "Tu en veux une?"
+	done
+
+MoveTutor2IntroText:
+	text "Pluie, soleil,"
+	line "sable ou neige..."
+	cont "Je t'apprends à"
+	cont "changer le temps,"
+	cont "et à séduire!"
 	para "Tu en veux une?"
 	done
 

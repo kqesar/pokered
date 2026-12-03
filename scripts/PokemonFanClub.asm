@@ -48,6 +48,20 @@ PokemonFanClubPikachuFanText:
 
 PokemonFanClubSeelFanText:
 	text_asm
+	CheckEvent EVENT_GOT_SOOTHE_BELL ; GX (B9.6): a GRELOT ZEN, once
+	jr nz, .boast
+	ld hl, .SoothingBellText
+	call PrintText
+	lb bc, SOOTHE_BELL, 1
+	call GiveItem
+	ld hl, .NoRoomText
+	jr nc, .printGiftText
+	SetEvent EVENT_GOT_SOOTHE_BELL
+	ld hl, .ReceivedText
+.printGiftText
+	call PrintText
+	jr .done
+.boast
 	CheckEvent EVENT_SEEL_FAN_BOAST
 	jr nz, .mineisbetter
 	ld hl, .NormalText
@@ -60,6 +74,30 @@ PokemonFanClubSeelFanText:
 	ResetEvent EVENT_SEEL_FAN_BOAST
 .done
 	jp TextScriptEnd
+
+.SoothingBellText:
+	text "Tu aimes les"
+	line "#MON, hein?"
+
+	para "Prends ce GRELOT"
+	line "ZEN! Il rend les"
+	cont "#MON plus"
+	cont "affectueux!"
+	prompt
+
+.ReceivedText:
+	text "<PLAYER> obtient"
+	line "@"
+	text_ram wStringBuffer
+	text "!@"
+	sound_get_item_1
+	text_end
+
+.NoRoomText:
+	text "Oh! Tu n'as plus"
+	line "de place. Reviens"
+	cont "me voir!"
+	done
 
 .NormalText:
 	text_far _PokemonFanClubSeelFanNormalText

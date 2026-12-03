@@ -91,7 +91,7 @@ def variant(label, base, version, noisy, rtc=None, tag_no=1):
     check(f"{label}: CONTINUE reaches the overworld", gx.continue_game())
     gx.settle(stable=20)
     gx.snap("1_loaded")
-    check(f"{label}: wGXSaveVersion is GX_SAVE_VERSION (4)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4,
+    check(f"{label}: wGXSaveVersion is GX_SAVE_VERSION (5 since B9.3)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 5,
           gx.r8("wGXSaveVersion"))
     play, saved, csum = ram_ext(gx)
     check(f"{label}: both copies are zero, the saved one has the checksum of zeros ($ff)",
@@ -131,7 +131,7 @@ def variant(label, base, version, noisy, rtc=None, tag_no=1):
     gx.settle(stable=20)
     play, saved, csum = ram_ext(gx)
     check(f"{label}: reload: the play copy is the saved block", play == blk and saved == blk and csum == S.checksum(blk))
-    check(f"{label}: reload: version 4", gx.r8("wGXSaveVersion") & 0x7F == 4)
+    check(f"{label}: reload: version 5 (B9.3)", gx.r8("wGXSaveVersion") & 0x7F == 5)
     gx.set_sram(1, S.A("sGXExtPlay"), S.block(9))  # a Pokemon put in the slot, game reset before saving
     gx.reboot()
     check(f"{label}: CONTINUE after the reset", gx.continue_game())

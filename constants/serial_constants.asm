@@ -34,7 +34,7 @@ DEF LINKBATTLE_NO_ACTION EQU $D
 ; struct has no room for, sent after the two patch lists (offset LINK_SIDE_OFFSET of the list that is sent)
 DEF LINK_SIDE_VERSION        EQU 4  ; the struct version it describes (save version 4)
 DEF LINK_SIDE_HEADER         EQU 4  ; magic (3 bytes) and version
-DEF LINK_SIDE_PER_MON        EQU 5  ; Sp. Def EV, nature byte, 3 reserved bytes
+DEF LINK_SIDE_PER_MON        EQU 5  ; Sp. Def EV, nature byte (slot masked off), item, ball, 0 (9.0: the 3 bytes 8.0 sent as 0, B9.9)
 DEF LINK_SIDE_PAYLOAD_LENGTH EQU LINK_SIDE_PER_MON * 6 ; PARTY_LENGTH (not defined yet here)
 DEF LINK_SIDE_LENGTH         EQU LINK_SIDE_HEADER + LINK_SIDE_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
 DEF LINK_SIDE_OFFSET         EQU 150
@@ -42,8 +42,14 @@ DEF LINK_SIDE_OFFSET         EQU 150
 ; GX 8.0 extension block, sent right after the v4 side channel (docs/natures.md "Extension block (8.0)"): 7.0 stops
 ; reading at the v4 sum byte, so it never sees it. Magic (3 bytes), a length n >= 1, n payload bytes, a 7-bit sum of
 ; the length and the payload. Payload byte 0: the last move ID the sender knows. Later builds append their fields.
+; 9.0 (B9.9, docs/link-protocol.md) sends n = 4: byte 1 the last item ID it knows, bytes 2-3 the ability slots of the
+; Pokemon 1-3 and 4-6 (2 bits each, from bit 0). An 8.0 reads byte 0 only; a 9.0 reads 4 bytes when n >= 4.
 DEF LINK_EXT_HEADER          EQU 4  ; magic (3 bytes) and length
-DEF LINK_EXT_PAYLOAD_LENGTH  EQU 1  ; 8.0: the last move ID
+DEF LINK_EXT_PAYLOAD_LENGTH  EQU 4  ; 9.0: last move, last item, the slots of Pokemon 1-3 and 4-6 (8.0 sent 1)
+DEF LINK_EXT_MIN_V9          EQU 4  ; a block of at least this many payload bytes is read as 9.0 (a later build may send more)
 DEF LINK_EXT_LENGTH          EQU LINK_EXT_HEADER + LINK_EXT_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
+DEF LINK_ITEMS_TRUSTED      EQU $ff ; wLinkSharedLastItem while our own party is decoded: its item and ball are not checked
+DEF LINK_EXT_SLOTS           EQU 2  ; payload byte of the ability slots of the first 3 Pokemon
 DEF LINK_OLD_LAST_MOVE       EQU $bf ; FRUSTRATION: the last move of a partner without the block (GX 7.0 and older, Red / Blue / Yellow)
+DEF LINK_EXT_SLOTS_OFFSET    EQU LINK_SIDE_OFFSET + LINK_SIDE_LENGTH + LINK_EXT_HEADER + LINK_EXT_SLOTS ; in the list we send
 ASSERT LINK_SIDE_OFFSET + LINK_SIDE_LENGTH + LINK_EXT_LENGTH <= 200, "the extension block must fit in the patch list sent"

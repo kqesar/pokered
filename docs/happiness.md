@@ -161,7 +161,8 @@ flowchart TD
 | Eevee to Umbreon | `TR_NITE` (18:00-03:59) |
 
 Sun Stone (PIERRE SOLEIL) and Moon Stone (PIERRE LUNE) no longer evolve Eevee (they keep Gloom, Clefairy, Jigglypuff,
-Nidorina, Nidorino). Everstone does not exist in this game.
+Nidorina, Nidorino). A Pokémon holding the PIERRE STASE (B9.6) does not evolve by level, happiness, stats or trade; a stone
+used from the bag still works ([held-items-ui.md](held-items-ui.md#evolution)).
 
 **When it is checked.** The evolution runs after a level up: in `EvolutionAfterBattle`
 for a won battle and for the Rare Candy (`TryEvolvingMon`), with the happiness of
@@ -522,3 +523,10 @@ moment the card opened, like the play time.
 | `follower/b511_follower_talk.py` | the six tiers at their edges, cry, pages, nothing moves, a new lead speaks |
 | `day-night/b511_trainer_card_clock.py` | the card at 7 weekdays and 25 times, the start offset's carry, the wrap, static while open, fresh on the next opening, the rest of the card intact |
 | `save-compat/b511_old_save_daily.py` | the old save's 3 daily-flag bytes are 0, CONTINUE, Daisy grooms (the clock answer is Thursday 15:45), SAVE, reload: flag and day back, same day refused, next day grooms again |
+
+## Soothe Bell (B9.6)
+
+A Pokémon holding the GRELOT ZEN (`SOOTHE_BELL`) gets every **positive** change of `ChangeHappiness` multiplied by 1.5, rounded down
+on the half (`b + b / 2`: +1 stays +1, +2 becomes +3, +3 becomes +4, +5 becomes +7, +10 becomes +15). Negative and zero changes are
+unchanged, the result still saturates at 255, and no other held item does anything here. `held-items/b96_evolution.py` checks every
+event of the table at 50 / 150 / 220 with the bell, with another item and without.

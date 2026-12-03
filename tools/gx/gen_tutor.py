@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate data/moves/tutor_moves.asm: the Move Tutor prices and, for each tutor
-move (the GX moves, CRUNCH..HIDDEN_POWER), which species can learn it.
+move (the GX moves, CRUNCH..ATTRACT: list 1 CRUNCH..HIDDEN_POWER, list 2 the B9.12 moves), which species can learn it.
 
 Rule (same as the TM flags): a species is compatible if PokeAPI lists the move
 for its default form by any method in any game. Bits are indexed by the
@@ -26,6 +26,14 @@ def read(csv_dir, name):
 # Return and Frustration have a variable power (1 in the table, up to 102): Return is a
 # top-tier move, Frustration only pays off with a mon that is not happy (entry level)
 PRICE_OVERRIDE = {"RETURN": 5000, "FRUSTRATION": 1500, "HIDDEN_POWER": 3000}
+
+
+# B9.12: Snowscape replaced Hail in the Gen 9 TMs, so CHUTE NEIGE counts the species that knew Hail (48 in all, not 17)
+ALSO = {"snowscape": ("hail",)}
+
+
+# Species that 8.0 let learn a move although the pinned PokeAPI data does not list it (kept: list 1 does not change in B9.12)
+FORCE = {"NIGHT_SLASH": ("ANNIHILAPE",)}
 
 
 def price(power, const):
@@ -60,7 +68,7 @@ def main():
            "TutorMovePrices::\n\ttable_width 3\n"]
     for const, *_ in NEW_MOVES:
         out.append(f"\tbcd3 {price(int(powers[const]), const):4d} ; {const}\n")
-    out.append("\tassert_table_length NUM_TUTOR_MOVES\n\n")
+    out.append("\tassert_table_length NUM_TUTOR_ROWS\n\n")
     out.append(f"; {flag_bytes} bytes per move: bit (index - 1) set = species index can learn it\n")
     out.append(f"TutorCompatibility:\n\ttable_width TUTOR_FLAGS_LENGTH\n")
     summary = []
@@ -70,12 +78,12 @@ def main():
         for name, idx in index_of.items():
             pid = pokemon_id.get(name.lower().replace("_", "-"))
             # FOSSIL_KABUTOPS, FOSSIL_AERODACTYL, MON_GHOST: display-only indexes
-            if pid and (pid, move_id[ident]) in learns:
+            if name in FORCE.get(const, ()) or (pid and any((pid, move_id[i]) in learns for i in (ident, *ALSO.get(ident, ())))):
                 bits[(idx - 1) // 8] |= 1 << ((idx - 1) % 8)
                 able.append(name)
         out.append(f"\tdb " + ", ".join(f"${b:02x}" for b in bits) + f" ; {const}\n")
         summary.append((const, len(able)))
-    out.append("\tassert_table_length NUM_TUTOR_MOVES\n")
+    out.append("\tassert_table_length NUM_TUTOR_ROWS\n")
     (ROOT / "data/moves/tutor_moves.asm").write_text("".join(out))
     for const, n in summary:
         print(f"{const:14s} {n:3d} species")

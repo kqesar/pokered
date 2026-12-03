@@ -129,7 +129,7 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const AGGRONITE     ; $75
 	const SALAMENCITE   ; $76
 	const ZINC          ; $77 ; GX: vitamin for the Special Defense EVs (docs/batch7-natures-plan.md)
-	const EVERSTONE     ; $78 ; GX: key item, the nature of the Day Care parent that holds it passes to the egg
+	const EVERSTONE     ; $78 ; GX: the nature of the Day Care parent that holds it passes to the egg (not a key item since B9.3)
 	const MINT_LONELY  ; $79 ; GX: mints, one per nature that changes a stat plus SERIOUS: they set the nature (docs/natures.md, Mints)
 	const MINT_BRAVE   ; $7A
 	const MINT_ADAMANT ; $7B
@@ -151,30 +151,54 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const MINT_GENTLE  ; $8B
 	const MINT_SASSY   ; $8C
 	const MINT_CAREFUL ; $8D
+	const LEFTOVERS     ; $8E ; GX (Batch 9, docs/batch9-plan.md "Held items"): the 20 new held items, named and priced by B9.3
+	const BERRY         ; $8F ; usable from the bag like a POTION: +10 HP
+	const GOLD_BERRY    ; $90 ; from the bag: +30 HP
+	const MIRACLEBERRY  ; $91 ; from the bag: as a FULL_HEAL
+	const FOCUS_BAND    ; $92
+	const QUICK_CLAW    ; $93
+	const SCOPE_LENS    ; $94
+	const BRIGHTPOWDER  ; $95
+	const EXPERT_BELT   ; $96
+	const LIFE_ORB      ; $97
+	const SHELL_BELL    ; $98
+	const LIGHT_BALL    ; $99
+	const LUCKY_PUNCH   ; $9A
+	const STICK         ; $9B
+	const THICK_CLUB    ; $9C
+	const METAL_POWDER  ; $9D
+	const LUCKY_EGG     ; $9E
+	const AMULET_COIN   ; $9F
+	const SMOKE_BALL    ; $A0
+	const SOOTHE_BELL   ; $A1
 DEF FIRST_MINT EQU MINT_LONELY
 DEF LAST_MINT EQU MINT_CAREFUL
 DEF NUM_MINTS EQU LAST_MINT - FIRST_MINT + 1
-DEF MAX_ITEM_LIST_LENGTH EQU 24 ; wItemList (a shop's stock, a menu list): the count, 22 items and the $ff end
+DEF FIRST_GX_HELD_ITEM EQU LEFTOVERS ; the 20 items of Batch 9 (which items can be held at all is B9.6's rule)
+DEF LAST_GX_HELD_ITEM EQU SOOTHE_BELL
+DEF MAX_ITEM_LIST_LENGTH EQU 26 ; wItemList (a shop's stock, a menu list): the count, 24 items and the $ff end (the 21 mints and the 3 post-League items of Celadon 5F; the Gym statue text it shares its bytes with takes 28)
 DEF FIRST_MEGA_STONE EQU VENUSAURITE
 DEF LAST_MEGA_STONE EQU SALAMENCITE
 DEF NUM_ITEMS EQU const_value - 1
 
-; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm)
-	const FLOOR_B2F     ; $8E
-	const FLOOR_B1F     ; $8F
-	const FLOOR_1F      ; $90
-	const FLOOR_2F      ; $91
-	const FLOOR_3F      ; $92
-	const FLOOR_4F      ; $93
-	const FLOOR_5F      ; $94
-	const FLOOR_6F      ; $95
-	const FLOOR_7F      ; $96
-	const FLOOR_8F      ; $97
-	const FLOOR_9F      ; $98
-	const FLOOR_10F     ; $99
-	const FLOOR_11F     ; $9A
-	const FLOOR_B4F     ; $9B
+; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm); never in the bag, so
+; they move up when items are added (B8.4: $54 -> $8E, B9.3: $8E -> $A2) without touching a save
+	const FLOOR_B2F     ; $A2
+	const FLOOR_B1F     ; $A3
+	const FLOOR_1F      ; $A4
+	const FLOOR_2F      ; $A5
+	const FLOOR_3F      ; $A6
+	const FLOOR_4F      ; $A7
+	const FLOOR_5F      ; $A8
+	const FLOOR_6F      ; $A9
+	const FLOOR_7F      ; $AA
+	const FLOOR_8F      ; $AB
+	const FLOOR_9F      ; $AC
+	const FLOOR_10F     ; $AD
+	const FLOOR_11F     ; $AE
+	const FLOOR_B4F     ; $AF
 DEF NUM_FLOORS EQU const_value - 1 - NUM_ITEMS
+	ASSERT const_value <= $C4, "the floors run into the HMs"
 
 	const_next $C4
 

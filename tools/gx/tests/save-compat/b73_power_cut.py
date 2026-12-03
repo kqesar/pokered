@@ -138,7 +138,7 @@ for key in need:
         continue
     check(f"{key}: CONTINUE", g.continue_game())
     g.settle(stable=20)
-    check(f"{key}: version 4, every WRAM struct v4", g.r8("wGXSaveVersion") & 0x7F == 4 and g.assert_v4_structs())
+    check(f"{key}: version 5 (B9.3), every WRAM struct v4", g.r8("wGXSaveVersion") & 0x7F == 5 and g.assert_v4_structs())
     got = {(l, i): (g.struct33(i, w)) for l, i, w in [("party", i, "party") for i in range(g.r8("wPartyCount"))]
            + [("curbox", i, "box") for i in range(g.r8("wBoxCount"))] + ([("daycare1", 0, "daycare")] if g.r8("wDayCareInUse") else [])}
     check(f"{key}: the party, the current box and Day Care 1 are the model's, nothing lost or duplicated",
@@ -157,8 +157,8 @@ for key in need:
               not d2 and not any(S.ext_saved(res)[:1]) and S.ext_sum_ok(res), (len(d), len(d2)))
     else:
         check(f"{key}: the file written by this load equals the uninterrupted one, byte for byte", not d, d[:8])
-    check(f"{key}: keyed checksum, version 4, 87 structs" if not sealed else f"{key}: keyed checksum, version 4",
-          S.main_sum_kind(res) == "keyed" and S.version(res) == 4 and (sealed or len(S.structs(res)) == 87),
+    check(f"{key}: keyed checksum, version 5, 87 structs" if not sealed else f"{key}: keyed checksum, version 5",
+          S.main_sum_kind(res) == "keyed" and S.version(res) == 5 and (sealed or len(S.structs(res)) == 87),
           (S.main_sum_kind(res), S.version(res)))
 
 shutil.rmtree(TMP, ignore_errors=True)

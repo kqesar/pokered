@@ -162,101 +162,63 @@ TrainerNatureHash:
 	pop de
 	ret
 
-; The hand-picked nature of the trainer Pokémon being added (data/trainers/boss_natures.asm): the record
-; of the opponent's class and trainer number, entry (hNewPartyLength - 1), the party slot. Keeps de.
-; Returns carry set and a = the nature when the party is in the table; carry clear otherwise.
-FindBossNature:
-	ld a, [wCurOpponent]
-	sub OPP_ID_OFFSET
-	ld b, a ; the trainer class
-	ld a, [wTrainerNo]
-	ld c, a
-	ld hl, BossNatures
-.loop
-	ld a, [hl]
-	and a
-	ret z ; the end of the table: no carry
-	cp b
-	jr nz, .next
-	inc hl
-	ld a, [hld]
-	cp c
-	jr z, .found
-.next
-	ld a, BOSS_NATURE_RECORD_SIZE
-	add l
-	ld l, a
-	jr nc, .loop
-	inc h
-	jr .loop
-.found
-	ldh a, [hNewPartyLength]
-	dec a ; the slot
-	add 2 ; after the class and the trainer number
-	add l
-	ld l, a
-	jr nc, .read
-	inc h
-.read
-	ld a, [hl]
-	scf
-	ret
-
 ; ---------------------------------------------------------------- the nature of a new Pokémon
 
-; _AddPartyMon: de = the nature byte of the new struct. Writes the nature (with the v4 marker) and the
-; 3 reserved bytes after it; de is kept. The nature is
-; - a trainer's Pokémon (wMonDataLocation low nibble set): the hand-picked nature of a boss (BossNatures),
-;   else the hash of the trainer and the slot;
-; - a caught Pokémon (wIsInBattle): the one it was fought with, wEnemyMonNature;
-; - any other (gift, starter, trade, egg, fossil): drawn at random.
+; _AddPartyMon: de = the nature byte of the new struct. Writes the nature byte (marker, nature, ability slot) and
+; the 3 bytes after it (save v5: item, ball, 0) through InitMonGXBytes; de is kept. The nature is
+; - a trainer's Pokémon (wMonDataLocation low nibble set): the hand-picked nature of a boss (BossNatures, whose
+;   byte may also name the ability slot), else the hash of the trainer and the slot;
+; - a caught Pokémon (wIsInBattle): the one it was fought with, wEnemyMonNature (with its slot);
+; - any other: drawn at random. Its origin, for the slot, is told by wMonDataLocation: $80 an in-game trade
+;   (in_game_trades.asm), $40 an egg (CreateEgg; the debug party too), 0 a gift, the starter or a fossil.
 WriteNewMonNature::
 	ld a, [wMonDataLocation]
+	ld b, a
 	and %1111
 	jr nz, .trainer
 	ld a, [wIsInBattle]
 	and a
 	jr nz, WriteEnemyMonNature
-	call RandomNature
+	ld c, NEW_MON_TRADE
+	ld a, b
+	cp $80 ; in_game_trades.asm: the Pokémon received
+	jr z, .random
+	ld c, NEW_MON_EGG
+	cp $40 ; CreateEgg: the egg
+	jr z, .random
+	ld c, NEW_MON_GIFT
+.random
+	call RandomNature ; (keeps bc)
 	jr WriteNatureByte
 .trainer
-	call FindBossNature
+	gxhook HOOK_FIND_BOSS_NATURE ; FindBossNature, Boss Data section (B9.1)
+	ld c, NEW_MON_BOSS
 	jr c, WriteNatureByte
 	call TrainerNatureHash
+	ld c, NEW_MON_TRAINER
 	jr WriteNatureByte
 
-; SendNewMonToBox: de = the nature byte of the new box struct; writes wEnemyMonNature (a caught or
-; a gift Pokémon) and the 3 reserved bytes. de is kept.
+; SendNewMonToBox: de = the nature byte of the new box struct; writes wEnemyMonNature (a caught or a gift
+; Pokémon, its ability slot included) and the 3 bytes after it. de is kept.
 WriteEnemyMonNature::
+	ld c, NEW_MON_CAUGHT
 	ld a, [wEnemyMonNature]
 	; fallthrough
 
-; a = a nature (0-24), or a nature byte: written with the marker. A value that is not a nature
-; (wEnemyMonNature sits in a union that a gift outside a battle shares with overworld data) becomes
-; nature 0 rather than a byte the v4 test could not recognise.
+; a = a nature (0-24), or a nature byte, c = the origin (NEW_MON_*): InitMonGXBytes (new_mon_gx.asm) writes it with
+; the marker and the slot, and bytes 24-26. A value that is not a nature (wEnemyMonNature sits in a union that a gift
+; outside a battle shares with overworld data) becomes nature 0 rather than a byte the migration's test could not
+; recognise. Keeps de.
 WriteNatureByte:
-	and NATURE_MASK
-	cp NUM_NATURES
-	jr c, .valid
-	xor a
-.valid
-	or 1 << BIT_NATURE_V4
-	ld [de], a
-	push de
-	xor a
-	inc de
-	ld [de], a
-	inc de
-	ld [de], a
-	inc de
-	ld [de], a
-	pop de
+	gxhook HOOK_INIT_MON_GX_BYTES
 	ret
 
 ; LoadEnemyMonData, the enemy mon is not transformed: wEnemyMonDVs and wEnemyMonNature.
-; - trainer: the fixed trainer DVs and the nature stored in its party data (written by _AddPartyMon);
-; - wild: the DVs of RollWildMonDVs (alpha, Shiny Charm) and a random nature. A gift outside a battle
-;   (_GivePokemon, party full) takes this path too.
+; - trainer: the fixed trainer DVs and the nature byte stored in its party data (written by _AddPartyMon, its
+;   ability slot included);
+; - wild: the DVs of RollWildMonDVs (alpha, Shiny Charm), a random nature and the ability slot of a new wild
+;   Pokémon (GetNewMonAbilitySlot, save v5), which a capture keeps. A gift outside a battle (_GivePokemon, party
+;   full) takes this path too.
 PickEnemyMonDVsAndNature::
 	ld a, [wIsInBattle]
 	cp TRAINER_BATTLE
@@ -275,8 +237,20 @@ PickEnemyMonDVsAndNature::
 .wild
 	callfar RollWildMonDVs
 	call RandomNature
+	gxhook HOOK_ABILITY_WILD_NATURE ; GX (B9.10): SYNCHRO of the lead, half of the time its own nature
 	or 1 << BIT_NATURE_V4
 	ld [wEnemyMonNature], a
+	callfar IsAlphaWildMon ; (Bankswitch keeps the flags)
+	ld c, ABILITY_ORIGIN_WILD
+	jr nc, .gotOrigin
+	ld c, ABILITY_ORIGIN_ALPHA
+.gotOrigin
+	ld a, [wEnemyMonSpecies2]
+	ld b, a
+	gxhook HOOK_NEW_MON_ABILITY_SLOT ; a = the slot, in bits 5-6
+	ld hl, wEnemyMonNature
+	or [hl]
+	ld [hl], a
 	ret
 
 ; ---------------------------------------------------------------- EVs
@@ -446,8 +420,8 @@ AddVitaminEVs::
 ; ---------------------------------------------------------------- mints
 
 ; ItemUseVitamin, a mint (docs/natures.md, Mints): de = the party struct (callfar overwrites hl, and clobbers a, b, c).
-; Sets the nature to the one of wCurItem, keeping the marker and the two bits of the nature byte nothing uses
-; (bits 5-6), and copies its name to wStringBuffer for the message. Returns nz when it is done, z (nothing
+; Sets the nature to the one of wCurItem, keeping the marker and the ability slot (bits 5-6, save v5:
+; docs/save-v5.md), and copies its name to wStringBuffer for the message. Returns nz when it is done, z (nothing
 ; written) for a Pokémon that has this nature already: the mint is then not used up. The stats are calculated
 ; again by the caller. An egg never gets here: the party menu refuses every item on it (egg.asm).
 ApplyMint::
@@ -511,12 +485,14 @@ MintNatures:
 
 ; ---------------------------------------------------------------- save version 4 migration
 
-; hl = a box struct: nz and carry if it is already a v4 one: its nature byte is $80-$98 (marker + a
-; nature) and its 3 reserved bytes are 0. A v3 struct passes only with a Speed stat exp of 32 768-38 912
-; (a multiple of 256) and a Special stat exp of 0: out of reach in play (every battle gives Special
-; stat exp, vitamins stop at 25 600). Used by the migration only: a v4 save is never tested.
-; Carry = v4. Keeps hl, de, bc.
-IsV4BoxMon:
+; hl = a box struct: carry if it is already converted (docs/save-v5.md "The migration's struct test"): 8.0's
+; IsV4BoxMon, its nature byte $80-$98 (marker + a nature, no ability slot) and bytes 25-26 at 0, with one value
+; more for byte 24: 0 or EVERSTONE, the one item a migration writes (MigrateToV5). A v3 struct passes only with a
+; Speed stat exp of $80xx-$98xx whose low byte is 0 or EVERSTONE, and a Special stat exp of 0: out of reach in play
+; (every battle gives Special stat exp), the bound of 8.0. Only v3 structs and the ones a cut v3 migration already
+; converted come here: ConvertDayCare2Play skips a v4 or later file, so a struct with a slot or another item never
+; does. Used by the migration only. Carry = converted. Keeps hl, de, bc.
+IsV5BoxMon:
 	push hl
 	push de
 	ld de, MON_NATURE
@@ -526,15 +502,22 @@ IsV4BoxMon:
 	cp NUM_NATURES
 	jr nc, .no ; (the carry is clear)
 	ld a, [hli]
+	and a
+	jr z, .item
+	cp EVERSTONE ; the one item a migration writes (MigrateToV5)
+	jr z, .item
+	and a ; not converted: clear the carry
+	jr .no
+.item
+	ld a, [hli]
 	or [hl]
-	inc hl
-	or [hl]
-	jr nz, .no ; bytes 24-26 are not 0
+	jr nz, .no ; ball and byte 26 (or clears the carry)
 	scf
 .no
 	pop de
 	pop hl
 	ret
+	ASSERT MON_ITEM == MON_NATURE + 1 && MON_BALL == MON_NATURE + 2 && MON_GX_RESERVED == MON_NATURE + 3
 
 ; hl = a box struct of save version 3 (or 4: skipped). Stat exp -> EVs and a nature, in place:
 ;   EV = min(252, ceil(sqrt(stat exp))) for HP, Atk, Def, Spe and Sp. Atk; Sp. Def = the Special's
@@ -543,7 +526,7 @@ IsV4BoxMon:
 ; a struct cut in the middle of the conversion is neither v3 nor v4. That is why every value is computed
 ; first (the slow part: 5 square roots) and kept on the stack, and the struct is written in one burst of
 ; about 100 cycles (25 microseconds): the EVs, the 3 reserved zeros, then the nature byte, which makes it a
-; v4 struct (it passes IsV4BoxMon only with the zeros in place), last. A reset inside
+; v4 struct (it passes IsV5BoxMon once the zeros after it are written), last. A reset inside
 ; that burst, in a PC box converted in SRAM, still leaves a struct with wrong EVs: documented in
 ; docs/natures.md, "The migration save and a power cut". A stat above 510 EVs in total is kept.
 ; Keeps every register.
@@ -552,7 +535,7 @@ ConvertBoxMon:
 	push bc
 	push de
 	push hl
-	call IsV4BoxMon
+	call IsV5BoxMon
 	jr c, .done
 	call DerivedNature ; the DVs and the OT ID stay as they are
 	or 1 << BIT_NATURE_V4
@@ -591,8 +574,8 @@ ConvertBoxMon:
 	ld [hld], a ; Attack EV
 	pop af
 	ld [hld], a ; HP EV
-	ld bc, MON_GX_RESERVED + 2 - MON_HP_EV + 1
-	add hl, bc ; the last reserved byte
+	ld bc, MON_GX_RESERVED - MON_HP_EV + 1
+	add hl, bc ; byte 26, the last of the 3 bytes after the nature (v5: item, ball, 0)
 	xor a
 	ld [hld], a
 	ld [hld], a
@@ -702,7 +685,8 @@ RecalcPartyStats:
 	dec b
 	jr .monLoop
 
-; UpgradeGXSave, a save of version 3 or older: every Pokémon of the file that is not a v4 one becomes one.
+; UpgradeGXSave, a save of version 3 or older: every Pokémon of the file that is not a v4 one becomes one (it
+; is a v5 one as well: 0 in bytes 24-26 and in the slot bits is no item, a POKé BALL and the derived slot).
 ; The PC boxes are converted IN SRAM, right now, while the version byte only reaches the file with the
 ; next save (FinishMigration): the v4 test of ConvertBoxMon makes the step repeatable after a reset in
 ; between. The WRAM copies (party, current box, Day Care slot 1) are saved by FinishMigration; the
@@ -744,9 +728,16 @@ MigrateToV4::
 
 ; After LoadGXExtData, a version 3 file: the second Day Care slot, in the play copy (the saved copy
 ; stays as it was until FinishMigration writes the block: converting it in place would leave a
-; block whose checksum is wrong for a moment, and a power cut there empties the slot).
+; block whose checksum is wrong for a moment, and a power cut there empties the slot). FinishMigration runs
+; at every migration: on a v4 or later file (the file's own version byte, still the old one) it does nothing,
+; as in 7.0 and 8.0, which never ran it on v4 data.
 ConvertDayCare2Play::
 	callfar SelectGXExtSRAM
+	ld a, [sGXSaveVersion] ; the file's own version (the commit, SaveMainData, has not run yet)
+	and GX_SAVE_VERSION_MASK
+	cp 4
+	jr nc, .done ; slot 2 of a v4 or later file is never converted
+	ASSERT BANK(sGXSaveVersion) == BANK(sGXExtPlay)
 	ld a, [sGXDayCare2InUse]
 	and a
 	jr z, .done

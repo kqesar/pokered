@@ -21,7 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {"tools", ".git", ".claude", "gfx", "audio", "crysaudio"}
-SPECIAL = {"#": 4, "<PLAYER>": 7, "<RIVAL>": 7, "<PKMN>": 2, "<USER>": 10, "<TARGET>": 10,
+# <USER> / <TARGET> print a Pokémon name (10) and, for the enemy, " ennemi" (7): 17 tiles (B9.5 review M1)
+SPECIAL = {"#": 4, "<PLAYER>": 7, "<RIVAL>": 7, "<PKMN>": 2, "<USER>": 17, "<TARGET>": 17,
            "<CURRENCY>": 1}
 # widest content of the buffers texts print (names are 10 tiles, players 7). Item and move names are 13
 # (ITEM_NAME_LENGTH / MOVE_NAME_LENGTH - 1, B8.2): the buffers that can hold one are counted at 13, so a

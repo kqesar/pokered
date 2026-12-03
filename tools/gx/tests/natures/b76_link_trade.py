@@ -115,9 +115,9 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
         lst[150:185] = L.side_channel(chans)
         if kind == "gx_damaged":
             lst[150 + 4 + 7] ^= 0x01  # a payload byte: the 7-bit sum no longer matches
-            lst[185:185 + L.EXT_LEN] = L.EXT_80  # a good extension block does not make a damaged channel valid
+            lst[185:185 + len(L.EXT_80)] = L.EXT_80  # a good extension block does not make a damaged channel valid
         if kind == "gx80":
-            lst[185:185 + L.EXT_LEN] = L.EXT_80
+            lst[185:185 + len(L.EXT_80)] = L.EXT_80
         lst = bytes(lst)
     # menu choices of the partner, in the order the game asks: the first sync of the exchange, its pick (the
     # second of its party), the confirmation (2), the sync after the trade, the first sync of the second
@@ -158,7 +158,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
     want_patched, want_list = L.patch_lists([e[0] for e in enc_own])
     want_list = bytearray(want_list)
     want_list[150:185] = L.side_channel([e[1] for e in enc_own[:n_own_cap]])
-    want_list[185:185 + L.EXT_LEN] = L.EXT_80
+    want_list[185:185 + L.EXT_LEN] = L.EXT_90
     got_structs = sent_block[25:25 + 6 * S]
     check(f"{label}: our structs on the wire = squares in 17-26, $FE patched to $FF (bytes 1-2, 5, 28, 36)", got_structs == want_patched,
           [i for i in range(6 * S) if got_structs[i] != want_patched[i]][:6])
@@ -260,7 +260,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
     # the party saved at the end of the trade (before the second exchange): v4, equal to the WRAM party
     saved = gx.sram(1, gx.addr("sPartyData"), len(post))
     check(f"{label}: the saved party (SRAM) = the party after the trade, all v4",
-          saved[:8 + count * S] == post[:8 + count * S] and all(N.is_v4(saved[8 + i * S:8 + (i + 1) * S]) for i in range(count)),
+          saved[:8 + count * S] == post[:8 + count * S] and all(N.is_v5_struct(saved[8 + i * S:8 + (i + 1) * S]) for i in range(count)),
           [i for i in range(8 + count * S) if saved[i] != post[i]][:6])
     # the second exchange sent the party after the trade, decoded it back
     sent_block2, sent_list2 = partner.blocks()

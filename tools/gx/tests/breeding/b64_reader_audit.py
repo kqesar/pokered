@@ -30,6 +30,7 @@ REVIEWED = {
     "home/egg.asm": (3, "IsPartyMonEgg itself"),
     "engine/pokemon/egg.asm": (8, "the egg routines"),
     "engine/pokemon/hatch.asm": (3, "B6.7: EggStep reads the list to find the eggs, HatchMakeMon replaces the EGG entry of the egg that hatches with its species, a comment"),
+    "engine/pokemon/ability_field.asm": (1, "B9.10: AbilityAfterBattle (RAMASSAGE) skips an egg of the party; nothing else reads the list"),
     "engine/pokemon/breeding.asm": (1, "CreateEgg writes the EGG entry of the egg it has just added (the last list entry); nothing reads the list"),
     "engine/pokemon/rename_english_nicks.asm": (2, "save migration: an egg nickname (OEUF) is no English species name"),
     "engine/pokemon/remove_mon.asm": (2, "comments"),

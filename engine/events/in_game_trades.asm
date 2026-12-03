@@ -147,6 +147,7 @@ InGameTrade_DoTrade:
 	ld [wMonDataLocation], a
 	call AddPartyMon
 	call InGameTrade_CopyDataToReceivedMon
+	call InGameTrade_GiveHeldItem
 	callfar InGameTrade_CheckForTradeEvo
 	call ClearScreen
 	call InGameTrade_RestoreScreen
@@ -228,6 +229,19 @@ InGameTrade_CopyDataToReceivedMon:
 	ld hl, wTradedEnemyMonOTID
 	ld bc, 2
 	jp CopyData
+
+; GX (B9.6): the CANARTICHO of Vermilion arrives holding a BATON (the one source of it besides the wild ones). Every other
+; received Pokémon holds nothing (AddPartyMon wrote 0).
+InGameTrade_GiveHeldItem:
+	ld a, [wInGameTradeReceiveMonSpecies]
+	cp FARFETCHD
+	ret nz
+	ld hl, wPartyMon1Item
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call InGameTrade_GetReceivedMonPointer
+	ld a, STICK
+	ld [de], a
+	ret
 
 ; the received mon's index is (partyCount - 1),
 ; so this adds bc to hl (partyCount - 1) times and moves the result to de

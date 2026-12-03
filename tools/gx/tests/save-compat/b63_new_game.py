@@ -68,7 +68,7 @@ def new_game(tag):
 
 
 base = bytearray(V2)
-S.set_version(base, 4)
+S.set_version(base, 5)  # the current version (4 until B9.3): no migration at the load
 S.fix_main_sum(base, keyed=True)
 S.set_ext(base, play=BLK, saved=BLK)
 (TMP / "base.sav").write_bytes(bytes(base))
@@ -76,7 +76,7 @@ BANK1_REST = (S.fpos(1, S.A("sGXExtChecksum")) + 1, S.fpos(1, 0xC000))
 
 gx = new_game("b63_new_game_1")
 gx.snap("1_new_game")
-check("new game: wGXSaveVersion = 4", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4, gx.r8("wGXSaveVersion"))
+check("new game: wGXSaveVersion = 5", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 5, gx.r8("wGXSaveVersion"))
 check("new game: the play copy is zero", not any(gx.sram(1, S.A("sGXExtPlay"), S.GX_EXT_SIZE)))
 check("new game: the saved copy and its checksum are still the old block",
       gx.sram(1, S.A("sGXExtSaved"), S.GX_EXT_SIZE) == BLK and gx.sram(1, S.A("sGXExtChecksum"))[0] == S.checksum(BLK))
@@ -101,7 +101,7 @@ gx.stop_save(TMP / "new.sav", TMP / "new.rtc")
 gx.close()
 new = (TMP / "new.sav").read_bytes()
 check("the new save: main checksum right", S.main_sum_ok(new))
-check("the new save: version 4, the keyed checksum", S.version(new) == 4 and S.main_sum_kind(new) == "keyed")
+check("the new save: version 5, the keyed checksum", S.version(new) == 5 and S.main_sum_kind(new) == "keyed")
 check("the new save: both copies zero, checksum $ff",
       not any(S.ext_play(new)) and not any(S.ext_saved(new)) and S.ext_sum(new) == 0xFF)
 check("the new save: bank 1 after the block is the old one", new[BANK1_REST[0]:BANK1_REST[1]] == base[BANK1_REST[0]:BANK1_REST[1]])

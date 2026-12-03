@@ -5,8 +5,7 @@ INCLUDE "engine/events/black_out.asm"
 INCLUDE "engine/battle/safari_zone.asm"
 INCLUDE "engine/movie/title.asm"
 INCLUDE "engine/pokemon/load_mon_data.asm"
-INCLUDE "data/items/prices.asm"
-INCLUDE "data/items/names.asm"
+; (GX B9.3: the item names and prices moved to their own section, "Item Data": bank 1 was full in the debug build)
 INCLUDE "data/text/unused_names.asm"
 INCLUDE "engine/gfx/sprite_oam.asm"
 INCLUDE "engine/gfx/oam_dma.asm"
@@ -222,12 +221,34 @@ SECTION "Used Move Text", ROMX
 INCLUDE "engine/battle/used_move_text.asm"
 
 
+; B9.2: rarely used move effects out of Battle Core, to make room for the Batch 9 hook sites.
+; Their stubs in effects.asm reach them through the rst $30 hook (docs/hooks.md).
+SECTION "Battle Effects GX", ROMX
+
+INCLUDE "engine/battle/effects_gx.asm"
+
+
+; B9.5: held items in battle (docs/held-items.md). Reached through the rst $30 hooks of the Battle Core.
+SECTION "Held Items", ROMX
+
+INCLUDE "engine/battle/held_items.asm"
+INCLUDE "engine/battle/weather.asm" ; B9.13: weather (docs/weather.md), the same section
+
+
+; B9.14: ATTRACTION, infatuation, the last abilities, Low Kick by weight. A section of its own: "Held Items" is full.
+SECTION "Abilities IV", ROMX
+
+INCLUDE "engine/battle/attract.asm"
+INCLUDE "engine/battle/abilities_iv.asm"
+
+
 SECTION "bank10", ROMX
 
 INCLUDE "engine/menus/pokedex.asm"
 INCLUDE "engine/movie/trade.asm"
 INCLUDE "engine/movie/intro.asm"
 INCLUDE "engine/movie/trade2.asm"
+INCLUDE "engine/pokemon/weight.asm" ; B9.12: the weight of a species or a Mega form (next to the Pokédex entries that hold it)
 
 ; Hooks for color hack
 INCLUDE "color/trade.asm"
@@ -547,6 +568,49 @@ SECTION "Happiness", ROMX
 INCLUDE "engine/pokemon/happiness.asm"
 
 
+; Giving and taking held items (B9.6, docs/held-items-ui.md): OBJET in the Pokémon menu, the release from the PC.
+SECTION "Held Item Menu", ROMX
+
+INCLUDE "engine/menus/held_item_menu.asm"
+
+
+; Abilities (Batch 9, B9.4, docs/abilities.md): the tables and the slot routines. A floating bank: the battle (B9.8) and
+; the status screen (B9.7) read them with a bank switch.
+SECTION "Abilities", ROMX
+
+INCLUDE "engine/pokemon/abilities.asm"
+INCLUDE "engine/pokemon/ability_field.asm" ; B9.10: the effects outside the battle
+INCLUDE "data/pokemon/abilities.asm"
+INCLUDE "data/abilities/names.asm"
+INCLUDE "data/abilities/descriptions.asm"
+INCLUDE "data/abilities/flags.asm"
+INCLUDE "data/abilities/mega.asm"
+INCLUDE "data/moves/flags.asm"
+INCLUDE "engine/pokemon/status_page3.asm" ; B9.7: page 3 of the status screen reads the tables above
+
+
+; The item names and prices (GX, B9.3: out of bank 1, which the 20 held items overflowed in the debug build).
+; Every reader switches to their bank: GetItemName (wPredefBank = BANK(ItemNames)), GetItemPrice (BANK(ItemPrices)).
+SECTION "Item Data", ROMX
+
+INCLUDE "data/items/prices.asm"
+INCLUDE "data/items/names.asm"
+
+
+; Save v5 (Batch 9, B9.3, docs/save-v5.md): the GX bytes of every new Pokémon, and the v4 -> v5 step of the migration.
+; Both are reached through the rst $30 hook; the item and ball stubs share the section (plain calls).
+SECTION "New Mon GX", ROMX
+
+INCLUDE "engine/pokemon/new_mon_gx.asm"
+INCLUDE "engine/pokemon/new_mon_item.asm" ; B9.5
+INCLUDE "engine/pokemon/new_mon_ball.asm" ; B9.7
+
+
+SECTION "Save v5", ROMX
+
+INCLUDE "engine/pokemon/save_v5.asm"
+
+
 SECTION "Gym Leader Rematch", ROMX
 
 INCLUDE "engine/events/gym_leader_rematch.asm"
@@ -572,9 +636,26 @@ SECTION "Natures", ROMX
 INCLUDE "engine/pokemon/natures.asm"
 INCLUDE "engine/link/link_gx.asm" ; same bank: it calls the routines above without a bank switch
 INCLUDE "data/pokemon/ev_yields.asm"
-INCLUDE "data/trainers/boss_natures.asm"
 ASSERT BANK(EVYields) == BANK(GainEVs), "GainEVs reads EVYields without a bank switch"
 ASSERT BANK(EncodeLinkParty) == BANK(CeilSqrt16), "link_gx.asm calls the routines of natures.asm without a bank switch"
+
+
+; The bosses' hand-picked data (B8.5 natures; B9.5 items), reached through the rst $30 hook (B9.1).
+; The lookups read their tables with plain loads: they share this section.
+SECTION "Boss Data", ROMX
+
+INCLUDE "engine/pokemon/boss_data.asm"
+INCLUDE "data/trainers/boss_natures.asm"
+
+
+; The rst $30 hook table (B9.1, docs/hooks.md): GXHookDispatch switches to its bank to read it.
+SECTION "GX Hooks", ROMX
+
+INCLUDE "engine/gx/hooks.asm"
+
+IF DEF(_DEBUG)
+INCLUDE "engine/gx/hook_tests.asm" ; its own sections, pinned to banks $7c-$7e
+ENDC
 
 
 ; The ROM is 2 MB (MBC3, banks $00-$7f): this section in the last bank makes rgblink

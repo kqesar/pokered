@@ -4,7 +4,7 @@ The older build is the one that made the fixture, release 6.9 (commit 60ead444, 
 folder holding its pokered.gbc and pokered.sym), else built here from `git archive` in the work folder (a
 minute). Without the commit (a shallow clone) the test is skipped.
 
-  1. the v4 build migrates the v3 fixture; the file it writes has the keyed checksum and version 4;
+  1. the v4 build migrates the v3 fixture; the file it writes has the keyed checksum and version 4 (5 since B9.3);
   2. the OLD build loads that file: the checksum is wrong for it, "file destroyed" (wSaveFileStatus 1), no
      CONTINUE; the cartridge RAM it holds afterwards is the file, byte for byte;
   3. the same for a half-migrated file (version 3, v4 party and block: what a power cut between the copies of the
@@ -99,7 +99,7 @@ v4_sav, v4_rtc = TMP / "v4.sav", TMP / "v4.rtc"
 g.stop_save(v4_sav, v4_rtc)
 g.close()
 v4 = bytearray(v4_sav.read_bytes())
-check("the migrated file: version 4, keyed checksum", S.version(v4) == 4 and S.main_sum_kind(v4) == "keyed",
+check("the migrated file: version 5 (4 until B9.3), keyed checksum", S.version(v4) == 5 and S.main_sum_kind(v4) == "keyed",
       (S.version(v4), S.main_sum_kind(v4)))
 
 # 2. the old build refuses it

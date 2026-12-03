@@ -1,7 +1,7 @@
 """B6.0c: the ROM is 2 MB (MBC3, banks $00-$7f).
 Header of both ROMs: MBC3+TIMER+RAM+BATTERY ($10), size byte $06, 4 RAM banks, both checksums
 valid, file size exactly 2 MiB; the ROM space report (tools/gx/bank_space.py) sees 128 banks
-and the free banks $45-$7e (the follower views sit in $40-$44, B6.8 / B6.8b); the release
+and the used banks of $40-$7e contiguous from $40 (the follower views sit in $40-$44, B6.8 / B6.8b); the release
 and debug ROMs boot; the top bank is reached through
 the MBC3 register ($2000 write), by the game's own bank switch (`gx.call` of a routine in
 bank $7f) and by a direct read of the first and last bytes of banks $40 and $7f."""
@@ -43,8 +43,13 @@ banks = bank_space.parse_map(REPO / "pokered.map")
 check("map: banks $00-$7f listed", max(banks) == 0x7F and len(banks) == 128, f"{len(banks)} banks, max ${max(banks):02x}")
 free_new = sum(banks[b]["free"] for b in range(0x40, 0x80))
 check("map: at least 900000 bytes free in banks $40-$7f", free_new >= 900_000, free_new)
-# (B6.8b pins the follower views to banks $40-$44, see layout.link)
-check("map: banks $45-$7e have no section", all(not banks[b]["sections"] for b in range(0x45, 0x7F)))
+# (B6.8b pins the follower views to banks $40-$44, see layout.link. The floating sections (pictures, catch table) fill $01-$3f, then
+# $40-$44 after the pinned ones, and since Batch 9 four small ones sit in $45: measured 1.6 KB there, 966428 bytes free in $40-$7f.
+# The test keeps its meaning without a fixed bound that every new step would move: the used banks of $40-$7e form one
+# run from $40 (growth stays contiguous, no stray section high up), and Rom2MBCheck is alone in $7f.)
+used = [b for b in range(0x40, 0x7F) if banks[b]["sections"]]
+check("map: the used banks of $40-$7e are contiguous from $40", used == list(range(0x40, 0x40 + len(used))), [f"${b:02x}" for b in used])
+check("map: bank $7f holds only the Rom2MBCheck section at $7ff0", [(a, n) for a, _, n in banks[0x7F]["sections"]] == [(0x7FF0, "ROM size")], banks[0x7F]["sections"])
 out = subprocess.run([sys.executable, str(REPO / "tools/gx/bank_space.py")], capture_output=True, text=True).stdout
 check("bank_space reports 2048 KiB, 128 banks, header byte $06", "ROM: 2048 KiB, 128 banks ($00-$7f), header size byte $06" in out)
 check("bank_space reports the empty banks up to $7e", "Empty banks:" in out and "-$7e)" in out)

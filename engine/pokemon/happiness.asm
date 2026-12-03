@@ -43,6 +43,20 @@ ChangeHappiness::
 	add hl, bc
 	ld b, [hl] ; signed delta
 	pop hl
+	bit 7, b
+	jr nz, .negativeDelta
+	ld de, MON_ITEM - MON_HAPPINESS ; GX (B9.6): a GRELOT ZEN raises every gain by half (3 -> 4, 5 -> 7)
+	add hl, de
+	ld a, [hl]
+	ld de, MON_HAPPINESS - MON_ITEM
+	add hl, de
+	cp SOOTHE_BELL
+	jr nz, .negativeDelta
+	ld a, b
+	srl a
+	add b
+	ld b, a
+.negativeDelta
 	ld a, [hl]
 	bit 7, b
 	jr nz, .negative
@@ -74,6 +88,11 @@ ChangeHappiness::
 ; at least 1 (Crystal deals no damage at 0 / 255: documented bug). The data table holds 1.
 ; Called with callfar from GetCurrentMove and ReloadMoveData; clobbers everything.
 SetHappinessMovePower::
+	call SetHappinessMovePower_
+	gxhook HOOK_ABILITY_MOVE_LOAD ; B9.8: PEAU FEERIQUE changes the move just loaded
+	ret
+
+SetHappinessMovePower_:
 	ld hl, wPlayerMoveNum
 	ld a, [wBattleMonHappiness]
 	ld b, a
@@ -88,6 +107,8 @@ SetHappinessMovePower::
 	inc hl ; hl = the power byte
 	cp HIDDEN_POWER
 	jr z, .hiddenPower
+	cp LOW_KICK ; B9.14: its power comes from the weight of the target (MODERN rules, abilities_iv.asm)
+	jr z, .lowKick
 	sub RETURN
 	ret c
 	cp 2
@@ -119,6 +140,10 @@ SetHappinessMovePower::
 	inc a ; at least 1
 .store
 	ld [hl], a
+	ret
+
+.lowKick
+	gxhook HOOK_LOW_KICK ; hl = the power byte
 	ret
 
 ; Hidden Power (B8.3): the type, from the DVs of the mon whose turn it is. hl = the power byte,
@@ -330,7 +355,8 @@ HappinessStep::
 	and a ; no carry
 	ret
 .eggCycle
-	farjp EggStep
+	gxhook HOOK_ABILITY_EGG_CYCLE ; GX (B9.10): EggStep, twice with CORPS ARDENT in the party
+	ret
 
 ; After a successful load (TryLoadSaveFile): a save made before batch 5 (version 0)
 ; holds the species' catch rate in the happiness byte of every mon; sets
@@ -339,8 +365,11 @@ HappinessStep::
 ; GX_SAVE_VERSION. Version 2 renames the default English nicknames
 ; (rename_english_nicks.asm); version 3 zeroes the SRAM extension block (a save from
 ; before it never wrote one); version 4 turns stat exp into EVs and gives every Pokémon a
-; nature (natures.asm). Each step runs only for the versions below it: a nickname
-; the player typed in version 2 must not be renamed again.
+; nature (natures.asm); version 5 (held item, ball, ability slot: docs/save-v5.md) changes no
+; struct here, its one step (the Day Care Everstones, MigrateToV5) needs the extension block
+; and runs in FinishMigration. Each step runs only for the versions below it: a nickname
+; the player typed in version 2 must not be renamed again. A file of version 3 or older
+; becomes a version 5 one in the same load.
 ; Returns carry if the save was upgraded (TryLoadSaveFile then saves it at once, FinishMigration).
 UpgradeGXSave::
 	ld a, [wGXSaveVersion]

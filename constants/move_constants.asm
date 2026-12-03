@@ -198,11 +198,21 @@
 	const RETURN       ; be
 	const FRUSTRATION  ; bf
 	const HIDDEN_POWER ; c0
+	const RAIN_DANCE   ; c1
+	const SUNNY_DAY    ; c2
+	const SANDSTORM    ; c3
+	const SNOWSCAPE    ; c4
+	const ATTRACT      ; c5
 DEF NUM_ATTACKS EQU const_value - 1
 
-; Move Tutor (engine/events/move_tutor.asm): every move after STRUGGLE
+; Move Tutor (engine/events/move_tutor.asm): every move after STRUGGLE, in two lists that share the tables (one row
+; per move from FIRST_TUTOR_MOVE). List 1 is CRUNCH..HIDDEN_POWER (27, the most wBuffer holds); list 2 is the
+; weather moves and ATTRACTION (B9.12), taught by another NPC of Mr. Psychic's house.
 DEF FIRST_TUTOR_MOVE EQU CRUNCH
-DEF NUM_TUTOR_MOVES EQU NUM_ATTACKS - FIRST_TUTOR_MOVE + 1
+DEF FIRST_TUTOR_MOVE_2 EQU RAIN_DANCE
+DEF NUM_TUTOR_MOVES EQU FIRST_TUTOR_MOVE_2 - FIRST_TUTOR_MOVE ; list 1
+DEF NUM_TUTOR_MOVES_2 EQU NUM_ATTACKS - FIRST_TUTOR_MOVE_2 + 1
+DEF NUM_TUTOR_ROWS EQU NUM_ATTACKS - FIRST_TUTOR_MOVE + 1 ; rows of TutorMovePrices and TutorCompatibility
 
 DEF CANNOT_MOVE EQU $ff
 

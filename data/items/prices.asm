@@ -119,7 +119,7 @@ ItemPrices::
 	bcd3  9800     ; AGGRONITE
 	bcd3  9800     ; SALAMENCITE
 	bcd3  9800     ; ZINC
-	bcd3     0     ; EVERSTONE
+	bcd3  3000     ; EVERSTONE (B9.3: not a key item any more, it sells)
 	bcd3 20000     ; MINT_LONELY
 	bcd3 20000     ; MINT_BRAVE
 	bcd3 20000     ; MINT_ADAMANT
@@ -141,6 +141,26 @@ ItemPrices::
 	bcd3 20000     ; MINT_GENTLE
 	bcd3 20000     ; MINT_SASSY
 	bcd3 20000     ; MINT_CAREFUL
+	bcd3  4000     ; LEFTOVERS
+	bcd3   100     ; BERRY
+	bcd3   400     ; GOLD_BERRY
+	bcd3   800     ; MIRACLEBERRY
+	bcd3  4000     ; FOCUS_BAND
+	bcd3  4000     ; QUICK_CLAW
+	bcd3  4000     ; SCOPE_LENS
+	bcd3  4000     ; BRIGHTPOWDER
+	bcd3 10000     ; EXPERT_BELT
+	bcd3 10000     ; LIFE_ORB
+	bcd3 10000     ; SHELL_BELL
+	bcd3  1000     ; LIGHT_BALL
+	bcd3  1000     ; LUCKY_PUNCH
+	bcd3  1000     ; STICK
+	bcd3  1000     ; THICK_CLUB
+	bcd3  1000     ; METAL_POWDER
+	bcd3 10000     ; LUCKY_EGG
+	bcd3 10000     ; AMULET_COIN
+	bcd3  4000     ; SMOKE_BALL
+	bcd3  4000     ; SOOTHE_BELL
 	assert_table_length NUM_ITEMS
 	bcd3 0     ; FLOOR_B2F
 	bcd3 0     ; FLOOR_B1F

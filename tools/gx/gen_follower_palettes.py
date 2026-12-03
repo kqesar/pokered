@@ -46,6 +46,7 @@ TWO_TONE = 40  # light and dark closer than this (one colour family): the dark o
 MIN_LUM = 75  # a body colour darker than this is brightened (it would vanish against the black outline)
 COVER_DIST = 110  # a source colour farther than this from both table colours is "lost" (see coverage)
 LIGHT, DARK = 170, 85
+SHINY_GAP = 7  # a shiny pair closer than this to the normal one (sum of |dRGB| over both shades, 0-31 units) is "not visibly shiny"
 
 # Hand fixes, where the automatic colours are wrong (the icon and the source sprite are not
 # aligned well enough: a colour from the wrong body part, a body colour that is the grass
@@ -74,6 +75,29 @@ OVERRIDES = {
     "dratini": {"light": 2, "dark": 8},
     "smoochum": {"light": 6, "dark": 4},     # dark: the hair
     "butterfree": {"light": 4, "dark": 12},  # light: the wings
+}
+
+
+# Hand fixes of the shiny colours, for the species whose shiny pair the automatic rule
+# (distinct_shiny) leaves ugly. name -> {"light": c, "dark": c}; c is an index of the
+# source sprite's overworld_shiny.pal or an (r, g, b) in 0-255. The comment says what the
+# real shiny looks like.
+SHINY_OVERRIDES = {
+    # The species below kept a pair too close to the normal one at 1x: both shades are set by hand,
+    # from the colours of GX's own battle shiny (ShinyPalettes), lightened to read on the small icon.
+    "mewtwo": {"light": (192, 232, 176), "dark": (104, 176, 56)},    # battle: grey-green body, olive; the tail is green
+    "flareon": {"light": (192, 96, 24), "dark": (240, 168, 64)},     # burnt orange
+    "jolteon": {"light": (168, 240, 72), "dark": (96, 176, 32)},     # lime
+    "primeape": {"light": (200, 152, 64), "dark": (136, 136, 56)},   # battle: golden brown, olive
+    "magnemite": {"light": (224, 200, 112), "dark": (168, 136, 56)}, # dull gold
+    "seel": {"light": (255, 220, 232), "dark": (208, 120, 152)},     # pale pink, rose
+    "glaceon": {"light": (208, 168, 240), "dark": (120, 80, 168)},   # battle: lavender, purple
+    "clefable": {"light": (240, 152, 232), "dark": (64, 160, 56)},   # battle: magenta pink, green
+    "happiny": {"light": (232, 200, 248), "dark": (168, 96, 192)},   # battle: lilac
+    "leafeon": {"light": (224, 240, 176), "dark": (64, 184, 120)},   # pale lime fur, teal leaves
+    "paras": {"dark": (240, 176, 32)},        # the sampled shiny is a slightly redder orange; Crystal's shiny Paras is gold
+    "charmander": {"dark": (248, 200, 48)},   # Crystal's shiny Charmander: yellow-orange (the sampled orange barely moves)
+    "blissey": {"dark": (208, 112, 224)},     # the automatic pick was a flat grey; the shiny Chansey of Crystal is magenta-purple
 }
 
 
@@ -186,16 +210,37 @@ def pick(spec, normal, shiny):
     return spec, tuple(max(0, min(255, c + (sh - n))) for c, n, sh in zip(spec, normal[i], shiny[i]))
 
 
+def shiny_gap(cols):
+    """How far the shiny pair is from the normal one: sum of |dRGB| over both shades, in 0-31 units."""
+    return sum(abs(a - b) for key in ("light", "dark") for a, b in zip(to5(cols[key][0]), to5(cols[key][1])))
+
+
+def distinct_shiny(normal, shiny, cols):
+    """The pair sampled under the icon's shades often misses what changes in the shiny: the
+    body stays, the tail or the gloves change (Mewtwo), or the dark shade collapses to the
+    outline. When the shiny pair is within SHINY_GAP of the normal one, the shiny dark shade
+    becomes the shiny colour of the palette entry that changes most (outline entries and
+    near-blacks excluded), so the follower is visibly shiny; the normal colours are untouched."""
+    if shiny_gap(cols) >= SHINY_GAP:
+        return cols
+    seen = [i for i in range(1, len(normal)) if max(fb.lum(normal[i]), fb.lum(shiny[i])) >= OUTLINE_LUM]
+    if not seen:
+        return cols
+    top = max(seen, key=lambda i: dist(normal[i], shiny[i]))
+    better = {**cols, "dark": (cols["dark"][0], brighten(shiny[top]))}
+    return better if shiny_gap(better) > shiny_gap(cols) else cols
+
+
 def apply_overrides(upstream, name, cols):
-    ov = OVERRIDES.get(name)
-    if not ov:
-        return two_tone(cols)
     base = Path(upstream) / "graphics/pokemon" / name
     normal, shiny = read_pal(base / "overworld_normal.pal"), read_pal(base / "overworld_shiny.pal")
     cols = dict(cols)
-    for key, spec in ov.items():
+    for key, spec in OVERRIDES.get(name, {}).items():
         cols[key] = pick(spec, normal, shiny)
-    return two_tone(cols)
+    cols = distinct_shiny(normal, shiny, two_tone(cols))
+    for key, spec in SHINY_OVERRIDES.get(name, {}).items():
+        cols[key] = (cols[key][0], brighten(shiny[spec]) if isinstance(spec, int) else spec)
+    return cols
 
 
 def internal_indexes():
@@ -353,6 +398,7 @@ def main():
     ap.add_argument("--sheet")
     ap.add_argument("--shiny-sheet")
     ap.add_argument("--night-sheet")
+    ap.add_argument("--night-shiny-sheet")
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--coverage", action="store_true", help="list the species whose table colours miss much of the 6 frames")
     ap.add_argument("--only", help="comma-separated species for the sheets (default: all)")
@@ -375,6 +421,8 @@ def main():
         sheet(table, args.shiny_sheet, args.upstream, shiny=True, only=only)
     if args.night_sheet:
         sheet(table, args.night_sheet, args.upstream, tint=night, only=only)
+    if args.night_shiny_sheet:
+        sheet(table, args.night_shiny_sheet, args.upstream, shiny=True, tint=night, only=only)
 
 
 if __name__ == "__main__":

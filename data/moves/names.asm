@@ -194,4 +194,9 @@ MoveNames::
 	li "RETOUR"
 	li "FRUSTRATION"
 	li "PUISS. CACHEE"
+	li "DANSE PLUIE"
+	li "ZENITH"
+	li "TEMPETESABLE"
+	li "CHUTE NEIGE"
+	li "ATTRACTION"
 	assert_list_length NUM_ATTACKS

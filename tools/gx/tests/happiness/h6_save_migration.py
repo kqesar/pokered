@@ -54,6 +54,8 @@ def craft_box(gx, species):
         gx.set_mem(base, gx.const(name))
         gx.set_mem(base + 3, 0x30 + i)                                  # a mark to see the struct move
         gx.set_mem(base + 7, H.catch_rate(name))                        # what the old games wrote
+        nat = base + gx.const("MON_NATURE")                             # no ability slot: a struct as 8.0 wrote it
+        gx.set_mem(nat, gx.mem(nat) & ~gx.const("ABILITY_SLOT_MASK") & 0xFF)  # (the migration converts a v5 one, IsV5BoxMon)
         nick = gx.addr("wBoxMon1Nick") + i * 11                         # the default nickname: the English name
         for k, byte in enumerate(english_nick(name)):
             gx.set_mem(nick + k, byte)

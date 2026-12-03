@@ -50,6 +50,8 @@ INCLUDE "data/moves/special_moves.asm"
 ; Stage 0: 1/24, 1: 1/8, 2: 1/2, 3+: always. Damage keeps the Gen 1 formula.
 ; c = move id, de = attacker's battle status 2.
 ModernCriticalHitTest:
+	gxhook HOOK_ABILITY_CRIT ; GX: ARMURBASTON, COQUE ARMURE: carry = no critical hit
+	ret c
 	ld b, 0
 	ld a, [de]
 	bit GETTING_PUMPED, a
@@ -67,7 +69,8 @@ ModernCriticalHitTest:
 .highCritical
 	inc b
 .gotStage
-	ld a, b
+	gxhook HOOK_HELD_CRIT_BONUS ; GX: a = the stages LENTILSCOPE, POING CHANCE or BATON add
+	add b
 	cp 3
 	jr nc, .criticalHit
 	ld e, a

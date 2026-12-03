@@ -397,6 +397,20 @@ DisplayFieldMoveMonMenu:
 	jr nz, .fieldMovesExist
 
 ; no field moves
+	ld a, [wWhichPokemon]
+	call IsPartyMonEgg
+	jr z, .noObjectRow
+	hlcoord 11, 9 ; GX (B9.6): STATS, ORDRE, OBJET, RETOUR (an egg has no OBJET)
+	ld b, 7
+	ld c, 7
+	call TextBoxBorder
+	call UpdateSprites
+	ld a, 12
+	ldh [hFieldMoveMonMenuTopMenuItemX], a
+	hlcoord 13, 10
+	ld de, PokemonMenuEntries
+	jp PlaceString
+.noObjectRow
 	hlcoord 11, 11
 	ld b, 5
 	ld c, 7
@@ -405,7 +419,7 @@ DisplayFieldMoveMonMenu:
 	ld a, 12
 	ldh [hFieldMoveMonMenuTopMenuItemX], a
 	hlcoord 13, 12
-	ld de, PokemonMenuEntries
+	ld de, PokemonMenuEntriesEgg
 	jp PlaceString
 
 .fieldMovesExist
@@ -439,6 +453,15 @@ DisplayFieldMoveMonMenu:
 	ld de, -SCREEN_WIDTH
 	add hl, de
 	inc b
+; GX (B9.6): and for OBJET, one more entry, unless the Pokémon is an egg.
+	ld a, [wWhichPokemon]
+	call IsPartyMonEgg
+	jr z, .noObjectBox
+	ld de, -SCREEN_WIDTH * 2
+	add hl, de
+	inc b
+	inc b
+.noObjectBox
 
 	call TextBoxBorder
 	call UpdateSprites
@@ -456,6 +479,11 @@ DisplayFieldMoveMonMenu:
 	add hl, de
 	dec a
 	jr nz, .calcFirstFieldMoveYLoop
+	ld a, [wWhichPokemon] ; GX (B9.6): OBJET pushes the names up one more entry
+	call IsPartyMonEgg
+	jr z, .noObjectNames
+	add hl, de
+.noObjectNames
 
 	xor a
 	ld [wNumFieldMoves], a
@@ -499,12 +527,24 @@ DisplayFieldMoveMonMenu:
 	ld e, a
 	ld d, 0
 	add hl, de
+	ld a, [wWhichPokemon]
+	call IsPartyMonEgg
+	ld de, PokemonMenuEntriesEgg
+	jp z, PlaceString
+	ld de, -SCREEN_WIDTH * 2 ; GX (B9.6): the four entries start one entry higher
+	add hl, de
 	ld de, PokemonMenuEntries
 	jp PlaceString
 
 INCLUDE "data/moves/field_move_names.asm"
 
 PokemonMenuEntries:
+	db   "STATS"
+	next "ORDRE"
+	next "OBJET"
+	next "RETOUR@"
+
+PokemonMenuEntriesEgg:
 	db   "STATS"
 	next "ORDRE"
 	next "RETOUR@"

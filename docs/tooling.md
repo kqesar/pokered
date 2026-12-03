@@ -201,6 +201,54 @@ release ROM, same as the pre-Batch 5 build). After such a call, run
 `gx.call("LoadCurrentMapView")` before recording, or add the party with `AddPartyMon`,
 which prints nothing.
 
+### Pitfall: `gx.call` that never ends, and no TimeoutError
+
+Symptom: a test that loops over `gx.call` / `call_async` (for example `ReadTrainer` over every party) stops at one
+call, prints no `FAIL` line, and only dies at `run_tests.sh`'s 1800 s `timeout`. A `tick()` that never returns cannot
+be interrupted from Python, so `max_frames` does not help. Seen in B9.1: `ReadTrainer` of YOUNGSTER 10 on the B9.1
+ROM, an ENGINEER party before it (the timing of the game decides which call it hits).
+
+Cause, found by bisecting the harness: `call_async` injected the call at `DelayFrame.halt` and made the routine
+return onto that same address, which carries the PyBoy hook. After a hook, PyBoy single-steps the instruction at `PC`,
+and it never finishes a `halt` that waits for an interrupt: the frame never ends. It only wedges when no interrupt is
+pending at that instant, so it depends on the boot phase and on every cycle the game spends.
+
+Fix, in the harness (`call_async`):
+- the routine returns to `$0038` (ROM0 pad bytes, the crash vector: no game code runs there), which carries the
+  hook that catches the return at the exact instruction;
+- when that hook restores the caller, `PC` goes to the `nop` before `DelayFrame`'s `halt`, so PyBoy never has to
+  single-step the `halt`;
+- the two entry hooks (`DelayFrame.halt`, `Joypad`) are removed as soon as the call is injected (PyBoy cannot remove
+  the hook that is running: it goes at the return), and the return hook is removed by the next `done()` or `tick()`;
+- a call that nobody polls is restored by the next `gx.tick()`.
+
+If a PyBoy still wedges, a watchdog thread of the harness notices a single `tick()` that lasts more than
+`$GX_TICK_SECONDS` (default 60) wall seconds: it prints `FAIL <test>: PyBoy wedged ... (PC, SP)` and exits with status 3,
+instead of the 30 minute silence. A routine
+that merely does not return raises `TimeoutError` after `max_frames`, with the `PC`, `SP` and ROM bank in the message.
+`tooling/b91_gx_call.py` is the regression test (the party reads that wedged, at four boot phases, and the timeout).
+
+### Stack low-water mark
+
+`gx.stack_paint()` fills the unused stack (`$df00` up to `SP`) with a pattern; run the scenario; then
+`gx.stack_low()` is the lowest stack address written and `gx.stack_depth()` the bytes used at the deepest point
+(`$e000 - low`, the stack in use at the paint included). The stack is 256 bytes. Each `gxhook` level keeps 6 bytes
+for as long as the hook runs, and the dispatch needs 16 at its peak, so a test of abilities that trigger items (B9.8,
+B9.11) paints at the start of a scripted battle and asserts `gx.stack_low() > 0xDF20` at the end. A pushed byte equal
+to the pattern (`$a5`) at the very bottom is missed: at most one byte.
+
+### Pitfall: PyBoy hooks and interrupts
+
+A PyBoy hook (`hook_register`, `gx.watch`, `gx.stub`) is a breakpoint. PyBoy puts the original opcode back, runs
+the callback, single-steps one instruction and re-arms the breakpoint. If an interrupt is taken during that step,
+for example because the callback wrote `IF`, and the handler then runs into another hooked address, the emulator
+can wedge: no frame ends and `gx.call` never times out (see the two sections above for the other cause and the guard). This was observed in B9.1 when forcing a VBlank from hooks
+on every dispatcher instruction while `SetRomBank` and `$0040` were hooked too. Two ways to avoid it:
+- never request an interrupt from a hook callback while other hooks sit on the interrupt path;
+- interrupt with the hardware instead. `tooling/b91_hook_dispatch.py` arms the timer (`DIV` reset, then `TIMA`
+  set to overflow after k steps of 4 M-cycles) and reads the interrupted PC from a hook on `Timer`, which runs
+  with IME off.
+
 ## Continuous integration — `.github/workflows/main.yml`
 
 The workflow comes from pret (build on Linux and macOS, `checkdiff.sh`); batch 4

@@ -193,5 +193,10 @@ MoveSoundTable:
 	db SFX_SUPER_EFFECTIVE,    $10, $a0 ; RETURN
 	db SFX_BATTLE_22,          $11, $c0 ; FRUSTRATION
 	db SFX_BATTLE_33,          $f0, $10 ; HIDDEN_POWER
+	db SFX_BATTLE_29,          $00, $80 ; RAIN_DANCE
+	db SFX_BATTLE_25,          $11, $e0 ; SUNNY_DAY
+	db SFX_BATTLE_1B,          $01, $a0 ; SANDSTORM
+	db SFX_BATTLE_0F,          $f8, $10 ; SNOWSCAPE
+	db SFX_BATTLE_09,          $88, $10 ; ATTRACT
 	assert_table_length NUM_ATTACKS
 	db SFX_BATTLE_0B,          $00, $80

@@ -204,10 +204,17 @@ damaged. `--save-note` cites `save-compat/b73_v4_migration.py` (the 6.9 fixture 
 up, and refused by 5.11 after), and the final review's B1 tests: `save-compat/b7f_plain_version.py` (a 6.x file whose version byte
 a link session overwrote loads as version 3) and `natures/b7f_link_clobber.py` (the exchange keeps the byte; a 6.9 file written
 after a link session loads in 7.0). `make_release.py` gives the 3 -> 4 crossing its own French line and way-back paragraph
-(`V4_UPGRADE_FR`, `V4_BACK_FR`): converted at the first start, "La sauvegarde est détruite !" on an older version, no NOUVEAU
+(`KEYED_UPGRADE_FR` with `V4_NATURES_FR`, `V4_BACK_FR`): converted at the first start, "La sauvegarde est détruite !" on an older version, no NOUVEAU
 JEU there (it overwrites the file without asking), keep the `.sav` / `.rtc`, stats within 10 %. A release of version 3 or
 below keeps the 6.x texts word for word (`tooling/release_bps.py`). Before cutting it, run `tooling/release_bps.py` with
 `GX_BASE_ROM` (the real-ROM half, local only).
+
+**Save version 5 and later (9.0, [save-v5.md](save-v5.md)).** Every upgrade toward a keyed version (4 or more) gets
+`KEYED_UPGRADE_FR`, keyed on the highest crossing: converted at the menu of the build the player starts (this release),
+refused by every version older than the **first release of the target's save version** (`first_keyed_release`; for 9.0 that
+is 9.0, so 8.0 and 7.0 call the file destroyed), no NOUVEAU JEU there, keep the `.sav` / `.rtc`. Only a source below version 4
+also reads the natures sentence. The way-back paragraph names the same release. `tooling/release_bps.py` renders a 9.0
+against 8.0, 7.0, 6.9 and 5.11, and a 9.1 against 9.0, and prints the 9.0 save section.
 
 **The way back was never supported** (and since Batch 7 it is refused, by the keyed checksum, [natures.md](natures.md#checksum-key-and-no-way-back)). It was run only on a save without Batch 6 data. With an egg in the party
 5.11 would misbehave, by reading the code and not by a run: it has no `EGG` species (`$C5`), so it reads the

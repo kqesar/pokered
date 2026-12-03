@@ -77,17 +77,18 @@ def egg_species_model(m1, m2, nidoran_roll=0):
     return e
 
 
-def make(m1, m2, dv_bytes=(0x35, 0x62), roll=0, nature_draw=7):
+def make(m1, m2, dv_bytes=(0x35, 0x62), roll=0, nature_draw=7, egg_draw=255):
     """Both parents in the slots, 5 mons in the party; runs CreateEgg with the random values: [the Nidoran roll if
     the mother is Nidoran F] + the two bytes of the DVs (the second value drawn is the Attack / Defense byte), then the nature of Batch 7 (a draw
-    of 7 by default: nature 7).
+    of 7 by default: nature 7), then the ability slot of B9.3 (1: slot 2 when the species has one, docs/save-v5.md), then the egg's own draw of B9.10
+    (GetEggAbilitySlot: 1 = the hidden ability of the parent, when it has one; docs/breeding.md).
     Returns (registers, the 44 bytes of the egg, the forced RNG)."""
     B.clear_slots(gx)
     B.put_slot(gx, 1, m1["species"], dvs=m1["dvs"], otid=m1["otid"], moves=m1["moves"])
     B.put_slot(gx, 2, m2["species"], dvs=m2["dvs"], otid=m2["otid"], moves=m2["moves"])
     B.set_party_size(gx, NEW)
     mother = (m1, m2)[rom.mother((m1["species"], m1["dvs"]), (m2["species"], m2["dvs"]))]
-    values = ([roll] if (rom.egg_species(mother["species"]) or 0) == NIDORAN_F else []) + [dv_bytes[1], dv_bytes[0], nature_draw]
+    values = ([roll] if (rom.egg_species(mother["species"]) or 0) == NIDORAN_F else []) + [dv_bytes[1], dv_bytes[0], nature_draw, 1, egg_draw]
     regs, r = B.call_forced(gx, "CreateEgg", values)
     return regs, B.party_mon(gx, NEW), r
 
@@ -136,9 +137,9 @@ for a, b, want, label in CASES:
     check(f"{label}: PP = the base PP of each move, nothing for an empty slot", all(
         e["pp"][i] == (rom.byte("Moves", (e["moves"][i] - 1) * MOVE_LENGTH + MOVE_PP) if e["moves"][i] else 0) for i in range(4)),
         (e["moves"], e["pp"]))
-    check(f"{label}: no random draw left over, none missing (2 DV bytes, 1 nature)", r.overrun == 0 and r.used == 3, (r.used, r.overrun))
-    check(f"{label}: the egg's nature is the draw (7), with the v4 marker, 0 EVs, 3 reserved zeros",
-          raw[C("MON_NATURE")] == 0x80 | 7 and raw[C("MON_EVS"):C("MON_EVS") + 6] == bytes(6) and raw[C("MON_NATURE") + 1:C("MON_NATURE") + 4] == bytes(3),
+    check(f"{label}: no random draw left over, none missing (2 DV bytes, 1 nature, 1 ability slot, 1 egg ability)", r.overrun == 0 and r.used == 5, (r.used, r.overrun))
+    check(f"{label}: the egg's nature is the draw (7), with the v4 marker and a slot (1-2), 0 EVs, bytes 24-26 zero",
+          raw[C("MON_NATURE")] & 0x9F == 0x80 | 7 and raw[C("MON_NATURE")] >> 5 & 3 in (1, 2) and raw[C("MON_EVS"):C("MON_EVS") + 6] == bytes(6) and raw[C("MON_NATURE") + 1:C("MON_NATURE") + 4] == bytes(3),
           raw[17:27].hex())
 
 # ---------------------------------------------------------------- Pokédex bits, the parents' slots

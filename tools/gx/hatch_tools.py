@@ -223,7 +223,9 @@ class Walker:
         elif x >= 6:
             self.dir = "left"
         before = self.tiles
-        self.gx.step(self.dir)
+        if not self.gx.step(self.dir):      # an NPC stands on that tile (they wander at random, and where they are depends on the frames the boot took): the other way
+            self.dir = "left" if self.dir == "right" else "right"
+            self.gx.step(self.dir)
         self.gx.tick(settle)
         self.stuck = 0 if self.tiles != before else self.stuck + 1
         if os.environ.get("GX_WALKER_TRACE"):

@@ -30,7 +30,12 @@ TutorMovePrices::
 	bcd3 5000 ; RETURN
 	bcd3 1500 ; FRUSTRATION
 	bcd3 3000 ; HIDDEN_POWER
-	assert_table_length NUM_TUTOR_MOVES
+	bcd3 1500 ; RAIN_DANCE
+	bcd3 1500 ; SUNNY_DAY
+	bcd3 1500 ; SANDSTORM
+	bcd3 1500 ; SNOWSCAPE
+	bcd3 1500 ; ATTRACT
+	assert_table_length NUM_TUTOR_ROWS
 
 ; 25 bytes per move: bit (index - 1) set = species index can learn it
 TutorCompatibility:
@@ -62,4 +67,9 @@ TutorCompatibility:
 	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; RETURN
 	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; FRUSTRATION
 	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; HIDDEN_POWER
-	assert_table_length NUM_TUTOR_MOVES
+	db $ff, $f4, $f6, $9f, $bc, $df, $fa, $6b, $fe, $f7, $f9, $3f, $fe, $6f, $9c, $f3, $ef, $ff, $fe, $fc, $f3, $3e, $15, $80, $0f ; RAIN_DANCE
+	db $df, $ff, $3b, $73, $ff, $bf, $ef, $dd, $3f, $97, $a7, $c1, $f9, $1f, $7e, $73, $ef, $e9, $7f, $cb, $ff, $ff, $0a, $ff, $0f ; SUNNY_DAY
+	db $43, $94, $33, $40, $c2, $00, $21, $0c, $12, $07, $20, $86, $1f, $00, $24, $43, $ec, $01, $01, $00, $03, $3d, $08, $00, $00 ; SANDSTORM
+	db $82, $00, $f4, $0c, $90, $40, $00, $22, $ca, $66, $c0, $1f, $06, $61, $84, $80, $04, $06, $80, $b4, $00, $00, $05, $00, $01 ; SNOWSCAPE
+	db $df, $ff, $ff, $ff, $ff, $ff, $df, $ff, $ff, $70, $ff, $ff, $ff, $7f, $fe, $f3, $eb, $ef, $ff, $ff, $fd, $ed, $1f, $ff, $05 ; ATTRACT
+	assert_table_length NUM_TUTOR_ROWS

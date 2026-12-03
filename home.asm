@@ -234,3 +234,9 @@ INCLUDE "home/follower.asm"
 SECTION "Egg ROM0", ROM0
 
 INCLUDE "home/egg.asm"
+
+
+; GX: the hook dispatcher of rst $30 (B9.1, docs/hooks.md)
+SECTION "GX Hook Dispatch", ROM0
+
+INCLUDE "home/gx_hook.asm"

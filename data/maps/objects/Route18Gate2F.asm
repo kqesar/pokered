@@ -1,5 +1,6 @@
 	object_const_def
 	const_export ROUTE18GATE2F_YOUNGSTER
+	const_export ROUTE18GATE2F_OAKS_AIDE
 
 Route18Gate2F_Object:
 	db $a ; border block
@@ -13,5 +14,6 @@ Route18Gate2F_Object:
 
 	def_object_events
 	object_event  4,  2, SPRITE_YOUNGSTER, WALK, LEFT_RIGHT, TEXT_ROUTE18GATE2F_YOUNGSTER
+	object_event  2,  4, SPRITE_SCIENTIST, STAY, RIGHT, TEXT_ROUTE18GATE2F_OAKS_AIDE ; GX (B9.6)
 
 	def_warps_to ROUTE_18_GATE_2F

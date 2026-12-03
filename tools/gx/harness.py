@@ -32,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -115,6 +116,9 @@ class GX:
         self.watch(PROMPT)
         self._prompts_done = 0  # text waits already answered by a press
         self._mark = {}
+        self._tick_start = None  # monotonic time when the running pb.tick began (the watchdog thread)
+        self._asyncs = []  # call_async: the done() functions still waiting for their routine's return
+        self._watchdog()
         self._ff = None
         self._audio = None
         self._frame = 0
@@ -289,7 +293,12 @@ class GX:
 
     def tick(self, n=1):
         for _ in range(n):
+            for poll in self._asyncs[:]:  # call_async routines that returned: restore them now
+                if poll() and poll.cleaned:
+                    self._asyncs.remove(poll)
+            self._tick_start = time.monotonic()
             self.pb.tick(1, True)
+            self._tick_start = None
             self._frame += 1
             if self._ff:
                 self._audio.write(self.pb.sound.ndarray.tobytes())
@@ -448,7 +457,33 @@ class GX:
                 prompts = self.hits[PROMPT]
                 self.press(button, after=0)
             self.tick()
-        raise TimeoutError(label)
+        rf = self.pb.register_file
+        raise TimeoutError(f"gx.call({label}): no return after {max_frames} frames "
+                           f"(PC {rf.PC:04x} SP {rf.SP:04x} bank {self.r8('hLoadedROMBank'):02x})")
+
+    def _watchdog(self):
+        """Daemon thread: a single pb.tick(1) that lasts more than $GX_TICK_SECONDS (default 60) wall seconds is a
+        wedged PyBoy (a breakpoint stepped over with an interrupt pending, docs/tooling.md). It never returns to
+        Python, so no exception can be raised: print `FAIL ...` with PC / SP and exit 3, instead of silence until
+        run_tests.sh's 1800 s timeout."""
+        import threading
+        import time
+        limit = float(os.environ.get("GX_TICK_SECONDS", 60))
+
+        def run():
+            while True:
+                time.sleep(2)
+                start = self._tick_start
+                if not self._stopped and start is not None and time.monotonic() - start > limit:
+                    rf = self.pb.register_file
+                    sys.stdout.flush()
+                    os.write(2, (f"FAIL {self.name}: PyBoy wedged, no frame ended in {limit:.0f} s "
+                                 f"(PC {rf.PC:04x} SP {rf.SP:04x}; see docs/tooling.md, "
+                                 f"'Pitfall: gx.call that never ends')\n").encode())
+                    os._exit(3)
+        threading.Thread(target=run, daemon=True).start()
+
+    STUB = 0x0038  # ROM0 pad bytes (the crash vector): no game code runs here, call_async's routine returns to it
 
     def call_async(self, label, regs=None, on_return=None, on_start=None):
         """Start `call label` like call(), but return at once: the test keeps
@@ -459,61 +494,111 @@ class GX:
         The call is made from DelayFrame's halt or the entry of Joypad, which
         the game reaches every frame: home bank (the ROM bank can be switched
         for the routine and put back) and interrupts enabled (from an interrupt
-        handler, the routine would never see the next VBlank). The same hooks
-        catch the return (same address, same SP)."""
+        handler, the routine would never see the next VBlank). The routine returns
+        to an address no game code runs (STUB), where one hook catches the return at
+        the exact instruction. The two entry hooks are removed as soon as they are
+        not needed (PyBoy cannot remove the hook that is running: its own one goes at
+        the return): the routine never returns onto a hooked `halt`, a combination
+        that wedged PyBoy for good on ReadTrainer (docs/tooling.md)."""
         rf = self.pb.register_file
         # home-bank points the game reaches every frame with interrupts on:
         # DelayFrame's halt (overworld) and Joypad (menus that poll the pad)
         spots = [self.sym["DelayFrame.halt"][1], self.sym["Joypad"][1]]
         bank, target = self.sym[label]
-        state = {"step": 0}
+        state = {"step": 0, "spots": list(spots)}
         result = {}
 
         def switch(b):
             self.w8("hLoadedROMBank", b)
             self.pb.memory[0x2000] = b  # MBC3 ROM bank register (rROMB)
 
-        def at_spot(spot):
-            if state["step"] == 0:
-                state["spot"] = spot
-                state["saved"] = {r: getattr(rf, r) for r in self.REGS}
-                state["bank"] = self.r8("hLoadedROMBank")
-                if bank:
-                    switch(bank)
-                for r, v in (regs or {}).items():
-                    setattr(rf, r, v)
-                sp = state["saved"]["SP"] - 2
-                self.pb.memory[sp] = spot & 0xFF
-                self.pb.memory[sp + 1] = spot >> 8
-                rf.SP = sp
-                rf.PC = target
-                state["step"] = 1
-                if on_start:
-                    on_start()
-            elif (state["step"] == 1 and spot == state["spot"]
-                  and rf.SP == state["saved"]["SP"]):
-                result.update({r: getattr(rf, r) for r in self.REGS})
-                for r in self.REGS:
-                    setattr(rf, r, state["saved"][r])
-                # whatever the routine's bank: a routine injected in WRAM (bank 0) may
-                # switch the ROM bank itself and return without putting it back
-                switch(state["bank"])
-                state["step"] = 2
-                if on_return:
-                    on_return()
+        def unhook(addr):
+            if addr in state["spots"]:
+                try:
+                    self.pb.hook_deregister(0, addr)
+                    state["spots"].remove(addr)
+                except ValueError:  # the hook that is running right now
+                    pass
 
+        def at_spot(spot):
+            if state["step"] != 0:
+                return
+            state["spot"] = spot
+            state["saved"] = {r: getattr(rf, r) for r in self.REGS}
+            state["bank"] = self.r8("hLoadedROMBank")
+            if bank:
+                switch(bank)
+            for r, v in (regs or {}).items():
+                setattr(rf, r, v)
+            sp = state["saved"]["SP"] - 2
+            self.pb.memory[sp] = self.STUB & 0xFF
+            self.pb.memory[sp + 1] = self.STUB >> 8
+            state["sp"] = sp
+            rf.SP = sp
+            rf.PC = target
+            state["step"] = 1
+            for s in spots:
+                unhook(s)
+            if on_start:
+                on_start()
+
+        def at_stub(_):
+            if state["step"] != 1 or rf.SP != state["sp"] + 2:
+                return  # not our return (a crash into the vector): the original opcode runs
+            result.update({r: getattr(rf, r) for r in self.REGS})
+            for r in self.REGS:
+                setattr(rf, r, state["saved"][r])
+            if state["spot"] == spots[0] and self.pb.memory[0, spots[0] - 1] == 0x00:  # spots[0] is the halt
+                # PyBoy single-steps the instruction at PC after a hook, and it never finishes a `halt`
+                # that waits for an interrupt: resume on the `nop` before DelayFrame's halt instead
+                rf.PC = state["spot"] - 1
+            # whatever the routine's bank: a routine injected in WRAM (bank 0) may
+            # switch the ROM bank itself and return without putting it back
+            switch(state["bank"])
+            state["step"] = 2
+            for s in spots:
+                unhook(s)
+            if on_return:
+                on_return()
+
+        self.pb.hook_register(0, self.STUB, at_stub, None)
         for spot in spots:
             self.pb.hook_register(0, spot, at_spot, spot)
 
         def done():
-            if result and not done.cleaned:
-                for spot in spots:
-                    self.pb.hook_deregister(0, spot)
+            if state["step"] == 2 and not done.cleaned:
+                # outside any hook now: the stub's own hook can go
+                self.pb.hook_deregister(0, self.STUB)
                 done.cleaned = True
-            return bool(result)
+            return state["step"] == 2
         done.cleaned = False
         done.result = result
+        self._asyncs.append(done)
         return done
+
+    STACK_FLOOR = 0xDF00  # the stack is $df00-$dfff
+    STACK_PAINT = 0xA5
+
+    def stack_paint(self):
+        """Start a stack low-water-mark measurement: fill the unused stack (below SP) with a
+        pattern. Call it at a frame boundary, then run the scenario, then stack_low() /
+        stack_depth(). The bytes below SP are dead, so painting them changes nothing."""
+        sp = self.pb.register_file.SP
+        for a in range(self.STACK_FLOOR, min(sp, 0xE000)):
+            self.pb.memory[a] = self.STACK_PAINT
+
+    def stack_low(self):
+        """The lowest stack address written since stack_paint() (a pushed byte equal to the
+        pattern at the very bottom would be missed: one byte at most). 0xE000 when the stack
+        never went below the point of the paint."""
+        for a in range(self.STACK_FLOOR, 0xE000):
+            if self.pb.memory[a] != self.STACK_PAINT:
+                return a
+        return 0xE000
+
+    def stack_depth(self):
+        """Bytes of stack used at the deepest point since stack_paint() ($e000 - stack_low())."""
+        return 0xE000 - self.stack_low()
 
     def stub(self, label):
         """Context manager: `label` returns at once while active (e.g. skip
@@ -983,8 +1068,8 @@ class GX:
         return bytes(self.mem(a + i) for i in range(33))
 
     def v4_struct_failures(self):
-        """Every Pokémon struct of WRAM (party, current box, Day Care slot 1) that does not pass the v4 test:
-        a nature byte $80-$98 and 3 reserved bytes at 0. Returns [(where, slot, raw bytes)]."""
+        """Every Pokémon struct of WRAM (party, current box, Day Care slot 1) that is not a well-formed v5 struct
+        (nature_tools.is_v5_struct: a v4 struct, or one with an ability slot, an item or a ball). Returns [(where, slot, raw bytes)]."""
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import nature_tools as N
         bad = []
@@ -994,7 +1079,7 @@ class GX:
         for where, n, cap in lists:
             for i in range(min(n, cap)):
                 raw = self.struct33(i, where)
-                if not N.is_v4(raw):
+                if not N.is_v5_struct(raw):
                     bad.append((where, i, raw))
         return bad
 

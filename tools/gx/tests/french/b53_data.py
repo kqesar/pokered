@@ -42,8 +42,9 @@ check("42 GX species (Steelix included), 24 moves, 36 items found", (len(gx_spec
 check("species names fit 10 tiles", all(width(n) <= 10 for n in species), [n for n in species if width(n) > 10])
 check("item names fit 13 tiles", all(width(n) <= 13 for n in items), [n for n in items if width(n) > 13])
 check("move names fit 13 tiles", all(width(n) <= 13 for n in moves), [n for n in moves if width(n) > 13])
-check("Hidden Power (B8.3) is the last move, PUISS. CACHEE, exactly 13 tiles",
-      moves[-1] == "PUISS. CACHEE" and width(moves[-1]) == 13, (moves[-1], width(moves[-1])))
+check("Hidden Power (B8.3) is PUISS. CACHEE, exactly 13 tiles, followed by the five moves of B9.12 (the last is ATTRACTION)",
+      moves[-6] == "PUISS. CACHEE" and width(moves[-6]) == 13 and moves[-5:] == ["DANSE PLUIE", "ZENITH", "TEMPETESABLE", "CHUTE NEIGE", "ATTRACTION"],
+      (moves[-6:], width(moves[-6])))
 old_english = {"CROBAT", "BLISSEY", "ESPEON", "TYRANITAR", "ANNIHILAPE", "SLOWKING", "SALAMENCE", "LEAFEON",
                "SYLVEON", "SCIZOR", "KINGDRA", "BAGON", "MUNCHLAX", "HAPPINY", "IGGLYBUFF", "CLEFFA"}
 check("no GX species keeps its English name", not old_english & set(species), old_english & set(species))

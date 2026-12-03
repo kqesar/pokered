@@ -30,3 +30,10 @@ engine/pokemon/hatch.asm | HatchedText | "Bravo! @" | wNameBuffer holds the hatc
 text/ChampionsRoom.asm | _ChampionsRoomOakCongratulatesPlayerText | "avec @" | wNameBuffer holds the starter's name (10 letters)
 text/Daycare_2.asm | _DaycareGrannyWillLookAfterMonText | "sur @" | wNameBuffer holds the Pokémon's name (10 letters)
 text/Daycare_2.asm | _DaycareGrannyMonHasGrownText | "Oh, ton @" | wNameBuffer holds the Pokémon's name (10 letters)
+data/text/text_2.asm | _DoesntAffectMonText | "<TARGET>!" | the 8.0 text, kept (b92 compares it with the 8.0 build): 18 tiles only for an enemy with a 10-letter name ("RHINOFEROS ennemi!"), where the "!" falls under the arrow
+data/text/text_2.asm | _SubstituteTookDamageText | "<TARGET>!" | the 8.0 text, kept: 18 tiles only for an enemy with a 10-letter name, the "!" falls under the arrow
+data/text/text_3.asm | _FireDefrostedText | "<TARGET>!" | the 8.0 text, kept: 18 tiles only for an enemy with a 10-letter name, the "!" falls under the arrow
+data/text/text_3.asm | _DidntAffectText | "<TARGET>!" | the 8.0 text, kept (b92 compares it with the 8.0 build): 18 tiles only for an enemy with a 10-letter name, the "!" falls under the arrow
+engine/menus/held_item_menu.asm | HoldingItemText | "" | wNameBuffer holds the Pokémon's nickname (10 letters at most) in the held-item texts, not an item or a move
+engine/menus/held_item_menu.asm | SwapItemText | "de @" | wNameBuffer holds the Pokémon's nickname (10 letters at most): "de " + 10 + " et" is 16 tiles, as in Crystal
+engine/pokemon/ability_field.asm | AbilityPickupText | "" | wStringBuffer holds the Pokémon's nickname (10 letters, copied by AbilityAfterBattle): 10 + " ramasse" is 18 tiles

@@ -147,8 +147,8 @@ check("A: at the exchange, 17-26 are the squares and the other bytes unchanged (
 check("A: the side channel at offset 150 of the list sent equals the model", not bad_chan, bad_chan)
 check("A: after DecodeLinkParties our party is byte for byte what it was", not bad_back, bad_back)
 check("A: the slots after the last Pokemon are never touched", not bad_junk, bad_junk)
-check("A: the rest of the list sent is as built (entries and terminators kept, zeros between), the 8.0 extension block at 185",
-      sent[:150] == make_list()[:150] and sent[185:] == L.EXT_80 + bytes(9), sent[185:].hex())
+check("A: the rest of the list sent is as built (entries and terminators kept, zeros between), the 9.0 extension block at 185",
+      sent[:150] == make_list()[:150] and sent[185:] == L.EXT_90 + bytes(6), sent[185:].hex())
 own = [L.random_v4_struct(rng)]
 own[0] = own[0][:17] + bytes([0, 0, 0, 192, 0, 0, 0x80 | 5, 0, 0, 0]) + own[0][27:]
 wire, _, back, _ = run(own, [L.encode_struct(own[0])[0]])
@@ -298,7 +298,7 @@ cases = [  # (name, list, wLinkSharedLastMove, wLinkGXPartner)
     ("8.0 partner", ext_list(L.EXT_80), 0xC0, 1),
     ("7.0 partner (zeros after the channel)", ext_list(b""), 0xBF, 1),
     ("Red partner (no channel)", make_list(4, 1), 0xBF, 0),
-    ("a later build: 6 payload bytes, last move $C8", ext_list(L.ext_block(bytes([0xC8, 1, 2, 3, 4, 5]))), 0xC0, 1),
+    ("a later build: 6 payload bytes, last move $C8", ext_list(L.ext_block(bytes([0xC8, 0xA1, 0, 0, 4, 5]))), 0xC5, 1),
     ("last move $BF in the block", ext_list(L.ext_block(bytes([0xBF]))), 0xBF, 1),
     ("last move $10 (below $BF)", ext_list(L.ext_block(bytes([0x10]))), 0xBF, 1),
     ("bad magic", ext_list(b"\x47\x58\x46" + L.EXT_80[3:]), 0xBF, 1),
@@ -320,12 +320,12 @@ for name, lst, want_last, want_gx in cases:
     decoded_ok = enemy[:3 * S] == (b"".join(partner_party) if want_gx else b"".join(L.decode_struct(e[0]) for e in enc))
     check(f"G: {name}: shared last move ${want_last:02X}, GX partner {want_gx}, the model agrees, the channel decoded as without a block",
           got == (want_last, want_gx) and model == want_last and decoded_ok, (hex(got[0]), got[1], hex(model), decoded_ok))
-check("G: constants", C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS") == [6, 0xBF, 0xC0],
+check("G: constants", C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS") == [9, 0xBF, 0xC5],
       C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS"))
 
 # ---------------------------------------------------------------- F
 hacked = L.random_v4_struct(rng)
-hacked = hacked[:17] + bytes([255, 254, 253, 252, 251, 254, 0x40, 0, 0, 0]) + hacked[27:]  # EVs above 252, a bad nature
+hacked = hacked[:17] + bytes([255, 254, 253, 252, 251, 254, 0x10, 0, 0, 0]) + hacked[27:]  # EVs above 252, a bad nature
 hacked2 = bytearray(L.random_v4_struct(rng))
 hacked2[23] = 0x99
 hacked2[24] = 0xFE  # a reserved byte that is not 0 is not sent

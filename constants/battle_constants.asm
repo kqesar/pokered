@@ -99,7 +99,7 @@ DEF EFFECTIVENESS_MASK EQU %01111111
 	const USING_X_ACCURACY    ; 0
 	const PROTECTED_BY_MIST   ; 1
 	const GETTING_PUMPED      ; 2 ; Focus Energy
-	const_skip                ; 3 ; unused
+	const INFATUATED          ; 3 ; B9.14: ATTRACTION, JOLI SOURIRE (docs/abilities.md "Attract")
 	const HAS_SUBSTITUTE_UP   ; 4
 	const NEEDS_TO_RECHARGE   ; 5 ; Hyper Beam
 	const USING_RAGE          ; 6
@@ -111,3 +111,46 @@ DEF EFFECTIVENESS_MASK EQU %01111111
 	const HAS_LIGHT_SCREEN_UP ; 1
 	const HAS_REFLECT_UP      ; 2
 	const TRANSFORMED         ; 3
+
+; wBattleGXFlags (battle-scope, cleared by InitBattleVariables; the plan's layout, docs/batch9-plan.md "WRAM").
+; B9.5 owns bit 4; B9.8 the others (TORCHE, DELESTAGE, side effect suppressed).
+DEF BIT_BATTLE_AMULET_COIN EQU 4 ; a Pokémon holding PIECE RUNE was sent out: the prize money doubles
+DEF BIT_BATTLE_FLASH_FIRE_PLAYER EQU 0 ; B9.8: TORCHE took a Fire move: the side's Fire moves x1.5 until it leaves the field
+DEF BIT_BATTLE_FLASH_FIRE_ENEMY  EQU 1
+DEF BIT_BATTLE_ABILITY_TEXT      EQU 6 ; B9.8: an ability said why the move failed: PrintMoveFailureText stays silent
+DEF BIT_BATTLE_ENEMY_ENTRY       EQU 7 ; B9.8: the enemy's entry ability waits for the player's Pokémon to be out (battle start, shift style)
+DEF BIT_BATTLE_PLAYER_ENTRY      EQU 5 ; B9.8: the player's entry ability waits for the next foe (double KO)
+DEF BIT_BATTLE_UNBURDEN_PLAYER   EQU 2 ; B9.10: DELESTAGE, the side's item was used up (cleared when a Pokémon of the side is sent out)
+DEF BIT_BATTLE_UNBURDEN_ENEMY    EQU 3
+; wBattleGXFlags2: bits 0-3 the berry each side ate, for RECOLTE (0 none, then HELD_BERRY_*)
+DEF BATTLE_BERRY_SHIFT_ENEMY EQU 2
+DEF BIT_BATTLE2_MOVED_PLAYER EQU 4 ; B9.10: the side has loaded a move this turn (ANALYSTE); cleared at the turn start
+DEF BIT_BATTLE2_MOVED_ENEMY  EQU 5
+DEF BIT_BATTLE2_CRIT_TAKEN   EQU 6 ; B9.10: COLERIQUE's holder took a critical hit with this move (the text of the hit resets wCriticalHitOrOHKO)
+; wBattleGXFlags3 bits 0-1 (B9.13; a byte of its own, B9.10 owns the free bits of wBattleGXFlags2): the side's Pokémon came in after the start of this turn (a replacement after a faint):
+; it takes no part in this turn's weather tick, and a weather ability it sets lasts one tick more (the games send it out
+; after the end of the turn). Set by the load hooks while the tick is pending, cleared at the start of each turn.
+DEF BIT_BATTLE3_PLAYER_ARRIVED EQU 0
+DEF BIT_BATTLE3_ENEMY_ARRIVED  EQU 1
+
+; wBattleWeather (B9.13, docs/weather.md): bits 0-2 the weather, bits 3-5 the turns left, bit 6 the tick is pending
+; (set when a turn's moves are chosen, cleared by the tick), bit 7 SOLARBEAM skipped its charge turn this move
+; (set in the damage step, read in the same move, cleared by the next tick at the latest).
+	const_def
+	const WEATHER_NONE
+	const WEATHER_RAIN
+	const WEATHER_SUN
+	const WEATHER_SAND
+	const WEATHER_SNOW
+DEF NUM_WEATHERS EQU const_value - 1
+DEF WEATHER_TYPE_MASK     EQU %00000111
+DEF WEATHER_TURNS_SHIFT   EQU 3
+DEF WEATHER_TURNS_MASK    EQU %00111000
+DEF WEATHER_TURN          EQU 1 << WEATHER_TURNS_SHIFT
+DEF WEATHER_DURATION      EQU 5 ; the turns a weather lasts, set by a move or by an ability
+DEF BIT_WEATHER_TICK_PENDING EQU 6
+DEF BIT_WEATHER_SOLAR_FAST   EQU 7
+; wBattleGXFlags4 (B9.14, cleared at battle start with the other two)
+DEF BIT_BATTLE_BOUNCING   EQU 0 ; MIROIR MAGIK is running a bounced move (it is never bounced twice)
+DEF BIT_BATTLE_GAS_PLAYER EQU 1 ; the side announced its GAZ INHIBIT. (when it goes, the foe's entry ability works again)
+DEF BIT_BATTLE_GAS_ENEMY  EQU 2

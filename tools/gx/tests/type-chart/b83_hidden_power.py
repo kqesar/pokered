@@ -59,8 +59,8 @@ def damage(level, power, atk, dfn):
 
 
 # ---------------------------------------------------------------- the data
-check("Hidden Power follows Frustration, $C0 = NUM_ATTACKS",
-      (C("FRUSTRATION"), HP_, C("NUM_ATTACKS")) == (0xBF, 0xC0, 0xC0), (C("FRUSTRATION"), HP_, C("NUM_ATTACKS")))
+check("Hidden Power follows Frustration ($C0); NUM_ATTACKS is $C5 since B9.12 (five moves after it)",
+      (C("FRUSTRATION"), HP_, C("NUM_ATTACKS")) == (0xBF, 0xC0, 0xC5), (C("FRUSTRATION"), HP_, C("NUM_ATTACKS")))
 bank, base = gx.sym["Moves"]
 d = [gx.pb.memory[bank, base + (HP_ - 1) * 6 + i] for i in range(6)]
 check("animation byte = move id", d[0] == HP_, d[0])
@@ -91,11 +91,11 @@ check("the name before is FRUSTRATION", move_name(C("FRUSTRATION")) == "FRUSTRAT
 abank, aaddr = gx.sym["AttackAnimationPointers"]
 anim = lambda mid: gx.pb.memory[abank, aaddr + (mid - 1) * 2] | gx.pb.memory[abank, aaddr + (mid - 1) * 2 + 1] << 8
 check("animation = Conversion's (orbs and flashes)", anim(HP_) == anim(C("CONVERSION")), hex(anim(HP_)))
-check("the animations after the moves moved by one (SHOWPIC_ANIM is $C1)", C("SHOWPIC_ANIM") == 0xC1, hex(C("SHOWPIC_ANIM")))
+check("the animations after the moves moved by one, then by five more (SHOWPIC_ANIM is $C6 since B9.12)", C("SHOWPIC_ANIM") == 0xC6, hex(C("SHOWPIC_ANIM")))
 sbank, saddr = gx.sym["SpecialMoveFlags"]
 bit = gx.pb.memory[sbank, saddr + (HP_ - 1) // 8] >> ((HP_ - 1) % 8) & 1
 check("Special in the split table (bit 191)", bit == 1, bit)
-check("the flag table still has 24 bytes", (C("NUM_ATTACKS") + 7) // 8 == 24)
+check("the flag table has 25 bytes (24 until B9.12)", (C("NUM_ATTACKS") + 7) // 8 == 25)
 tb, ta = gx.sym["HiddenPowerTypes"]
 rom_types = [gx.pb.memory[tb, ta + i] for i in range(16)]
 check("the ROM's 16-entry type table is Crystal's, with this game's constants",
@@ -379,6 +379,9 @@ def start(modern, own_types, foe_types):
     gx.w8("wCurEnemyLevel", 100)
     gx.w8("wCurOpponent", C("SNORLAX"))
     need(gx.battle_menu(), "no battle")
+    gx.w8("wEnemyMonItem", 0)   # the wild RONFLEX holds RESTES since B9.5: it would heal
+    gx.w8("wPlayerAbility", 0)   # RONFLEX has ISOGRAISSE since B9.8: it would halve Fire and Ice
+    gx.w8("wEnemyAbility", 0)
     set_stats(own_types, foe_types)
 
 

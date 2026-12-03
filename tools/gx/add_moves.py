@@ -49,8 +49,16 @@ NEW_MOVES = [
     # B8.3: added by hand too. The table holds Normal; the type comes from the DVs when the move
     # is loaded (engine/pokemon/happiness.asm), the power (60) is the data's
     ("HIDDEN_POWER", "PUISS. CACHEE", "hidden-power",  "NO_ADDITIONAL_EFFECT",     "CONVERSION"),
+    # B9.12: added by add_weather_moves.py, not by main() (B9.13 gave the four weather moves WEATHER_EFFECT,
+    # B9.14 gave ATTRACTION ATTRACT_EFFECT; docs/batch9-abilities-complete.md "The five new moves")
+    ("RAIN_DANCE",   "DANSE PLUIE",  "rain-dance",     "WEATHER_EFFECT",           "MIST"),
+    ("SUNNY_DAY",    "ZENITH",       "sunny-day",      "WEATHER_EFFECT",           "GROWTH"),
+    ("SANDSTORM",    "TEMPETESABLE", "sandstorm",      "WEATHER_EFFECT",           "SAND_ATTACK"),
+    ("SNOWSCAPE",    "CHUTE NEIGE",  "snowscape",      "WEATHER_EFFECT",           "HAZE"),
+    ("ATTRACT",      "ATTRACTION",   "attract",        "ATTRACT_EFFECT",            "LOVELY_KISS"),
 ]
 HIGH_CRIT = ["NIGHT_SLASH", "SHADOW_CLAW"]
+LAST_ONE_SHOT = 27  # main() adds the first 27 (CRUNCH..HIDDEN_POWER); the B9.12 moves come from add_weather_moves.py
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -80,7 +88,7 @@ def main():
 
     c_lines, n_lines, d_lines, a_lines, s_lines = [], [], [], [], []
     next_id = move_index["STRUGGLE"] + 1
-    for const, name, ident, effect, borrow in NEW_MOVES:
+    for const, name, ident, effect, borrow in NEW_MOVES[:LAST_ONE_SHOT]:
         r = rows[ident]
         power = int(r["power"] or 0)
         acc = int(r["accuracy"] or 100)

@@ -102,7 +102,8 @@
 	const_next $150
 	const_skip
 	const EVENT_GOT_BIKE_VOUCHER
-	const_skip 4
+	const EVENT_GOT_SOOTHE_BELL ; GX (B9.6): from the Seel fan of the Fan Club (was unused)
+	const_skip 3
 	const EVENT_SEEL_FAN_BOAST
 	const EVENT_PIKACHU_FAN_BOAST
 	const_skip 8
@@ -206,7 +207,8 @@
 	const EVENT_BEAT_FIGHTING_DOJO_TRAINER_3
 	const EVENT_GOT_HITMONLEE
 	const EVENT_GOT_HITMONCHAN
-	const_skip 8
+	const EVENT_GOT_FOCUS_BAND ; GX (B9.6): from the Karate Master after the fight (was unused)
+	const_skip 7
 	const EVENT_GOT_TM46
 	const EVENT_BEAT_SABRINA
 	const EVENT_BEAT_SAFFRON_GYM_TRAINER_0
@@ -387,7 +389,7 @@
 
 ; Route 16 events
 	const_next $4C0
-	const_skip
+	const EVENT_GOT_AMULET_COIN ; GX (B9.6): from the Oak's aide of the gate (was unused)
 	const EVENT_BEAT_ROUTE_16_TRAINER_0
 	const EVENT_BEAT_ROUTE_16_TRAINER_1
 	const EVENT_BEAT_ROUTE_16_TRAINER_2
@@ -417,7 +419,7 @@
 
 ; Route 18 events
 	const_next $4E0
-	const_skip
+	const EVENT_GOT_LUCKY_EGG ; GX (B9.6): from the Oak's aide of the gate (was unused)
 	const EVENT_BEAT_ROUTE_18_TRAINER_0
 	const EVENT_BEAT_ROUTE_18_TRAINER_1
 	const EVENT_BEAT_ROUTE_18_TRAINER_2

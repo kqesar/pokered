@@ -240,7 +240,7 @@ ENDC
 	dec b
 	jr nz, .writeEVsLoop
 	inc de
-	callfar WriteNewMonNature ; the nature byte and the 3 reserved zeros after it (de is kept)
+	callfar WriteNewMonNature ; the nature byte (with the ability slot), item, ball and 0 (InitMonGXBytes, save v5; de is kept)
 	inc de
 	inc de
 	inc de ; the last reserved byte
@@ -335,6 +335,13 @@ _AddEnemyMonToPlayerParty::
 	ld d, h
 	ld hl, wLoadedMon
 	call CopyData    ; write new mon's data (from wLoadedMon)
+	ld hl, MON_NATURE - PARTYMON_STRUCT_LENGTH
+	add hl, de       ; (CopyData leaves de after the struct)
+	ld d, h
+	ld e, l
+	ld a, [de]
+	ld c, NEW_MON_LINK
+	gxhook HOOK_INIT_MON_GX_BYTES ; GX (save v5): the GX bytes of the received Pokémon (B9.9 fills the item and ball)
 	ld hl, wPartyMonOT
 	ld a, [wPartyCount]
 	dec a

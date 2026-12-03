@@ -181,7 +181,8 @@ def fade_checks(P, trace, src, dst, label):
                 [s["cur"] for s in trace[flip:flip + 36:4]]))
     lumas = [trace[flip + 4 * (j - 1) + 3]["luma"] for j in range(1, 9)]
     darker = dst == NITE or (src == DAY and dst == MORN) or (src == MORN and dst == NITE)
-    mono = all(a >= b - 0.01 for a, b in zip(lumas, lumas[1:])) if darker else all(a <= b + 0.01 for a, b in zip(lumas, lumas[1:]))
+    # 0.1: an animated tile or sprite (the flowers) moves the mean by a few hundredths with the frame timing of the build
+    mono = all(a >= b - 0.1 for a, b in zip(lumas, lumas[1:])) if darker else all(a <= b + 0.1 for a, b in zip(lumas, lumas[1:]))
     out.append((f"{label}: the screen gets steadily {'darker' if darker else 'lighter'}", mono and lumas[0] != lumas[-1],
                 [round(x) for x in lumas]))
     out.append((f"{label}: no refresh left pending", not P.pending(), ""))

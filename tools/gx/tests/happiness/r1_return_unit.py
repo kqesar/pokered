@@ -32,7 +32,7 @@ def damage(level, power, atk, dfn):
 
 
 # ---------------------------------------------------------------- the data
-check("IDs follow ZEN HEADBUTT (Hidden Power, B8.3, comes after)", (ZEN, RETURN, FRUSTRATION, NUM_ATTACKS) == (0xBD, 0xBE, 0xBF, 0xC0),
+check("IDs follow ZEN HEADBUTT (Hidden Power, B8.3, comes after)", (ZEN, RETURN, FRUSTRATION, NUM_ATTACKS) == (0xBD, 0xBE, 0xBF, 0xC5),  # B9.12: HIDDEN_POWER $C0, then 5 moves
       (ZEN, RETURN, FRUSTRATION, NUM_ATTACKS))
 bank, base = gx.sym["Moves"]
 for name, mid in (("RETURN", RETURN), ("FRUSTRATION", FRUSTRATION)):
@@ -77,7 +77,7 @@ for name, mid in (("RETURN", RETURN), ("FRUSTRATION", FRUSTRATION)):
     bit = gx.pb.memory[sbank, saddr + (mid - 1) // 8] >> ((mid - 1) % 8) & 1
     check(f"{name}: physical in the split table", bit == 0, bit)
 check("the flag table still holds NUM_ATTACKS bits",
-      gx.addr("SpecialMoveFlags") != 0 and (NUM_ATTACKS + 7) // 8 == 24)
+      gx.addr("SpecialMoveFlags") != 0 and (NUM_ATTACKS + 7) // 8 == 25)  # 24 until B9.12
 
 # ---------------------------------------------------------------- the power routine
 gx.w8("hWhoseTurn", 0)

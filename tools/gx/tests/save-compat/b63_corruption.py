@@ -46,7 +46,7 @@ def check(name, cond, detail=""):
 
 def base():
     d = bytearray(V2)
-    S.set_version(d, 4)
+    S.set_version(d, 5)  # the current version (4 until B9.3): no migration at the load
     S.fix_main_sum(d, keyed=True)
     S.set_ext(d, play=GOOD, saved=GOOD)
     return d
@@ -88,7 +88,7 @@ def run(kind):
     gx.settle(stable=20)
     gx.snap("1_loaded")
     check(f"{kind}: no 'file data destroyed' (wSaveFileStatus 2)", gx.r8("wSaveFileStatus") == 2, gx.r8("wSaveFileStatus"))
-    check(f"{kind}: version 4", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4)
+    check(f"{kind}: version 5", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 5)
     play = gx.sram(1, S.A("sGXExtPlay"), S.GX_EXT_SIZE)
     saved = gx.sram(1, S.A("sGXExtSaved"), S.GX_EXT_SIZE)
     csum = gx.sram(1, S.A("sGXExtChecksum"))[0]

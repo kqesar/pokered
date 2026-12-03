@@ -1,11 +1,12 @@
 # Move Tutor, Move Reminder, Move Deleter
 
-Three NPCs in **Mr. Psychic's house** (MR. PSY in the French game; Saffron City = SAFRANIA, south-east house) bring the
+Four NPCs in **Mr. Psychic's house** (MR. PSY in the French game; Saffron City = SAFRANIA, south-east house) bring the
 modern move services to Gen 1:
 
 | NPC | Sprite / position | Service | Cost |
 |-----|-------------------|---------|------|
 | Move Tutor (the MAITRE des ATTAQUES) | Gentleman (2, 1) | Teaches the 27 tutor moves (`CRUNCH` … `ZEN_HEADBUTT`, then `RETURN`, `FRUSTRATION` and `HIDDEN_POWER`) to compatible species | 1500 / 3000 / 5000 ¥ |
+| Move Tutor 2 (B9.12) | Beauty (6, 1) | Teaches the 5 weather and attraction moves (`RAIN_DANCE`, `SUNNY_DAY`, `SANDSTORM`, `SNOWSCAPE`, `ATTRACT`: DANSE PLUIE, ZENITH, TEMPETESABLE, CHUTE NEIGE, ATTRACTION) | 1500 ¥ each |
 | Move Reminder (the RAPPELEUR) | Super Nerd (0, 4) | Re-teaches a level-up move the mon could know at its level | free |
 | Move Deleter (the EFFACEUR) | Gramps (7, 5) | Forgets any move, **HMs included**, as long as one move remains | free |
 
@@ -20,7 +21,7 @@ Code: [engine/events/move_tutor.asm](../engine/events/move_tutor.asm) (section
 
 ```mermaid
 flowchart TD
-    T[Talk to the tutor] --> L[List of the 27 moves with prices<br/>MOVESLISTMENU]
+    T[Talk to a tutor<br/>list 1: 27 moves, list 2: 5 moves] --> L[List of its moves with prices<br/>MOVESLISTMENU]
     L -- B --> Bye
     L -- move --> P{Pay the price?}
     P -- no --> L
@@ -59,6 +60,21 @@ WRAM0 is full, so the lists live in the 30-byte `wBuffer` union, from `wBuffer +
 `FarCopyData` stores its bank byte in `wBuffer + 0` and is called by the list engine's
 callees. A list holds at most 27 moves (count + moves + `$ff`); the tutor's has 27 since Hidden Power ([hidden-power.md](hidden-power.md)): it is full.
 
+### Two lists, one code (B9.12)
+
+Hidden Power filled `wBuffer`, so the five moves of B9.12 could not join list 1. A second NPC, Beauty at (6, 1) next to the
+bookshelf, has its own list. Both NPCs run the same routine, `MoveTutorList`: `MoveTutor` and `MoveTutor2` set `b` = the first
+move of the list, `c` = its length and `hl` = the greeting, and the routine keeps `bc` on the stack (under the saved scroll offset)
+until `MoveTutorBye`, which every path out goes through. A list is a run of consecutive move ids (`CRUNCH`..`HIDDEN_POWER`, then
+`RAIN_DANCE`..`ATTRACT`), so it is filled with a counter, not a table.
+
+The two lists **share** `TutorMovePrices` and `TutorCompatibility`: one row per move from `CRUNCH` (`NUM_TUTOR_ROWS` = 32 = 27 + 5),
+so `CanLearnTutorMove` and `GetItemPrice` are unchanged apart from one thing: `GetItemPrice` took every id from `HM01` ($C4) as a TM, and
+`CHUTE NEIGE` ($C4) and `ATTRACTION` ($C5) now reach it from the tutor list, so it skips that test when `wListMenuID` is `MOVESLISTMENU`
+(2 bytes of ROM0: one `jr z` on the flags of the bank test above it). Tutor 2's greeting: "Pluie, soleil, sable ou neige... Je t'apprends à changer le temps, et à séduire! Tu en veux une?"
+Option set aside: one list of 32 moves in a larger buffer (`wBuffer` is the only one proved safe across the list menu, the party menu
+and `LearnMove`).
+
 ### Reminder list
 
 For the party mon: its level-1 moves (base data, `wMonHMoves`) plus every learnset
@@ -90,7 +106,7 @@ Re-run it whenever species or tutor moves are added (needs `pokemon.csv`,
 `moves.csv`, `pokemon_moves.csv` from
 `https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv`).
 
-Return and Frustration (B5.10) are the last two entries (IDs `$BE`, `$BF`, the TM item IDs
+Return and Frustration (B5.10) are two of the entries (IDs `$BE`, `$BF`, the TM item IDs
 being full). They are in `NEW_MOVES` of `add_moves.py` like the others (added by hand, not by
 `main()`), with one price override in `gen_tutor.py`: **5000 ¥ for Return** (up to 102 power,
 a top-tier move) and **1500 ¥ for Frustration** (strong only on an unhappy mon, so
@@ -105,6 +121,8 @@ Outrage 40, Crunch 35, Shadow Claw 33, Iron Head 32, Dazzling Gleam 30, Dragon P
 29, Dark Pulse 26, Dragonbreath 21, Play Rough 19, Draining Kiss 19, Metal Claw 16,
 Feint Attack 15, Flash Cannon 15, Sweet Kiss 14, X-Scissor 14, Night Slash 12, Dragon
 Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2, Return 186, Frustration 186 (2026-11-16), Hidden Power 186 (2026-12-01, 3000 ¥).
+List 2 (B9.12, 1500 ¥ each, status moves): Rain Dance 144, Sunny Day 148, Sandstorm 52, Snowscape 48 (Snowscape for 17, SV only, or Hail
+for the 31 more of Gen 3-8: Snowscape replaced Hail in the Gen 9 TMs, `ALSO` in `gen_tutor.py`), Attract 174.
 
 ## Pitfalls found while building it
 
@@ -119,6 +137,10 @@ Claw 11, Moonblast 9, Fairy Wind 7, Meteor Mash 2, Return 186, Frustration 186 (
   the command byte prints as a glyph.
 
 ## Test
+
+B9.12: `moves/b912_tutor_list2.py` (list 1 still 27 moves; list 2 = `$C1`-`$C5` with the info box of each in both rule sets and a contact
+sheet; compatibility 144 / 148 / 52 / 48 / 174, species chosen by the table; a Pokémon that cannot learn DANSE PLUIE is refused and
+nothing is paid, one that can pays 1500 and gets it with 5 PP) and `moves/b912_new_moves.py` (`GetItemPrice` in and out of the tutor list).
 
 `tools/gx/tests/move-tutor/c_move_tutor.py` (see `tools/gx/tests/README.md`)
 (video `~/Images/pokemon-gx-tests/move-tutor/c_move_tutor.mp4`): Kadabra learns Shadow Ball (BALL'OMBRE)

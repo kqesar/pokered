@@ -53,6 +53,7 @@ def set_stats():
     gx.w8("wEnemyMonLevel", 100)
     gx.w16("wBattleMonHP", gx.r16("wBattleMonMaxHP"))
     gx.w16("wEnemyMonHP", 900)
+    gx.w8("wEnemyMonItem", 0)           # (the wild RONFLEX holds RESTES since B9.5: it would heal)
     gx.w16("wEnemyMonMaxHP", 900)
     gx.w8("wEnemyMonStatus", 7)         # asleep: it does not act
     gx.w8("wBattleMonStatus", 0)
@@ -252,7 +253,7 @@ for chosen, name in ((RETURN, "Return"), (FRUSTRATION, "Frustration")):
         P = power_of[chosen](happiness)
         lost = 0
         for _ in range(6):
-            seq[:] = [0xC1, 0xFF, chosen]                    # IDs above NUM_ATTACKS are refused, then the chosen
+            seq[:] = [C("NUM_ATTACKS") + 1, 0xFF, chosen]  # IDs above NUM_ATTACKS are refused, then the chosen
             lost = my_turn(0)
             if lost:
                 break

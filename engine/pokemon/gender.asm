@@ -122,6 +122,31 @@ PlacePlayerGender::
 	coord de, 17, 8
 	jr PlaceGenderChar
 
+; B9.10, RIVALITE: e = a battle side (0 the player's active Pokemon, 1 the enemy's) -> the flags of GetGender (carry:
+; genderless, z: female). As the HUD: the player's from its party struct, the enemy's from the DVs it was born with (a
+; Ditto's Transform does not change it). Clobbers a, bc, hl.
+GetBattleMonGender::
+	ld a, e
+	and a
+	jr nz, .enemy
+	ld a, [wPlayerMonNumber]
+	ld hl, wPartyMons
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld a, [hl] ; MON_SPECIES
+	ld bc, MON_DVS
+	add hl, bc
+	jp GetGender
+.enemy
+	ld hl, wEnemyMonDVs
+	ld a, [wEnemyBattleStatus3]
+	bit TRANSFORMED, a
+	jr z, .gotDVs
+	ld hl, wTransformedEnemyMonOriginalDVs
+.gotDVs
+	ld a, [wEnemyMonSpecies2]
+	jp GetGender
+
 ; Status screen, page 1: next to the shiny star (wLoadedMon, wCurPartySpecies)
 StatusScreenGender::
 	ld a, [wCurPartySpecies]

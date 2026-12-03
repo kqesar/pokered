@@ -28,6 +28,7 @@ EndOfBattle:
 	ld a, [wBattleResult]
 	and a
 	jr nz, .resetVariables
+	gxhook HOOK_ABILITY_AFTER_BATTLE ; GX (B9.10): RAMASSAGE
 	ld hl, wTotalPayDayMoney
 	ld a, [hli]
 	or [hl]

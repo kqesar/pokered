@@ -35,6 +35,32 @@ def restart_battle(gx):
     assert gx.battle_menu(), "no battle after a restart"
 
 
+def leave_if_fainted(gx):
+    """EXPLOSION / SELFDESTRUCT (Metronome may pick them: the RNG decides, and the frames the boot takes decide the RNG) faint the player,
+    and the battle waits on "Appeler un autre POKéMON?": answer NON, which runs from the wild battle (the next turn starts a new one)."""
+    if gx.in_battle() and gx.r16("wBattleMonHP") == 0:
+        gx.press("down", after=10)
+        gx.press("a", after=60)
+        gx.settle()
+
+
+def clear_states(gx):
+    """A state left by a picked move (recharge, sleep from Rest, THRASH's lock, a two-turn move...) would skip or replace the next turn."""
+    for st in ("wBattleMonStatus", "wPlayerBattleStatus1", "wPlayerBattleStatus2", "wPlayerBattleStatus3",
+               "wEnemyBattleStatus1", "wEnemyBattleStatus2", "wEnemyBattleStatus3", "wPlayerNumAttacksLeft", "wEnemyNumAttacksLeft"):
+        gx.w8(st, 0)
+
+
+def to_menu(gx):
+    """A picked move can leave the turn on a text (a multi-turn move: THRASH, BIDE...) when the last turn returned: A until the FIGHT menu shows,
+    or the battle is over."""
+    for _ in range(60):
+        if not gx.in_battle() or (gx.on_screen("ATTAQ") and gx.on_screen("FUITE")):
+            break
+        gx.press("a", after=40)
+    gx.tick(10)
+
+
 def box(gx, rows=range(12, 18)):
     return [gx.screen_text(0, r, 20) for r in rows]
 
@@ -119,6 +145,8 @@ def lance_lines(gx, moves, enemy_used=0, enemy_moves=("GROWL",) * 4):
     while the turn plays, polled each frame (a partial line is dropped when a longer one extends it)."""
     gx.w8("wEnemyUsedMove", enemy_used)
     gx.w8("wPlayerUsedMove", 0)
+    gx.w8("wPlayerAbility", 0)   # B9.8: an ability that stops a picked move (VACCIN vs POISON GAS) would hide its box
+    gx.w8("wEnemyAbility", 0)
     for i, m in enumerate(moves):
         gx.w8("wBattleMonMoves", gx.const(m), i)
     for i, m in enumerate(enemy_moves):
@@ -170,12 +198,11 @@ for i in range(16):
     if not gx.in_battle():
         restart_battle(gx)
     gx.w16("wEnemyMonHP", gx.r16("wEnemyMonMaxHP"))
-    # a state left by a picked move (recharge, sleep from Rest, a two-turn move...) would skip the next turn
-    for st in ("wBattleMonStatus", "wPlayerBattleStatus1", "wPlayerBattleStatus2", "wPlayerBattleStatus3",
-               "wEnemyBattleStatus1", "wEnemyBattleStatus2", "wEnemyBattleStatus3"):
-        gx.w8(st, 0)
+    clear_states(gx)
+    to_menu(gx)
     lines = lance_lines(gx, ["METRONOME"])
     stored = gx.stored[0]
+    leave_if_fainted(gx)
     if not gx.in_battle():
         print("   metronome: the battle ended", stored)
         continue      # not counted: the next turn runs in a new battle
@@ -189,8 +216,12 @@ report(acted >= 5 and good == acted, f"Metronome names itself, then the move it 
 gx.snap("05_metronome")
 
 # Mirror Move copies the foe's last move (EMBER): it names itself, then EMBER
+leave_if_fainted(gx)
+to_menu(gx)                  # B9.12: the last Metronome pick may have won the battle (its win text is still up): A until the menu or the map
 if not gx.in_battle():
     restart_battle(gx)
+gx.w16("wEnemyMonHP", gx.r16("wEnemyMonMaxHP"))
+clear_states(gx)
 lines = lance_lines(gx, ["MIRROR_MOVE"], enemy_used=gx.const("EMBER"))
 mirror = (lines, gx.stored)
 print("   mirror move:", mirror)

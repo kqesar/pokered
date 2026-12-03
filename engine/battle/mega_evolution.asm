@@ -166,6 +166,7 @@ MegaIndicatorYText:
 ; MainInBattleLoop, once both moves are chosen and before the order is decided:
 ; the player's mega, then the enemy's (their new Speed counts this turn)
 MegaTurnStart::
+	gxhook HOOK_ABILITY_TURN_START ; GX (B9.10): nobody has moved yet (ANALYSTE), no critical hit waits (COLERIQUE)
 ; a mega that fainted is over (it comes back in its usual form)
 	call IsPlayerMegaFainted
 	jr nc, .playerChoice
@@ -243,7 +244,9 @@ MegaEvolvePlayer:
 	xor a
 	ldh [hWhoseTurn], a
 	ld hl, MegaEvolvedText
-	jp PrintText
+	call PrintText
+	gxhook HOOK_ABILITY_MEGA ; GX: the Mega form's ability (hWhoseTurn = the side)
+	ret
 
 ; [wPlayerMegaForm]: the battle mon's unmodified and current stats from the form's
 ; base stats, with its level, DVs and EVs (its party struct)
@@ -515,7 +518,9 @@ MegaEvolveEnemy:
 	ld a, 1
 	ldh [hWhoseTurn], a
 	ld hl, MegaEvolvedText
-	jp PrintText
+	call PrintText
+	gxhook HOOK_ABILITY_MEGA ; GX: the Mega form's ability (hWhoseTurn = the side)
+	ret
 
 ; as ComputeMegaStats, then copied to the enemy's unmodified and current stats
 ComputeEnemyMegaStats:

@@ -37,6 +37,8 @@ The panel works wherever page 1 opens: party menu, battle (POKéMON > STATS), PC
 Shiny Pokémon are recognisable from their DVs ([shiny.md](shiny.md)): Defense, Speed
 and Special at 10, Attack in {2, 3, 6, 7, 10, 11, 14, 15}.
 
+Page 3 "INFOS" (held item, ball, ability) follows page 2 on **A**: see [status-page3.md](status-page3.md).
+
 ## Implementation
 
 ```mermaid

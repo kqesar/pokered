@@ -11,7 +11,8 @@ pokered.sym.
   - the 25 effects follow index / 5 and index mod 5; the names are those of the plan, fit 8 tiles, terminated,
     capitals without accents; the constants and their order;
   - ZINC ($77) and EVERSTONE ($78) follow SALAMENCITE in every table indexed by item id (names, prices, key item
-    flags, use pointers); names within 13 characters, ZINC 9 800, EVERSTONE a key item.
+    flags, use pointers); names within 13 characters, ZINC 9 800, EVERSTONE 3 000 and not a key item (a held item
+    since B9.3; a key item, price 0, in 7.0-8.0).
 """
 import csv
 import os
@@ -162,8 +163,8 @@ else:
     print("INFO GX_POKEAPI not set: the comparison with PokeAPI's CSV is skipped")
 
 # ---------------------------------------------------------------- items
-check("ZINC = $77 and EVERSTONE = $78, right after SALAMENCITE; NUM_ITEMS = $8D (the 21 mints of B8.4 follow)",
-      (salamencite, zinc, everstone, num_items) == (0x76, 0x77, 0x78, 0x8D), (salamencite, zinc, everstone, num_items))
+check("ZINC = $77 and EVERSTONE = $78, right after SALAMENCITE; NUM_ITEMS = $A1 (the 21 mints of B8.4, the 20 held items of B9.3 follow)",
+      (salamencite, zinc, everstone, num_items) == (0x76, 0x77, 0x78, 0xA1), (salamencite, zinc, everstone, num_items))
 o = off("ItemNames")
 names_it = []
 p = o
@@ -174,10 +175,10 @@ for _ in range(num_items):
 check("ItemNames: DRATTAKITE, ZINC, PIERRE STASE at $76-$78, the mints after (B8.4)", names_it[0x75:0x78] == ["DRATTAKITE", "ZINC", "PIERRE STASE"], names_it[0x75:0x78])
 check("item names fit 13 characters", all(len(n) <= 13 for n in names_it), max(map(len, names_it)))
 price = lambda item: int(rd("ItemPrices", 3, (item - 1) * 3).hex())
-check("prices: ZINC 9800, EVERSTONE 0 (key item); SALAMENCITE unchanged 9800", (price(zinc), price(everstone), price(salamencite)) == (9800, 0, 9800),
+check("prices: ZINC 9800, EVERSTONE 3000 (B9.3); SALAMENCITE unchanged 9800", (price(zinc), price(everstone), price(salamencite)) == (9800, 3000, 9800),
       (price(zinc), price(everstone)))
 flag = lambda item: rd("KeyItemFlags", 1, (item - 1) // 8)[0] >> ((item - 1) % 8) & 1
-check("key item flags: EVERSTONE is a key item, ZINC is not, the Mega stones are", (flag(zinc), flag(everstone), flag(salamencite)) == (0, 1, 1))
+check("key item flags: EVERSTONE (since B9.3) and ZINC are not, the Mega stones are", (flag(zinc), flag(everstone), flag(salamencite)) == (0, 0, 1))
 unusable = sym["UnusableItem"][1]
 ptr = lambda item: rd("ItemUsePtrTable", 2, (item - 1) * 2)
 vit = sym["ItemUseVitamin"][1]

@@ -1,11 +1,13 @@
 """B7.3: a save of any older version becomes version 4 (release ROM, CONTINUE), checked against a Python model.
+Since B9.3 the same load goes on to save v5 (docs/save-v5.md): with no PIERRE STASE at the Day Care (none in these
+fixtures) the v5 step changes no struct, so the model is the v4 one with the version byte V = GX_SAVE_VERSION (5).
 
 The reference is fixtures/v3_14480da6.sav (87 Pokémon: the party with 2 eggs and a fainted one, the current
 box with an egg, the 12 PC boxes of SRAM banks 2 and 3 with 7 more eggs, both Day Care slots, 2 Hall of Fame
 teams, stat exp at 0, 1, 63 503-63 505, 65 025, 65 026, 65 535, 32 Pokémon above 510 EVs once converted).
 
   A. the whole file. The model turns the .sav into the file a v4 build must hold after the load (every struct
-     converted by nature_tools.convert_struct, the version byte 4, the keyed main checksum, the box and
+     converted by nature_tools.convert_struct, the version byte V, the keyed main checksum, the box and
      extension block checksums): after CONTINUE (the migration save is written at once, before any save of
      the player) the cartridge RAM equals it byte for byte, except the bytes listed in ALLOWED (the WRAM
      bytes the load sets for itself, stored again by the save).
@@ -16,7 +18,7 @@ teams, stat exp at 0, 1, 63 503-63 505, 65 025, 65 026, 65 535, 32 Pokémon abov
      and START > SAVE then a reload keeps every struct.
   D. the other versions: the v0, v1 and v2 fixtures and a v3 file with noise in the unused bytes become v4 with
      their stat exp converted, a damaged box (count above 20) is left alone.
-  E. a file of a newer build (version 5) is refused like a damaged one, untouched."""
+  E. a file of a newer build (version V + 1) is refused like a damaged one, untouched."""
 import json
 import os
 import pathlib
@@ -57,7 +59,7 @@ def expected_file(orig, base_stats, keep_ext_play=True):
     saved = S.fpos(1, A("sGXExtSaved"))
     exp[play:play + S.GX_EXT_SIZE] = exp[saved:saved + S.GX_EXT_SIZE]
     exp[S.fpos(1, A("sGXExtChecksum"))] = S.checksum(exp[saved:saved + S.GX_EXT_SIZE])
-    S.set_version(exp, 4)
+    S.set_version(exp, V)
     S.recalc_box_checksums(exp)
     S.fix_main_sum(exp, keyed=True)
     return exp
@@ -92,11 +94,12 @@ def finish(gx, out, rtc_out):
 orig = bytearray(SAV.read_bytes())
 check("the model converts the 87 structs", len(S.structs(orig)) == 87 == len(EXP["mons"]))
 gx = load("b73_v3", SAV, RTC)
+V = gx.const("GX_SAVE_VERSION")  # 5 since B9.3
 BASE = N.rom_base_stats(gx)
 model = expected_file(orig, BASE)
 check("A: CONTINUE reaches the overworld", gx.continue_game())
 gx.settle(stable=20)
-check("A: wGXSaveVersion is GX_SAVE_VERSION (4)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 4,
+check("A: wGXSaveVersion is GX_SAVE_VERSION (5)", gx.r8("wGXSaveVersion") & 0x7F == V == 5,
       gx.r8("wGXSaveVersion"))
 check("A: wSaveFileStatus 2 (good file)", gx.r8("wSaveFileStatus") == 2)
 check("B: every struct of WRAM passes the v4 test", gx.assert_v4_structs())
@@ -176,8 +179,8 @@ ALLOWED |= {S.fpos(1, A("sMainData")) + A("wCurMapTileset") - A("wMainDataStart"
 unexpected = [o for o in diff(got_file, model, 100000) if o not in ALLOWED]
 check("A: the file equals the model byte for byte (except the load's own WRAM bits)", not unexpected,
       [where(o) for o in unexpected[:8]])
-check("A: version 4, keyed checksum, boxes and extension block checksums right",
-      S.version(got_file) == 4 and S.main_sum_kind(got_file) == "keyed" and S.ext_sum_ok(got_file)
+check("A: version 5, keyed checksum, boxes and extension block checksums right",
+      S.version(got_file) == V and S.main_sum_kind(got_file) == "keyed" and S.ext_sum_ok(got_file)
       and S.ext_play(got_file) == S.ext_saved(got_file),
       (S.version(got_file), S.main_sum_kind(got_file)))
 check("A: every struct of the file (party, boxes, Day Care 1 and 2) passes the v4 test",
@@ -194,7 +197,7 @@ check("A: the PC boxes: only structs changed (names, counts, species lists are t
 gx = load("b73_v3_again", out, out_rtc)
 check("C: CONTINUE on the migrated file", gx.continue_game())
 gx.settle(stable=20)
-check("C: version 4, v4 structs", gx.r8("wGXSaveVersion") & 0x7F == 4 and gx.assert_v4_structs())
+check("C: version 5, v4 structs", gx.r8("wGXSaveVersion") & 0x7F == V and gx.assert_v4_structs())
 saved_before = {(l, i): r for l, i, r in S.structs(got_file)}
 out2, rtc2 = TMP / "again.sav", TMP / "again.rtc"
 again = finish(gx, out2, rtc2)
@@ -209,8 +212,8 @@ gx.settle(stable=20)
 check("C: START > SAUVER", gx.save_game())
 out3, rtc3 = TMP / "saved.sav", TMP / "saved.rtc"
 saved = finish(gx, out3, rtc3)
-check("C: after a normal save: keyed checksum, version 4, the same 87 structs (a v4 struct is never converted twice)",
-      S.main_sum_kind(saved) == "keyed" and S.version(saved) == 4
+check("C: after a normal save: keyed checksum, version 5, the same 87 structs (a v4 struct is never converted twice)",
+      S.main_sum_kind(saved) == "keyed" and S.version(saved) == V
       and {(l, i): r for l, i, r in S.structs(saved)} == saved_before, S.main_sum_kind(saved))
 gx = load("b73_v3_reload", out3, rtc3)
 check("C: reload", gx.continue_game())
@@ -227,7 +230,7 @@ def migrated(label, data, rtc, boxes_ok=True):
     g = load(f"b73_{label}", path, rtc)
     check(f"D {label}: CONTINUE reaches the overworld", g.continue_game())
     g.settle(stable=20)
-    check(f"D {label}: wGXSaveVersion 4, WRAM structs are v4", g.r8("wGXSaveVersion") & 0x7F == 4 and g.assert_v4_structs())
+    check(f"D {label}: wGXSaveVersion 5, WRAM structs are v4", g.r8("wGXSaveVersion") & 0x7F == V and g.assert_v4_structs())
     o, r = TMP / f"{label}_out.sav", TMP / f"{label}_out.rtc"
     return finish(g, o, r)
 
@@ -235,7 +238,7 @@ def migrated(label, data, rtc, boxes_ok=True):
 for label, name, rtc in (("v0", "b54ff977.sav", None), ("v2", "v2_205ed4d4.sav", FIX / "v2_205ed4d4.rtc")):
     src = bytearray((FIX / name).read_bytes())
     res = migrated(label, src, rtc)
-    check(f"D {label}: file version 4, keyed checksum", S.version(res) == 4 and S.main_sum_kind(res) == "keyed")
+    check(f"D {label}: file version 5, keyed checksum", S.version(res) == V and S.main_sum_kind(res) == "keyed")
     check(f"D {label}: every struct of the file is v4 and equals the model of the old one",
           [N.convert_struct(r) for _, _, r in S.structs(src)] == [r for _, _, r in S.structs(res)]
           or all(N.is_v4(r) for _, _, r in S.structs(res)),
@@ -250,8 +253,8 @@ src = bytearray((FIX / "v2_205ed4d4.sav").read_bytes())
 S.set_version(src, 1)
 S.fix_main_sum(src)
 res = migrated("v1", src, FIX / "v2_205ed4d4.rtc")
-check("D v1: version 4 and the EVs follow the model",
-      S.version(res) == 4 and all(N.convert_struct(a[2])[17:27] == b[2][17:27] for a, b in zip(S.structs(src), S.structs(res))))
+check("D v1: version 5 and the EVs follow the model",
+      S.version(res) == V and all(N.convert_struct(a[2])[17:27] == b[2][17:27] for a, b in zip(S.structs(src), S.structs(res))))
 
 # noise in the unused bytes of bank 1 (after the extension block), a damaged box (count 21) left alone
 noisy = bytearray(orig)
@@ -268,11 +271,11 @@ check("D v3 + a damaged box (count 21): left alone, the others converted",
 
 # E: a file of a newer build is refused, byte for byte unchanged
 newer = bytearray(got_file)
-S.set_version(newer, 5)
+S.set_version(newer, V + 1)
 S.fix_main_sum(newer, keyed=True)
-path = TMP / "v5.sav"
+path = TMP / "v6.sav"
 path.write_bytes(bytes(newer))
-gx = load("b73_v5", path, out_rtc)
+gx = load("b73_v6", path, out_rtc)
 gx.encounters = False
 gx.tick(500)  # logo, title screen
 for _ in range(40):  # A through the title screen, until the main menu has run TryLoadSaveFile
@@ -281,9 +284,9 @@ for _ in range(40):  # A through the title screen, until the main menu has run T
     gx.press("a", after=40)
 gx.tick(30)
 gx.snap("refused")
-check("E: version 5: the file is refused like a damaged one (wSaveFileStatus 1)", gx.r8("wSaveFileStatus") == 1, gx.r8("wSaveFileStatus"))
+check("E: version 6: the file is refused like a damaged one (wSaveFileStatus 1)", gx.r8("wSaveFileStatus") == 1, gx.r8("wSaveFileStatus"))
 check("E: no CONTINUE entry", not gx.on_screen("CONTINUE"))
-refused = finish(gx, TMP / "v5_out.sav", TMP / "v5_out.rtc")
+refused = finish(gx, TMP / "v6_out.sav", TMP / "v6_out.rtc")
 d5 = diff(refused, newer, 100000)
 check("E: the refused file is untouched", not d5, [where(o) for o in d5[:6]])
 

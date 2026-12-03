@@ -203,4 +203,9 @@ Moves:
 	move RETURN,       NO_ADDITIONAL_EFFECT,           1, NORMAL,      100, 20
 	move FRUSTRATION,  NO_ADDITIONAL_EFFECT,           1, NORMAL,      100, 20
 	move HIDDEN_POWER, NO_ADDITIONAL_EFFECT,          60, NORMAL,      100, 15
+	move RAIN_DANCE,   WEATHER_EFFECT,               0, WATER,       100,  5
+	move SUNNY_DAY,    WEATHER_EFFECT,               0, FIRE,        100,  5
+	move SANDSTORM,    WEATHER_EFFECT,               0, ROCK,        100, 10
+	move SNOWSCAPE,    WEATHER_EFFECT,               0, ICE,         100, 10
+	move ATTRACT,      ATTRACT_EFFECT,               0, NORMAL,      100, 15
 	assert_table_length NUM_ATTACKS

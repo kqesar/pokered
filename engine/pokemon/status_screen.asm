@@ -520,7 +520,7 @@ ENDC
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
 	call Delay3
-	call WaitForTextScrollButtonPress
+	gxhook HOOK_STATUS_PAGE3 ; GX: waits for A / B; A shows page 3 (INFOS)
 	pop af
 	ldh [hTileAnimations], a
 	ld hl, wStatusFlags2

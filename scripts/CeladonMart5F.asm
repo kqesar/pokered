@@ -22,7 +22,7 @@ CeladonMart5FCurrentFloorSignText:
 	text_far _CeladonMart5FCurrentFloorSignText
 	text_end
 
-; GX: the mints (docs/natures.md, Mints), on sale once the League is beaten. The stock is the 21 mints in one shop
+; GX: the mints (docs/natures.md, Mints), on sale once the League is beaten. The stock is the 21 mints and 3 held items (EXPERT_BELT, LIFE_ORB, SHELL_BELL) in one shop
 ; (wItemList was made for it): this does what DisplayPokemartDialogue does for a TX_SCRIPT_MART text, after a check.
 CeladonMart5FMintClerkText:
 	text_asm
@@ -46,4 +46,4 @@ CeladonMart5FMintClerkNotYetText:
 	text_end
 
 CeladonMart5FMintStock:
-	script_mart MINT_LONELY, MINT_BRAVE, MINT_ADAMANT, MINT_NAUGHTY, MINT_BOLD, MINT_RELAXED, MINT_IMPISH, MINT_LAX, MINT_TIMID, MINT_HASTY, MINT_SERIOUS, MINT_JOLLY, MINT_NAIVE, MINT_MODEST, MINT_MILD, MINT_QUIET, MINT_RASH, MINT_CALM, MINT_GENTLE, MINT_SASSY, MINT_CAREFUL
+	script_mart MINT_LONELY, MINT_BRAVE, MINT_ADAMANT, MINT_NAUGHTY, MINT_BOLD, MINT_RELAXED, MINT_IMPISH, MINT_LAX, MINT_TIMID, MINT_HASTY, MINT_SERIOUS, MINT_JOLLY, MINT_NAIVE, MINT_MODEST, MINT_MILD, MINT_QUIET, MINT_RASH, MINT_CALM, MINT_GENTLE, MINT_SASSY, MINT_CAREFUL, EXPERT_BELT, LIFE_ORB, SHELL_BELL ; GX (B9.6): + the 3 held items that wait for the League

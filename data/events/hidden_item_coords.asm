@@ -59,5 +59,7 @@ HiddenItemCoords:
 	hidden_item VERMILION_CITY,                14,  11
 	hidden_item CERULEAN_CITY,                 15,   8
 	hidden_item ROUTE_4,                       40,   3
+	hidden_item SEAFOAM_ISLANDS_B1F,            3,   2 ; GX (B9.6): POUDRE CLAIRE
+	hidden_item CELADON_DINER,                  5,   5 ; GX (B9.6): RESTES
 	assert_max_table_length MAX_HIDDEN_ITEMS
 	db -1 ; end

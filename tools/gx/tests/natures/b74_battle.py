@@ -97,7 +97,7 @@ def run(label, values, state, read=(), regs=None):
 def wild(nature, sp, level, dv=(0x5A, 0xC3)):
     state = [("wIsInBattle", 1, 0), ("wCurOpponent", C(sp), 0), ("wEnemyBattleStatus3", 0, 0), ("wCurEnemyLevel", level, 0),
              ("wEnemyMonSpecies2", C(sp), 0), ("wEnemyMonNature", 0xFF, 0)]
-    snap, r, _ = run("LoadEnemyMonData", [dv[0], dv[1], nature], state, read=("wEnemyMonNature",))
+    snap, r, _ = run("LoadEnemyMonData", [dv[0], dv[1], nature, 0], state, read=("wEnemyMonNature",))  # 0: the ability slot draw (B9.3)
     return snap
 
 
@@ -107,7 +107,7 @@ for sp, level in (("PIDGEY", 12), ("ALAKAZAM", 50)):
     for n in range(25):
         snap = wild(n, sp, level)
         want, _ = model(C(sp), level, snap["DVs"], [0] * 6, MARK | n)
-        if snap["wEnemyMonNature"] != MARK | n or snap["stats"] != want:
+        if snap["wEnemyMonNature"] & 0x9F != MARK | n or not snap["wEnemyMonNature"] >> 5 & 3 or snap["stats"] != want:  # (bits 5-6: the slot)
             bad.append((sp, n, hex(snap["wEnemyMonNature"]), snap["stats"], want))
 check("W: LoadEnemyMonData, 25 natures x PIDGEY 12 / ALAKAZAM 50: the 5 enemy stats = the model (no EVs, the nature drawn)", not bad, bad[:2])
 bad = []

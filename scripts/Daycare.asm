@@ -8,8 +8,8 @@ Daycare_TextPointers:
 
 ; Both keepers run the same code (the macro below) with their own texts; the old woman's
 ; script swaps the two Day Care slots around it (SwapDayCareSlots, docs/breeding.md).
-; \1 = Gentleman | Granny, \2 = where the script ends, \3 = the mask of her / his PIERRE STASE bit
-; (sGXBreedFlags, B7.7).
+; \1 = Gentleman | Granny, \2 = where the script ends. A PIERRE STASE is a held item since B9.6: the item
+; travels with the Pokémon (MoveMon copies the whole struct), the keepers ask nothing.
 MACRO daycare_keeper
 	call SaveScreenTilesToBuffer2
 	ld a, [wDayCareInUse]
@@ -61,8 +61,6 @@ MACRO daycare_keeper
 	call RemovePokemon
 	ld a, [wCurPartySpecies]
 	call PlayCry
-	ld e, \3
-	callfar AskEverstone ; GX (B7.7): the PIERRE STASE goes to this parent, or not
 	ld hl, .ComeSeeMeInAWhileText
 	jp .done
 
@@ -168,8 +166,6 @@ MACRO daycare_keeper
 	jp .leaveMonInDayCare
 
 .enoughMoney
-	ld e, \3
-	callfar ReleaseEverstone ; GX (B7.7): the mon leaves with its PIERRE STASE
 	xor a
 	ld [wDayCareInUse], a
 	ld hl, wDayCareNumLevelsGrown
@@ -287,7 +283,7 @@ ENDM
 
 DaycareGentlemanText:
 	text_asm
-	daycare_keeper Gentleman, DaycareGentlemanEnd, 1 << BIT_BREED_EVERSTONE_SLOT1
+	daycare_keeper Gentleman, DaycareGentlemanEnd
 
 DaycareGentlemanEnd:
 	farcall BreedingUpdate ; GX: a new pair can breed, an emptied slot stops it
@@ -296,7 +292,7 @@ DaycareGentlemanEnd:
 DaycareGrannyText:
 	text_asm
 	farcall EnterGrannySlot ; slot 2 plays slot 1's part
-	daycare_keeper Granny, DaycareGrannyEnd, 1 << BIT_BREED_EVERSTONE_SLOT2
+	daycare_keeper Granny, DaycareGrannyEnd
 
 DaycareGrannyEnd:
 	farcall SwapDayCareSlots

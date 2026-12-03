@@ -5,7 +5,8 @@ The icon's two shades (light, dark) take colours 1-2 of the palette, which are t
 battle palette's; colours 0 and 3 (transparent, black outline) stay the PAL_* ones.
 
 Checks: the ROM table byte for byte (196 internal indexes, 4 colours each); the follower's palette 6
-for all 193 species, normal and shiny (colours 0-3); the shiny colours differ from the normal ones;
+for all 193 species, normal and shiny (colours 0-3); no species has a shiny pair (nearly) equal to the
+normal one, and a shiny MEWTWO lead really shows other colours than a normal one;
 day / morning / night: the filter applies on the species' colours (and the screen shows them);
 the RED and YELLOW styles keep the classic palette; palette 6 is right again after the START menu,
 the party menu, a battle, a map change (fly) and a new lead; the party menu icons: palette N holds
@@ -83,8 +84,14 @@ check("the ROM table is the generated one: 196 internal indexes x 4 colours (lig
 check("193 species in the table", len(species) == 193, len(species))
 dark_ones = [n for (i, n) in species if any(luminance(pack(*c)) < 8 for c in (rows[i - 1][0:3], rows[i - 1][3:6], rows[i - 1][6:9], rows[i - 1][9:12]))]
 check("every species has body colours that stay readable on the black outline (luminance >= 8 of 31)", not dark_ones, dark_ones)
-diff = [n for (i, n) in species if rows[i - 1][0:6] != rows[i - 1][6:12]]
-check("the shiny colours differ from the normal ones (every species but a few)", len(diff) >= 180, (len(diff), sorted(set(n for _, n in species) - set(diff))))
+# species whose real shiny is (nearly) the same as the normal one: name -> why. None so far:
+# gen_follower_palettes.py takes the shiny colour from the part that changes when the sample does not.
+SAME_SHINY = {}
+SHINY_GAP = 7  # as in the generator: sum of |d| over the 6 channels of both shades must reach it
+gap = lambda row: sum(abs(a - b) for a, b in zip(row[0:6], row[6:12]))
+close = sorted((gap(rows[i - 1]), n) for (i, n) in species if gap(rows[i - 1]) < SHINY_GAP and n not in SAME_SHINY)
+check(f"every species has a visibly different shiny pair (sum of |d| >= {SHINY_GAP} of 31, or whitelisted)", not close, close)
+check("the whitelist holds only existing species", set(SAME_SHINY) <= {n for _, n in species}, sorted(SAME_SHINY))
 
 # ---------------------------------------------------------------- the follower, every species
 gx.caption = "Every species"
@@ -110,6 +117,11 @@ for idx, name in species:
             bad.append((name, shiny, [hex(w) for w in got]))
 check("palette 6 = [PAL_* transparent, light, dark, PAL_* black] for the 193 species, normal and shiny", not bad, bad[:3])
 check("the shiny flag follows the DVs", bool(gx.r8("wFollowerFlags") >> C("BIT_FOLLOWER_SHINY") & 1))
+
+# MEWTWO: the body does not change in the shiny, its tail does: the follower must still look shiny
+plain, shiny_pal = lead_palette(C("MEWTWO"), False), lead_palette(C("MEWTWO"), True)
+check("MEWTWO: a shiny lead's follower palette differs from a normal one's", plain[1:3] != shiny_pal[1:3],
+      ([hex(w) for w in plain], [hex(w) for w in shiny_pal]))
 
 # a few the user named: green Bulbasaur, green Caterpie, brown Pidgey, yellow Pikachu
 def hue_name(w):

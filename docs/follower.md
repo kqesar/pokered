@@ -163,6 +163,25 @@ pixels in `overworld_shiny.pal`. Then:
 - a body colour darker than a luminance of 75 is scaled up (it would vanish on the black outline);
 - when both shades are the same colour (closer than 40), the dark one is shaded to 74 % so
   the sprite keeps two tones;
+- **a shiny that must show** (`distinct_shiny`): the sampled shiny pair is often the same as the
+  normal one, because the sampled pixels are a part whose colour does not change in the shiny
+  (Mewtwo's body; its tail is what turns green) or the dark shade collapses to the outline. When the
+  gap between the two pairs (sum of |dRGB| over the 4 colours, in 0-31 units) is under `SHINY_GAP`
+  (7), the shiny *dark* shade becomes the shiny colour of the overworld palette entry that changes
+  most between `overworld_normal.pal` and `overworld_shiny.pal` (near-blacks excluded), and only if
+  that widens the gap. The normal colours never change. 27 species were concerned (Rhydon, Scyther,
+  Hitmonchan, Igglybuff, Seel, Diglett, Venonat, Omanyte, Omastar, Flareon, Jolteon, Paras, Blissey,
+  Primeape, Dugtrio, Mewtwo, Aron, Lairon, Clefable, Happiny, Magnemite, Rhyperior, Charmander,
+  Electivire, Magmortar, Leafeon, Glaceon): all have a different shiny in the games, so none needs
+  to be whitelisted. `SHINY_OVERRIDES` hand-sets the shiny colours where the pick was ugly or too
+  weak: Blissey (the pick was a flat grey, now magenta), Paras and Charmander (gold and yellow-orange;
+  the sampled change was a slightly redder or lighter orange), and, with *both* shades set, the species
+  that stayed too close to the normal one at 1x size (Mewtwo, Flareon, Jolteon, Primeape, Magnemite,
+  Seel, Glaceon, Clefable, Happiny, Leafeon), from the colours of GX's battle shiny so that follower and
+  battle agree (Mewtwo pale green, Jolteon lime, Flareon burnt orange, Magnemite dull gold, Seel pale
+  pink, Glaceon and Happiny lavender; Primeape golden brown and olive). The battle shiny palettes
+  (`ShinyPalettes`) were not used: they colour the battle sprite's two middle colours, which are not
+  the icon's two shades, so they would need the same per-species alignment.
 - `OVERRIDES` fixes what the alignment gets wrong, by palette index of the source sprite (the
   shiny colour follows for free) or by an RGB: 20 species (Bulbasaur, whose light shade
   caught the red of the eyes, and Caterpie, Magikarp, Cubone, Scyther, Blastoise, Mr. Mime,
@@ -172,7 +191,8 @@ pixels in `overworld_shiny.pal`. Then:
 `--sheet FILE` (all species: the source sprite, then old icon, old back view, new icon, new
 back view, ×4 on the grass colour), `--shiny-sheet`, `--night-sheet` (a rough night filter),
 `--only a,b` and `--coverage` make the review sheets: `b69_colours_sheet.png`,
-`b69_shiny_sheet.png`, `b69_night_sheet.png` in `~/Images/pokemon-gx-tests/follower/`.
+`b69_shiny_sheet.png`, `b69_night_sheet.png` in `~/Images/pokemon-gx-tests/follower/`
+(`--night-shiny-sheet` is the shiny colours under the night filter).
 
 **Used by the views (B6.8b).** One palette serves every frame of a species, so the view
 reducer maps each source pixel to the nearest of the table's colours (light, dark, black), not
@@ -351,7 +371,8 @@ then behind); after a battle (same cell, colors back).
 
 `tools/gx/tests/follower/b69_follower_colours.py`: the ROM table byte for byte; every
 species (193, normal and shiny): palette 6 = the `PAL_*` transparent colour, the table's two
-colours, the `PAL_*` black; the shiny colours differ from the normal ones; Bulbasaur, Caterpie,
+colours, the `PAL_*` black; no species has a shiny pair within `SHINY_GAP` of the normal one (unless whitelisted
+with a reason, none today); a shiny Mewtwo lead shows other colours than a normal one; Bulbasaur, Caterpie,
 Squirtle, Ivysaur, Pidgey and Pikachu have the colours the players know; day, morning and
 night (the filter on the species' colours, on screen), shiny at night; the RED and YELLOW
 styles keep the classic palette; palette 6 again after the bag, the party menu, OPTION, a

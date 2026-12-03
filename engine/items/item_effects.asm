@@ -158,6 +158,29 @@ ItemUsePtrTable:
 	dw ItemUseVitamin   ; MINT_GENTLE
 	dw ItemUseVitamin   ; MINT_SASSY
 	dw ItemUseVitamin   ; MINT_CAREFUL
+; GX (B9.3): the held items. Only the 3 berries are used from the bag (like a POTION, 30 HP, a FULL_HEAL);
+; the others are held (B9.6) and act in battle (B9.5)
+	dw UnusableItem    ; LEFTOVERS
+	dw ItemUseMedicine ; BERRY
+	dw ItemUseMedicine ; GOLD_BERRY
+	dw ItemUseMedicine ; MIRACLEBERRY
+	dw UnusableItem    ; FOCUS_BAND
+	dw UnusableItem    ; QUICK_CLAW
+	dw UnusableItem    ; SCOPE_LENS
+	dw UnusableItem    ; BRIGHTPOWDER
+	dw UnusableItem    ; EXPERT_BELT
+	dw UnusableItem    ; LIFE_ORB
+	dw UnusableItem    ; SHELL_BELL
+	dw UnusableItem    ; LIGHT_BALL
+	dw UnusableItem    ; LUCKY_PUNCH
+	dw UnusableItem    ; STICK
+	dw UnusableItem    ; THICK_CLUB
+	dw UnusableItem    ; METAL_POWDER
+	dw UnusableItem    ; LUCKY_EGG
+	dw UnusableItem    ; AMULET_COIN
+	dw UnusableItem    ; SMOKE_BALL
+	dw UnusableItem    ; SOOTHE_BELL
+	ASSERT @ - ItemUsePtrTable == 2 * NUM_ITEMS, "ItemUsePtrTable: one entry per item"
 
 ItemUseBall:
 
@@ -185,6 +208,8 @@ ItemUseBall:
 .canUseBall
 	xor a
 	ld [wCapturedMonSpecies], a
+	ld a, [wCurItem]
+	ld [wCaptureBall], a ; GX: the ball of the Pokémon, read by GetNewMonBall (B9.7)
 
 	ld a, [wBattleType]
 	cp BATTLE_TYPE_SAFARI
@@ -932,8 +957,14 @@ ItemUseMedicine:
 	jr z, ItemUseMedicine ; if so, force another choice
 .checkItemType
 	ld a, [wCurItem]
+	cp MIRACLEBERRY
+	jr z, .cureStatusAilment ; GX (B9.3): a FULL_HEAL (the last case below)
+	cp BERRY
+	jr z, .healHP ; GX: +10 HP (.notUsingSoftboiled2)
+	cp GOLD_BERRY
+	jr z, .healHP ; GX: +30 HP
 	cp ZINC
-	jp nc, .useVitamin ; ZINC and the mints (EVERSTONE and the mega stones are unusable); they come after the items of the Gen 1 table, so before the Revive test
+	jp nc, .useVitamin ; ZINC and the mints (EVERSTONE, the mega stones and the held items but the berries above are unusable); they come after the items of the Gen 1 table, so before the Revive test
 	cp REVIVE
 	jr nc, .healHP ; if it's a Revive or Max Revive
 	cp FULL_HEAL
@@ -1152,6 +1183,12 @@ ItemUseMedicine:
 	jr .addHealAmount
 .notUsingSoftboiled2
 	ld a, [wCurItem]
+	cp BERRY
+	ld b, 10 ; GX (B9.3): Berry heal amount (Gen 2)
+	jr z, .addHealAmount
+	cp GOLD_BERRY
+	ld b, 30 ; GX: Gold Berry heal amount
+	jr z, .addHealAmount
 	cp SODA_POP
 	ld b, 60 ; Soda Pop heal amount
 	jr z, .addHealAmount
@@ -1277,6 +1314,8 @@ ItemUseMedicine:
 	jr c, .playStatusAilmentCuringSound
 	cp FULL_HEAL
 	jr z, .playStatusAilmentCuringSound
+	cp MIRACLEBERRY
+	jr z, .playStatusAilmentCuringSound ; GX (B9.3): the FULL_HEAL text, not the HP bar
 	ld a, SFX_HEAL_HP
 	call PlaySoundWaitForCurrent
 	ldh a, [hUILayoutFlags]
@@ -1349,8 +1388,8 @@ ItemUseMedicine:
 	cp RARE_CANDY
 	jp z, .useRareCandy
 	cp FIRST_MINT
-	ASSERT LAST_MINT == NUM_ITEMS, "an item after the last mint would be read as a mint: bound .useMint"
-	jr nc, .useMint ; every usable item from FIRST_MINT up is a mint (the mints are the last items)
+	jr nc, .useMint ; every item from FIRST_MINT up that gets here is a mint: the items after them are UnusableItem
+	                ; or berries, which .checkItemType sends elsewhere (save-compat/b93_layout.py checks ItemUsePtrTable)
 	push hl
 	ld d, h
 	ld e, l ; (callfar overwrites hl)
@@ -2785,8 +2824,9 @@ IsKeyItem_::
 	push af
 	ld hl, KeyItemFlags
 	ld de, wBuffer
-	ld bc, 18 ; GX: 18 bytes since the mints
-	ASSERT 18 >= (NUM_ITEMS + 7) / 8
+	ld bc, (NUM_ITEMS + NUM_FLOORS + 7) / 8 ; GX: 22 bytes since the held items (B9.3), the floors included
+	ASSERT (NUM_ITEMS + NUM_FLOORS + 7) / 8 <= 30, "KeyItemFlags must fit in wBuffer"
+	ASSERT FLOOR_B4F == NUM_ITEMS + NUM_FLOORS && FLOOR_B4F < HM01
 	call CopyData
 	pop af
 	dec a
@@ -2968,7 +3008,7 @@ SendNewMonToBox:
 	inc de
 	dec b
 	jr nz, .evLoop
-	callfar WriteEnemyMonNature ; the nature byte of the Pokémon fought or given, then 3 zeros (de is kept)
+	callfar WriteEnemyMonNature ; the nature byte of the Pokémon fought or given (its slot too), item, ball, 0 (de is kept)
 	inc de
 	inc de
 	inc de

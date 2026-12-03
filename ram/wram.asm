@@ -1187,7 +1187,7 @@ wExpAmountGained:: dw
 wGainBoostedExp:: db
 ENDU
 
-; GX: wItemList holds 22 items (MAX_ITEM_LIST_LENGTH: the 21 mints of one clerk) and shares the 28 bytes of the Gym statue text (the names
+; GX: wItemList holds 24 items (MAX_ITEM_LIST_LENGTH: the 21 mints and the 3 items of one clerk) and shares the 28 bytes of the Gym statue text (the names
 ; are copied when the Gym map loads, and in Viridian every frame of the map script; no wItemList user
 ; (marts, elevators, badge house) exists in a Gym, a list put in a Gym would garble the statue text); the 16 bytes that
 ; wItemList used to take stay unused here, so that no later address moves.
@@ -1208,7 +1208,25 @@ wLinkGXPartner:: db
 ; extension block, else LINK_OLD_LAST_MOVE. Set by EncodeLinkParty / DecodeLinkParties. A Pokémon with a move
 ; above it is not traded and blocks a link battle; Metronome picks no move above it in a link battle. Not saved.
 wLinkSharedLastMove:: db
-	ds 14 ; free (GX)
+; GX (Batch 9, docs/batch9-plan.md "WRAM"): the 14 bytes 8.0 left free here, all declared by B9.3 (11 named, 3
+; free) so that the later steps of the batch never edit this file. Not saved; each step clears its own bytes
+; where the plan says.
+wBattleMonItem:: db      ; B9.5: the held item of the player's active Pokémon (0 = none)
+wEnemyMonItem:: db       ; B9.5: the enemy's; for a wild Pokémon the only copy, which goes into it when caught
+wPlayerAbility:: db      ; B9.8: the effective ability of the player's active Pokémon, 0 when abilities are off
+wEnemyAbility:: db       ; B9.8: the enemy's
+; Bit allocation (the BIT_BATTLE_* constants of constants/battle_constants.asm; the later steps take new bytes, never these bits):
+;   wBattleGXFlags  0-1 TORCHE (B9.8), 2-3 DELESTAGE (B9.10), 4 PIECE RUNE (B9.5), 5-7 entry waits and failure text (B9.8): FULL
+;   wBattleGXFlags2 0-3 the berry each side ate (B9.8), 4-5 side has loaded a move (ANALYSTE, B9.10), 6 COLERIQUE (B9.10), 7 free
+;   (B9.13's "arrived" bits move to wBattleGXFlags3 and B9.14's to wBattleGXFlags4, declared by their steps right after wBattleWeather)
+wBattleGXFlags:: db      ; B9.5 / B9.8 / B9.10: Flash Fire, Unburden (each side), Amulet Coin, entry waits, failure text: no bit left
+wBattleGXFlags2:: db     ; B9.8 / B9.10: the berry each side ate (Harvest, bits 0-3), moved this turn (4-5), critical hit taken (6); bit 7 free
+wLinkSharedLastItem:: db ; B9.9: the last item ID both cable partners know (0: a partner older than 9.0)
+wCaptureBall:: db        ; B9.7: the ball ItemUseBall threw; wCurItem does not survive until GetNewMonBall (a union with wCurPartySpecies), which uses it up
+wBattleWeather:: db      ; B9.13 (docs/batch9-abilities-complete.md): the weather, its turns; cleared at battle start
+wBattleGXFlags3:: db     ; B9.13: bit 0-1 the side's Pokémon came in after the start of the turn (weather); cleared at battle start
+wBattleGXFlags4:: db     ; B9.14: bounce in progress, GAZ INHIBIT. announced (each side); cleared at battle start
+	ds 3 ; free (GX): left for Johto
 
 wListPointer:: dw
 

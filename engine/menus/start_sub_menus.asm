@@ -35,6 +35,11 @@ StartMenu_Pokemon::
 	call DisplayTextBoxID ; display pokemon menu options
 	ld hl, wFieldMoves
 	lb bc, 2, 12 ; max menu item ID, top menu item Y
+	ld a, [wWhichPokemon]
+	call IsPartyMonEgg
+	jr z, .noObjectEntry
+	lb bc, 3, 10 ; GX (B9.6): OBJET, one more entry, one more row up (an egg has none)
+.noObjectEntry
 	ld e, 5
 .adjustMenuVariablesLoop
 	dec e
@@ -71,19 +76,31 @@ StartMenu_Pokemon::
 	ld a, [wMaxMenuItem]
 	ld b, a
 	ld a, [wCurrentMenuItem] ; menu selection
+	ld c, a
 	cp b
 	jp z, .exitMenu ; if the player chose Cancel
 	dec b
+	ld a, [wWhichPokemon]
+	call IsPartyMonEgg ; GX (B9.6): below RETOUR comes OBJET, except for an egg
+	jr z, .noObjectChoice
+	ld a, c
+	cp b
+	jr z, .choseObject
+	dec b
+.noObjectChoice
+	ld a, c
 	cp b
 	jr z, .choseSwitch
 	dec b
 	cp b
 	jp z, .choseStats
-	ld c, a
 	ld b, 0
 	ld hl, wFieldMoves
 	add hl, bc
 	jp .choseOutOfBattleMove
+.choseObject
+	callfar HeldItemMenu ; GX (B9.6): DONNER / PRENDRE
+	jp StartMenu_Pokemon ; (the bag and the texts redraw the screen: start the party menu again)
 .choseSwitch
 	ld a, [wPartyCount]
 	cp 2 ; is there more than one pokemon in the party?

@@ -164,6 +164,8 @@ MainInBattleLoop:
 	ld a, [hli]
 	or [hl] ; is enemy mon HP 0?
 	jp z, HandleEnemyMonFainted ; if enemy mon HP is 0, jump
+	gxhook HOOK_WEATHER_TICK ; GX: the weather's end of turn; carry = a Pokemon fainted: back to the HP checks
+	jr c, MainInBattleLoop
 	call SaveScreenTilesToBuffer1
 	xor a
 	ld [wFirstMonsNotOutYet], a
@@ -249,7 +251,7 @@ MainInBattleLoop:
 .specialMoveNotUsed
 	callfar SwitchEnemyMon
 .noLinkBattle
-	callfar MegaTurnStart ; GX: Mega Evolution before the moves
+	callfar WeatherTurnStart ; GX: Mega Evolution before the moves (MegaTurnStart), then the weather tick becomes pending
 	ld a, [wPlayerSelectedMove]
 	cp QUICK_ATTACK
 	jr nz, .playerDidNotUseQuickAttack
@@ -273,6 +275,11 @@ MainInBattleLoop:
 	cp COUNTER
 	jr z, .playerMovesFirst ; if enemy used Counter and player didn't
 .compareSpeed
+	gxhook HOOK_HELD_QUICK_CLAW ; GX: VIVE GRIFFE, a = 0 none, 1 the player first, 2 the enemy
+	dec a
+	jr z, .playerMovesFirst
+	dec a
+	jr z, .enemyMovesFirst
 	ld de, wBattleMonSpeed ; player speed value
 	ld hl, wEnemyMonSpeed ; enemy speed value
 	ld c, $2
@@ -308,6 +315,10 @@ MainInBattleLoop:
 .AIActionUsedEnemyFirst
 	call HandlePoisonBurnLeechSeed
 	jp z, HandleEnemyMonFainted
+	ld hl, wBattleMonHP ; GX (B9.10): SUINTEMENT's Leech Seed can have knocked the seeder (the player) out
+	ld a, [hli]
+	or [hl]
+	jp z, HandlePlayerMonFainted
 	call DrawHUDsAndHPBars
 	call ExecutePlayerMove
 	ld a, [wEscapedFromBattle]
@@ -331,6 +342,10 @@ MainInBattleLoop:
 	jp z, HandleEnemyMonFainted
 	call HandlePoisonBurnLeechSeed
 	jp z, HandlePlayerMonFainted
+	ld hl, wEnemyMonHP ; GX (B9.10): the same for the seeder on the enemy side
+	ld a, [hli]
+	or [hl]
+	jp z, HandleEnemyMonFainted
 	call DrawHUDsAndHPBars
 	ld a, $1
 	ldh [hWhoseTurn], a
@@ -359,6 +374,8 @@ HandlePoisonBurnLeechSeed:
 	ld hl, wEnemyMonHP
 	ld de, wEnemyMonStatus
 .playersTurn
+	gxhook HOOK_ABILITY_RESIDUAL ; GX: GARDE MAGIK takes no poison, burn or leech seed damage (keeps hl, de)
+	jr c, .notLeechSeeded
 	ld a, [de]
 	and (1 << BRN) | (1 << PSN)
 	jr z, .notBurnedOrPoisoned
@@ -400,12 +417,15 @@ HandlePoisonBurnLeechSeed:
 	ldh [hWhoseTurn], a
 	pop hl
 	call HandlePoisonBurnLeechSeed_DecreaseOwnHP
+	gxhook HOOK_ABILITY_LEECH_SEED ; GX: SUINTEMENT, the seeder loses the HP (keeps hl)
+	jr c, .notLeechSeeded
 	call HandlePoisonBurnLeechSeed_IncreaseEnemyHP
 	push hl
 	ld hl, HurtByLeechSeedText
 	call PrintText
 	pop hl
 .notLeechSeeded
+	gxhook HOOK_HELD_END_TURN ; GX: RESTES, berries (keeps hl)
 	ld a, [hli]
 	or [hl]
 	ret nz          ; test if fainted
@@ -873,6 +893,7 @@ TrainerBattleVictory:
 	call DelayFrames
 	call PrintEndBattleText
 ; win money
+	gxhook HOOK_HELD_PRIZE ; GX: PIECE RUNE doubles wAmountMoneyWon
 	ld hl, MoneyForWinningText
 	call PrintText
 	ld de, wPlayerMoney + 2
@@ -1243,6 +1264,8 @@ EnemySendOutFirstMon:
 	ld [wAICount], a
 	ld hl, wPlayerBattleStatus1
 	res USING_TRAPPING_MOVE, [hl]
+	inc hl
+	res INFATUATED, [hl] ; GX (B9.14): the enemy's Pokemon left the field
 	hlcoord 18, 0
 	ld a, 8
 	call SlideTrainerPicOffScreen
@@ -1374,6 +1397,7 @@ EnemySendOutFirstMon:
 	ld d, 1 ; enemy
 	callfar ShinySparkle ; GX
 	call DrawEnemyHUDAndHPBar
+	gxhook HOOK_ABILITY_ENTRY_ENEMY ; GX: the enemy's entry ability (INTIMIDATION...)
 	ld a, [wCurrentMenuItem]
 	and a
 	ret nz
@@ -1440,7 +1464,14 @@ TryRunningFromBattle:
 	jp z, .canEscape
 	ld a, [wIsInBattle]
 	dec a
-	jr nz, .trainerBattle ; jump if it's a trainer battle
+	jp nz, .trainerBattle ; jump if it's a trainer battle
+	gxhook HOOK_HELD_ESCAPE ; GX: BOULE FUMEE always escapes (keeps hl, de)
+	jp c, .canEscape
+	gxhook HOOK_ABILITY_ESCAPE ; GX: a = 0 nothing, 1 FUITE, 2 trapped (keeps hl, de)
+	dec a
+	jp z, .canEscape
+	dec a
+	jp z, .cantEscapeNoTurn
 	ld a, [wNumRunAttempts]
 	inc a
 	ld [wNumRunAttempts], a
@@ -1504,8 +1535,10 @@ TryRunningFromBattle:
 	jr nc, .canEscape ; if the random value was less than or equal to the quotient
 	                  ; plus 30 times the number of attempts, the player can escape
 ; can't escape
+.cantEscape
 	ld a, $1
 	ld [wActionResultOrTookBattleTurn], a ; you lose your turn when you can't escape
+.cantEscapeNoTurn ; GX: trapped by an ability: back to the menu, as in Gen 3
 	ld hl, CantEscapeText
 	jr .printCantEscapeOrNoRunningText
 .trainerBattle
@@ -1601,6 +1634,8 @@ LoadBattleMonFromParty:
 	ld [hli], a
 	dec b
 	jr nz, .statModLoop
+	gxhook HOOK_HELD_LOAD_PLAYER ; GX: wBattleMonItem
+	gxhook HOOK_WEATHER_LOADED_PLAYER ; GX: came in during the turn
 	ret
 
 ; copies from enemy party data to current enemy mon data when sending out a new enemy mon
@@ -1656,6 +1691,7 @@ LoadEnemyMonFromParty:
 	jr nz, .statModLoop
 	ld a, [wWhichPokemon]
 	ld [wEnemyMonPartyPos], a
+	gxhook HOOK_WEATHER_LOADED_ENEMY ; GX: the cable partner's replacement, same bit as on its own Game Boy (LoadBattleMonFromParty)
 	ret
 
 SendOutMon:
@@ -1692,6 +1728,8 @@ SendOutMon:
 	call RunPaletteCommand
 	ld hl, wEnemyBattleStatus1
 	res USING_TRAPPING_MOVE, [hl]
+	inc hl
+	res INFATUATED, [hl] ; GX (B9.14): the player's Pokemon left the field, the foe's love ends with it
 	ld a, $1
 	ldh [hWhoseTurn], a
 	ld a, POOF_ANIM
@@ -1702,6 +1740,7 @@ SendOutMon:
 	call PlayCry
 	ld d, 0 ; player
 	callfar ShinySparkle ; GX
+	gxhook HOOK_ABILITY_ENTRY_PLAYER ; GX: the player's entry ability, and the enemy's at the battle start
 	call PrintEmptyString
 	jp SaveScreenTilesToBuffer1
 
@@ -2361,6 +2400,8 @@ PartyMenuOrRockOrRun:
 .notAlreadyOut
 	call HasMonFainted
 	jp z, .partyMonDeselected ; can't switch to fainted mon
+	gxhook HOOK_ABILITY_TRAP ; GX: PIEGE SABLE, MAGNEPIEGE
+	jp c, .partyMonDeselected
 	ld a, $1
 	ld [wActionResultOrTookBattleTurn], a
 	call GBPalWhiteOut
@@ -2372,6 +2413,7 @@ PartyMenuOrRockOrRun:
 ; fall through to SwitchPlayerMon
 
 SwitchPlayerMon:
+	gxhook HOOK_ABILITY_WITHDRAW ; GX: MEDIC NATURE, REGE-FORCE
 	callfar RetreatMon
 	ld c, 50
 	call DelayFrames
@@ -3202,6 +3244,8 @@ ExecutePlayerMove:
 
 CheckIfPlayerNeedsToChargeUp:
 	ld a, [wPlayerMoveEffect]
+	gxhook HOOK_WEATHER_CHARGE ; GX: SOLARBEAM in the sun has no charge turn
+	jr c, PlayerCanExecuteMove
 	cp CHARGE_EFFECT
 	jp z, JumpMoveEffect
 	cp FLY_EFFECT
@@ -3221,6 +3265,7 @@ PlayerCanExecuteMove:
 	ld de, wPlayerSelectedMove ; pointer to the move just used
 	ld b, BANK(DecrementPP)
 	call Bankswitch
+	gxhook HOOK_ABILITY_PP ; GX: PRESSION
 	ld a, [wPlayerMoveEffect] ; effect of the move just used
 	ld hl, ResidualEffects1
 	ld de, 1
@@ -3328,6 +3373,7 @@ MirrorMoveCheck:
 	call ApplyAttackToEnemyPokemon
 	call PrintCriticalOHKOText
 	callfar DisplayEffectiveness
+	gxhook HOOK_HELD_AFTER_DAMAGE ; GX: GRELOT COQUE, ORBE VIE, ROCHE ROYALE
 	ld a, 1
 	ld [wMoveDidntMiss], a
 .notDone
@@ -3342,6 +3388,7 @@ MirrorMoveCheck:
 	or b
 	ret z ; don't do anything else if the enemy fainted
 	call HandleBuildingRage
+	gxhook HOOK_PARENTAL_BOND ; GX (B9.14): AMOUR FILIAL turns the hit into two
 
 	ld hl, wPlayerBattleStatus1
 	bit ATTACKING_MULTIPLE_TIMES, [hl]
@@ -3483,6 +3530,7 @@ CheckPlayerStatusConditions:
 	res FLINCHED, [hl] ; reset player's flinch status
 	ld hl, FlinchedText
 	call PrintText
+	gxhook HOOK_ABILITY_FLINCH ; GX: IMPASSIBLE
 	ld hl, ExecutePlayerMoveDone ; player can't move this turn
 	jp .returnToHL
 
@@ -3540,6 +3588,8 @@ CheckPlayerStatusConditions:
 	jr .MonHurtItselfOrFullyParalysed
 
 .TriedToUseDisabledMoveCheck
+	gxhook HOOK_INFATUATION ; GX (B9.14): carry = the love paralyses the Pokemon
+	jr c, .MonHurtItselfOrFullyParalysed
 ; prevents a disabled move that was selected before being disabled from being used
 	ld a, [wPlayerDisabledMoveNumber]
 	and a
@@ -3819,6 +3869,8 @@ HandleSelfConfusionDamage:
 	jp ApplyDamageToPlayerPokemon
 
 PrintMoveFailureText:
+	gxhook HOOK_ABILITY_MISS_TEXT ; GX: an ability already said why
+	ret c
 	ld de, wPlayerMoveEffect
 	ldh a, [hWhoseTurn]
 	and a
@@ -4219,6 +4271,8 @@ GetDamageVarsForPlayerAttack:
 ; this allows values with up to 10 bits (values up to 1023) to be handled
 ; anything larger will wrap around
 .scaleStats
+	gxhook HOOK_STATS_IV ; GX (B9.14): INFILTRATION, INCONSCIENT (hl = the offensive stat, bc = the defensive one)
+	gxhook HOOK_WEATHER_STATS ; GX: sand Sp. Def, snow Defense, FORCE SOLEIL (hl, bc in and out, keeps de)
 	ld a, [hli]
 	ld l, [hl]
 	ld h, a ; hl = player's offensive stat
@@ -4343,6 +4397,8 @@ GetDamageVarsForEnemyAttack:
 ; this allows values with up to 10 bits (values up to 1023) to be handled
 ; anything larger will wrap around
 .scaleStats
+	gxhook HOOK_STATS_IV ; GX (B9.14)
+	gxhook HOOK_WEATHER_STATS ; GX: sand Sp. Def, snow Defense, FORCE SOLEIL (hl, bc in and out, keeps de)
 	ld a, [hli]
 	ld l, [hl]
 	ld h, a ; hl = enemy's offensive stat
@@ -4646,6 +4702,7 @@ CriticalHitTest:
 	jr nc, .SkipHighCritical
 	ld b, $ff
 .SkipHighCritical
+	gxhook HOOK_HELD_CRIT_GEN1   ; GX: LENTILSCOPE, POING CHANCE, BATON raise the threshold b
 	call BattleRandom            ; generates a random value, in "a"
 	rlc a
 	rlc a
@@ -4810,7 +4867,11 @@ ApplyDamageToEnemyPokemon:
 	jr z, ApplyAttackToEnemyPokemonDone ; we're done if damage is 0
 	ld a, [wEnemyBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a ; does the enemy have a substitute?
-	jp nz, AttackSubstitute
+	jr z, .noSubstitute
+	gxhook HOOK_INFILTRATOR ; GX (B9.14): carry = the attacker ignores the substitute (INFILTRATION)
+	jp nc, AttackSubstitute
+.noSubstitute
+	gxhook HOOK_HELD_SURVIVE_ENEMY ; GX: BANDEAU may cut wDamage to leave 1 HP (keeps hl)
 ; subtract the damage from the pokemon's current HP
 ; also, save the current HP at wHPBarOldHP
 	ld a, [hld]
@@ -4929,7 +4990,11 @@ ApplyDamageToPlayerPokemon:
 	jr z, ApplyAttackToPlayerPokemonDone ; we're done if damage is 0
 	ld a, [wPlayerBattleStatus2]
 	bit HAS_SUBSTITUTE_UP, a ; does the player have a substitute?
-	jp nz, AttackSubstitute
+	jr z, .noSubstitute
+	gxhook HOOK_INFILTRATOR ; GX (B9.14)
+	jp nc, AttackSubstitute
+.noSubstitute
+	gxhook HOOK_HELD_SURVIVE_PLAYER
 ; subtract the damage from the pokemon's current HP
 ; also, save the current HP at wHPBarOldHP and the new HP at wHPBarNewHP
 	ld a, [hld]
@@ -5265,6 +5330,7 @@ AdjustDamageForMoveType:
 	ld hl, wDamageMultipliers
 	set BIT_STAB_DAMAGE, [hl]
 .skipSameTypeAttackBonus
+	gxhook HOOK_ABILITY_TYPE_CHART ; GX: QUERELLEUR hides a Ghost defender type from Normal and Fighting (d, e)
 	ld a, [wMoveType]
 	ld b, a
 	ld hl, TypeEffects
@@ -5323,6 +5389,8 @@ AdjustDamageForMoveType:
 	inc hl
 	jp .loop
 .done
+	gxhook HOOK_WEATHER_DAMAGE ; GX: weather: Fire, Water, SOLARBEAM, FORCE SABLE
+	gxhook HOOK_HELD_DAMAGE ; GX: damage items
 	ret
 
 ; function to tell how effective the type of an enemy attack is on the player's current pokemon
@@ -5393,6 +5461,8 @@ INCLUDE "data/types/type_matchups.asm"
 
 ; some tests that need to pass for a move to hit
 MoveHitTest:
+	gxhook HOOK_ABILITY_HIT_TEST ; GX: type immunities, SOUNDPROOF, MOITEUR, FERMETE
+	jp c, .moveMissed
 ; player's turn
 	ld hl, wEnemyBattleStatus1
 	ld de, wPlayerMoveEffect
@@ -5448,6 +5518,8 @@ MoveHitTest:
 ; FLASH, CONVERSION*, HAZE*, SCREECH, LIGHT SCREEN*, REFLECT*
 ; the moves that are marked with an asterisk are not affected since this
 ; function is not called when those moves are used
+	gxhook HOOK_INFILTRATOR ; GX (B9.14): carry = INFILTRATION ignores the BRUME
+	jr c, .skipEnemyMistCheck
 	ld a, [wEnemyBattleStatus2]
 	bit PROTECTED_BY_MIST, a ; is mon protected by mist?
 	jp nz, .moveMissed
@@ -5469,6 +5541,8 @@ MoveHitTest:
 	jr .skipPlayerMistCheck
 .playerMistCheck
 ; similar to enemy mist check
+	gxhook HOOK_INFILTRATOR ; GX (B9.14)
+	jr c, .skipPlayerMistCheck
 	ld a, [wPlayerBattleStatus2]
 	bit PROTECTED_BY_MIST, a ; is mon protected by mist?
 	jp nz, .moveMissed
@@ -5486,6 +5560,9 @@ MoveHitTest:
 	ld a, [wEnemyMoveAccuracy]
 	ld b, a
 .doAccuracyCheck
+	gxhook HOOK_HELD_ACCURACY ; GX: POUDRE CLAIRE lowers b
+	gxhook HOOK_WEATHER_ACCURACY ; GX: THUNDER / BLIZZARD never miss in the rain / snow, 50 % in the sun, VOILE SABLE...
+	ret c
 ; if the random number generated is greater than or equal to the scaled accuracy, the move misses
 ; note that this means that even the highest accuracy is still just a 255/256 chance, not 100%
 ; (the modern rules make a 255 accuracy always hit)
@@ -5538,6 +5615,7 @@ CalcHitChance:
 	ld a, $0e
 	sub c
 	ld c, a ; c = 14 - EVASIONMOD (this "reflects" the value over 7, so that an increase in the target's evasion
+	gxhook HOOK_ABILITY_EVASION ; GX: REGARD VIF, LUMIATTIRANCE ignore it (the comment goes on below)
 	       ; decreases the hit chance instead of increasing the hit chance)
 ; zero the high bytes of the multiplicand
 	xor a
@@ -5663,6 +5741,8 @@ ExecuteEnemyMove:
 
 CheckIfEnemyNeedsToChargeUp:
 	ld a, [wEnemyMoveEffect]
+	gxhook HOOK_WEATHER_CHARGE ; GX: SOLARBEAM in the sun has no charge turn
+	jr c, EnemyCanExecuteMove
 	cp CHARGE_EFFECT
 	jp z, JumpMoveEffect
 	cp FLY_EFFECT
@@ -5801,6 +5881,7 @@ EnemyCheckIfMirrorMoveEffect:
 	call ApplyAttackToPlayerPokemon
 	call PrintCriticalOHKOText
 	callfar DisplayEffectiveness
+	gxhook HOOK_HELD_AFTER_DAMAGE
 	ld a, 1
 	ld [wMoveDidntMiss], a
 .handleExplosionMiss
@@ -5815,6 +5896,7 @@ EnemyCheckIfMirrorMoveEffect:
 	or b
 	ret z
 	call HandleBuildingRage
+	gxhook HOOK_PARENTAL_BOND ; GX (B9.14)
 	ld hl, wEnemyBattleStatus1
 	bit ATTACKING_MULTIPLE_TIMES, [hl] ; is mon hitting multiple times? (example: double kick)
 	jr z, .notMultiHitMove
@@ -5900,6 +5982,7 @@ CheckEnemyStatusConditions:
 	res FLINCHED, [hl]
 	ld hl, FlinchedText
 	call PrintText
+	gxhook HOOK_ABILITY_FLINCH ; GX: IMPASSIBLE
 	ld hl, ExecuteEnemyMoveDone ; enemy can't move this turn
 	jp .enemyReturnToHL
 .checkIfMustRecharge
@@ -5992,6 +6075,8 @@ CheckEnemyStatusConditions:
 	call ApplyDamageToEnemyPokemon
 	jr .monHurtItselfOrFullyParalysed
 .checkIfTriedToUseDisabledMove
+	gxhook HOOK_INFATUATION ; GX (B9.14)
+	jr c, .monHurtItselfOrFullyParalysed
 ; prevents a disabled move that was selected before being disabled from being used
 	ld a, [wEnemyDisabledMoveNumber]
 	and a
@@ -6315,6 +6400,8 @@ LoadEnemyMonData:
 	ld [hli], a
 	dec b
 	jr nz, .statModLoop
+	gxhook HOOK_HELD_LOAD_ENEMY ; GX: wEnemyMonItem
+	gxhook HOOK_WEATHER_LOADED_ENEMY ; GX: came in during the turn
 	ret
 
 ; calls BattleTransition to show the battle transition animation and initializes some battle variables

@@ -16,6 +16,11 @@ InitBattleVariables:
 	ld [wPlayerMonNumber], a
 	ld [wEscapedFromBattle], a
 	ld [wMapPalOffset], a
+	ld [wBattleGXFlags], a ; GX: battle flags (docs/held-items.md)
+	ld [wBattleGXFlags2], a ; B9.8: the berries eaten (RECOLTE)
+	ld [wBattleWeather], a ; B9.13: no weather
+	ld [wBattleGXFlags3], a ; B9.13: nobody has just come in
+	ld [wBattleGXFlags4], a ; B9.14: bounce, gas
 	ld hl, wPlayerHPBarColor
 	ld [hli], a ; wPlayerHPBarColor
 	ld [hl], a ; wEnemyHPBarColor

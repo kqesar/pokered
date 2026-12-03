@@ -62,6 +62,8 @@ GainExperience:
 	callfar IsAlphaWildMon ; GX: alphas give 1.5x exp too
 	pop hl
 	call c, BoostExp
+	gxhook HOOK_HELD_LUCKY_EGG ; GX: OEUF CHANCE, carry = the mon holds it (keeps hl)
+	call c, BoostExp
 	inc hl
 	inc hl
 	inc hl

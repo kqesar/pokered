@@ -18,6 +18,9 @@ get the modern rules.
 | Poison | 1/16 per turn | 1/8 per turn (burn 1/16 and Toxic unchanged) |
 | Catch formula | Gen 1 (status = flat bonus, HP/12 or HP/8) | Gen 3+ (HP ratio, ball ×1 / ×1.5 / ×2, status ×1.5 / ×2.5) |
 | Counter | Normal / Fighting moves | physical moves |
+| Weather (B9.13) | the four moves work, with the tick and every effect on moves ([weather.md](weather.md)); no ability | the same, plus the 15 weather abilities |
+| Low Kick (B9.14) | power 50 and 30 % flinch | power by the target's weight (20 to 120), no flinch; HEAVY METAL / LIGHT METAL change the weight |
+| Abilities, ATTRACTION's BENET and JOLI SOURIRE (B9.14) | no ability reads (the move ATTRACTION itself works) | abilities active, including the 16 of stage IV ([abilities.md](abilities.md#in-battle-b914-stage-iv)) |
 
 Not tied to the option: the Gen 6+ type chart ([type-chart.md](type-chart.md)), the
 latest move data, and since Batch 7 the **natures and EVs** ([natures.md](natures.md)) are always on. The GEN 1
@@ -59,7 +62,10 @@ setting runs the original code unchanged.
 | Move choice while asleep / frozen | `MainInBattleLoop`, `SelectEnemyMove` | allowed, since the mon may wake up or thaw out (Gen 2+) |
 | Paralysis | `QuarterSpeedDueToParalysis` | `DropSpeedDueToParalysis` (shared by both settings) |
 | Poison | `HandlePoisonBurnLeechSeed` | `ModernPoisonExtraDamage` applies a second 1/16 |
+| Weather (B9.13) | `MainInBattleLoop` (tick), `CheckIf{Player,Enemy}NeedsToChargeUp`, `.scaleStats`, `AdjustDamageForMoveType`, `MoveHitTest`, `FreezeBurnParalyzeEffect` | `engine/battle/weather.asm`: the hooks work under both rule sets and in a link battle; only the abilities test `ModernRulesActive` (through `AbilityOfSide`) |
 | Catch | `ItemUseBall` (bank 3) | `ModernCatchCalc` (own section) |
+| Low Kick | `SetHappinessMovePower` (`happiness.asm`) | `LowKickPower` (`"Abilities IV"`), `GetSpeciesWeight` |
+| Infatuation | `Check*StatusConditions`, after confusion (`HOOK_INFATUATION`) | `InfatuationCheck` (`"Abilities IV"`); the move works under both rule sets, only BENET and JOLI SOURIRE are MODERN |
 
 ### Sleep counter semantics
 

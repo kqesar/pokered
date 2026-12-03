@@ -11,12 +11,12 @@ TryLoadSaveFile:
 	ld a, [wGXSaveVersion]
 	and GX_SAVE_VERSION_MASK
 	cp GX_SAVE_VERSION + 1
-	jr nc, .badsum ; GX: a file of a newer build (a future version) is refused like a damaged one
+	jr nc, .badsum ; GX: a file of a newer build (a future version) is refused like a damaged one (8.0 refuses a v5 file here)
 	callfar UpgradeGXSave ; GX: an older save gets the current format (batch 5)
 	push af ; its carry: the save was migrated
 	call LoadGXExtData ; GX: the saved extension block becomes the play copy (batch 6)
 	pop af
-	call c, FinishMigration ; GX: version 4 is written at once (docs/natures.md)
+	call c, FinishMigration ; GX: the new version is written at once (docs/natures.md, docs/save-v5.md)
 	ld a, $2 ; good checksum
 	jr .done
 .badsum
@@ -348,8 +348,12 @@ SavePartyAndDexData:
 ; - after the block: version 3 and a v4 party and block, the same;
 ; - during a copy: a wrong checksum ("file destroyed"), as a cut in any save of this game.
 ; The checksum written each time is the keyed one, so an old build never reads the half-written file.
+; Version 5 (docs/save-v5.md): MigrateToV5 gives the Day Care Pokémon their Everstone (slot 1 in WRAM, slot 2 in
+; the play copy); the version byte, in the main data, is still written last: a cut before it leaves a v4 file
+; that migrates again to the same bytes.
 FinishMigration:
 	callfar ConvertDayCare2Play
+	gxhook HOOK_MIGRATE_TO_V5 ; MigrateToV5 (save_v5.asm), after LoadGXExtData: the Everstone bits are in the block
 	ld a, $2
 	ld [wSaveFileStatus], a
 	call SavePartyAndDexData

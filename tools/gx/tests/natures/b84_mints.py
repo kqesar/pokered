@@ -1,8 +1,8 @@
 """B8.4: the 21 mints, AROM. <NATURE> (docs/natures.md, "Mints"), debug ROM, from the real bag, party menu and shop.
 
-  - data: item IDs $79-$8D (the floors follow at $8E), the names "AROM. X" (13 tiles at most), the price 20 000, not key
+  - data: item IDs $79-$8D (the floors follow, at $A2 since B9.3), the names "AROM. X" (13 tiles at most), the price 20 000, not key
     items, ItemUsePtrTable -> ItemUseVitamin, MintNatures = the 20 natures that change a stat plus SERIEUX, in the order
-    of the items; KeyItemFlags long enough for 141 items (an item above $77 is not a key item);
+    of the items; KeyItemFlags long enough for every item (EVERSTONE and the items above $77 are not key items);
   - each of the 21 mints, used from the bag on a party Pokemon: the nature changes to the mint's (bits 5-6 of the byte
     and the marker kept), the four stored stats are the Python model's (nature_tools.stat), HP and max HP unchanged,
     EVs and DVs untouched, one mint used, the French message "La nature de <NOM> est / devenue <NATURE>!";
@@ -163,7 +163,8 @@ src = {n: (REPO / n).read_text() for n in ("data/items/names.asm", "data/items/p
 ids = [C(m) for m in MINTS]
 check("item IDs $79-$8D, in the order of the natures", ids == list(range(FIRST, FIRST + 21)), [hex(i) for i in ids])
 check("FIRST_MINT / LAST_MINT / NUM_MINTS", C("FIRST_MINT", "LAST_MINT", "NUM_MINTS") == [0x79, 0x8D, 21], C("FIRST_MINT", "LAST_MINT", "NUM_MINTS"))
-check("the floors follow the mints ($8E-$9B)", C("FLOOR_B2F") == 0x8E and C("FLOOR_B4F") == 0x9B and C("NUM_ITEMS") == 0x8D, (C("FLOOR_B2F"), C("FLOOR_B4F")))
+check("the floors follow the items ($A2-$AF since the 20 held items of B9.3)", C("FLOOR_B2F") == 0xA2 and C("FLOOR_B4F") == 0xAF and C("NUM_ITEMS") == 0xA1,
+      (C("FLOOR_B2F"), C("FLOOR_B4F")))
 check("MintNatures = the 20 natures that change a stat + SERIEUX, by nature index",
       [rom.byte("MintNatures", i) for i in range(21)] == EXPECTED and len(EXPECTED) == 21 and len(set(EXPECTED)) == 21,
       [rom.byte("MintNatures", i) for i in range(21)])
@@ -191,9 +192,9 @@ check("names 'AROM. <NATURE>' with the official French nature of the mint (13 ti
       names == [f"AROM. {NATURE_FR[n]}" for n in EXPECTED] and max(map(len, names)) <= 13, names)
 prices = {rom.rom[rom.off("ItemPrices", 3 * (FIRST - 1 + i)):rom.off("ItemPrices", 3 * (FIRST - 1 + i)) + 3].hex() for i in range(21)}
 check("price 20 000 for each", prices == {"020000"}, prices)
-flags = rom.rom[rom.off("KeyItemFlags"):rom.off("KeyItemFlags") + 18]
-check("no mint is a key item (KeyItemFlags, 18 bytes)", all(not (flags[(i - 1) // 8] >> ((i - 1) % 8)) & 1 for i in range(FIRST, FIRST + 21)), flags.hex())
-check("EVERSTONE ($78) is still a key item", (flags[(0x78 - 1) // 8] >> ((0x78 - 1) % 8)) & 1 == 1, flags.hex())
+flags = rom.rom[rom.off("KeyItemFlags"):rom.off("KeyItemFlags") + 21]
+check("no mint is a key item (KeyItemFlags, 21 bytes since B9.3)", all(not (flags[(i - 1) // 8] >> ((i - 1) % 8)) & 1 for i in range(FIRST, FIRST + 21)), flags.hex())
+check("EVERSTONE ($78) is not a key item since B9.3 (a held item)", (flags[(0x78 - 1) // 8] >> ((0x78 - 1) % 8)) & 1 == 0, flags.hex())
 bank, addr = gx.sym["ItemUsePtrTable"]
 base = bank * 0x4000 + (addr - 0x4000 if bank else addr)
 ptrs = {rom.rom[base + 2 * (i - 1)] | rom.rom[base + 2 * (i - 1) + 1] << 8 for i in range(FIRST, FIRST + 21)}
@@ -414,12 +415,12 @@ B.clear_slots(gx)
 B.put_slot(gx, 1, "PIDGEOTTO", dvs=male, otid=0x1111)
 B.put_slot(gx, 2, "PIDGEY", dvs=female, otid=0x2222)
 gx.set_mem(gx.addr("wDayCareInUse") + SLOT_NATURE, minted)       # the parent that holds the stone is the minted Pokemon
-B.set_flags(gx, held=1)
+gx.set_mem(gx.addr("wDayCareInUse") + 1 + 11 + 11 + C("MON_ITEM"), C("EVERSTONE"))  # (B9.6: a held item since byte 24)
 eggs = set()
 for _ in range(20):
     B.set_party_size(gx, 5)
     gx.call("CreateEgg")
-    eggs.add(B.party_mon(gx, 5)[NAT])
+    eggs.add(B.party_mon(gx, 5)[NAT] & 0x9F)  # (bits 5-6: the egg's own ability slot, B9.3)
 check("Everstone: the egg has the minted nature (CALME), 20 eggs", eggs == {0x80 | 20} and minted == 0x80 | 20, (eggs, hex(minted)))
 
 # ---------------------------------------------------------------- the link side channel

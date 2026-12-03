@@ -7,10 +7,17 @@ MrPsychicsHouse_TextPointers:
 	dw_const MrPsychicsHouseMoveTutorText, TEXT_MRPSYCHICSHOUSE_MOVE_TUTOR
 	dw_const MrPsychicsHouseMoveReminderText, TEXT_MRPSYCHICSHOUSE_MOVE_REMINDER
 	dw_const MrPsychicsHouseMoveDeleterText, TEXT_MRPSYCHICSHOUSE_MOVE_DELETER
+	dw_const MrPsychicsHouseMoveTutor2Text, TEXT_MRPSYCHICSHOUSE_MOVE_TUTOR_2
 
 MrPsychicsHouseMoveTutorText:
 	text_asm
 	farcall MoveTutor
+	jp TextScriptEnd
+
+; B9.12: the second tutor teaches the weather moves and ATTRACTION (list 2 of MoveTutor2)
+MrPsychicsHouseMoveTutor2Text:
+	text_asm
+	farcall MoveTutor2
 	jp TextScriptEnd
 
 MrPsychicsHouseMoveReminderText:

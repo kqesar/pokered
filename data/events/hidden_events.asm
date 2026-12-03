@@ -92,6 +92,8 @@ HiddenEventMaps:
 	hidden_event_map VERMILION_CITY
 	hidden_event_map CERULEAN_CITY
 	hidden_event_map ROUTE_4
+	hidden_event_map SEAFOAM_ISLANDS_B1F ; GX (B9.6): POUDRE CLAIRE
+	hidden_event_map CELADON_DINER ; GX (B9.6): RESTES
 	db -1 ; end
 
 HiddenEventPointers:
@@ -596,4 +598,12 @@ DEF ANY_FACING EQU $d0
 
 	hidden_events_for ROUTE_4
 	hidden_event 40,  3, HiddenItems, GREAT_BALL
+	db -1 ; end
+
+	hidden_events_for SEAFOAM_ISLANDS_B1F
+	hidden_event  3,  2, HiddenItems, BRIGHTPOWDER
+	db -1 ; end
+
+	hidden_events_for CELADON_DINER
+	hidden_event  5,  5, HiddenItems, LEFTOVERS
 	db -1 ; end

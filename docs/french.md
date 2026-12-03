@@ -196,7 +196,7 @@ exactly that item in the bag. The words GX needed that the official text did not
 | Shiny Charm | CHARME CHROMA | two words since B8.2 (13 tiles; it was the one word CHARMECHROMA while items were limited to 12) |
 | TM case | BOITE CT | TM = CT, HM = CS (`CT24`) |
 | Zinc | ZINC, the Sp. Def vitamin; its stat message is `DEF.SPE` (`ATQ.SPE` for CALCIUM, plain `SPE` under the GEN 1 rules) | item `ZINC` (B7.3) |
-| Everstone | PIERRE STASE (12 tiles); "Lui faire tenir" at the Day Care, "NATURE" for the nature | item `EVERSTONE` (B7.7) |
+| Everstone | PIERRE STASE (12 tiles); "Fais-la tenir à un #MON" from the old man, "NATURE" for the nature | item `EVERSTONE` (B7.7, held since B9.6) |
 | Mint | AROMATE, abbreviated to "AROM." + the official French nature name in capitals without accents (13 tiles at most: AROM. MALPOLI, AROM. MAUVAIS, AROM. SERIEUX...); "La nature de X est devenue MODESTE!" | items `MINT_*` (B8.4); the clerk's text says AROMATES |
 | happiness | BONHEUR | Pokédex pages BONHEUR / BONHEUR JOUR / BONHEUR NUIT |
 | difficulty | NORMAL / DIFFICILE | the battle style SET is DEFINI |

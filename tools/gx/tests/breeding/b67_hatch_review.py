@@ -111,7 +111,13 @@ crop = lambda im: im[box[0]:box[1], box[2]:box[3]]
 stands = crop(frames[-1])
 check("... and the player is drawn on it, as when he stands", (crop(f) == stands).all(), f"first frame {first}")
 gx.settle(stable=20)
-check("the number of sprites drawn is the same as before the hatch", drawn() == sprites_settled, (drawn(), sprites_settled))
+# the hatch happens one square further than where sprites_settled was counted: a frozen NPC standing at the edge of the
+# screen can come into view there (where the NPCs stand depends on every Random drawn since the boot), so the count is
+# taken back on that square
+gx.step({"left": "right", "right": "left"}[W.dir])
+gx.settle(stable=20)
+check("the number of sprites drawn is the same as before the hatch (back on the square of the count)", drawn() == sprites_settled,
+      (drawn(), sprites_settled))
 gx.snap("review_first_frame")
 from PIL import Image
 Image.fromarray(f).resize((320, 288), Image.NEAREST).save(gx.out_dir / "b67_first_map_frame.png")

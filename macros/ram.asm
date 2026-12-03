@@ -22,8 +22,10 @@ MACRO box_struct
 \1SpeedEV::    db
 \1SpAtkEV::    db
 \1SpDefEV::    db
-\1Nature::     db
-\1Reserved::   ds 3
+\1Nature::     db ; + the ability slot in bits 5-6 (save version 5, docs/save-v5.md)
+\1Item::       db ; save version 5: the held item
+\1Ball::       db ; save version 5: the ball (BALL_MASK)
+\1Reserved::   db ; 0, kept for Batch 11
 \1DVs::        dw
 \1PP::         ds NUM_MOVES
 ENDM

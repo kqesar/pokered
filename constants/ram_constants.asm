@@ -77,10 +77,11 @@ DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one,
 	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
 
 ; wGXSaveVersion (see docs/happiness.md)
-DEF GX_SAVE_VERSION EQU 4 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7)
+DEF GX_SAVE_VERSION EQU 5 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7); 5: held item, ball and ability slot (batch 9, docs/save-v5.md)
 DEF GX_SAVE_VERSION_MASK EQU %01111111
 ; Version 4: the main checksum is stored XOR this (nonzero), so a build that does not know version 4
 ; reads a wrong checksum and refuses the file (docs/natures.md, "Checksum key and no way back"). A v4 build accepts both.
+; Version 5 keeps the same key: 7.0 and 8.0 refuse a version above 4 by the byte itself (TryLoadSaveFile).
 DEF GX_V4_CHECKSUM_KEY EQU $a5
 ; the last version sealed with the plain checksum: a plain file is of this version or older, whatever
 ; its version byte says (RepairPlainSaveVersion, docs/natures.md "Version byte of a plain file")
@@ -101,6 +102,9 @@ DEF DAYCARE_SLOT_SIZE EQU 56
 ; the PIERRE STASE (B7.7, docs/breeding.md "Everstone"): which Day Care slot holds it, whether the old man gave it
 	const BIT_BREED_EVERSTONE_SLOT1 ; 3 (the gentleman's slot, wDayCareMon)
 	const BIT_BREED_EVERSTONE_SLOT2 ; 4 (the old woman's slot, sGXDayCare2Mon)
+; bits 3-4 are legacy from save v5 on (D16, docs/save-v5.md): MigrateToV5 turns them into a held EVERSTONE and does
+; not clear them, so they stay set forever in a migrated file (the egg's nature reads them until B9.6). Any reuse
+; must first clear them in every file, with a migration step.
 	const BIT_BREED_EVERSTONE_GIVEN ; 5 (the old man of Route 5 has given the stone)
 
 ; wDailyFlags bits (B5.11): things the player can do once per in-game day

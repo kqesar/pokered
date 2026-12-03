@@ -389,76 +389,44 @@ BreedEggWaiting::
 	scf
 	ret
 
-; ---------------------------------------------------------------- the PIERRE STASE (B7.7)
+; ---------------------------------------------------------------- the PIERRE STASE (B9.6)
 
-; The player's PIERRE STASE stays in the bag (Gen 1 has no held item): the Day Care keeper of a
-; deposit may "hold" it for that parent, which sets the slot's bit in sGXBreedFlags. The egg then
-; takes the nature of the holder (InheritEggNature). The bit follows the slot, not the Pokémon:
-; the withdrawal clears it (ReleaseEverstone). docs/breeding.md "Everstone".
-DEF EVERSTONE_SLOTS EQU (1 << BIT_BREED_EVERSTONE_SLOT1) | (1 << BIT_BREED_EVERSTONE_SLOT2)
+; Since save v5 a Pokémon holds its PIERRE STASE (byte 24, MON_ITEM), at the Day Care as anywhere: the keepers ask nothing
+; (B7.7's question and its bits in sGXBreedFlags are gone, docs/held-items-ui.md). CreateEgg reads the two slots:
+; the parent that holds one passes its nature, one of the two at random when both do. A v4 file's Day Care stone was
+; moved into the Pokémon's byte by MigrateToV5 (save_v5.asm), so its egg is the same.
 
-; At a deposit, e = the mask of the slot's bit: with the stone in the bag and held by neither
-; parent, the keeper offers it. Shared by both keepers. Called with callfar (clobbers a, b, c, d, hl).
-AskEverstone::
-	push de
-	call ReleaseEverstone ; the slot was empty: a bit left on it (corruption, power cut) is stale
-	ld b, EVERSTONE
-	call IsItemInBag
-	jr z, .done
-	call EnableBreedSRAM
-	ld a, [sGXBreedFlags]
-	ld b, a
-	call DisableBreedSRAM
-	ld a, b
-	and EVERSTONE_SLOTS
-	jr nz, .done
-	ld hl, EverstoneAskText
-	call PrintText
-	call YesNoChoice
-	ld a, [wCurrentMenuItem]
-	and a
-	jr nz, .done
-	pop de
-	push de
-	call EnableBreedSRAM
-	ld hl, sGXBreedFlags
-	ld a, [hl]
-	or e
-	ld [hl], a
-	call DisableBreedSRAM
-	ld hl, EverstoneHeldText
-	call PrintText
-.done
-	pop de
-	ret
-
-; e = the mask of the slot's bit: the slot is emptied, its stone is free again. Called with callfar.
-ReleaseEverstone::
-	call EnableBreedSRAM
-	ld hl, sGXBreedFlags
-	ld a, e
-	cpl
-	and [hl]
-	ld [hl], a
-	jp DisableBreedSRAM
-
-; CreateEgg: the egg takes the nature of the parent that holds the stone, whatever the other one is
-; (a Ditto too). The parents on the scratch are 29-byte copies without a nature: it is read from the slot
-; itself (WRAM for slot 1, the SRAM play copy for slot 2). A byte that is not a v4 nature (marker
-; set, 0-24) is ignored: the egg keeps the random nature that _AddPartyMon gave it. Must run after
-; _AddPartyMon and before CalcStats. Clobbers a, b, c, d, hl.
+; CreateEgg: the egg takes the nature of the parent that holds a PIERRE STASE (a Ditto too), one of the two at random
+; when both do. The parents on the scratch are 29-byte copies without a nature or an item: both are read from the slot
+; itself (WRAM for slot 1, the SRAM play copy for slot 2). A byte that is not a v4 nature (marker set, 0-24) is
+; ignored: the egg keeps the random nature that _AddPartyMon gave it. Only the nature is passed on: the egg keeps its own
+; ability slot (bits 5-6). Must run after _AddPartyMon and before CalcStats. Clobbers a, b, c, d, hl.
 InheritEggNature:
 	call EnableBreedSRAM
-	ld a, [sGXBreedFlags]
+	ld a, [sGXDayCare2Mon + MON_ITEM]
 	ld b, a
 	ld a, [sGXDayCare2Mon + MON_NATURE]
 	ld c, a
 	call DisableBreedSRAM
 	ld a, [wDayCareMon + MON_NATURE]
-	bit BIT_BREED_EVERSTONE_SLOT1, b
-	jr nz, .holder
-	bit BIT_BREED_EVERSTONE_SLOT2, b
-	ret z
+	ld d, a
+	ld a, [wDayCareMon + MON_ITEM]
+	cp EVERSTONE
+	jr nz, .onlySlot2
+	ld a, b
+	cp EVERSTONE
+	jr nz, .slot1 ; slot 1 holds one, slot 2 does not
+	call Random ; both hold one: 50 / 50
+	rra
+	jr c, .slot2
+.slot1
+	ld a, d
+	jr .holder
+.onlySlot2
+	ld a, b
+	cp EVERSTONE
+	ret nz ; nobody holds one: the egg keeps its random nature
+.slot2
 	ld a, c
 .holder
 	bit BIT_NATURE_V4, a
@@ -471,7 +439,81 @@ InheritEggNature:
 	call NewEggStruct
 	ld bc, MON_NATURE
 	add hl, bc
-	ld [hl], d
+	ld a, [hl]
+	and ABILITY_SLOT_MASK ; save v5: the egg keeps the ability slot InitMonGXBytes gave it (B9.10 decides it)
+	or d
+	ld [hl], a
+	ret
+
+; CreateEgg, after InheritEggNature: the egg holds nothing and takes the ball of the parent that gives the species
+; (the mother, or the partner of a Ditto), a MASTER BALL becoming a POKé BALL (Gen 7). The ball is read from the slot, as
+; the nature is. Clobbers a, b, c, d, hl.
+; The clamp and the MASTER rule live in GetEggBall (B9.7, HOOK_EGG_BALL), shared with B9.10.
+InheritEggBall:
+	ld a, [wBreedMother]
+	and a
+	ld a, [wDayCareMon + MON_BALL]
+	jr z, .gotBall
+	call EnableBreedSRAM
+	ld a, [sGXDayCare2Mon + MON_BALL]
+	ld b, a
+	call DisableBreedSRAM
+	ld a, b
+.gotBall
+	gxhook HOOK_EGG_BALL ; GetEggBall: the ball code, a MASTER BALL or an unknown code giving BALL_CODE_POKE
+	ld d, a
+	call NewEggStruct
+	ld bc, MON_ITEM
+	add hl, bc
+	xor a
+	ld [hli], a ; MON_ITEM
+	ld [hl], d  ; MON_BALL
+	ret
+	ASSERT MON_BALL == MON_ITEM + 1
+
+; CreateEgg, after InheritEggBall: the egg's ability slot (bits 5-6 of its nature byte) follows the parent that gives the species
+; (the mother, or the partner of a Ditto, as the ball does): GetEggAbilitySlot decides (B9.10, docs/breeding.md). A parent
+; with no slot (a Pokémon of a v4 file) has the derived one, as GetMonAbility derives it: the parity of both DVs and both ID
+; bytes. The parent is read from its slot, as the nature is. Clobbers a, b, c, d, hl.
+InheritEggAbility:
+	ld a, [wBreedMother]
+	and a
+	ld hl, wBreedMon1 + BM_DVS
+	ld a, [wDayCareMon + MON_NATURE]
+	jr z, .gotParent
+	ld hl, wBreedMon2 + BM_DVS
+	call EnableBreedSRAM
+	ld a, [sGXDayCare2Mon + MON_NATURE]
+	ld b, a
+	call DisableBreedSRAM
+	ld a, b
+.gotParent
+	and ABILITY_SLOT_MASK
+	jr nz, .known
+	ld a, [hli] ; DV1 xor DV2 xor ID high xor ID low
+	xor [hl]
+	inc hl
+	xor [hl]
+	inc hl
+	xor [hl]
+	and 1
+	inc a ; slot 1 or 2
+	swap a
+	add a ; in place, bits 5-6
+.known
+	ld c, a
+	ld a, [wCurPartySpecies]
+	ld b, a
+	ld a, c
+	gxhook HOOK_EGG_ABILITY ; GetEggAbilitySlot: a = the egg's slot
+	ld d, a
+	call NewEggStruct
+	ld bc, MON_NATURE
+	add hl, bc
+	ld a, [hl]
+	and ~ABILITY_SLOT_MASK
+	or d
+	ld [hl], a
 	ret
 
 ; ---------------------------------------------------------------- the egg
@@ -563,6 +605,8 @@ CreateEgg::
 .seenKept
 	call InheritEggDVs
 	call InheritEggNature
+	call InheritEggBall
+	call InheritEggAbility
 	call InitEggMoves
 	; PP of the moves
 	call NewEggStruct
@@ -990,26 +1034,17 @@ OldManEverstoneReceivedText:
 	text_end
 
 OldManEverstoneUseText:
-	text "Confie-la à un"
-	line "parent de la"
-	cont "PENSION: l'OEUF"
-	cont "aura sa NATURE!"
+	text "Fais-la tenir à"
+	line "un #MON: il"
+	cont "n'évoluera plus."
+	para "A la PENSION,"
+	line "l'OEUF aura sa"
+	cont "NATURE!"
 	prompt
 
 OldManEverstoneNoRoomText:
 	text "Tu es trop"
 	line "chargé."
-	prompt
-
-; the keepers, at a deposit
-EverstoneAskText:
-	text "Lui faire tenir"
-	line "la PIERRE STASE?"
-	done
-
-EverstoneHeldText:
-	text "Entendu! Sa NATURE"
-	line "ira à l'OEUF."
 	prompt
 
 OldManNoPairText:

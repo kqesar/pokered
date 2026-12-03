@@ -17,4 +17,6 @@ ResidualEffects1:
 	db MIMIC_EFFECT
 	db LEECH_SEED_EFFECT
 	db SPLASH_EFFECT
+	db WEATHER_EFFECT ; B9.13
+	db ATTRACT_EFFECT ; B9.14
 	db -1 ; end

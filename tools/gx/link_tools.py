@@ -5,13 +5,17 @@ Wire format: a party struct (44 bytes) has its bytes 17-26 in Gen 1 format (five
 endian); a GX v4 sender puts the squares of its HP, Atk, Def, Spe and Sp. Atk EVs there and sends the rest
 (Sp. Def EV, nature byte, 3 reserved) in a 35-byte side channel at offset 150 of the patch list:
 "GX4" + version 4, 6 x 5 bytes, a 7-bit sum. Since 8.0 an extension block follows the side channel (offset 185):
-"GXE", a length n >= 1, n payload bytes (byte 0: the last move ID the sender knows), a 7-bit sum of n and the payload."""
+"GXE", a length n >= 1, n payload bytes (byte 0: the last move ID the sender knows), a 7-bit sum of n and the payload.
+Since 9.0 (B9.9, docs/link-protocol.md) the 3 reserved side channel bytes of a Pokemon are its held item, its ball and 0,
+and the extension block has n = 4: byte 1 the last item ID the sender knows, bytes 2-3 the ability slots of the Pokemon
+1-3 and 4-6 (2 bits each, from bit 0)."""
 import fcntl
 import hashlib
 import os
 import pathlib
 import random
 import subprocess
+import re
 import nature_tools as N
 
 STRUCT = 44
@@ -31,21 +35,70 @@ def ext_block(payload=bytes([LAST_MOVE_80]), n=None, total=None):
 
 
 EXT_80 = ext_block()  # what 8.0 sends: 47 58 45 01 c0 41
-EXT_LEN = len(EXT_80)
+LAST_ITEM_90 = 0xA1  # SOOTHE_BELL: NUM_ITEMS of 9.0
+NUM_BALL_CODES = 5
+LAST_MOVE_90 = 0xC5  # NUM_ATTACKS of 9.0 since B9.12 (the five weather moves, $C1-$C5); 8.0 stops at $C0
+
+
+def pack_slots(slots):
+    """The two slot bytes for the ability slots (0-3) of up to six Pokemon: 2 bits each, 3 per byte, from bit 0."""
+    s = list(slots) + [0] * (6 - len(slots))
+    return bytes([s[0] | s[1] << 2 | s[2] << 4, s[3] | s[4] << 2 | s[5] << 4])
+
+
+def ext90(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, n=4):
+    """The extension block of 9.0 for the slots of the party sent (n = 4: last move, last item, 2 slot bytes)."""
+    return ext_block((bytes([last_move, last_item]) + pack_slots(slots))[:n])
+
+
+EXT_90 = ext90()  # 9.0 with no slot: 47 58 45 04 c0 a1 00 00 65
+EXT_LEN = len(EXT_90)
 
 
 def encode_struct(raw):
     """A v4 party struct as the wire carries it: (44 bytes in Gen 1 format, its 5 side channel bytes).
-    EVs above 252 are clamped; a nature byte that is not one is replaced by the derived nature."""
+    EVs above 252 are clamped; a nature byte that is not one is replaced by the derived nature. Since B9.3 the
+    ability slot (bits 5-6) is not sent: the nature byte goes out masked ($80-$98, what an 8.0 partner accepts)."""
     r = bytearray(raw)
     evs = [min(e, N.MAX_EV) for e in r[17:23]]
-    nat = r[23]
+    nat = r[23] & ~N.ABILITY_SLOT_MASK & 0xFF
     if not 0x80 <= nat <= 0x80 + N.NUM_NATURES - 1:
         nat = N.V4_MARK | N.derived_nature(r[27:29], r[12:14])
+    item = r[24] if r[24] <= LAST_ITEM_90 else 0  # B9.9: never $FD-$FF in the wire
+    ball = r[25] & 0x0F
     for k in range(5):
         sq = evs[k] * evs[k]
         r[17 + 2 * k], r[18 + 2 * k] = sq >> 8, sq & 255
-    return bytes(r), bytes([evs[5], nat, 0, 0, 0])
+    return bytes(r), bytes([evs[5], nat, item, ball, 0])
+
+
+def slot_of(raw):
+    """The ability slot (0-3) of a v5 struct: bits 5-6 of its nature byte."""
+    return (raw[23] & N.ABILITY_SLOT_MASK) >> 5
+
+
+_KEY_ITEMS = None
+
+
+def key_items():
+    """The key item flags of data/items/key_items.asm (one `dbit` line per item ID from 1): a set of item IDs."""
+    global _KEY_ITEMS
+    if _KEY_ITEMS is None:
+        repo = pathlib.Path(__file__).resolve().parents[2]
+        flags = re.findall(r"^\s*dbit (TRUE|FALSE)", (repo / "data/items/key_items.asm").read_text(), re.M)
+        _KEY_ITEMS = {i + 1 for i, f in enumerate(flags) if f == "TRUE"}
+    return _KEY_ITEMS
+
+
+def coin():
+    """The COIN item ID (the Game Corner's coins: no key item, but B9.6's IsItemHoldable refuses it)."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    return int(re.search(r"const COIN\s*;\s*\$([0-9A-Fa-f]+)", (repo / "constants/item_constants.asm").read_text()).group(1), 16)
+
+
+def holdable(item):
+    """B9.6's IsItemHoldable within the 9.0 items: not a key item (the Mega Stones are flagged there), not COIN."""
+    return 1 <= item <= LAST_ITEM_90 and item not in key_items() and item != coin()
 
 
 def side_channel(chans):
@@ -78,10 +131,12 @@ def find_side_channel(lst):
     return [payload[k:k + 5] for k in range(0, 30, 5)]
 
 
-def shared_last_move(lst, own_last=LAST_MOVE_80):
-    """The model of wLinkSharedLastMove after FindLinkSideChannel / FindLinkExtension over a received list."""
+def ext_fields(lst, own_last=LAST_MOVE_90, own_item=LAST_ITEM_90):
+    """The model of FindLinkExtension over a received 200-byte list: (wLinkSharedLastMove, wLinkSharedLastItem, the
+    2 slot bytes or None). A block with n < 4 is an 8.0's: no item, no slots; no valid block: ($BF, 0, None)."""
+    none = (LAST_MOVE_OLD, 0, None)
     if find_side_channel(lst) is None:
-        return LAST_MOVE_OLD
+        return none
     i, term = 0, 0
     while term < 2:
         term += lst[i] == TERMINATOR
@@ -91,29 +146,49 @@ def shared_last_move(lst, own_last=LAST_MOVE_80):
     j = i + SIDE_LEN  # the extension block's first byte
     left = len(lst) - j - 4  # the bytes after its length byte
     if left <= 0 or lst[j:j + 3] != EXT_MAGIC:
-        return LAST_MOVE_OLD
+        return none
     n = lst[j + 3]
     if n == 0 or n >= left:
-        return LAST_MOVE_OLD
+        return none
     payload = lst[j + 4:j + 4 + n]
     if (n + sum(payload)) & 0x7F != lst[j + 4 + n] or payload[0] < LAST_MOVE_OLD:
-        return LAST_MOVE_OLD
-    return min(payload[0], own_last)
+        return none
+    last = min(payload[0], own_last)
+    if n < 4:
+        return (last, 0, None)
+    return (last, min(payload[1], own_item), bytes(payload[2:4]))
 
 
-def decode_struct(raw, chan=None):
-    """A party struct received in Gen 1 format as a v4 one. `chan` = its 5 side channel bytes or None
-    (a Red / Blue / Yellow or older GX partner: the migration's rules)."""
+def shared_last_move(lst, own_last=LAST_MOVE_90):
+    """The model of wLinkSharedLastMove after FindLinkSideChannel / FindLinkExtension over a received list."""
+    return ext_fields(lst, own_last)[0]
+
+
+def decode_struct(raw, chan=None, v9=None):
+    """A party struct received in Gen 1 format as a v5 one. `chan` = its 5 side channel bytes or None
+    (a Red / Blue / Yellow or older GX partner: the migration's rules). `v9` = None for a sender older than 9.0 (item, ball
+    and slot 0), else (the slot 0-3 it sent, the last item both builds know or None for our own party): the item is kept when it is
+    holdable and at most that, the ball when it is below NUM_BALL_CODES (our own party: both as sent)."""
     r = bytearray(raw)
     evs = [min(N.MAX_EV, N.ceil_sqrt(r[17 + 2 * k] << 8 | r[18 + 2 * k])) for k in range(5)]
     spdef, nat = evs[4], None
     if chan is not None:
         spdef = min(chan[0], N.MAX_EV)
-        if 0x80 <= chan[1] <= 0x80 + N.NUM_NATURES - 1:
-            nat = chan[1]
+        c = chan[1] & ~N.ABILITY_SLOT_MASK & 0xFF  # B9.3: a slot in the channel is dropped, not a reason to derive
+        if 0x80 <= c <= 0x80 + N.NUM_NATURES - 1:
+            nat = c
     if nat is None:
         nat = N.V4_MARK | N.derived_nature(r[27:29], r[12:14])
-    r[17:27] = bytes(evs + [spdef, nat, 0, 0, 0])
+    item = ball = 0
+    if v9 is not None and chan is not None:
+        slot, shared = v9
+        nat |= slot << 5
+        if shared is None:  # our own party: what we sent comes back, whatever it is
+            item, ball = chan[2], chan[3]
+        else:
+            item = chan[2] if 1 <= chan[2] <= shared and holdable(chan[2]) else 0
+            ball = chan[3] if chan[3] < NUM_BALL_CODES else 0
+    r[17:27] = bytes(evs + [spdef, nat, item, ball, 0])
     return bytes(r)
 
 
@@ -125,6 +200,16 @@ def random_v4_struct(rng, species=None):
     r[17:23] = bytes(rng.choice((0, 1, 4, 100, 251, 252, rng.randrange(253))) for _ in range(6))
     r[23] = N.V4_MARK | rng.randrange(N.NUM_NATURES)
     r[24:27] = bytes(3)
+    return bytes(r)
+
+
+def random_v9_struct(rng, species=None):
+    """A random v5 party struct: a random v4 one with an ability slot (0-3), a held item (0 or any holdable one, some key
+    items and some above $A1 too: the wire carries what the struct holds) and a ball code (0-4, and some 5-15)."""
+    r = bytearray(random_v4_struct(rng, species))
+    r[23] |= rng.randrange(4) << 5
+    r[24] = rng.choice((0, 0, rng.randrange(1, LAST_ITEM_90 + 1), rng.randrange(1, LAST_ITEM_90 + 1)))
+    r[25] = rng.choice((0, 1, 2, 3, 4, rng.randrange(16)))
     return bytes(r)
 
 
@@ -265,5 +350,29 @@ def ref70_dir():
             if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
                 return None
     if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF70_SHA1:
+        return None
+    return d
+
+
+REF80_SHA1 = "55c93e014860b4b5cb5116065968970c7c0c9de8"  # the 8.0 release ROM given to the players (releases/8.0/checksums.txt)
+
+
+def ref80_dir():
+    """A build of the gx-8.0 tag, outside the repo, as ref70_dir: $GX_REF80_DIR, else `git archive gx-8.0` made once
+    in $GX_WORKDIR/old-gx-8.0. None when the tag cannot be had or the release ROM is not 8.0's (SHA1)."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REF80_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-8.0")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "gx-8.0^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "gx-8.0"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
+                return None
+    if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF80_SHA1:
         return None
     return d

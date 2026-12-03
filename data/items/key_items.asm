@@ -119,7 +119,7 @@ KeyItemFlags:
 	dbit TRUE  ; AGGRONITE
 	dbit TRUE  ; SALAMENCITE
 	dbit FALSE ; ZINC
-	dbit TRUE  ; EVERSTONE
+	dbit FALSE ; EVERSTONE (B9.3: a held item now, docs/batch9-plan.md D1)
 	dbit FALSE ; MINT_LONELY
 	dbit FALSE ; MINT_BRAVE
 	dbit FALSE ; MINT_ADAMANT
@@ -141,4 +141,28 @@ KeyItemFlags:
 	dbit FALSE ; MINT_GENTLE
 	dbit FALSE ; MINT_SASSY
 	dbit FALSE ; MINT_CAREFUL
-	end_bit_array NUM_ITEMS
+	dbit FALSE ; LEFTOVERS
+	dbit FALSE ; BERRY
+	dbit FALSE ; GOLD_BERRY
+	dbit FALSE ; MIRACLEBERRY
+	dbit FALSE ; FOCUS_BAND
+	dbit FALSE ; QUICK_CLAW
+	dbit FALSE ; SCOPE_LENS
+	dbit FALSE ; BRIGHTPOWDER
+	dbit FALSE ; EXPERT_BELT
+	dbit FALSE ; LIFE_ORB
+	dbit FALSE ; SHELL_BELL
+	dbit FALSE ; LIGHT_BALL
+	dbit FALSE ; LUCKY_PUNCH
+	dbit FALSE ; STICK
+	dbit FALSE ; THICK_CLUB
+	dbit FALSE ; METAL_POWDER
+	dbit FALSE ; LUCKY_EGG
+	dbit FALSE ; AMULET_COIN
+	dbit FALSE ; SMOKE_BALL
+	dbit FALSE ; SOOTHE_BELL
+; GX: the elevator floors ($A2-$AF), never in the bag, so that IsKeyItem_ reads a defined bit for every number below HM01
+REPT NUM_FLOORS
+	dbit FALSE
+ENDR
+	end_bit_array NUM_ITEMS + NUM_FLOORS

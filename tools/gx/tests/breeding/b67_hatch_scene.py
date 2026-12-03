@@ -16,6 +16,7 @@
   - the review sheet b67_review_sheet.png and the clip b67_hatch.gif (the scene in 30 fps)."""
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+import numpy as np
 from PIL import Image, ImageDraw
 from harness import GX
 import breeding_tools as B
@@ -132,18 +133,24 @@ check("back on the map: window hidden, sprites on, ready, no font left",
 gx.tick(30)
 a = gx.pb.screen.image.convert("RGB").copy()
 tiles_a = bytes(gx.pb.memory[0x9000:0x9800])
+objs = [(x - 8, y - 16) for y, x, t, f in oam() if 0 < y < 160 and 0 < x < 168]
 W.hop()
 W.hop()
 gx.tick(30)
 b = gx.pb.screen.image.convert("RGB").copy()
 tiles_b = bytes(gx.pb.memory[0x9000:0x9800])
-masked = lambda im: im.crop((0, 0, 160, 56)).tobytes() + im.crop((0, 56, 32, 96)).tobytes() + im.crop((128, 56, 160, 96)).tobytes() + im.crop((0, 96, 160, 144)).tobytes()
-ma, mb = masked(a), masked(b)
-diff = sum(1 for p, q in zip(ma, mb) if p != q) // 3
+objs += [(x - 8, y - 16) for y, x, t, f in oam() if 0 < y < 160 and 0 < x < 168]
+# every sprite of either picture (the NPCs walk at random and the walk of one in front of the house is worth more than 1 % of the band: where it
+# is depends on the frames the boot took) is left out; what remains is the map, the same in both
+keep = np.ones((144, 160), bool)
+for x, y in objs:
+    keep[max(y, 0):max(y + 16, 0), max(x, 0):max(x + 8, 0)] = False
+ma, mb = np.array(a)[keep], np.array(b)[keep]
+diff = int(np.any(ma != mb, axis=1).sum())
 animated = {3, 0x14}   # the flower and the water tiles of the overworld animate
 same_tiles = all(tiles_a[16 * t:16 * t + 16] == tiles_b[16 * t:16 * t + 16] for t in range(128) if t not in animated)
 check("the tileset's VRAM is the same as after an ordinary step (the pictures are gone)", same_tiles, [t for t in range(128) if t not in animated and tiles_a[16 * t:16 * t + 16] != tiles_b[16 * t:16 * t + 16]][:5])
-check("the map picture is the same as after an ordinary step (outside the band of the player and the follower, which moved with the step: b67_hatch_review.py checks the player on the first frame; at most 1 % of the pixels differ: the NPCs walk)", diff < 160 * 96 * 0.01, diff)
+check("the map picture is the same as after an ordinary step (outside every sprite: the player and the follower moved with the step, b67_hatch_review.py checks the player on the first frame; at most 1 % of the pixels outside the sprites differ)", diff < keep.sum() * 0.01, (diff, int(keep.sum())))
 gx.snap("map_after")
 
 # ---------------------------------------------------------------- the nickname: NON, OUI

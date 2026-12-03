@@ -217,6 +217,6 @@ Steps B7.0 - B7.7 of [next-batch-plan.md](next-batch-plan.md#batch-7-validated-2
 
 ## Next batch
 
-The next batch is not planned yet. Follow-ups of Batch 7: [next-ideas.md](next-ideas.md#follow-ups-of-batch-7).
+Batch 8 shipped as 8.0 ([batch8-plan.md](batch8-plan.md)) and Batch 9 as 9.0: held items, 127 abilities, weather and ATTRACTION, save v5 ([batch9-plan.md](batch9-plan.md), [release.md](release.md)). The next batch is not planned yet; follow-ups: [next-ideas.md](next-ideas.md).
 
 Detailed plan: [next-batch-plan.md](next-batch-plan.md).

@@ -75,9 +75,9 @@ def play(mother, dvs=None, answers=("no",), shiny_probe=None):
         if "bravo" not in shots and gx.on_screen("Bravo"):
             shots["bravo"] = gx.pb.screen.image.convert("RGB").copy()
 
-    gx.step("down")
+    way = next(d for d in ("down", "right", "left", "up") if gx.step(d))   # the first free side: an NPC may stand below the player
     assert hatch.run(answers, on_frame=grab), "the scene did not end"
-    gx.step("up")
+    gx.step({"down": "up", "up": "down", "left": "right", "right": "left"}[way])
     return slot, egg, sp, others, dex_before, money, gx.hits["HatchOne"] - n0, shots, other
 
 

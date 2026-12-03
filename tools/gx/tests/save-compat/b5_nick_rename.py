@@ -7,7 +7,7 @@ box nicknames are all custom there), with default English nicknames written in t
   - version 2 (a save of the build before B6.3: nothing may be renamed, even a default English nickname).
 After CONTINUE: a nickname that is EXACTLY its own species' English name is the French name
 (party, current box, day care mon), any other nickname is untouched (custom, another
-species' name, a prefix of the name), the version is 4 (GX_SAVE_VERSION: B6.3 clears the SRAM extension block, B7.3 converts the structs), and a START > SAVE then a reload
+species' name, a prefix of the name), the version is 5 (GX_SAVE_VERSION: B6.3 clears the SRAM extension block, B7.3 converts the structs, B9.3 save v5), and a START > SAVE then a reload
 keeps it all. The SRAM boxes are covered by happiness/h6_save_migration.py.
 
 The Hall of Fame records (SRAM bank 0, no checksum; the fixture has none, so they are
@@ -186,7 +186,7 @@ def variant(label, version, renamed):
     gx.encounters = False
     check(f"{label}: CONTINUE reaches the overworld", gx.continue_game())
     gx.settle(stable=20)
-    verify(gx, f"{label} loaded", 4, renamed, party_species, box_species, custom)
+    verify(gx, f"{label} loaded", 5, renamed, party_species, box_species, custom)
     gx.snap("1_loaded")
     check(f"{label}: saved", gx.save_game())
     out, rtc = gx.work / f"{label}_resaved.sav", gx.work / f"{label}_resaved.rtc"
@@ -197,7 +197,7 @@ def variant(label, version, renamed):
     gx.encounters = False
     check(f"{label}: reload reaches the overworld", gx.continue_game())
     gx.settle(stable=20)
-    verify(gx, f"{label} reloaded", 4, renamed, party_species, box_species, custom)
+    verify(gx, f"{label} reloaded", 5, renamed, party_species, box_species, custom)
     out2 = gx.work / f"{label}_reloaded.sav"
     gx.stop_save(out2)
     gx.close()

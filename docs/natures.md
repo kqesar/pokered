@@ -7,7 +7,7 @@ step: [next-batch-plan.md](next-batch-plan.md#batch-7-validated-2026-11-29). Thi
 today, and where it differs from the plan.
 
 Read with: [happiness.md](happiness.md#version-scheme) (save versions, `UpgradeGXSave`), [breeding.md](breeding.md)
-(extension block, eggs, [Everstone](breeding.md#everstone-b77)), [special-split.md](special-split.md) (Sp. Def),
+(extension block, eggs, [Everstone](breeding.md#everstone-held-b96)), [special-split.md](special-split.md) (Sp. Def),
 [status-screen.md](status-screen.md).
 
 ## What changed for the player
@@ -59,6 +59,9 @@ each place that recomputes stats (migration, level up, evolution, vitamins, Mega
 `_CalcStat` ([Natures in the stats](#natures-in-the-stats)). The detail of each arrow follows in the sections below.
 
 ## Struct, save version 4
+
+Save version 5 (Batch 9) gives bytes 24-26 and bits 5-6 of the nature byte a meaning: held item, ball, ability slot. See
+[save-v5.md](save-v5.md).
 
 Only the 10 stat exp bytes of a box struct change, the box (33 bytes) and party (44 bytes) sizes and every SRAM address stay
 (`save-compat/b73_layout.py`).
@@ -180,7 +183,8 @@ corruption into a valid, wrong nature instead of a broken struct.
 ## Boss natures (B8.5)
 
 The hash gave the bosses random natures: a Brock whose Onix is Naughty, a Champion whose Alakazam is Adamant. The 15 boss
-classes now have a hand-picked table, `BossNatures` (`data/trainers/boss_natures.asm`, in the `Natures` section).
+classes now have a hand-picked table, `BossNatures` (`data/trainers/boss_natures.asm`; since B9.1 in the `Boss Data` section
+with `FindBossNature`, reached through the `rst $30` hook `HOOK_FIND_BOSS_NATURE`, [hooks.md](hooks.md)).
 `WriteNewMonNature` calls `FindBossNature` first and falls back to `TrainerNatureHash` when it finds no record, so every
 other trainer, the generated trainers (`RANDOM_TRAINER_NO`) and the mirror match are unchanged.
 
@@ -341,7 +345,8 @@ From version 4 the main checksum is stored XOR `GX_V4_CHECKSUM_KEY` ($a5). `Chec
 file has the plain one), `SealMainChecksum` writes the keyed one, whatever the version in the file (even the version 3 file
 with a v4 party of the migration save). An older build sees a wrong checksum: "file destroyed", no CONTINUE, the cartridge
 RAM untouched (`save-compat/b73_downgrade.py` runs the 6.9 build on a v4 file, on a half-migrated one and on the file as it stands once
-the first PC box bank is converted). A version above 4 is refused
+the first PC box bank is converted). A version above `GX_SAVE_VERSION` (4 in 7.0 and 8.0, 5 since
+[save v5](save-v5.md#no-way-back)) is refused
 the same way (`TryLoadSaveFile`); only a keyed file can get there, a plain one is version 3 or older whatever its byte says
 ([below](#version-byte-of-a-plain-file)). One thing to know: an old build that is given a **New Game** and saves, overwrites
 the file without asking (`SaveMenu` saves at once when the status is "no valid file", the plan assumed a prompt).
@@ -451,18 +456,19 @@ Page 1 of the status screen shows the nature and the EVs; the page itself is des
 ## Everstone
 
 The egg of a pair in which a parent holds the PIERRE STASE has **that parent's nature**, always; otherwise it has the random nature
-`AddPartyMon` gave it (uniform over the 25). The mechanism (gift, prompt, bits 3-5 of `sGXBreedFlags`, withdrawal) is in
-[breeding.md](breeding.md#everstone-b77); the nature side is:
+`AddPartyMon` gave it (uniform over the 25). The mechanism (the held item, the gift, both parents holding one) is in
+[breeding.md](breeding.md#everstone-held-b96); the nature side is:
 
 - `InheritEggNature` (`engine/pokemon/breeding.asm`, called by `CreateEgg` right after `InheritEggDVs`) reads the holder's nature
-  byte (struct byte 23, `$80 | nature`) from its Day Care slot and writes it into the egg's struct. It has to sit **after**
+  byte (struct byte 23, `$80 | nature`; the holder is found by byte 24 since B9.6) from its Day Care slot and writes it into the egg's struct. It has to sit **after**
   `AddPartyMon` and **before** `CalcStats`: the latter reads the nature from the struct (`b = TRUE`) and the egg's stats are
   computed with it, never with a stale `wEnemyMonNature`.
 - The byte is range-checked as every nature read from a struct (`NatureEffectOnStat`): bit 7 set and bits 0-4 below `NUM_NATURES`, else the holder
-  is ignored and the egg keeps its random nature. It is written clean (marker + nature, no stray bits 5-6; B7.7 review). Nothing is
+  is ignored and the egg keeps its random nature. It is written clean (marker + nature; B7.7 review); since save v5 bits 5-6
+  are the egg's own ability slot and are kept ([save-v5.md](save-v5.md#writers-and-readers-of-the-nature-byte)). Nothing is
   derived (`DerivedNature` is for old saves and the cable).
 - `engine/pokemon/natures.asm` is untouched: the new code is in the breeding bank, next to `CreateEgg`. The other review findings are
-  in [breeding.md](breeding.md#everstone-b77).
+  in [breeding.md](breeding.md#everstone-held-b96).
 
 ## Mints (B8.4)
 
@@ -612,7 +618,7 @@ The new tests live in `tools/gx/tests/natures/`, `save-compat/`, `status-screen/
 | `save-compat/b74_migration_stats.py` | the fixture's party and 5 crafted saves with every nature (30 Pokémon): the party equals the model byte for byte, HP and max HP unchanged, eggs and fainted at 0 HP, the saved file the same |
 | `status-screen/b75_nature_screen.py` | the 25 names from the tile map; the palette map, palette RAM and **rendered pixels** of the labels for each nature (none when neutral); both layouts; the panel values and the 1512 total; colours gone under the panel and on page 2, back after; party, battle, PC box and Day Care entries; the egg page unchanged; the review sheet |
 | `natures/b84_mints.py` (B8.4) | the 21 mints from the real menus, the refusals, the shop ([Mints](#mints-b84)) |
-| `breeding/b77_everstone.py` | the gift, the prompt in each state, the holder bits, `CreateEgg` with each holder and without (uniform), non-nature holder bytes ignored; [breeding.md](breeding.md#everstone-b77) |
+| `held-items/b96_pc_daycare.py` (was `breeding/b77_everstone.py`, B7.7) | the gift, no keeper prompt any more, `CreateEgg` with each holder and without (uniform), non-nature holder bytes ignored; [breeding.md](breeding.md#everstone-held-b96) |
 | updated (they computed stats without a nature, or counted the tables) | `b71_data.py` (the tables' banks), `b73_struct_audit.py` (counts), `b72_calcstat_golden.py` (neutral byte, the wild battle with the drawn nature, EVs, `c = 6`), `b73_ev_conversion_unit.py`, `b73_vitamins.py`, `b73_v4_migration.py`, `b5_old_save.py`, `b5_nick_rename.py`, `b63_*`, `b65_old_save.py`, `b66_old_save.py`, `b66_egg_creation.py`, `b67_hatch_result.py` (`hatch_tools.expected_hatch`), `b67_hatch_save.py`, `b46_mega.py`, `g10_dv_viewer.py` (the panel), `h3_item_hooks.py`, `delivered_upgrade.py` (`converted_regions` recomputes the party); `b44b_60fps_side_by_side.py` walks to its start cell at 30 fps (the B7.4 timings moved an NPC and made the 60 fps step overshoot onto a door: a test-setup flake, not a game change) |
 
 ## Link cable (B7.6)
@@ -681,7 +687,7 @@ For each of the first `min(count, 6)` Pokémon of a party in Gen 1 format:
 | HP, Atk, Def, Spe, Sp. Atk EV | `min(252, ceil(sqrt(word)))` of bytes 17-26 | the same: **the migration's conversion** of the stat exp |
 | Sp. Def EV | the channel's, clamped to 252 | the Sp. Atk EV (both stats used the Special stat exp) |
 | nature byte | `$80` + nature of the channel if it is in `$80-$98`, else the derived one | `DerivedNature` (DVs + OT ID), the migration's |
-| reserved bytes | 0 (the channel's are not read: they are 0 until a later batch uses them) | 0 |
+| reserved bytes | 9.0 (B9.9): item, ball and 0, checked by `FinishLinkParty` ([link-protocol.md](link-protocol.md)); before 9.0: 0 (not read) | 0 |
 
 It does not call `ConvertBoxMon`: that routine skips a struct that passes the v4 test, and an encoded struct can pass it (Spe EV 192
 and Sp. Atk EV 0 send `$9000 $0000` in bytes 23-26, a v4-looking nature byte). The conversion is written again here, without
@@ -752,8 +758,10 @@ because they are per Pokémon (zero for empty slots) and belong to a future stru
 | 4 .. 3+n | `C0` | payload; byte 0 = the last move ID the sender knows (`NUM_ATTACKS`) |
 | 4+n | `41` | 7-bit sum of the length and the payload |
 
-No byte is `$FD`-`$FF` (a move ID stays below `$FD`: asserted). `LinkExtBlock` is a constant copied by
-`EncodeLinkParty`; `FindLinkExtension` runs inside `DecodeLinkParties` only after a valid v4 channel.
+9.0 sends `n = 4` and appends the last item ID known and the ability slots ([link-protocol.md](link-protocol.md)); an 8.0 reads byte 0 and ignores the rest.
+
+No byte is `$FD`-`$FF` (a move ID stays below `$FD`: asserted). `LinkExtBlock` is a template copied by
+`EncodeLinkParty` (9.0 fills its two slot bytes and the sum); `FindLinkExtension` runs inside `DecodeLinkParties` only after a valid v4 channel.
 
 ```mermaid
 flowchart LR

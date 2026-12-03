@@ -28,6 +28,11 @@ SetRomBank::
 	ld [rROMB], a
 	ret
 
+; GX: the hook dispatcher (`gxhook`, home/gx_hook.asm, docs/hooks.md). $0028 holds IsPartyMonEgg (the
+; floating "Egg ROM0" section), so rst $28 is not usable; $0038-$003f stays padding (the crash vector).
+SECTION "rst30", ROM0[GX_HOOK_RST]
+	jp GXHookDispatch
+
 
 ; Game Boy hardware interrupts
 

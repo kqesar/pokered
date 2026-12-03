@@ -28,12 +28,12 @@ CeladonMart2FClerk2Text::
 CeladonMart4FClerkText::
 	script_mart POKE_DOLL, FIRE_STONE, THUNDER_STONE, WATER_STONE, LEAF_STONE, SUN_STONE, ICE_STONE, SHINY_STONE, OVAL_STONE
 
-; GX: items that evolve the Pokémon which used to need a trade (wItemList holds 22 items)
+; GX: items that evolve the Pokémon which used to need a trade (wItemList holds 24 items)
 CeladonMart4FClerk2Text::
 	script_mart CABLE_LINK, METAL_COAT, KINGS_ROCK, DRAGON_SCALE, UP_GRADE, DUBIOUS_DISC, PROTECTOR, ELECTIRIZER, MAGMARIZER
 
 CeladonMart5FClerk1Text::
-	script_mart X_ACCURACY, GUARD_SPEC, DIRE_HIT, X_ATTACK, X_DEFEND, X_SPEED, X_SPECIAL
+	script_mart X_ACCURACY, GUARD_SPEC, DIRE_HIT, X_ATTACK, X_DEFEND, X_SPEED, X_SPECIAL, BERRY, GOLD_BERRY, MIRACLEBERRY ; GX (B9.6): the berries too
 
 CeladonMart5FClerk2Text::
 	script_mart HP_UP, PROTEIN, IRON, CARBOS, CALCIUM, ZINC

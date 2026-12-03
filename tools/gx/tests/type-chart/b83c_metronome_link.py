@@ -56,7 +56,7 @@ gx = GX("b83c_metronome_link", video=False)
 start(gx)
 C = gx.const
 HP, STRUGGLE, METRONOME = C("HIDDEN_POWER"), C("STRUGGLE"), C("METRONOME")
-check("constants: HIDDEN_POWER $C0 = NUM_ATTACKS, LINK_OLD_LAST_MOVE $BF", (HP, C("NUM_ATTACKS"), C("LINK_OLD_LAST_MOVE")) == (0xC0, 0xC0, 0xBF))
+check("constants: HIDDEN_POWER $C0 (the last move of 8.0), NUM_ATTACKS $C5 (B9.12), LINK_OLD_LAST_MOVE $BF", (HP, C("NUM_ATTACKS"), C("LINK_OLD_LAST_MOVE")) == (0xC0, 0xC5, 0xBF))
 rest = [0x21] * 8
 for side in (0, 1):
     got = pick(gx, [HP, 0x55] + rest, side, 0xBF)

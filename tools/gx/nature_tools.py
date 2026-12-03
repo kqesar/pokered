@@ -2,7 +2,8 @@
 again in Python, independent of the assembly, and the little programs the tests run in WRAM.
 
 Struct offsets of a box struct (33 bytes) in save version 4: 17-22 the EVs (HP, Atk, Def, Spe, SpA,
-SpD), 23 the nature byte ($80 | nature), 24-26 reserved (0), 27-28 the DVs, 12-13 the OT ID."""
+SpD), 23 the nature byte ($80 | nature; save v5: the ability slot in bits 5-6), 24-26 reserved (0; save v5: the held
+item, the ball, 0), 27-28 the DVs, 12-13 the OT ID."""
 import subprocess
 
 MON_OTID, MON_EVS, MON_NATURE, MON_RESERVED, MON_DVS, MON_LEVEL, MON_MAXHP = 12, 17, 23, 24, 27, 33, 34
@@ -52,15 +53,37 @@ def trainer_nature(cls, trainer_no, species, slot):
     return xorshift16(((cls << 8) | trainer_no) ^ ((species << 8) | (slot * 37 & 0xFF))) % 25
 
 
-def is_v4(raw):
-    """The v4 test of the migration on a struct: nature byte $80-$98 and bytes 24-26 all 0."""
+NUM_ITEMS, BALL_MASK, ABILITY_SLOT_MASK = 0xA1, 0x0F, 0x60  # save v5 (B9.3, docs/save-v5.md)
+MON_ITEM, MON_BALL, MON_SPARE = 24, 25, 26
+
+
+EVERSTONE = 0x78  # the one item a migration writes (MigrateToV5, docs/save-v5.md); b93_layout checks it against the ROM
+
+
+def is_strict_v4(raw):
+    """The v4 test of 7.0 / 8.0 (IsV4BoxMon until B9.3): nature byte $80-$98 and bytes 24-26 all 0."""
     return 0x80 <= raw[MON_NATURE] <= 0x80 + NUM_NATURES - 1 and not any(raw[MON_RESERVED:MON_RESERVED + 3])
+
+
+def is_v4(raw):
+    """The migration's struct test, "already converted" (IsV5BoxMon since the B9.3 review, docs/save-v5.md): 8.0's
+    strict test, with byte 24 at 0 or EVERSTONE, the one item a migration writes. Written from the rule, not from the
+    ROM, so that a migration test sees the ROM skip a struct the rule converts."""
+    return (0x80 <= raw[MON_NATURE] <= 0x80 + NUM_NATURES - 1 and raw[MON_ITEM] in (0, EVERSTONE)
+            and raw[MON_BALL] == 0 and raw[MON_SPARE] == 0)
+
+
+def is_v5_struct(raw):
+    """A well-formed v5 struct, as InitMonGXBytes writes it (not the migration's test): the nature byte, the ability
+    slot (bits 5-6) masked, is $80-$98; the item byte (24) is 0-NUM_ITEMS, the ball byte (25) 0-15, byte 26 is 0."""
+    return (0x80 <= (raw[MON_NATURE] & ~ABILITY_SLOT_MASK & 0xFF) <= 0x80 + NUM_NATURES - 1 and raw[MON_ITEM] <= NUM_ITEMS
+            and raw[MON_BALL] <= BALL_MASK and raw[MON_SPARE] == 0)
 
 
 def convert_struct(raw):
     """A v3 box struct (33 or 44 bytes) as the migration makes it v4: EV = min(252, ceil(sqrt(stat exp)))
     for HP, Atk, Def, Spe and Sp. Atk, Sp. Def = the Special's, the derived nature with the marker, 0 reserved.
-    A struct that passes the v4 test is returned as it is."""
+    A struct that passes the migration's test (is_v4) is returned as it is."""
     raw = bytearray(raw)
     if is_v4(raw):
         return bytes(raw)

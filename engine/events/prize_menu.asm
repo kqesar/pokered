@@ -56,14 +56,14 @@ WhichPrizeText:
 	text_end
 
 GetPrizeMenuId:
-; determine which one among the three prize texts has been selected using the text ID (stored in [hTextID])
-; prize texts' IDs are TEXT_GAMECORNERPRIZEROOM_PRIZE_VENDOR_1-TEXT_GAMECORNERPRIZEROOM_PRIZE_VENDOR_3
+; determine which one among the four prize texts has been selected using the text ID (stored in [hTextID])
+; prize texts' IDs are TEXT_GAMECORNERPRIZEROOM_PRIZE_VENDOR_1-TEXT_GAMECORNERPRIZEROOM_PRIZE_VENDOR_4 (the 4th: GX, B9.6)
 ; load the three prizes at wPrize1-wPrice3
 ; load the three prices at wPrize1Price-wPrize3Price
 ; display the three prizes' names, distinguishing between Pokemon names and item names (specifically TMs)
 	ldh a, [hTextID]
 	sub TEXT_GAMECORNERPRIZEROOM_PRIZE_VENDOR_1
-	ld [wWhichPrizeWindow], a ; prize texts' relative ID (i.e. 0-2)
+	ld [wWhichPrizeWindow], a ; prize texts' relative ID (i.e. 0-3)
 	add a
 	add a
 	ld d, 0
@@ -85,8 +85,8 @@ GetPrizeMenuId:
 	ld bc, 6
 	call CopyData
 	ld a, [wWhichPrizeWindow]
-	cp 2 ; is TM_menu?
-	jr nz, .putMonName
+	cp 2 ; is TM_menu? (GX B9.6: the held items window is one too)
+	jr c, .putMonName
 	ld a, [wPrize1]
 	ld [wNamedObjectIndex], a
 	call GetItemName
@@ -188,8 +188,8 @@ HandlePrizeChoice:
 	ld a, [hl]
 	ld [wNamedObjectIndex], a
 	ld a, [wWhichPrizeWindow]
-	cp 2 ; is prize a TM?
-	jr nz, .getMonName
+	cp 2 ; is prize a TM or a held item?
+	jr c, .getMonName
 	call GetItemName
 	jr .givePrize
 .getMonName
@@ -205,8 +205,8 @@ HandlePrizeChoice:
 	call HasEnoughCoins
 	jr c, .notEnoughCoins
 	ld a, [wWhichPrizeWindow]
-	cp 2 ; is prize a TM?
-	jr nz, .giveMon
+	cp 2 ; is prize a TM or a held item?
+	jr c, .giveMon
 	ld a, [wNamedObjectIndex]
 	ld b, a
 	ld a, 1

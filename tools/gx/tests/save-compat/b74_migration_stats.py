@@ -105,7 +105,7 @@ for i in range(6):
 check("A: every stat is within 10 % of the neutral formula (floor); the party has natured Pokémon whose stats moved", within and moved >= 1, (moved, within))
 check("A: a Pokémon whose derived nature is neutral keeps its old stats", same == sum(1 for r in got if neutral_nat(r)) , (same, [hex(r[N.MON_NATURE]) for r in got]))
 file_a, rtc_a = finish(g, "a_migrated")
-check("A: the migration save holds the same party", saved_party(file_a) == want and S.version(file_a) == 4)
+check("A: the migration save holds the same party, version 5 (B9.3)", saved_party(file_a) == want and S.version(file_a) == 5)
 
 # ---------------------------------------------------------------- B. the 25 natures
 def with_nature(raw, target, used):

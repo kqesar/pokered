@@ -128,9 +128,35 @@ check("notes 7.0: the way back: older versions call it destroyed, no NOUVEAU JEU
       all(w in back for w in ("antérieures à la 7.0 la disent détruite", "N'y choisis surtout pas NOUVEAU JEU",
                               "copie de tes fichiers .sav et .rtc", "5.11")), back)
 t71 = notes("7.1", 4, [{"version": "7.0", "save_version": 4}] + history)
-check("notes 7.1: 7.0 -> 7.1 is `ok`, 6.9 -> 7.1 still names 7.0 as the first one-way version",
-      "**7.0** : " + MR.COMPAT_FR["ok"] in t71 and "dès le premier lancement de la 7.0" in t71
-      and "antérieures à la 7.0 la disent détruite" in t71)
+check("notes 7.1: 7.0 -> 7.1 is `ok`; 6.9 -> 7.1 is converted by the 7.1 (the build launched), 7.0 stays the first one-way version",
+      "**7.0** : " + MR.COMPAT_FR["ok"] in t71 and "dès le premier lancement de la 7.1" in t71
+      and "antérieure à la 7.0 (la 6.9 comprise)" in t71 and "antérieures à la 7.0 la disent détruite" in t71)
+# save version 5 (B9.3 review I1): the texts are keyed on the highest crossing, the way back names the first release of the
+# current save version (an 8.0 player must not read that 8.0 is still safe)
+history9 = [{"version": "8.0", "save_version": 4}, {"version": "7.0", "save_version": 4}, {"version": "6.9", "save_version": 3},
+            {"version": "5.11", "save_version": 2}]
+t90 = notes("9.0", 5, history9)
+lines90 = {ln.split("**")[1]: ln for ln in t90.splitlines() if ln.startswith("- Depuis")}
+common = ("dès le premier lancement de la 9.0", "avant même que tu choisisses", "Tu ne perds rien", "antérieure à la 9.0",
+          "La sauvegarde est détruite", "n'y choisis surtout pas NOUVEAU JEU", "Copie tes fichiers .sav et .rtc")
+check("notes 9.0: one line per earlier release (8.0, 7.0, 6.9, 5.11)", list(lines90) == ["8.0", "7.0", "6.9", "5.11"], list(lines90))
+check("notes 9.0: from 8.0 and 7.0, converted by the 9.0 at the menu, 'détruite' in that very release, no NOUVEAU JEU, the copy; "
+      "no natures sentence, no old 'ignorerait'",
+      all(all(w in lines90[v] for w in common) and f"(la {v} comprise)" in lines90[v] and "10 %" not in lines90[v]
+          and "ignorerait" not in lines90[v] for v in ("8.0", "7.0")), lines90.get("8.0"))
+check("notes 9.0: from 6.9 and 5.11, converted by the 9.0 (the build launched, not 7.0), the natures sentence",
+      all(all(w in lines90[v] for w in common) and "d'au plus 10 %" in lines90[v] and "de la 7.0" not in lines90[v]
+          for v in ("6.9", "5.11")), lines90.get("6.9"))
+back90 = next((ln for ln in t90.splitlines() if ln.startswith("Retour en arrière")), "")
+check("notes 9.0: the way back names 9.0, the first release of save version 5 (so 8.0 and 7.0 are not safe)",
+      "antérieures à la 9.0 la disent détruite" in back90 and "7.0" not in back90 and "5.11" in back90, back90)
+t91 = notes("9.1", 5, [{"version": "9.0", "save_version": 5}] + history9)
+lines91 = {ln.split("**")[1]: ln for ln in t91.splitlines() if ln.startswith("- Depuis")}
+check("notes 9.1: 9.0 -> 9.1 is `ok`; 8.0 -> 9.1 converted by the 9.1, refused by every version before 9.0",
+      lines91["9.0"].endswith(MR.COMPAT_FR["ok"]) and "dès le premier lancement de la 9.1" in lines91["8.0"]
+      and "antérieure à la 9.0 (la 8.0 comprise)" in lines91["8.0"] and "antérieures à la 9.0 la disent détruite" in t91)
+print("  rendered save section of a 9.0 (save v5) release:")
+print("\n".join("    " + ln for ln in t90.split("## Ta sauvegarde")[1].split("## Contrôle")[0].strip().splitlines() if ln))
 t69 = notes("6.9", 3, history[1:])
 check("notes of a version 3 release: the 6.x texts unchanged", "- Depuis la **5.11** : " + MR.COMPAT_FR["upgrade"] in t69
       and MR.OLD_BACK_FR in t69 and "NOUVEAU JEU" not in t69)

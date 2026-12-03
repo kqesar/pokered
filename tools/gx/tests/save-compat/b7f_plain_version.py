@@ -118,12 +118,12 @@ check("the v3 fixture: plain checksum, version byte 3, a valid non-empty block, 
 # ---------------------------------------------------------------- A: the v3 fixture, every class of version byte
 status, cont, ref3 = main_menu("b7fp_v3_ref", V3, V3_RTC)
 check("A: the fixture as it is (version 3): migrated at the main menu, keyed, version 4",
-      status == 2 and cont and S.main_sum_kind(ref3) == "keyed" and ref3[VBYTE] == 4, (status, hex(ref3[VBYTE])))
+      status == 2 and cont and S.main_sum_kind(ref3) == "keyed" and ref3[VBYTE] == 5, (status, hex(ref3[VBYTE])))
 for byte in (0x00, 0x01, 0x02, 0x04, 0x05, 0x15, 0x7F, 0x80, 0x95, 0xFF):
     label = f"b7fp_v3_{byte:02x}"
     path = craft(label, v3, version=byte)
     status, cont, got = main_menu(label, path, V3_RTC)
-    want_v = 4 | (byte & 0x80)
+    want_v = 5 | (byte & 0x80)  # version 5 since B9.3
     d = diff(got, ref3, ALLOWED | {VBYTE})
     check(f"A: version byte ${byte:02x}: CONTINUE offered, the file is the v3 migration (phase bit kept: ${want_v:02x})",
           status == 2 and cont and not d and got[VBYTE] == want_v and S.main_sum_kind(got) == "keyed",
@@ -135,7 +135,7 @@ for byte in (0x00, 0x01, 0x02, 0x04, 0x05, 0x15, 0x7F, 0x80, 0x95, 0xFF):
 v2 = V2.read_bytes()
 status, cont, ref2 = main_menu("b7fp_v2_ref", V2, V2_RTC)
 check("B: the v2 fixture (block never written: checksum wrong) migrated, both copies 0, checksum $ff",
-      status == 2 and ref2[VBYTE] == 4 and S.ext_saved(ref2) == bytes(128) == S.ext_play(ref2) and S.ext_sum(ref2) == 0xFF)
+      status == 2 and ref2[VBYTE] == 5 and S.ext_saved(ref2) == bytes(128) == S.ext_play(ref2) and S.ext_sum(ref2) == 0xFF)
 status, cont, got = main_menu("b7fp_v2_15", craft("b7fp_v2_15", v2, version=0x15), V2_RTC)
 d = diff(got, ref2)
 check("B: v2 with version byte $15: the same file as the v2 one (taken as 3, the block fails its checksum and is cleared)",
@@ -143,7 +143,7 @@ check("B: v2 with version byte $15: the same file as the v2 one (taken as 3, the
 
 v0 = V0.read_bytes()
 status, cont, ref0 = main_menu("b7fp_v0_ref", V0, None)
-check("B: the v0 fixture migrated: version 4, every party happiness 70", status == 2 and ref0[VBYTE] == 4
+check("B: the v0 fixture migrated: version 5, every party happiness 70", status == 2 and ref0[VBYTE] == 5
       and set(happiness(ref0)) == {70}, happiness(ref0))
 noise = bytearray(S.noise(128, 11))
 check("B: the noise block has non-zero reserved bytes", any(noise[USED:]))
@@ -173,9 +173,9 @@ status, cont, got = main_menu("b7fp_v3_empty_00", craft("b7fp_v3_empty_00", v3, 
 eggs = [m["index"] for m in json.loads((FIX / "v3_14480da6.json").read_text())["mons"] if m["location"] == "party" and m["is_egg"]]
 non_egg = [h for i, h in enumerate(happiness(got)) if i not in eggs]
 check("D: v3 + the empty block + version byte 0: the byte stands, the version 0 steps ran (happiness 70)",
-      status == 2 and got[VBYTE] == 4 and set(non_egg) == {70}, happiness(got))
+      status == 2 and got[VBYTE] == 5 and set(non_egg) == {70}, happiness(got))
 status, cont, got = main_menu("b7fp_v3_empty_15", craft("b7fp_v3_empty_15", v3, version=0x15, saved=bytes(128)), V3_RTC)
-check("D: v3 + the empty block + version byte $15: taken as 3, happiness kept", status == 2 and got[VBYTE] == 4
+check("D: v3 + the empty block + version byte $15: taken as 3, happiness kept", status == 2 and got[VBYTE] == 5
       and happiness(got) == happiness(v3), happiness(got))
 
 # ---------------------------------------------------------------- E: a keyed file is never repaired

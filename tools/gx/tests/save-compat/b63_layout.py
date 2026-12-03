@@ -38,7 +38,7 @@ for rom in ("pokered", "pokered_debug"):
     A = lambda n: sym[n][1]
     B = lambda n: sym[n][0]
     size = const("GX_EXT_SIZE")
-    check(f"{rom}: GX_EXT_SIZE is 128, GX_SAVE_VERSION is 4 (3: the block; 4: EVs and natures)", size == 128 and const("GX_SAVE_VERSION") == 4,
+    check(f"{rom}: GX_EXT_SIZE is 128, GX_SAVE_VERSION is 5 (3: the block; 4: EVs and natures; 5: B9.3)", size == 128 and const("GX_SAVE_VERSION") == 5,
           (size, const("GX_SAVE_VERSION")))
     check(f"{rom}: the main data is where it was (sGameData $a598, checksum $b52f, bank 1)",
           A("sGameData") == 0xA598 and A("sMainDataCheckSum") == 0xB52F and A("sGameDataEnd") == 0xB52F

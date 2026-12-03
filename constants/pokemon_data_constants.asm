@@ -47,8 +47,12 @@ DEF MON_DEF_EV     rb
 DEF MON_SPE_EV     rb
 DEF MON_SPA_EV     rb
 DEF MON_SPDEF_EV   rb
-DEF MON_NATURE     rb ; NATURE_MASK: the nature, bit BIT_NATURE_V4: always 1
-DEF MON_GX_RESERVED rb 3 ; must stay 0 (the v4 test of the migration relies on it)
+; Save version 5 (Batch 9, docs/save-v5.md): the 3 bytes reserved by v4 got a meaning, and bits 5-6 of the
+; nature byte. A v4 file has 0 in all of them, which means "no item, a POKé BALL, the derived ability slot".
+DEF MON_NATURE     rb ; NATURE_MASK: the nature, bit BIT_NATURE_V4: always 1, ABILITY_SLOT_MASK: the ability slot
+DEF MON_ITEM       rb ; the held item, 0 = none
+DEF MON_BALL       rb ; BALL_MASK: the ball it was caught in (BALL_CODE_*), bits 4-7: 0, kept for Batch 11
+DEF MON_GX_RESERVED rb ; 0, kept for Batch 11 (a high species byte is the obvious use)
 DEF MON_DVS        rw
 DEF MON_PP         rb NUM_MOVES
 DEF BOXMON_STRUCT_LENGTH EQU _RS ; $21
@@ -63,6 +67,17 @@ DEF MON_SPC        rw
 DEF PARTYMON_STRUCT_LENGTH EQU _RS ; $2c
 
 DEF PARTY_LENGTH EQU 6
+
+; MON_BALL (save v5, docs/batch9-plan.md D14): bits 0-3, a code that is not the item ID, so that 0 is the POKé
+; BALL of every Pokémon older than v5, of a gift and of an in-game trade. 5-15 are kept for the Johto balls.
+DEF BALL_MASK EQU %00001111
+	const_def
+	const BALL_CODE_POKE   ; 0
+	const BALL_CODE_GREAT  ; 1
+	const BALL_CODE_ULTRA  ; 2
+	const BALL_CODE_MASTER ; 3
+	const BALL_CODE_SAFARI ; 4
+DEF NUM_BALL_CODES EQU const_value
 
 DEF MONS_PER_BOX EQU 20
 DEF NUM_BOXES    EQU 12

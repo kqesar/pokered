@@ -1353,10 +1353,31 @@ roadmap to Johto (Batches 9 to 16): [batch8-plan.md](batch8-plan.md).
 |---|------|--------|--------|
 | B8.0 | Plan, docs after the GitHub push of the squashed history | - | **done** |
 | B8.1 | "X used Y" text out of the Battle Core (35 -> 262 bytes free) | Opus high | **done** |
-| B8.2 | Real 13-letter names, FIGHT menu shifted | Opus high + sheet | **done** (Opus review pending) |
-| B8.3 | HIDDEN POWER | Opus xhigh | todo |
-| B8.4 | 21 Aromates (nature mints) | Opus high | todo |
-| B8.5 | Giovanni rematch, hand-picked boss natures, Mega lines | Sonnet | todo |
-| B8.6 | Happiness kept over a GX-to-GX trade | Opus xhigh | todo |
-| B8.7 | 3rd-generation evolution screen | sheet + video | todo |
-| B8.8 | Docs, final review, release 8.0 | Opus xhigh | todo |
+| B8.2 | Real 13-letter names, FIGHT menu shifted | Opus high + sheet | **done**, reviewed |
+| B8.3 | HIDDEN POWER | Opus xhigh | **done**, reviewed |
+| B8.4 | 21 Aromates (nature mints) | Opus high | **done**, reviewed |
+| B8.5 | Giovanni rematch, hand-picked boss natures, Mega lines | Sonnet | **done** |
+| B8.6 | Happiness kept over a GX-to-GX trade | Opus xhigh | **done** |
+| B8.7 | 3rd-generation evolution screen | sheet + video | **done** |
+| B8.8 | Docs, final review, release 8.0 | Opus xhigh | **done**: release 8.0, commit `31cd4f91`, tag `gx-8.0` ([release.md](release.md)) |
+
+## Batch 9 (proposed 2026-12-02)
+
+User request (roadmap Lot 9): held items, abilities, the capture ball, save v5. Plan, decisions with their options,
+budgets, the per-species ability table and the step lanes: [batch9-plan.md](batch9-plan.md). The cable keeps the v4
+side channel and grows the 8.0 extension block to 4 bytes; save v5 is a one-way upgrade from v4.
+
+| # | Step | Lane | Review | Status |
+|---|------|------|--------|--------|
+| B9.0 | Plan | - | - | **done** |
+| B9.1 | `rst $30` hook dispatcher, room in the tight banks | A | Opus xhigh | todo |
+| B9.2 | Battle Core room (4 move effects out) | A | Opus xhigh | todo |
+| B9.3 | Save v5, 20 item numbers, struct fields, Day Care Everstone migration | B | Opus xhigh | todo |
+| B9.4 | Ability data (generator, 96 names and descriptions, per-species table) | C | Opus high | todo |
+| B9.5 | Held items in battle, wild and boss holds | A | Opus xhigh | todo |
+| B9.6 | Give / take (OBJET), PC, Day Care, Everstone, item sources | B | Opus high + sheet | todo |
+| B9.7 | Capture ball, status page 3 "INFOS" | C | Opus high + sheet | todo |
+| B9.8 | Abilities stage I (58) | A | Opus xhigh | todo |
+| B9.9 | Cable: GXE payload of 4 bytes, held-item refusal | B | Opus xhigh | todo |
+| B9.10 | Abilities stage II (38), hidden-ability sources, field effects | A | Opus xhigh | todo |
+| B9.11 | Docs, final review, release 9.0 | - | Opus xhigh | todo |

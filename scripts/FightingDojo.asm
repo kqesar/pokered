@@ -74,6 +74,9 @@ FightingDojoKarateMasterPostBattleScript:
 	ld a, TEXT_FIGHTINGDOJO_KARATE_MASTER_I_WILL_GIVE_YOU_A_POKEMON
 	ldh [hTextID], a
 	call DisplayTextID
+	ld a, TEXT_FIGHTINGDOJO_KARATE_MASTER_FOCUS_BAND ; GX (B9.6)
+	ldh [hTextID], a
+	call DisplayTextID
 	xor a ; SCRIPT_FIGHTINGDOJO_DEFAULT
 	ld [wJoyIgnore], a
 	ld [wFightingDojoCurScript], a
@@ -90,6 +93,7 @@ FightingDojo_TextPointers:
 	dw_const FightingDojoHitmonleePokeBallText,                     TEXT_FIGHTINGDOJO_HITMONLEE_POKE_BALL
 	dw_const FightingDojoHitmonchanPokeBallText,                    TEXT_FIGHTINGDOJO_HITMONCHAN_POKE_BALL
 	dw_const FightingDojoKarateMasterText.IWillGiveYouAPokemonText, TEXT_FIGHTINGDOJO_KARATE_MASTER_I_WILL_GIVE_YOU_A_POKEMON
+	dw_const FightingDojoKarateMasterFocusBandText,                 TEXT_FIGHTINGDOJO_KARATE_MASTER_FOCUS_BAND
 
 FightingDojoTrainerHeaders:
 	def_trainers 2
@@ -128,10 +132,12 @@ FightingDojoKarateMasterText:
 .defeated_dojo
 	ld hl, .StayAndTrainWithUsText
 	call PrintText
+	call FightingDojoGiveFocusBand ; (a full bag the first time: he offers it again)
 	jr .end
 .defeated_master
 	ld hl, .IWillGiveYouAPokemonText
 	call PrintText
+	call FightingDojoGiveFocusBand
 .end
 	jp TextScriptEnd
 
@@ -150,6 +156,48 @@ FightingDojoKarateMasterText:
 .StayAndTrainWithUsText:
 	text_far _FightingDojoKarateMasterStayAndTrainWithUsText
 	text_end
+
+; GX (B9.6): the Karate Master adds a BANDEAU to the Pokémon, once. A full bag: he offers it again when he is talked to.
+FightingDojoKarateMasterFocusBandText:
+	text_asm
+	call FightingDojoGiveFocusBand
+	jp TextScriptEnd
+
+FightingDojoGiveFocusBand:
+	CheckEvent EVENT_GOT_FOCUS_BAND
+	ret nz
+	ld hl, .Text
+	call PrintText
+	lb bc, FOCUS_BAND, 1
+	call GiveItem
+	ld hl, .NoRoomText
+	jr nc, .print
+	SetEvent EVENT_GOT_FOCUS_BAND
+	ld hl, .ReceivedText
+.print
+	jp PrintText
+
+.Text:
+	text "Prends aussi ça!"
+	line "Un #MON qui"
+	cont "porte ce BANDEAU"
+	cont "tient bon plus"
+	cont "longtemps!"
+	prompt
+
+.ReceivedText:
+	text "<PLAYER> obtient"
+	line "@"
+	text_ram wStringBuffer
+	text "!@"
+	sound_get_item_1
+	text_end
+
+.NoRoomText:
+	text "Mais tu es trop"
+	line "chargé! Reviens"
+	cont "me voir."
+	done
 
 FightingDojoBlackbelt1Text:
 	text_asm

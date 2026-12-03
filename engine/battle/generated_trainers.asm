@@ -118,12 +118,14 @@ ReadGeneratedTrainer:
 	pop hl
 	ld bc, NUM_MOVES
 	call CopyData
-; and the nature (AddPartyMon gave the copy a trainer's)
+; and the nature (AddPartyMon gave the copy a trainer's) and the held item (B9.5, docs/held-items.md "Mirror match")
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMon1Nature
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	ld a, [hl]
+	ld a, [hli]
+	ld b, [hl]
+	push bc
 	push af
 	ld a, [wEnemyPartyCount]
 	dec a
@@ -131,7 +133,10 @@ ReadGeneratedTrainer:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	pop af
-	ld [hl], a
+	ld [hli], a
+	pop bc
+	ld [hl], b
+	ASSERT MON_ITEM == MON_NATURE + 1
 .mirrorNext
 	ld a, [wWhichPokemon]
 	inc a

@@ -1,0 +1,110 @@
+; GX hook ids (Batch 9, docs/hooks.md). A hook site is `gxhook HOOK_*` (2 bytes, any bank); the id
+; indexes GXHookTable (engine/gx/hooks.asm), which gives the bank and address of the hook routine.
+;
+; Each Batch 9 step owns a block of ids, so steps that run in parallel add hooks on different lines
+; of this file and of the table and merge without conflict. A step adds its ids at the end of its
+; own block, and one `hook_target` line per id in the table, in the same order. An id that is
+; not in the table yet points to GXHookNone (a plain ret). tooling/b91_hook_dispatch.py fails on a
+; HOOK_* constant without a table entry, on a block that overflows into the next one, and on a
+; table that is not in id order.
+
+	const_def
+; B9.1: the dispatcher and the tight banks
+	const HOOK_FIND_BOSS_NATURE ; FindBossNature (Boss Data): a, carry = the boss nature
+
+	const_next $08 ; B9.2: Battle Core room (the moved move effects)
+	const HOOK_BIDE_EFFECT                ; BideEffect_ (Battle Effects GX): the effect of BIDE_EFFECT
+	const HOOK_SWITCH_AND_TELEPORT_EFFECT ; SwitchAndTeleportEffect_: Whirlwind, Roar, Teleport
+	const HOOK_MIMIC_EFFECT               ; MimicEffect_
+	const HOOK_DISABLE_EFFECT             ; DisableEffect_ (these four return nothing, clobber all)
+	const HOOK_BATTLE_RANDOM              ; BattleRandom (Battle Core), for code outside it: a = random,
+	                                      ; bc, de, hl kept (link: the shared list), like a plain call
+	const_next $10 ; B9.3: save v5, item tables, InitMonGXBytes
+	const HOOK_INIT_MON_GX_BYTES    ; InitMonGXBytes (New Mon GX): the nature byte and bytes 24-26 of a new Pokémon; keeps de
+	const HOOK_NEW_MON_ABILITY_SLOT ; GetNewMonAbilitySlot (Abilities): a = the slot of a new Pokémon; keeps bc, de, hl
+	const HOOK_MIGRATE_TO_V5        ; MigrateToV5 (Save v5): the Day Care Everstones become held (FinishMigration)
+	const_next $18 ; B9.4: ability data
+	const_next $20 ; B9.5: held items in battle (engine/battle/held_items.asm; docs/held-items.md)
+	const HOOK_HELD_LOAD_PLAYER    ; end of LoadBattleMonFromParty: the held item of the sent-out mon into wBattleMonItem; keeps all
+	const HOOK_HELD_LOAD_ENEMY     ; end of LoadEnemyMonData: wEnemyMonItem (a trainer's party byte, a wild roll); keeps all
+	const HOOK_HELD_END_TURN       ; HandlePoisonBurnLeechSeed, after the leech seed: RESTES, berries; keeps all
+	const HOOK_HELD_SURVIVE_ENEMY  ; ApplyDamageToEnemyPokemon, after the substitute test: BANDEAU; keeps all
+	const HOOK_HELD_SURVIVE_PLAYER ; ApplyDamageToPlayerPokemon, same
+	const HOOK_HELD_DAMAGE         ; end of AdjustDamageForMoveType: damage items of the attacker and the defender; keeps all
+	const HOOK_HELD_AFTER_DAMAGE   ; after DisplayEffectiveness: GRELOT COQUE, ORBE VIE, ROCHE ROYALE; keeps all
+	const HOOK_HELD_ACCURACY       ; MoveHitTest.doAccuracyCheck: b = the accuracy, POUDRE CLAIRE lowers it; keeps all but b
+	const HOOK_HELD_CRIT_BONUS     ; ModernCriticalHitTest: a = the critical stages the attacker's item adds (0-2); keeps bc, de, hl
+	const HOOK_HELD_CRIT_GEN1      ; CriticalHitTest (GEN 1 rules): b = the threshold, doubled per stage; keeps all but b
+	const HOOK_HELD_QUICK_CLAW     ; MainInBattleLoop.compareSpeed: a = 0 no claw, 1 the player moves first, 2 the enemy; keeps bc, de, hl
+	const HOOK_HELD_ESCAPE         ; TryRunningFromBattle (wild): carry = the player's mon holds BOULE FUMEE; keeps all but a
+	const HOOK_HELD_LUCKY_EGG      ; GainExperience: carry = party mon wWhichPokemon holds OEUF CHANCE; keeps bc, de, hl
+	const HOOK_HELD_PRIZE          ; TrainerBattleVictory: wAmountMoneyWon x2 when PIECE RUNE took part; keeps all
+	const_next $40 ; B9.6: held items outside battle
+	const_next $50 ; B9.7: capture ball, status page 3
+	const HOOK_STATUS_PAGE3 ; StatusScreenPage3Hook (Abilities): page 3 after page 2's wait; returns nothing, clobbers all
+	const HOOK_EGG_BALL     ; GetEggBall (New Mon GX): a = byte 25 of the parent -> a = the egg's ball code; keeps bc, de, hl
+	const_next $58 ; B9.8: abilities, stage I (engine/battle/abilities.asm; docs/abilities.md "In battle"). Every hook is off
+	               ; when ModernRulesActive says GEN 1 rules or a link battle. The sites that item hooks already serve
+	               ; (damage, accuracy, after damage, end of turn, survive, send-out loads) call the ability routines from
+	               ; the item hook, so they have no id of their own.
+	const HOOK_ABILITY_ENTRY_PLAYER ; end of SendOutMon: the entry ability of the player's Pokemon (and the enemy's one, pending at the battle start); keeps all
+	const HOOK_ABILITY_ENTRY_ENEMY  ; EnemySendOutFirstMon, after the HUD: the entry ability of the enemy's Pokemon (waits when the player's is not out); keeps all
+	const HOOK_ABILITY_HIT_TEST     ; start of MoveHitTest: carry = an ability makes the damaging move miss (type immunities, SOUNDPROOF, MOITEUR, FERMETE); keeps all but a
+	const HOOK_ABILITY_MISS_TEXT    ; start of PrintMoveFailureText: carry = an ability already said why; keeps all but a
+	const HOOK_ABILITY_EVASION      ; CalcHitChance: c = 14 - the target's evasion stage; REGARD VIF / LUMIATTIRANCE make it 7; keeps all but c
+	const HOOK_ABILITY_CRIT         ; start of ModernCriticalHitTest: carry = no critical hit (ARMURBASTON, COQUE ARMURE); keeps all but a
+	const HOOK_ABILITY_RESIDUAL     ; HandlePoisonBurnLeechSeed after hl = HP: carry = skip poison, burn and leech seed (GARDE MAGIK); keeps hl, de
+	const HOOK_ABILITY_WITHDRAW     ; start of SwitchPlayerMon: MEDIC NATURE, REGE-FORCE for the Pokemon that leaves; keeps all
+	const HOOK_ABILITY_ESCAPE       ; TryRunningFromBattle (wild, after HOOK_HELD_ESCAPE): a = 0 nothing, 1 escapes (FUITE), 2 trapped (PIEGE SABLE, MAGNEPIEGE: the turn is kept); keeps hl, de
+	const HOOK_ABILITY_TRAP         ; PartyMenuOrRockOrRun.notAlreadyOut: carry = the player's Pokemon is trapped (text printed); keeps all but a
+	const HOOK_ABILITY_PP           ; PlayerCanExecuteMove after DecrementPP: PRESSION costs one more PP; keeps all
+	const HOOK_ABILITY_EFFECT_PRE   ; JumpMoveEffect: carry = skip the effect; else bc = the snapshot HOOK_ABILITY_EFFECT_POST gets
+	const HOOK_ABILITY_EFFECT_POST  ; JumpMoveEffect after the effect: bc = the snapshot; SYNCHRO, BATTANT, MATINAL; keeps all
+	const HOOK_ABILITY_MOVE_LOAD    ; end of SetHappinessMovePower (the move loader): PEAU FEERIQUE; keeps all
+	const HOOK_ABILITY_MEGA         ; end of MegaEvolvePlayer / MegaEvolveEnemy (hWhoseTurn = the side): the ability of the Mega form; keeps all
+	const HOOK_ABILITY_AI           ; trainer AI .typeCheck and .statusMove: carry = the player's ability makes the enemy's move useless; keeps all but a
+	const HOOK_ABILITY_AI_WITHDRAW  ; SwitchEnemyMon after the roster copy: carry = the enemy is trapped, else MEDIC NATURE / REGE-FORCE; keeps all but a
+	const_next $98 ; B9.9: cable
+	const_next $a0 ; B9.10: abilities, stage II ($a0-$b7). Same rules as B9.8's: off under GEN 1 rules and in a link battle.
+	const HOOK_ABILITY_TURN_START   ; start of MegaTurnStart: nobody has moved yet this turn (ANALYSTE), no critical hit waits (COLERIQUE); keeps all
+	const HOOK_ABILITY_FLINCH       ; Check*StatusConditions, after the "flinched" text (hWhoseTurn = the one that flinched): IMPASSIBLE; keeps all
+	const HOOK_ABILITY_TYPE_CHART   ; AdjustDamageForMoveType, before the chart: d and e = the defender's types, QUERELLEUR hides a Ghost one; keeps all but d, e
+	const HOOK_ABILITY_LEECH_SEED   ; HandlePoisonBurnLeechSeed after the seeded mon lost bc: carry = SUINTEMENT, the seeder loses them instead; keeps all but a
+	const HOOK_ABILITY_SIDE_RANDOM  ; the draw of a side effect's chance (replaces the BattleRandom call): SERENITE halves it; a = the draw, keeps bc, de, hl
+	const HOOK_ABILITY_WILD_NATURE  ; PickEnemyMonDVsAndNature after RandomNature: a = the nature; SYNCHRO of the lead gives its own 50 % of the time; keeps bc, de, hl
+	const HOOK_ABILITY_EGG_CYCLE    ; HappinessStep: one egg cycle (replaces farjp EggStep): carry = an egg is due; CORPS ARDENT in the party doubles it
+	const HOOK_ABILITY_AFTER_BATTLE ; EndOfBattle, after a won battle: RAMASSAGE; keeps all
+	const HOOK_EGG_ABILITY          ; InheritEggAbility: a = the slot of the parent that gives the species (bits 5-6), b = the egg's species; returns a = the egg's slot
+	const_next $b8 ; B9.12: every ability assigned, the five weather moves ($b8-$bf)
+	const_next $c0 ; B9.13: weather ($c0-$cf; engine/battle/weather.asm, docs/weather.md). The sites work under both rule sets and in
+	               ; a link battle (weather moves are content, abilities are MODERN only: each routine tests it itself).
+	const HOOK_WEATHER_TICK          ; top of MainInBattleLoop, after the HP checks: the turn's end-of-turn weather; carry = a Pokemon fainted (the site jumps back to the top); clobbers all
+	const HOOK_WEATHER_EFFECT        ; WeatherEffect (the effect of RAIN_DANCE, SUNNY_DAY, SANDSTORM, SNOWSCAPE): hWhoseTurn = the user; clobbers all
+	const HOOK_WEATHER_CHARGE        ; CheckIf{Player,Enemy}NeedsToChargeUp: carry = SOLARBEAM in the sun, no charge turn (the site goes to ...CanExecuteMove); keeps all but flags
+	const HOOK_WEATHER_DAMAGE        ; end of AdjustDamageForMoveType, before HOOK_HELD_DAMAGE: Fire / Water / SOLARBEAM / FORCE SABLE scale wDamage; keeps all
+	const HOOK_WEATHER_ACCURACY      ; MoveHitTest.doAccuracyCheck, after HOOK_HELD_ACCURACY: b = the accuracy in and out; carry = the move never misses (THUNDER in rain, BLIZZARD in snow); keeps all but b
+	const HOOK_WEATHER_STATS         ; GetDamageVarsFor{Player,Enemy}Attack .scaleStats: hl = the attacker's offensive stat, bc = the defender's: sand Sp. Def, snow Defense, FORCE SOLEIL; returns both; keeps de
+	const HOOK_WEATHER_FREEZE        ; FreezeBurnParalyzeEffect .freeze1 / .freeze2: carry = no freezing (sun); keeps all but a
+	const HOOK_WEATHER_LOADED_PLAYER ; end of LoadBattleMonFromParty: the player's Pokemon came in during the turn; keeps all
+	const HOOK_WEATHER_LOADED_ENEMY  ; end of LoadEnemyMonData: the enemy's; keeps all
+	const HOOK_WEATHER_AI            ; trainer AI layer 4: a = the weather's adjustment of the move in wEnemyMove* (signed; + discourages); keeps bc, de, hl
+	const_next $d0 ; B9.14: Attract, weight and the other abilities ($d0-$df; engine/battle/attract.asm, abilities_iv.asm)
+	const HOOK_ATTRACT_EFFECT      ; AttractEffect_: the effect of ATTRACT_EFFECT (stub AttractEffect in effects.asm); returns nothing, clobbers all
+	const HOOK_INFATUATION         ; InfatuationCheck: Check*StatusConditions, before the Disable and paralysis tests: carry = the love paralyses the mover; clobbers all
+	const HOOK_LOW_KICK            ; LowKickPower: SetHappinessMovePower, hl = the power byte (the effect byte before it): MODERN rules, by weight; clobbers all
+	const HOOK_STATS_IV            ; StatsHookIV: GetDamageVarsFor*Attack at .scaleStats: hl = the offensive stat, bc = the defensive one, both may change; keeps de
+	const HOOK_INFILTRATOR         ; InfiltratorCheck: ApplyDamageTo*Pokemon (substitute) and MoveHitTest (BRUME, 2 sites): carry = the attacker has INFILTRATION; keeps all but a and f
+	const HOOK_PARENTAL_BOND       ; ParentalBond: ExecutePlayerMove / ExecuteEnemyMove after the first hit: AMOUR FILIAL makes a second one; clobbers all
+	const HOOK_GET_GENDER          ; GetGender (Breeding Data), for code in another bank: a = species, hl = DVs -> carry genderless, else z female / nz male; keeps bc, de, hl
+	const HOOK_ABILITY_GAS         ; AbilityGasHook: AbilityOfSide, a = the ability, hl = its cache byte -> a (0 under the foe's GAZ INHIBIT.); keeps bc, de
+	const HOOK_ABILITY_ENTRY_IV    ; AbilityEntryIVHook: top of AbilityEntryEffect, a = the ability: stage IV's entry abilities; keeps all
+	const HOOK_ABILITY_PRE_STAGE_I ; AbilityEffectPre (stage I) for the stage IV wrapper of HOOK_ABILITY_EFFECT_PRE: the same registers and results
+	const HOOK_ABILITY_ENTRY_RERUN ; AbilityEntry (stage I): a = a side: its entry ability runs (a GAZ INHIBIT. left); clobbers all
+	const HOOK_SPECIES_WEIGHT      ; GetSpeciesWeight (bank $10), for code in another bank: b = species, c = Mega form -> hl = weight in 0.1 kg; keeps bc
+	const_next $e0 ; Johto ($e0-$ef)
+	const_next $f0 ; debug build only: the dispatcher's own tests
+
+IF DEF(_DEBUG)
+	const HOOK_TEST_REGS   ; GXHookTestRegs: a + 1, bc + 1, de + 1, hl + 1, carry = (a + 1 < $80)
+	const HOOK_TEST_NESTED ; GXHookTestNested: a hook that runs HOOK_TEST_REGS from its own bank
+ENDC

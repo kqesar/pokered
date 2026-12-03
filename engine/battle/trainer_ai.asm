@@ -208,6 +208,15 @@ AIMoveChoiceModification3:
 	ret z ; no more moves in move set
 	inc de
 	call ReadMove
+; GX (B9.12): ATTRACTION has the SPLASH_EFFECT placeholder until B9.14 gives it an effect: it does nothing, so its type must not
+; make the AI favour it. B9.13: a weather move has WEATHER_EFFECT, and layer 4 rates the cast (HOOK_WEATHER_AI), not its type
+	ld a, [wEnemyMoveEffect]
+	cp SPLASH_EFFECT
+	jr z, .nextMove
+	cp WEATHER_EFFECT
+	jr z, .nextMove
+	cp ATTRACT_EFFECT ; B9.14: its type (Normal) is no effectiveness either
+	jr z, .nextMove
 	push hl
 	push bc
 	push de
@@ -281,6 +290,9 @@ AIMoveChoiceModification4:
 	push bc
 	push de
 	call AISmartMoveAdjustment
+	ld b, a
+	gxhook HOOK_WEATHER_AI ; B9.13: a = the weather's adjustment of this move (keeps bc, de, hl)
+	add b
 	pop de
 	pop bc
 	pop hl
@@ -326,6 +338,8 @@ AISmartMoveAdjustment:
 	jr z, .neutral
 .typeCheck
 	callfar AIGetTypeEffectiveness
+	gxhook HOOK_ABILITY_AI ; GX: the player's ability can make the move useless (LEVITATION, PARATONNERRE...)
+	jr c, .useless
 	ld a, [wTypeEffectiveness]
 	and a
 	jr z, .useless
@@ -341,7 +355,11 @@ AISmartMoveAdjustment:
 	ret
 
 .statusMove
+	gxhook HOOK_ABILITY_AI ; GX: ANTI-BRUIT, INSOMNIA, VACCIN... stop the effect
+	jr c, .useless
 	ld a, [wEnemyMoveEffect]
+	cp WEATHER_EFFECT
+	jp z, .neutral ; B9.13: HOOK_WEATHER_AI rates a weather move
 	cp POISON_EFFECT
 	jp z, .typeCheck ; e.g. Poison types can't be poisoned
 	cp PARALYZE_EFFECT
@@ -782,6 +800,11 @@ SwitchEnemyMon:
 	ld hl, wEnemyMonHP
 	ld bc, MON_STATUS + 1 - MON_HP ; also copies party pos in-between HP and status
 	call CopyData
+	gxhook HOOK_ABILITY_AI_WITHDRAW ; GX: PIEGE SABLE / MAGNEPIEGE keep it in, MEDIC NATURE and REGE-FORCE on the way out
+	jr nc, .notTrapped
+	and a ; no switch: the AI plays a move
+	ret
+.notTrapped
 
 	ld hl, AIBattleWithdrawText
 	call PrintText

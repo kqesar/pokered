@@ -59,7 +59,7 @@ into follow-up commits.
 | B8.5 | **Giovanni rematch** in his gym after the League. **Hand-picked natures** for gym leaders, Elite Four, Champion, rival and Giovanni. **A line before each enemy Mega Evolution** (Peter, the Champion) | trainer data, Giovanni scripts, mega lines | `post-game-battles/`, `mega-evolution/`, `natures/` | Sonnet review | **done** ([B8.5 as built](#b85-as-built)) |
 | B8.6 | **Happiness is kept over a trade between two GX** (it still falls back to 70 with a Red / Blue / Yellow partner) | `engine/link/`, `engine/pokemon/add_mon.asm` | `happiness/`, link tests | Opus xhigh | **done** ([B8.6 as built](#b86-as-built)) |
 | B8.7 | **3rd-generation style evolution screen**: white silhouette on a night-blue background, spiralling sparks, acceleration, flash, then the evolved Pokémon in its colours (shiny included). B still cancels, and the scene is no longer than today's | `engine/movie/evolution.asm`, `engine/gfx/night_screen.asm`, `color/vblank.asm` | `evolution/` | sheet + video | **done** ([B8.7 as built](#b87-as-built); the hatching scene got the same screen) |
-| B8.8 | Docs, full test run, final review, **release 8.0**: BPS patches on the Drive, shared page updated (news, photos, video with sound, Johto roadmap), ROM in `~/pokemon-gx.gbc`, launch test on BGB, mGBA and RetroArch (Gambatte and SameBoy cores), GitHub push | docs, `tools/gx/release/` | full suite, `save-compat/` unchanged | Opus xhigh | todo |
+| B8.8 | Docs, full test run, final review, **release 8.0**: BPS patches on the Drive, shared page updated (news, photos, video with sound, Johto roadmap), ROM in `~/pokemon-gx.gbc`, launch test on BGB, mGBA and RetroArch (Gambatte and SameBoy cores), GitHub push | docs, `tools/gx/release/` | full suite, `save-compat/` unchanged | Opus xhigh | **done**: release 8.0, commit `31cd4f91`, tag `gx-8.0` ([release.md](release.md)) |
 
 ### Budgets
 
@@ -105,8 +105,8 @@ README and the release notes.
 
 ## As built
 
-Notes of each step (deviations from the plan, numbers measured) are added below as the step lands. B8.8 (release 8.0)
-is not built yet. The figures of [Budgets as built](#budgets-as-built) were measured on `feat-gx-expansion` at `9829eb52`
+Notes of each step (deviations from the plan, numbers measured) are added below as the step lands. B8.8 shipped as
+release 8.0 (`31cd4f91`, [release.md](release.md)). The figures of [Budgets as built](#budgets-as-built) were measured on `feat-gx-expansion` at `9829eb52`
 (`make -j16`, `python3 tools/gx/bank_space.py`, the totals of `pokered.map`).
 
 ### B8.1 as built

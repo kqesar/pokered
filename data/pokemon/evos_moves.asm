@@ -312,6 +312,7 @@ SlowbroEvosMoves:
 	db 33, WATER_GUN
 	db 37, WITHDRAW
 	db 44, AMNESIA
+	db 46, RAIN_DANCE
 	db 55, PSYCHIC_M
 	db 0
 
@@ -442,6 +443,7 @@ LaprasEvosMoves:
 	db 31, CONFUSE_RAY
 	db 38, ICE_BEAM
 	db 46, HYDRO_PUMP
+	db 50, RAIN_DANCE
 	db 0
 
 ArcanineEvosMoves:
@@ -467,6 +469,7 @@ GyaradosEvosMoves:
 	db 20, BITE
 	db 24, CRUNCH
 	db 25, DRAGON_RAGE
+	db 28, RAIN_DANCE
 	db 32, LEER
 	db 41, HYDRO_PUMP
 	db 52, HYPER_BEAM
@@ -545,6 +548,7 @@ BlastoiseEvosMoves:
 	db 8, BUBBLE
 	db 15, WATER_GUN
 	db 24, BITE
+	db 25, RAIN_DANCE
 	db 31, WITHDRAW
 	db 42, SKULL_BASH
 	db 52, HYDRO_PUMP
@@ -585,6 +589,7 @@ SteelixEvosMoves:
 	db 19, ROCK_THROW
 	db 25, RAGE
 	db 33, SLAM
+	db 40, SANDSTORM
 	db 43, HARDEN
 	db 48, IRON_TAIL
     db 0
@@ -622,6 +627,7 @@ OnixEvosMoves:
 	db 19, ROCK_THROW
 	db 25, RAGE
 	db 33, SLAM
+	db 40, SANDSTORM
 	db 43, HARDEN
 	db 48, IRON_TAIL
 	db 0
@@ -662,6 +668,7 @@ SlowpokeEvosMoves:
 	db 27, GROWL
 	db 33, WATER_GUN
 	db 40, AMNESIA
+	db 42, RAIN_DANCE
 	db 48, PSYCHIC_M
 	db 0
 
@@ -832,6 +839,7 @@ MagmarEvosMoves:
 	db 43, FIRE_PUNCH
 	db 48, SMOKESCREEN
 	db 52, SMOG
+	db 52, SUNNY_DAY
 	db 55, FLAMETHROWER
 	db 0
 
@@ -918,6 +926,7 @@ SeelEvosMoves:
 	db 40, REST
 	db 45, TAKE_DOWN
 	db 50, ICE_BEAM
+	db 53, SNOWSCAPE
 	db 0
 
 DiglettEvosMoves:
@@ -928,6 +937,7 @@ DiglettEvosMoves:
 	db 15, GROWL
 	db 19, DIG
 	db 24, SAND_ATTACK
+	db 28, SANDSTORM
 	db 31, SLASH
 	db 40, EARTHQUAKE
 	db 0
@@ -954,6 +964,7 @@ PolitoedEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 1, RAIN_DANCE
 	db 0
 
 EspeonEvosMoves:
@@ -1001,6 +1012,7 @@ DragoniteEvosMoves:
 	db 35, SLAM
 	db 41, OUTRAGE
 	db 45, DRAGON_RAGE
+	db 53, RAIN_DANCE
 	db 60, HYPER_BEAM
 	db 0
 
@@ -1025,6 +1037,7 @@ SlowkingEvosMoves:
 	db 27, AMNESIA
 	db 30, SURF
 	db 36, PSYCHIC_M
+	db 42, RAIN_DANCE
 	db 0
 
 ScizorEvosMoves:
@@ -1060,6 +1073,7 @@ PoliwagEvosMoves:
 ; Learnset
 	db 16, HYPNOSIS
 	db 19, WATER_GUN
+	db 24, RAIN_DANCE
 	db 25, DOUBLESLAP
 	db 31, BODY_SLAM
 	db 38, AMNESIA
@@ -1082,6 +1096,7 @@ MoltresEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 50, SUNNY_DAY
 	db 51, LEER
 	db 55, AGILITY
 	db 60, SKY_ATTACK
@@ -1091,6 +1106,7 @@ ArticunoEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 50, SNOWSCAPE
 	db 51, BLIZZARD
 	db 55, AGILITY
 	db 60, MIST
@@ -1100,6 +1116,7 @@ ZapdosEvosMoves:
 ; Evolutions
 	db 0
 ; Learnset
+	db 50, RAIN_DANCE
 	db 51, THUNDER
 	db 55, AGILITY
 	db 60, LIGHT_SCREEN
@@ -1147,6 +1164,7 @@ KingdraEvosMoves:
 	db 30, AGILITY
 	db 44, DRAGON_PULSE
 	db 51, HYDRO_PUMP
+	db 65, RAIN_DANCE
 	db 0
 
 Porygon2EvosMoves:
@@ -1240,6 +1258,7 @@ DratiniEvosMoves:
 	db 20, AGILITY
 	db 30, SLAM
 	db 40, DRAGON_RAGE
+	db 45, RAIN_DANCE
 	db 50, HYPER_BEAM
 	db 55, OUTRAGE
 	db 0
@@ -1253,6 +1272,7 @@ DragonairEvosMoves:
 	db 20, AGILITY
 	db 35, SLAM
 	db 45, DRAGON_RAGE
+	db 53, RAIN_DANCE
 	db 55, HYPER_BEAM
 	db 67, OUTRAGE
 	db 0
@@ -1290,6 +1310,7 @@ HorseaEvosMoves:
 	db 37, AGILITY
 	db 40, DRAGON_PULSE
 	db 45, HYDRO_PUMP
+	db 55, RAIN_DANCE
 	db 0
 
 SeadraEvosMoves:
@@ -1304,6 +1325,7 @@ SeadraEvosMoves:
 	db 41, AGILITY
 	db 44, DRAGON_PULSE
 	db 52, HYDRO_PUMP
+	db 65, RAIN_DANCE
 	db 0
 
 ElekidEvosMoves:
@@ -1333,6 +1355,7 @@ MagbyEvosMoves:
 	db 28, FIRE_PUNCH
 	db 36, LOW_KICK
 	db 40, FLAMETHROWER
+	db 44, SUNNY_DAY
 	db 48, FIRE_BLAST
 	db 0
 
@@ -1346,6 +1369,7 @@ SandshrewEvosMoves:
 	db 24, POISON_STING
 	db 31, SWIFT
 	db 38, FURY_SWIPES
+	db 42, SANDSTORM
 	db 0
 
 SandslashEvosMoves:
@@ -1357,6 +1381,7 @@ SandslashEvosMoves:
 	db 27, POISON_STING
 	db 36, SWIFT
 	db 47, FURY_SWIPES
+	db 56, SANDSTORM
 	db 0
 
 OmanyteEvosMoves:
@@ -1519,6 +1544,7 @@ PoliwhirlEvosMoves:
 ; Learnset
 	db 16, HYPNOSIS
 	db 19, WATER_GUN
+	db 24, RAIN_DANCE
 	db 26, DOUBLESLAP
 	db 33, BODY_SLAM
 	db 41, AMNESIA
@@ -1603,6 +1629,7 @@ DugtrioEvosMoves:
 	db 15, GROWL
 	db 19, DIG
 	db 24, SAND_ATTACK
+	db 30, SANDSTORM
 	db 35, SLASH
 	db 47, EARTHQUAKE
 	db 0
@@ -1629,6 +1656,7 @@ DewgongEvosMoves:
 	db 44, REST
 	db 50, TAKE_DOWN
 	db 56, ICE_BEAM
+	db 65, SNOWSCAPE
 	db 0
 
 LarvitarEvosMoves:
@@ -1643,6 +1671,7 @@ LarvitarEvosMoves:
 	db 27, CRUNCH
 	db 31, EARTHQUAKE
 	db 36, THRASH
+	db 39, SANDSTORM
 	db 42, HYPER_BEAM
 	db 0
 
@@ -1657,6 +1686,7 @@ PupitarEvosMoves:
 	db 27, CRUNCH
 	db 33, EARTHQUAKE
 	db 42, THRASH
+	db 47, SANDSTORM
 	db 52, HYPER_BEAM
 	db 0
 
@@ -1708,6 +1738,7 @@ TyranitarEvosMoves:
 	db 27, CRUNCH
 	db 33, EARTHQUAKE
 	db 42, THRASH
+	db 47, SANDSTORM
 	db 52, HYPER_BEAM
 	db 0
 
@@ -2298,6 +2329,7 @@ SquirtleEvosMoves:
 ; Learnset
 	db 8, BUBBLE
 	db 15, WATER_GUN
+	db 21, RAIN_DANCE
 	db 22, BITE
 	db 28, WITHDRAW
 	db 35, SKULL_BASH
@@ -2326,6 +2358,7 @@ WartortleEvosMoves:
 	db 8, BUBBLE
 	db 15, WATER_GUN
 	db 24, BITE
+	db 25, RAIN_DANCE
 	db 31, WITHDRAW
 	db 39, SKULL_BASH
 	db 47, HYDRO_PUMP
@@ -2459,6 +2492,7 @@ MagmortarEvosMoves:
 	db 28, FIRE_PUNCH
 	db 40, LOW_KICK
 	db 46, FLAMETHROWER
+	db 52, SUNNY_DAY
 	db 58, FIRE_BLAST
 	db 64, HYPER_BEAM
 	db 0
@@ -2470,6 +2504,7 @@ LeafeonEvosMoves:
 	db 5, SAND_ATTACK
 	db 10, QUICK_ATTACK
 	db 20, LEECH_SEED
+	db 35, SUNNY_DAY
 	db 45, SWORDS_DANCE
 	db 0
 
@@ -2480,6 +2515,7 @@ GlaceonEvosMoves:
 	db 5, SAND_ATTACK
 	db 10, QUICK_ATTACK
 	db 25, BITE
+	db 35, SNOWSCAPE
 	db 50, BLIZZARD
 	db 0
 

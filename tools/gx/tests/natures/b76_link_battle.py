@@ -77,7 +77,7 @@ def scenario(label, kind, rng, hp=False):
         lst = bytearray(lst)
         lst[150:185] = L.side_channel(chans)
         if kind == "gx80":
-            lst[185:185 + L.EXT_LEN] = L.EXT_80
+            lst[185:185 + len(L.EXT_80)] = L.EXT_80
         lst = bytes(lst)
     block = block[:423] + b"\x15"  # lands on wGXSaveVersion: the exchange must keep ours (final review B1)
     gx.w8("wGXSaveVersion", gx.r8("wGXSaveVersion") | 0x80)

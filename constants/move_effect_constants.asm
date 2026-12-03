@@ -76,8 +76,8 @@
 	const DEFENSE_DOWN_SIDE_EFFECT   ; $45
 	const SPEED_DOWN_SIDE_EFFECT     ; $46
 	const SPECIAL_DOWN_SIDE_EFFECT   ; $47
-	const_skip                       ; $48
-	const_skip                       ; $49
+	const WEATHER_EFFECT             ; $48 (B9.13): RAIN_DANCE, SUNNY_DAY, SANDSTORM, SNOWSCAPE
+	const ATTRACT_EFFECT             ; $49 B9.14: ATTRACTION
 	const_skip                       ; $4A
 	const_skip                       ; $4B
 	const CONFUSION_SIDE_EFFECT      ; $4C

@@ -67,6 +67,13 @@ Evolution_PartyMonLoop: ; loop over party mons
 	and a ; have we reached the end of the evolution data?
 	jr z, Evolution_PartyMonLoop
 	ld b, a ; evolution type
+	cp EVOLVE_ITEM
+	jr z, .notBlocked
+	ld a, [wLoadedMonItem] ; GX (B9.6): a PIERRE STASE blocks every evolution but a stone used from the bag
+	cp EVERSTONE
+	jp z, .skipEntry
+.notBlocked
+	ld a, b
 	cp EVOLVE_TRADE
 	jr z, .checkTradeEvo
 ; not trade evolution
@@ -492,6 +499,21 @@ WriteMonMoves:
 
 .skipMinLevelCheck
 
+; GX (B9.12): a trainer's party (ReadTrainer and the generated trainers call AddPartyMon with ENEMY_PARTY_DATA while
+; wIsInBattle is still 0; a wild mon has wIsInBattle 1, a Pokémon of ours a lower nybble of 0 in wMonDataLocation) keeps the moves it had in 8.0:
+; the weather moves and ATTRACTION (RAIN_DANCE and after) are skipped and the previous moves of the learnset stay.
+; Wild and static Pokémon follow the new learnsets. docs/batch9-plan.md "B9.12 as built" says how to turn this off.
+	ld a, [hl]
+	cp RAIN_DANCE
+	jr c, .moveAllowed
+	ld a, [wMonDataLocation]
+	and %1111 ; as _AddPartyMon reads it: a lower nybble of 0 is our party, else the enemy's
+	jr z, .moveAllowed
+	ld a, [wIsInBattle]
+	and a
+	jp z, .nextMove2
+.moveAllowed
+
 ; check if the move is already known
 	push de
 	ld c, NUM_MOVES
@@ -561,7 +583,7 @@ WriteMonMoves:
 	pop hl
 	ld [hl], a
 	pop hl
-	jr .nextMove
+	jp .nextMove
 
 .done
 	pop bc
