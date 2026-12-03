@@ -75,6 +75,18 @@ The full suite (188 scripts), `release_bps.py` with the real Red ROM and `delive
 Batch 8 was squashed into that one commit before the push (pre-squash history: local ref
 `refs/archive/pre-squash-8.0`, bundle `~/Pokemon-GX/history/pre-squash-8.0.bundle`).
 
+The fifth is **9.0** (commit `c0622bb1`: Batch 9 complete, the step reviews and the final review fixed; annotated tag
+`gx-9.0`; release ROM SHA1 `88754102ab82ca28ae8c219927379adef1b347ca`, 2 MiB, save version 5). Its patches: full
+761 142 bytes; 8.0 to 9.0 79 651 bytes, 7.0 to 9.0 89 030 bytes, 6.9 to 9.0 92 858 bytes, 6.8 to 9.0 136 157 bytes and
+5.11 to 9.0 213 862 bytes, all `upgrade` (the 4 to 5 crossing is one-way, like 3 to 4: the real 8.0 reports a 9.0 save as
+destroyed and writes nothing, see [save-v5.md](save-v5.md)). Evidence: `save-compat/b93_*` and the final review's
+`e2e_save.py` run saves written by the real 8.0 and 7.0 release ROMs through the 9.0 migration; a two-emulator cable session
+between the 9.0 and the real 8.0 mirrors every move choice. The full suite (248 scripts), `release_bps.py` with the real Red ROM
+and `delivered_upgrade.py` pass on `c0622bb1`; each patch applied to its rebuilt source gives the 9.0 ROM SHA1. Batch 9 was
+squashed into that one commit on top of the 8.0 docs commit before the push (pre-squash history: local ref
+`refs/archive/pre-squash-9.0`, bundle `~/Pokemon-GX/history/pre-squash-9.0.bundle`; the commit hashes cited in the Batch 9
+docs resolve through it). Tests that need an earlier tag (`gx-8.0`) skip when it is missing, as in CI's shallow checkout.
+
 ## History squashed on 2026-12-02
 
 The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push
