@@ -87,6 +87,16 @@ squashed into that one commit on top of the 8.0 docs commit before the push (pre
 `refs/archive/pre-squash-9.0`, bundle `~/Pokemon-GX/history/pre-squash-9.0.bundle`; the commit hashes cited in the Batch 9
 docs resolve through it). Tests that need an earlier tag (`gx-8.0`) skip when it is missing, as in CI's shallow checkout.
 
+The sixth is **9.0.1** (commit `6c8a9879`: the 9.0 tree plus the CONTINUE map refresh, a bug-fix release; annotated tag
+`gx-9.0.1`; release ROM SHA1 `61aedce9e01cc85b094685b207c36553e067d459`, 2 MiB, save version 5). It fixes a freeze of 9.0 on
+CONTINUE for a file saved by an older GX in a map that 9.0 moved in ROM (Saffron's Pokémon Center, Victory Road 1F...),
+and repairs the files 9.0 had already migrated ([save-v5.md](save-v5.md)); no map data and no RAM address moves. Its
+patches: full 761 707 bytes; 9.0 to 9.0.1 5 204 bytes, `ok` (same format, both ways: a 9.0.1 save loads in 9.0);
+8.0 to 9.0.1 80 942 bytes, 7.0 to 9.0.1 90 292 bytes, 6.9 to 9.0.1 93 952 bytes, 6.8 to 9.0.1 137 253 bytes and
+5.11 to 9.0.1 214 427 bytes, all `upgrade`. Evidence: the C1 review (real saves written by the 5.11, 7.0, 8.0 and 9.0
+release ROMs, `save-compat/b102_*`, `b91_map_data_unchanged.py`); `release_bps.py` with the real Red ROM and
+`delivered_upgrade.py` pass on `6c8a9879`, and each patch applied to its rebuilt source gives the 9.0.1 ROM SHA1.
+
 ## History squashed on 2026-12-02
 
 The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push
