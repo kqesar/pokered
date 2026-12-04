@@ -388,4 +388,12 @@ MonIconPointers:
 	dw SylveonIcon
 	db BANK(AnnihilapeIcon)
 	dw AnnihilapeIcon
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	db BANK(BulbasaurIcon) ; TEST_MON_1 (clone of BULBASAUR)
+	dw BulbasaurIcon ; TEST_MON_1 (clone of BULBASAUR)
+	db BANK(CharizardIcon) ; TEST_MON_2 (clone of CHARIZARD)
+	dw CharizardIcon ; TEST_MON_2 (clone of CHARIZARD)
+	db BANK(MewtwoIcon) ; TEST_MON_3 (clone of MEWTWO)
+	dw MewtwoIcon ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS

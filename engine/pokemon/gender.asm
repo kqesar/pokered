@@ -6,35 +6,18 @@
 ; wrappers (PlaceEnemyGender...): registers go through `callfar` except hl, and only
 ; the flags come back.
 
-; a = species (index) -> a = BaseGender threshold. Preserves bc, de, hl.
+; a = species (index), [wCurSpeciesHi] = its high byte (consumed) -> a = BaseGender threshold. Preserves bc, de, hl.
 GetGenderRatio::
 	push hl
 	push de
 	push bc
-	and a
-	jr z, .none
-	cp NUM_POKEMON_INDEXES + 1
-	jr nc, .none ; (IndexToPokedex would read past PokedexOrder)
-	ld b, a
-	ld a, [wPokedexNum]
-	push af
-	ld a, b
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	ld c, a
-	pop af
-	ld [wPokedexNum], a
-	ld a, c
-	and a
-	jr z, .none ; not a species
-	cp NUM_POKEMON + 1
-	jr nc, .none
-	dec a
-	ld c, a
-	ld b, 0
+	ld e, a
+	call TakeSpeciesHi
+	call SpeciesToDex
+	jr nc, .none ; not a species (SpeciesToDex would read past PokedexOrder)
+	ld bc, 1
 	ld hl, BaseGender
-	add hl, bc
+	call GetTableEntry16
 	ld a, [hl]
 	jr .done
 .none
@@ -105,6 +88,8 @@ PlaceEnemyGender::
 	jr z, .gotDVs
 	ld hl, wTransformedEnemyMonOriginalDVs
 .gotDVs
+	ld a, [wEnemyMonSpecies2Hi] ; GX 11.4 c: the species word (GetGender consumes the high byte)
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 	coord de, 9, 1
 	jr PlaceGenderChar
@@ -116,7 +101,10 @@ PlacePlayerGender::
 	ld hl, wPartyMons
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	ld a, [hl] ; MON_SPECIES
+	call GetStructSpecies16 ; GX 11.4 c: the species word of the struct (keeps hl and bc)
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	ld bc, MON_DVS
 	add hl, bc
 	coord de, 17, 8
@@ -133,7 +121,10 @@ GetBattleMonGender::
 	ld hl, wPartyMons
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	ld a, [hl] ; MON_SPECIES
+	call GetStructSpecies16 ; GX 11.4 c: the species word of the struct
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	ld bc, MON_DVS
 	add hl, bc
 	jp GetGender
@@ -144,17 +135,22 @@ GetBattleMonGender::
 	jr z, .gotDVs
 	ld hl, wTransformedEnemyMonOriginalDVs
 .gotDVs
+	ld a, [wEnemyMonSpecies2Hi]
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 	jp GetGender
 
 ; Status screen, page 1: next to the shiny star (wLoadedMon, wCurPartySpecies)
 StatusScreenGender::
-	ld a, [wCurPartySpecies]
-	cp NUM_POKEMON_INDEXES + 1
+	call GetCurPartySpecies ; GX 11.4: the species word (an egg and a gap have no gender)
+	call SpeciesIsReal
 	ret nc
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a ; (GetGender consumes it)
+	ld a, [wCurPartySpecies]
 	ld hl, wLoadedMonDVs
 	coord de, 18, 0
-	jr PlaceGenderChar
+	jp PlaceGenderChar
 
 ; Party menu of the Day Care (DAYCARE_PARTY_MENU): the mon just loaded by LoadMonData
 ; (wLoadedMon, wCurPartySpecies); de = the row's first tile (the name's), the glyph goes
@@ -165,8 +161,10 @@ PartyMenuGender::
 	ld d, h
 	ld e, l
 	ld hl, wLoadedMonDVs
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a ; (GetGender consumes it)
 	ld a, [wCurPartySpecies]
-	jr PlaceGenderChar
+	jp PlaceGenderChar
 
 ; Alpha DVs (RollAlphaEncounter): Defense, Speed and Special 15. The Attack DV is 15
 ; (male or genderless) or, for a female, the highest one that is still female with
@@ -176,6 +174,8 @@ RollAlphaDVs::
 	ld a, $ff
 	ld [wEnemyMonDVs], a
 	ld [wEnemyMonDVs + 1], a
+	ld a, [wEnemyMonSpecies2Hi] ; GX 11.4 c
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 	call GetGenderRatio
 	cp GENDER_UNKNOWN
@@ -208,6 +208,8 @@ FemaleAlphaAttackDV:
 ; carry if wEnemyMonDVs is the DVs of a female alpha of wEnemyMonSpecies2: Attack DV
 ; at its female maximum (called by IsAlphaWildMon once the other DVs are 15).
 IsFemaleAlphaDVs::
+	ld a, [wEnemyMonSpecies2Hi] ; GX 11.4 c
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 	call GetGenderRatio
 	cp GENDER_UNKNOWN

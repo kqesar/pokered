@@ -1,7 +1,7 @@
 HealParty:
 ; Restore HP and PP.
 
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (the list: eggs and the terminator only)
 	ld de, wPartyMon1HP
 .healmon
 	ld a, [hli]
@@ -28,6 +28,10 @@ HealParty:
 	ld [hl], a
 
 	push de
+	ld hl, MON_BALL - MON_HP ; GX 11.5: the high bits of the four moves (byte 25) wait in wMovesHi
+	add hl, de
+	ld a, [hl]
+	ld [wMovesHi], a
 	ld b, NUM_MOVES ; A Pokémon has 4 moves
 .pp
 	ld hl, MON_MOVES - MON_HP
@@ -37,7 +41,6 @@ HealParty:
 	and a
 	jr z, .nextmove
 
-	dec a
 	ld hl, MON_PP - MON_HP
 	add hl, de
 
@@ -45,9 +48,19 @@ HealParty:
 	push de
 	push bc
 
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	ld c, a
+	ld a, NUM_MOVES
+	sub b
+	call MoveHiMask
+	ld b, a
+	ld a, [wMovesHi]
+	and b
+	jr z, .noHighBit
+	ld a, 1
+.noHighBit
+	ld [wMoveArgHi], a
+	ld a, c
+	call MoveRowPointer
 	ld de, wMoveData
 	ld a, BANK(Moves)
 	call FarCopyData

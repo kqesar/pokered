@@ -77,7 +77,7 @@ DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one,
 	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
 
 ; wGXSaveVersion (see docs/happiness.md)
-DEF GX_SAVE_VERSION EQU 5 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7); 5: held item, ball and ability slot (batch 9, docs/save-v5.md)
+DEF GX_SAVE_VERSION EQU 6 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7); 5: held item, ball and ability slot (batch 9, docs/save-v5.md); 6: the PC items in an SRAM block, the Johto badge byte (Lot 11.1, docs/save-v6-plan.md)
 DEF GX_SAVE_VERSION_MASK EQU %01111111
 ; Version 4: the main checksum is stored XOR this (nonzero), so a build that does not know version 4
 ; reads a wrong checksum and refuses the file (docs/natures.md, "Checksum key and no way back"). A v4 build accepts both.
@@ -86,6 +86,10 @@ DEF GX_V4_CHECKSUM_KEY EQU $a5
 ; the last version sealed with the plain checksum: a plain file is of this version or older, whatever
 ; its version byte says (RepairPlainSaveVersion, docs/natures.md "Version byte of a plain file")
 DEF GX_LAST_PLAIN_SAVE_VERSION EQU 3
+; Version 6 (Lot 11.1): the 102 bytes of the PC item list that W1 freed in Main Data (WRAM $d546-$d5ab): the first 67 are
+; transient scratch (cleared after a load and by a New Game), the other 35 persistent (saved, never cleared)
+DEF GX_PC_TRANSIENT_SIZE EQU 67
+DEF GX_PC_PERSISTENT_SIZE EQU 35
 DEF BIT_HAPPINESS_STEP_PHASE EQU 7 ; flips every 256 steps, +1 happiness when it falls
 
 ; GX extension block of the save (ram/sram.asm sGXExtPlay, docs/breeding.md "Save v3"):
@@ -112,6 +116,7 @@ DEF DAYCARE_SLOT_SIZE EQU 56
 	const BIT_DAILY_OLDER_CUT ; the older haircut brother has cut a mon today
 	const BIT_DAILY_YOUNGER_CUT ; the younger one has
 	const BIT_DAILY_GROOMING ; Daisy has groomed a mon today
+	const BIT_DAILY_YELLOW ; the player has fought Yellow today (docs/yellow.md)
 
 ; wLetterPrintingDelayFlags
 	const_def
@@ -125,7 +130,7 @@ DEF BIT_NO_PREVIOUS_MAP EQU 7
 DEF BIT_HAS_CHANGED_BOXES EQU 7
 DEF BOX_NUM_MASK EQU %01111111
 
-; wObtainedBadges, wBeatGymFlags
+; wObtainedBadges, wJohtoBadges
 	const_def
 	const BIT_BOULDERBADGE ; 0
 	const BIT_CASCADEBADGE ; 1

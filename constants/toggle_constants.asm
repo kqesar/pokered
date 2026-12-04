@@ -407,5 +407,12 @@ DEF FIRST_APPENDED_TOGGLE EQU const_value
 	const TOGGLE_SILPH_CO_11F_JESSIE           ; ED
 	const TOGGLE_SILPH_CO_11F_JAMES            ; EE
 	const TOGGLE_SILPH_CO_11F_MEOWTH           ; EF
+; Yellow (docs/yellow.md). A 10.0 save already has EVENT_APPENDED_TOGGLES_INIT, so these four get their own
+; EVENT_YELLOW_TOGGLES_INIT (engine/overworld/toggleable_objects.asm); the map scripts also set them every frame.
+DEF FIRST_YELLOW_TOGGLE EQU const_value
+	const TOGGLE_VERMILION_CITY_YELLOW          ; F0 she fishes next to her uncle on the quay, in the morning
+	const TOGGLE_VERMILION_CITY_FISHING_GURU    ; F1 the uncle, on the quay in the morning
+	const TOGGLE_VERMILION_OLD_ROD_HOUSE_FISHING_GURU ; F2 the same man in his house: out when he is on the quay
+	const TOGGLE_INDIGO_PLATEAU_YELLOW          ; F3 waits at the entrance after a rematch against PETER
 
 DEF NUM_TOGGLEABLE_OBJECTS EQU const_value

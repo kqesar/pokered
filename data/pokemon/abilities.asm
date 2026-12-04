@@ -207,4 +207,9 @@ MonAbilities::
 	mon_abilities CUTE_CHARM, NONE, PIXILATE ; $C3 SYLVEON (#700)
 	mon_abilities VITAL_SPIRIT, INNER_FOCUS, DEFIANT ; $C4 ANNIHILAPE (#979)
 	mon_abilities NONE, NONE, NONE ; $C5 EGG
-	assert_table_length NUM_POKEMON_INDEXES + 1
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	mon_abilities OVERGROW, NONE, CHLOROPHYLL ; TEST_MON_1 (clone of BULBASAUR)
+	mon_abilities BLAZE, NONE, SOLAR_POWER ; TEST_MON_2 (clone of CHARIZARD)
+	mon_abilities PRESSURE, NONE, UNNERVE ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_SPECIES_SLOTS

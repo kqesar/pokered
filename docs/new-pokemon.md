@@ -260,8 +260,8 @@ to run twice. To change a species afterwards, edit the generated files directly.
 
 | Limit | Value | Consequence |
 |-------|-------|-------------|
-| Pokémon index | < `OPP_ID_OFFSET` (200) | 35 MissingNo slots + `$BF-$C4`; `GetName` fixed so indexes ≥ `HM01` work |
-| Palette IDs | 1 byte, `$FF` reserved | 18 new palettes (`$ED-$FE`), the other species reuse their family's or the closest one |
+| Pokémon index | < `OPPONENT_TRAINER` (`$FF`; 200 before 11.2) | 35 MissingNo slots + `$BF-$C4`; `GetName` fixed so indexes ≥ `HM01` work |
+| Palette IDs | 1 byte, `$FF` reserved | (Batch 5: 18 new palettes, the others reusing a family's.) Since 11.3 a species has no palette id: two colours in `mon_colors.asm`, [mon-colors.md](mon-colors.md) |
 | WRAM0 | 4 bytes left (B5.6; ~14 before) | Pokédex flags grew by 12 bytes; saves made before the 193-entry Pokédex are not compatible (those of the build before Batch 5 are) |
 | ROM banks | most banks full | base stats, evolution movie, battle intro slide and GX dex texts moved to their own sections |
 | `wEvoDataBuffer` | 3 evolutions | the party menu "APTE" / "PAS APTE" check reads entries one at a time (Eevee has 8) |
@@ -271,11 +271,15 @@ parser walks the data:
 
 | Type | Entry | Bytes |
 |------|-------|-------|
-| `EVOLVE_LEVEL` | `db EVOLVE_LEVEL, level, species` | 3 |
-| `EVOLVE_ITEM` | `db EVOLVE_ITEM, item, 1, species` | 4 |
-| `EVOLVE_TRADE` | `db EVOLVE_TRADE, 1, species` | 3 |
-| `EVOLVE_STAT` (Tyrogue) | `db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF / ATK_EQ_DEF, species` | 4 |
-| `EVOLVE_HAPPINESS` (B5.9) | `db EVOLVE_HAPPINESS, TR_ANYTIME / TR_MORNDAY / TR_NITE, species` | 3 |
+| `EVOLVE_LEVEL` | `db EVOLVE_LEVEL, level` + `evo_species SPECIES` | 4 |
+| `EVOLVE_ITEM` | `db EVOLVE_ITEM, item, 1` + `evo_species SPECIES` | 5 |
+| `EVOLVE_TRADE` | `db EVOLVE_TRADE, 1` + `evo_species SPECIES` | 4 |
+| `EVOLVE_STAT` (Tyrogue) | `db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF / ATK_EQ_DEF` + `evo_species SPECIES` | 5 |
+| `EVOLVE_HAPPINESS` (B5.9) | `db EVOLVE_HAPPINESS, TR_ANYTIME / TR_MORNDAY / TR_NITE` + `evo_species SPECIES` | 4 |
+
+Since 11.4 (d) the species of an entry is a word (`evo_species`: the low byte, then the high byte **plus one**, so that
+the high byte of a Kanto species is not a 0 byte; `TryEvolvingMon` and the Pokédex page take the one back). The sizes
+above include it; before 11.4 they were 3 and 4.
 
 `EVOLVE_STAT` and `EVOLVE_HAPPINESS` are handled in `engine/pokemon/evos_moves.asm`; the
 party menu check, the Pokédex evolution page and the tools know the sizes. The learnset

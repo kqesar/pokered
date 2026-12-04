@@ -256,8 +256,7 @@ HaircutBrother:
 	ld hl, HaircutHappierTexts
 	call GetTableWord
 	push hl
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry ; (GX 11.4: the species is 16 bits)
 	pop hl
 	call PrintText
 	pop hl
@@ -498,8 +497,7 @@ DaisysGrooming::
 	ld hl, DaisyAlrightText
 	call PrintText
 	call GroomingAnimation
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry ; (GX 11.4: the species is 16 bits)
 	ld hl, GroomedMonLooksContentText
 	call PrintText
 	ld hl, DaisyAllDoneText

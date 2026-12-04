@@ -488,10 +488,10 @@ WeatherTickSide:
 	ldh a, [hWhoseTurn]
 	and a
 	ld hl, wPlayerBattleStatus1
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (compared with DIG, above the new moves)
 	jr z, .gotMove
 	ld hl, wEnemyBattleStatus1
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (a weather move's id minus RAIN_DANCE: a new move has the WEATHER effect only in Lot 13)
 .gotMove
 	bit INVULNERABLE, [hl]
 	jr z, .hurt
@@ -866,7 +866,7 @@ WeatherAI_:
 	ld a, [wEnemyMoveEffect]
 	cp WEATHER_EFFECT
 	jr nz, .damaging
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (a weather move's id minus RAIN_DANCE: a new move has the WEATHER effect only in Lot 13)
 	sub RAIN_DANCE - 1
 	ld b, a
 	ld a, [wBattleWeather]
@@ -886,7 +886,7 @@ WeatherAI_:
 	call GetEffectiveWeather
 	jr z, .none
 	ld b, a
-	ld a, [wEnemyMoveNum]
+	ld_move_for_cp wEnemyMoveNum, wEnemyMoveNumHi ; GX 11.5: THUNDER, BLIZZARD... are Kanto moves
 	ld c, a
 	ld a, [wEnemyMoveType]
 	ld d, a
@@ -898,7 +898,7 @@ WeatherAI_:
 	cp WEATHER_SNOW
 	jr nz, .none
 	ld a, c
-	cp BLIZZARD
+	cp BLIZZARD ; move-lo ok (c is 0 for a move of 256 and above (ld_move_for_cp))
 	jr z, .good
 	jr .none
 .rain

@@ -1,4 +1,4 @@
-# Script VM (Lot 10.5c spike)
+# Script VM (Lot 10.5c spike; Lot 12.3 full VM at the end of this page)
 
 A small interpreter for Crystal-style scripts inside pokered's map engine. It is a **spike**: debug ROM only, no map
 file touched, built to measure what Lot 12's Johto scripts will cost (go/no-go criterion "Script VM" in
@@ -35,7 +35,7 @@ One opcode byte, then its arguments, little-endian words. The macros emit Crysta
 | Text | `opentext`, `closetext`, `writetext`, `farwritetext`, `waitbutton`, `promptbutton`, `yesorno`, `jumptext`, `jumptextfaceplayer` |
 | Objects | `faceplayer`, `turnobject`, `applymovement`, `showemote`, `appear`, `disappear` |
 | Sound, time | `playmusic`, `playsound`, `waitsfx`, `pause` |
-| Game | `giveitem`, `verbosegiveitem`, `checkitem`, `givepoke`, `warp`, `loadtrainer`, `startbattle`, `reloadmapafterbattle` (no-op) |
+| Game | `giveitem`, `verbosegiveitem`, `checkitem`, `givepoke`, `givepoke16` (species word, level: a species of 256+, 11.4 f), `warp`, `loadtrainer`, `startbattle`, `reloadmapafterbattle` (no-op) |
 
 48 opcodes (`NUM_GXS_COMMANDS`). Movement data uses Crystal's macros `step`, `slow_step`, `big_step`, `turn_head`,
 `step_end` (byte = `$0c|dir`, `$08|dir`, `$10|dir`, `$00|dir`, `$47`). Directions are pokered's `DOWN/UP/LEFT/RIGHT`
@@ -116,7 +116,7 @@ freed) instead of returning to a bad address. `jumptext` and `jumptextfaceplayer
 with `end`: inside an `scall` they return to the caller. `pause n` is `DelayFrames` of `2n` frames, synchronous, as in
 Crystal (it does not yield).
 
-**Battles.** `loadtrainer` only notes the class and set; `startbattle` writes `wCurOpponent`, because pokered starts a
+**Battles.** `loadtrainer` only notes the class and set; `startbattle` writes `wTrainerClass` and then `wCurOpponent` (= `OPPONENT_TRAINER` since 11.2, [trainers.md](trainers.md)), because pokered starts a
 battle at the next overworld iteration as soon as that byte is set (any yield in between would start it early). After
 the battle `wScriptVar` holds `wBattleResult` (Crystal's). A lost battle always ends the script: Crystal's "can lose"
 battles (the rival) need a flag, to add with the converter.
@@ -272,3 +272,178 @@ hand port; and a contact sheet of the ported scripts in `~/Images/pokemon-gx-tes
 Two bugs the tests found in the VM while it was written: `ifequal` stopped the script when the variable was below the
 value (the `cp` left carry set, which means "stop"), and the joypad lock of a battle wait kept the player's battle menu
 from reading A.
+
+
+## Lot 12.3: the full VM and the events of a Johto map (as built)
+
+Step 12.3 grows the spike into the VM that Johto's scripts run on, and builds what the header v2 spec
+([johto-map-header-v2.md](johto-map-header-v2.md)) leaves to the engine: the events block, object visibility by event flag, coord and
+bg events, scenes, callbacks, trainers, item balls. Like 10.5c it is **debug ROM only**: every hook site is under `IF DEF(_DEBUG)`
+and the release ROM is byte-identical (SHA-1 `fa0cbe63d6d6f35266cd7b1b7fd47c15d444003e` before and after). 12.4's converter emits the
+data these routines read; until then two debug maps (`GxjTestA`, `GxjTestB`) hold one of each construct.
+
+### Numbers
+
+| What | Measured |
+|---|---|
+| Opcodes | **112** (`$00-$6f`; the 49 of 10.5c and 11.4 f keep their numbers, the 63 new ones are appended, a test pins it) |
+| VM section `"GX Script VM"` | 6.2 KB: the core, the commands, the events engine, the bridge, the tables (std scripts, engine flags, marts, fruit trees) |
+| Std scripts bank `"Johto Std Scripts"` | 1.3 KB (the scripts and their French texts) |
+| ROM0 (debug) | 5 new `gxhook` sites of 2 B, one `jp c` (3 B), 6 B for the region-1 early outs: about 20 B. The release: 0 B |
+| WRAM | 0 new bytes: the 8 spare bytes of `wGXScriptState` are named (below) |
+| State | still 22 B of VM state, 39 B in all |
+
+### Files
+
+| File | Role |
+|---|---|
+| `engine/gx/script_vm.asm` | the core of 10.5c, the command table, the includes below |
+| `engine/gx/script_vm_cmds.asm` | std scripts, `sdefer`, scenes, memory, variables, engine flags, time, items, money, coins, text buffers, specials |
+| `engine/gx/script_vm_battle.asm` | the trainer header commands, `loadwildmon`, `faceobject`, the walk of a trainer who saw the player |
+| `engine/gx/script_vm_world.asm` | marts, sound, `moveobject`, `changeblock`, `earthquake`, `variablesprite`, fruit trees, the parked phone |
+| `engine/gx/johto_events.asm` | the events block: map-loaded hook, callbacks, object pass, visibility, bg events |
+| `engine/gx/johto_events_tick.asm` | coord events, scene script, trainer sight, item balls and hidden items |
+| `engine/gx/script_vm_bridge.asm` | the talk hook (region 1 branch) and the debug tables of 10.5c |
+| `engine/gx/std_scripts.asm`, `data/text/johto_std_text.asm` | Crystal's std scripts and their official French texts |
+| `data/johto/engine_flags.asm`, `constants/johto_engine_flag_constants.asm` | the engine flag table, generated by `tools/gx/crystal_import/engine_flags.py` from pokecrystal |
+| `data/johto/marts.asm`, `data/johto/fruit_trees.asm`, `data/johto/initial_events.asm` | the debug content of the three tables the converter will fill |
+| `macros/scripts/johto_maps.asm`, `constants/johto_object_constants.asm` | the macros of the events block (`johto_map_header`, `johto_object_event`, `coord_event` ...) |
+| `tools/gx/gxvm_session.py` | the tests' shared session |
+
+### The commands, by family
+
+Crystal's names and argument orders; the macros are in `macros/scripts/gx_script.asm`.
+
+| Family | Commands |
+|---|---|
+| Flow | `jumpstd`, `callstd`, `endcallback`, `sdefer`, `warpcheck` (the last two end the script) |
+| Scenes | `setmapscene`, `checkmapscene` (a scene **slot**, not a map: the converter turns `setmapscene MAP, n` into `setmapscene SLOT, n`), `setscene` writes the Johto block |
+| Data | `random`, `readmem`, `writemem`, `loadmem`, `writevar` (`loadvar` = `setval` + `writevar`), `readvar` with the weekday, badges, dex counts, box space, the hour, the period |
+| Flags | `checkflag`, `setflag`, `clearflag` through the engine flag table |
+| Time | `checktime` |
+| Items, money | `takeitem`, `givemoney`, `takemoney`, `checkmoney`, `givecoins`, `takecoins`, `checkcoins` (amounts are BCD, as pokered's), `itemnotify`, `pocketisfull` |
+| Text variables | `getnum`, `getmonname`, `getitemname`, `gettrainername`, `getstring` into Crystal's string buffers |
+| Trainers | `loadtemptrainer`, `trainertext`, `trainerflagaction`, `scripttalkafter`, `endifjustbattled`, `checkjustbattled`, `winlosstext`, `trainerwalk` |
+| Battles | `loadwildmon` (a species word), `startbattle` now also waits for a wild battle |
+| Objects | `setlasttalked`, `faceobject`, `moveobject`, `variablesprite`; `LAST_TALKED` is accepted wherever an object is; `appear` / `disappear` in region 1 write the object's event flag and hidden bit |
+| Map | `changeblock`, `refreshmap` (= `reloadmap`), `earthquake`, `warpfacing` |
+| Sound | `cry` (a species word), `musicfadeout`, `playmapmusic`, `dontrestartmapmusic` (the next `RestartMapMusic` does nothing, once), `wait` |
+| Mart, trees | `pokemart` (GX's clerk menu over a list), `fruittree` (Crystal's `FruitTreeScript`) |
+| Nothing | `reanchormap`, `blackoutmod`, `warpsound`, `specialsound`, `encountermusic`, `writeobjectxy`, `loademote`, `deactivatefacing`, `newloadmap`: GX does their job by itself, or has no use for it |
+| Parked phone | `hangup`, `phonecall`, `specialphonecall`, `addcellnum`, `delcellnum`, `checkcellnum`, `checkphonecall`, `askforphonenumber` (the var says "refused"), `givepokemail`, `checkpokemail`, `describedecoration`, `battletowertext`, `checkver`: they read their operands and set the var (0), so a converted script still runs |
+
+**Movement.** `applymovement` converts Crystal's whole movement set (`macros/scripts/movement.asm` there): turns, `turn_step`, slow,
+normal and big steps, slides, jumps (one step each: no arc), `turn_away` / `turn_in` (a turn). `fix_facing`, `remove_fixed_facing`,
+`set_sliding`, `remove_sliding`, `show_object`, `hide_object` and every `step_sleep` are ignored: an NPC list has no pause. The final
+turn is applied when the movement ends. (pokered's own random turning of a `STAY` sprite moves the sprite's current facing on a few
+frames later: the test reads the original facing, which `GXTurnObject` sets and a text close restores.)
+
+**Not in the VM, on purpose** (the converter reports them; counts are scripts of the corpus):
+`follow` / `stopfollow` (21: the NPC walks behind the player: needs the walk-behind engine), `catchtutorial` (3), `loadmenu`,
+`verticalmenu`, `_2dmenu`, `closewindow` (15: Crystal's menu headers), `pokepic`, `closepokepic` (3), `trade` (7), `giveegg` (1),
+`elevator` (2), `halloffame`, `credits`, `checkpoke`, `writecmdqueue` / `delcmdqueue` (2 maps: the stone tables), and the specials of
+features GX has not got (Bug-Catching Contest, Battle Tower, Slot Machine ...). `special` is a table of the 15 that GX can do; any other
+name is an assembly error in the converter's output, not a script that silently does nothing.
+
+### Std scripts (`jumpstd` / `callstd`)
+
+Crystal's 52 ids, in Crystal's order (`constants/johto_std_constants.asm`: `PokecenterNurseScriptStdScript` ...). Built: the Pokémon Center
+**nurse** (the greeting of the period, the question, `SPECIAL_HEAL_PARTY`, the machine, the goodbye; no Pokécom variants, no Pokérus: GX
+has none), the three **bookshelves**, `TeamRocketOath`, `IncenseBurner`, `MerchandiseShelf`, `Window`, `TV`, `TrashCan`, the two **signs**, the
+**PC**, the elevator button, `DayToText`, `ReceiveItem`, and the item ball, hidden item, trainer talk, trainer sight and fruit tree scripts.
+The phone, radio, Gym statue, Bug-Catching Contest, Rocket take-over and Togepi egg scripts answer through `GXStdParked` (they end): they need
+Johto events that 12.4 allocates, or features that are out.
+
+- **Heal point.** The nurse's `SPECIAL_SET_BLACKOUT_POINT` is a no-op in region 1: a Johto map id in `wLastBlackoutMap` would be read as a
+  Kanto map. 12.1 gives the blackout a region byte; until then a blackout in Johto sends the player to Kanto's last heal point (10.5b).
+- **Machine.** `AnimateHealingMachine` plays at the screen position of pokered's Pokémon Centers (OAM, not map based): Crystal's centers have the
+  machine one tile elsewhere; 12.6 or the converter may move the sprites.
+
+### The events engine
+
+The header's text-pointer field (+5) points to the events block of [johto-map-header-v2.md §6](johto-map-header-v2.md). Reading it costs no WRAM: a
+count byte per section and `GXEvLocate` to find a section (it reads the counts and skips), the bank is `Region1MapBanks[wCurMap]`.
+
+```mermaid
+flowchart TD
+    L["LoadMapHeader .finishUp<br/>HOOK_GX_MAP_LOADED"] --> I["JohtoInitEvents (once per save)"]
+    I --> S["scene cache: wGXScriptSlot, wGXScriptScene from the Johto block"]
+    S --> N{"CONTINUE or after a battle?"}
+    N -->|no| NM["clear the 8 'until map reload' events<br/>NEWMAP callback"]
+    N -->|CONTINUE| O
+    NM --> O["OBJECTS callback"]
+    O --> P["object pass: extensions into the sprite state"]
+    P --> T["LoadTileBlockMap end: HOOK_GX_TILES -> TILES callback"]
+    T --> U["every frame: HOOK_GX_SCRIPT_TICK"]
+    U --> A1["waiting script resumes"]
+    U --> A2["trainer sight"]
+    U --> A3["step ended on a coord event cell"]
+    U --> A4["scene script (if its pointer is not null)"]
+```
+
+| Hook | Site | Does |
+|---|---|---|
+| `HOOK_GX_MAP_LOADED` | `LoadMapHeader`, before `HOOK_SAVED_MAP_PLACE` | the diagram above (callbacks run **synchronously**: the VM state is saved on the stack and restored, because a script that waits for a battle comes back to a map being reloaded) |
+| `HOOK_GX_TILES` | end of `LoadTileBlockMap` (warp, connection, CONTINUE, after a battle) | the TILES callback |
+| `HOOK_GX_CONNECTION` | after a connection loaded its map | forgets the cell: coord events fire on the first cell |
+| `HOOK_GX_HIDDEN` | `IsObjectHidden` | the object's own hidden bit (spec 7.3: read at load, never live) |
+| `HOOK_GX_BGEVENT` | the A press, after `IsSpriteOrSignInFrontOfPlayer` | an object found does not turn to the player; none found: the bg events of the map |
+| `HOOK_GX_SCRIPT_TALK` | `DisplayTextID` (10.5c) | region 1: the object's script, the item ball, the trainer |
+| `HOOK_GX_SCRIPT_TICK` | `RunMapScript` (10.5c) | the per-frame part |
+
+**The object pass.** For each object: the 8-byte extension (script, event flag, palette and type, radius, time mask or sight, movement kind) is
+copied to `wNameBuffer`, then written into the **spare bytes of the saved sprite state**: `SPRITESTATEDATA2_RADIUS` (+1), `_FLAGS` (+$a: bit 7
+hidden, bits 4-5 type, bits 0-3 palette nibble), `_KIND` (+$b). Hidden = the event flag is set, or the period is not in the time mask. A trainer's
+class and party number go to `wMapSpriteExtraData`, where 11.2's engine reads them. `appear` / `disappear` change the flag and the bit together; the
+test shows setting the flag of a shown object does not hide it until the next load, as Crystal.
+
+**Coord events fire when a step ends on the cell**, the map's scene equals the entry's (an entry with scene `$ff` fits every scene), no script runs,
+and the cell is not the one recorded: arrival by a warp, CONTINUE and after a battle record the cell instead (`GXS2_ARRIVED`); a connection does not.
+A found fact: `wCurMap` is set at the start of a warp, **before** the new header is loaded, and the overworld tick runs in that window: the tick of a
+region-1 map therefore waits until `wGXScriptCoordMap` (set by the load hook) equals `wCurMap`.
+
+**Scenes.** `wGXScriptScene` caches the current map's scene byte; `wGXScriptSlot` is its slot + 1 (0 = none). The bytes live in the Johto block of
+the save, **11.6's**: its play copy is at `GXJOHTO_PLAY` (`$b6fe`, SRAM bank 1) and offsets 1-56 are the scenes. 11.6 has not landed at this base, so the
+accessors (`GXJohtoRead` / `GXJohtoWrite`) work on the planned address and the tests initialise the block the way 11.6's New Game does (format
+byte 1, zeros). Engine flags use the same accessor for the addresses in `$a000-$bfff` (Fly points at offset 57, daily flags at 85).
+
+**Spare bytes of `wGXScriptState`** (8 B): `wGXScriptSlot`, `wGXScriptDefer` (3: the `sdefer` script), `wGXScriptTrainerHdr` (2: the data pointer of a
+trainer header, an item ball or a hidden item, in the map's bank), `wGXScriptFlags2` (see `GXS2_*`), `wGXScriptFruit`.
+
+**Trainers** (Crystal's model). The object's script pointer names a `johto_trainer` header. *Talk*: `faceplayer`, the beaten flag, `loadtemptrainer` (class
+and party into `wTrainerClass` / `wTrainerNo`, the win and loss texts and their bank for the battle's own `PrintEndBattleText`), the seen text, the
+battle, the flag, the after script (`endifjustbattled` skips it right after a fight). *Sight*: each frame with the pad free, each visible trainer whose
+flag is clear and that faces the player on its row or column within its range (no line-of-sight test, as Crystal) runs the same script after an emote
+and a walk to the cell next to the player. The sight check costs about 600 cycles a frame on a map with trainers (a production build may restrict it to
+maps that have one).
+
+### Deviations from the plan and the spec
+
+1. **Event bits.** 12.3 names 13 bits itself: the 8 `EVENT_TEMPORARY_UNTIL_MAP_RELOAD_*` in the last whole free byte (319), and `EVENT_JOHTO_EVENTS_INIT`
+   plus the four `EVENT_JOHTO_*` renames, appended after `EVENT_GIOVANNI_LEFT_GYM`. The spec's dry run now says 1,990 free bits and 176 whole free
+   bytes (it said 2,003 and 178); `header_v2.py`, its test and the listings of the spec follow.
+2. **The tick waits for the header** (above): not in the spec.
+3. **`setmapscene` takes a slot**, not a map (the converter's job to translate); `jumpstd` a byte, not a word; `getmonname` / `cry` / `loadwildmon` a species
+   **word** (16 bits); the string buffers 1, 3, 5 are `wStringBuffer` and 2, 4 are `wBuffer` (GX has two free buffers; the texts say `wStringBuffer3`).
+4. **Sprite lists and the bank-1 VRAM slots of spec §10 are not built** (they belong with the renderer, lane B, and need 12.4's lists). Variable sprites
+   (`variablesprite`) rewrite the pictures of the map's objects; the defaults table of §7.9 is the converter's.
+5. **Fruit trees**: the 32 tree flags are bits 20-51 of the Johto block's daily area; clearing them with GX's daily flags is not wired (11.6 / 14.0).
+6. **Warps by coordinates** (`warp MAP, x, y`) are still by warp id (10.5c): the converter maps a destination to a warp of `def_warps_to`, adding an
+   arrival-only entry where Crystal lands on a cell no warp names.
+7. **Can-lose battles** (the rival) still end the script on a loss: `VAR_BATTLETYPE` sets `GXS2_CANLOSE`, but the lost-battle path does not read it yet.
+
+### Risky spots for the review
+
+- The talk hook runs inside `DisplayTextID` and hands `GXTalkRun` a bank, a script and the object in `bc`: **`GXMapBank` clobbers `bc`** (it did, once; the
+  test found it). Check any new caller of a routine that returns through `GetFarByte`.
+- `GXScriptRunSync` keeps 22 bytes on the stack at a map load (shallow at that point; the WRAM bank-1 stack rule holds).
+- A text that follows a `text_ram` must start with `text_start` (a bare `cont` there is read as a command byte and hangs the box).
+- The Kanto bookshelf / hidden-event check is skipped in region 1 (`home/hidden_events.asm`): without it a Johto tile that matches Kanto's bookshelf pairs
+  made the A press do nothing.
+
+### Tests
+
+`tools/gx/tests/johto/b123_*.py` (debug ROM), one session each: `b123_data` (the data family: 89 checks), `b123_events` (object pass, visibility, talk,
+item balls, trainers, coord, bg, callbacks, scenes, init: 78), `b123_sight` (a trainer sees the player: its own session, `win_battle` cannot win two
+battles in one), `b123_std` (nurse, mart, PC, shelf, with a contact sheet), `b123_world` (sound, objects, map, movement, fruit trees, warps, parked
+phone, wild battle), `b123_continue` (a real save made in the debug map and its CONTINUE: the saved NPC state, callbacks, scene cache). `b105c_script_vm` (Kanto content) and `b105b_region` pass unchanged.

@@ -1,9 +1,13 @@
-# Regions: the region byte and the gateway warps (Lot 10.5b spike)
+# Regions: the region byte and the gateway warps (Lot 10.5b spike, completed by 12.1)
+
+Lot 12.1 completed what the spike left open: [12.1 as built](#121-regions-complete-as-built) at the end of this page says what changed (blackout with a saved region, Fly / Teleport / Dig / Escape Rope, the wCurMap audit, the CONTINUE guard). The sections below describe the spike; where 12.1 changed one of its statements, the section says so.
 
 Status: a **spike in the debug ROM only**. The release ROM is byte-identical to the one before this step (SHA-1
 `ee6f57a4ff884dee3784e0b3170fbf4048966de3`): every region instruction is under `IF DEF(_DEBUG)`. The design decision
 (one region byte, gateway warps) is in [johto-engine-plan.md](johto-engine-plan.md) section 3.2; this page says how the
-spike implements it, what it measured, and what Lot 12 must make region-aware.
+spike implements it, what it measured, and what Lot 12 must make region-aware. The production format of a Johto map is
+[johto-map-header-v2.md](johto-map-header-v2.md) (12.0); it replaces two choices of the spike: Johto tileset ids are appended
+to GX's instead of borrowing them, and every region-1 map has its own sprite list instead of a Kanto sprite set.
 
 ## The idea
 
@@ -93,10 +97,9 @@ palette (`color/color.asm:772`, `cp NUM_CITY_MAPS`) still read `wCurMap` as a Ka
   **the argument goes in `d`, the bank comes back in `e`**, because the farcall clobbers `a`, `b`, `c` and `hl` on the way
   in). An id the region does not have, or a Kanto-only id read in region 1, is *lost*: the guard resets the region to 0
   and sends the player to `wLastBlackoutMap`, then `REDS_HOUSE_2F`. `SavedMapPlace` takes the tileset row from the region.
-- **Blackout, Fly, Escape Rope, Teleport, new game.** `PrepareForSpecialWarp` sets `wCurRegion = 0` first: the player
-  goes to **Kanto's last heal point**. `wLastBlackoutMap` has no region byte yet, so a Johto Pokémon Center cannot be a heal
-  point; v6 adds one together with the Johto centers (Lot 12). Decision recorded for the user: until then, a blackout in
-  Johto sends the player to Kanto, which is the only behaviour that cannot load a Kanto map through Johto's tables.
+- **Blackout, Fly, Escape Rope, Teleport, new game (the spike's rule, replaced by 12.1).** `PrepareForSpecialWarp` set
+  `wCurRegion = 0` first: the player went to Kanto's last heal point, because `wLastBlackoutMap` had no region byte. Since
+  12.1 the heal point is a (region, map) pair and an escape warp goes to its region: see "Special warps" below.
 
 Build-time guards: `region.asm` asserts that each pointer handed back by a hook or a farcall (`Region1TilesetRows`,
 `Region1DoorTileIDPointers`, `Region1WarpTileIDPointers`, `Region1MapSpriteSets`, `Region1MapPaletteAssignments`) is in the
@@ -123,7 +126,7 @@ when region 1 has no such tileset, as `RegionTilesetHook` does.
 
 | Consumer | Indexed by | Spike | Lot 12 |
 |---|---|---|---|
-| `MapHeaderBanks`, `MapHeaderPointers` (ROM0, 678 B for 226 maps) | map id | hooked (bank, header) | the region tables must be in ROMX; `SwitchToMapRomBank` needs direct indexing |
+| `MapHeaderBanks` (ROMX, bank `$03`), `MapHeaderPointers` (496 B; ROM0 until step P1, now ROMX behind `GetMapHeaderPointer`, [home-budget.md](home-budget.md)) | map id | hooked (bank, header) | the region tables must be in ROMX; `SwitchToMapRomBank` needs direct indexing |
 | Songs (`data/maps/songs.asm`) | map id | hooked | per-region table |
 | `Tilesets` row | tileset id | hooked | region rows; the id space can stay GX's |
 | Door tiles, warp tiles, ledges, grass | tileset id | region-1 door and warp lists, ledges switched off | per-region (or per-tileset) lists, Johto ledges; a staircase or ladder is a warp tile, never a door tile |
@@ -132,14 +135,14 @@ when region 1 has no such tileset, as `RegionTilesetHook` does.
 | `ToggleableObjectMapPointers`, `MarkTownVisitedAndLoadToggleableObjects` | map id | skipped in region 1 | Johto uses event flags, not toggles |
 | `HiddenEventMaps`, `CheckForHiddenEvent` | map id | skipped in region 1 | Johto uses `bg_event` |
 | `wTownVisitedFlag`, `wFlyLocationsList`, town map entries | map id `< NUM_CITY_MAPS` | untouched (a Johto town marks nothing) | region-aware fly list and town map (Lot 12.5) |
-| `wLastBlackoutMap`, `wLastMap`, `wWarpedFromWhichMap` | map id | `wLastBlackoutMap` stays Kanto's | region byte (v6); `wLastMap` and the others are only valid inside one region, a gateway leaves them stale |
-| `main_menu.asm` `cp HALL_OF_FAME` on CONTINUE | map id | not exercised (no region-1 id is `$76`) | a Johto id `$76` with Hall of Fame teams would warp to Pallet Town; read the region |
-| `WarpFound2` `cp ROCK_TUNNEL_1F` | map id | not exercised | a Johto id `$52` would get the dark palette offset |
-| `LoadTilesetPalette` `CELADON_MART_ROOF` / `CELADON_MART_1F` patches | map id | not exercised | would patch Johto maps with the same ids |
-| `color/sprites.asm` `INDIGO_PLATEAU_LOBBY` object palettes and `BILLS_HOUSE` brown NPCs | map id | not exercised | same aliasing |
-| `wLastMap` after `SavedMapGuard .lost` falls back to `REDS_HOUSE_2F` (indoor) | map id | not handled | a stale Johto `wLastMap` is read by that house's `LAST_MAP` exit: reset it on the fallback |
+| `wLastBlackoutMap`, `wLastMap`, `wWarpedFromWhichMap` | map id | `wLastBlackoutMap` stays Kanto's | **done in 12.1**: `wLastBlackoutRegion` beside it; `wLastMap` and the others are only valid inside one region, a gateway leaves them stale (a Johto map never uses LAST_MAP) |
+| `main_menu.asm` `cp HALL_OF_FAME` on CONTINUE | map id | not exercised (no region-1 id is `$76`) | **done in 12.1** (`ld_kanto_map`) |
+| `WarpFound2` `cp ROCK_TUNNEL_1F` | `hWarpDestinationMap` | not exercised | **done in 12.1**: skipped in region 1 (it compares the destination id, not `wCurMap`, so the audit's checker does not see it: the sweep of 12.1 looked for every Kanto-id compare after a map-id load) |
+| `LoadTilesetPalette` `CELADON_MART_ROOF` / `CELADON_MART_1F` patches | map id | not exercised | **done in 12.1** (`ld_kanto_map`) |
+| `color/sprites.asm` `INDIGO_PLATEAU_LOBBY` object palettes and `BILLS_HOUSE` brown NPCs | map id | not exercised | **done in 12.1** (`ld_kanto_map`) |
+| `wLastMap` after `SavedMapGuard .lost` falls back to `REDS_HOUSE_2F` (indoor) | map id | not handled | **done in 12.1**: reset to 0 on the fallback (debug ROM) |
 | Pokédex area data, trades, marts, Safari Zone, Cycling Road, follower and day/night "outdoor" rules | map id | not exercised | the audit of the 82 readers: add a region check wherever the code can run in Johto |
-| `GetClassicOverworldPalette`, town-map palette | map id | not handled | region-aware |
+| `GetClassicOverworldPalette`, town-map palette | map id | not handled | **12.1**: region 1 returns `PAL_ROUTE` (its colours are 12.6's); the town-map palette reads a Kanto id and is Kanto's |
 | `RoofPalettes` | map id (`< FIRST_INDOOR_MAP`) | `+ FIRST_INDOOR_MAP` | a per-region roof table, not a shared array |
 | `hColorHackTmp` (HRAM) | - | unsafe as scratch (VBlank clobbers it) | do not use as a region cache |
 
@@ -158,3 +161,88 @@ differ; the 8 cells of the player's room under the bed and the poster belong to 
 every one of the 326 reachable walkable cells is walked to. Screenshots go to `~/Images/pokemon-gx-tests/johto/`.
 `GX.boot_main_menu()` redirects the debug ROM's boot (which jumps to the debug new game) to `MainMenu`, so a debug
 ROM can CONTINUE; `GX.const()` assembles with `-D _DEBUG` for a debug ROM.
+
+## 12.1: regions, complete (as built)
+
+Debug ROM only, like the spike: the release ROM is byte-identical to the base (SHA-1 `fa0cbe63...`, ROM0 1,362 B free as
+before), because every region instruction is under `IF DEF(_DEBUG)` and the one macro, `ld_kanto_map`, assembles to the
+plain `ld a, [wCurMap]` there. 14.0 turns the region code on for the release by removing those conditionals; the audit
+below is what makes that safe. WRAM: 0 new bytes (`wLastBlackoutRegion` is the unnamed byte between `wRivalStarter`
+and `wPlayerStarter`, `$d722`, the v6 plan's choice). Debug ROM0: 103 B (1,296 to 1,193 free), ROMX: attributes 16 B, fly
+points 10 B, `RegionFlyWarpCopy` 30 B.
+
+```mermaid
+flowchart TD
+    N["nurse: SetLastBlackoutMap<br/>wLastBlackoutMap = wLastMap<br/>wLastBlackoutRegion = wCurRegion"] --> H[("heal point<br/>(region, map)")]
+    H --> E["escape warp: blackout, Teleport, Dig, Escape Rope<br/>BIT_ESCAPE_WARP"]
+    E --> P["PrepareForSpecialWarp<br/>wCurRegion = 0 first (Fly, new game, cable club)"]
+    P --> L["LoadSpecialWarpData: escape: wCurRegion = wLastBlackoutRegion"]
+    L --> K{"region 1?"}
+    K -->|yes| R["RegionFlyWarpCopy (farcall):<br/>Region1FlyWarpDataPtr, 6 bytes"]
+    K -->|no| KF["FlyWarpDataPtr (Kanto)"]
+    R -->|"no such point"| PT["Pallet Town, region 0"]
+    R --> W["EnterMap: the tables of the region"]
+    KF --> W
+    PT --> W
+```
+
+### Special warps
+
+- **The heal point is a pair.** `SetLastBlackoutMap` stores `wLastBlackoutRegion` (0 or 1: any other `wCurRegion` is Kanto)
+  with the map; a Safari rest house leaves both; the Hall of Fame sets Pallet Town and region 0.
+- **An escape warp goes to the point's region** (`LoadSpecialWarpData` sets `wCurRegion` before `LoadTilesetHeader`
+  reads the tileset row). Fly, a new game and the cable club go to Kanto: Fly's list is Kanto's until 12.5 adds fly
+  points to Region 1 (`Region1FlyWarpDataPtr` has the same shape as `FlyWarpDataPtr` and holds New Bark Town, Crystal's
+  spawn point (13, 6); the converter fills it with the Pokémon Center towns and the fly points).
+- **A point the region does not have** (an id past its table, no fly warp) goes to Pallet Town of Kanto and region 0:
+  a corrupted heal point can never load a map through the wrong tables.
+- **The follower** is forgotten whenever the region changes (`wFollowerMap = $ff`): the same id in the other region is
+  not the same map (a blackout from New Bark Town, id 0, to Pallet Town, id 0).
+- **Usability by environment.** `CheckIfInOutsideMap` (Fly, Teleport, the doors' outdoor branch), `IsBikeRidingAllowed`,
+  `ItemUseEscapeRope` (Dig too), `GetBattleTransitionID_IsDungeonMap` and the encounter test of `wild_encounters.asm`
+  read `Region1MapAttributes` byte 0 in region 1, with Crystal's own rules (`CheckOutdoorMap`: TOWN, ROUTE; Dig and the
+  rope: CAVE, DUNGEON; the bike: TOWN, ROUTE, CAVE, GATE). Kanto keeps its tilesets and ids. The tileset says nothing in
+  region 1: the debug maps borrow GX tilesets, and the Johto ones (12.2) are appended ids no Kanto list holds.
+- **The town map** shows the player of region 1 at the Route 22 end of Kanto's map (`GetTownMapPlace`): Johto has no entry
+  on it before 12.5.
+
+### The wCurMap audit (Lot 12.1)
+
+92 readers in 40 files (the plan counted 82 in 36 before 10.x). Each is one of three kinds, written in its own comment
+as `; region: <kind>, <why>`, and `tools/gx/region_audit.py` (in `make check`, test `b121_audit.py`) fails on a reader
+without a tag:
+
+| Kind | Count | What it means |
+|---|---:|---|
+| `ld_kanto_map` | 40 | a comparison with a Kanto id or a Kanto-only table (gyms, Pokémon Tower, Silph Co., the Safari Zone, Cycling Road, hidden events and items, card keys, Seafoam, Hall of Fame...). The macro is a `call GetKantoMap` in the debug ROM (3 B, like the load it replaces, so no ROM0 growth per site) that gives `NO_KANTO_MAP` (`$fe`: no Kanto map, not the `$ff` terminator, not LAST_MAP) in region 1. Clobbers only `a` and the flags; the test checks that no site relied on flags across it |
+| `aware` | 44 | the code tells the regions apart: a region table behind a hook (header, song, bank, sprite sets), a bank switch through `SwitchToMapRomBank`, an early return for region 1 (toggles, hidden events, wild data), a region branch next to it, the id bookkeeping of warps and connections (the region byte changes only inside a warp), the follower (reset at every region change) |
+| `Kanto-only` | 8 | reached only from Kanto maps or Kanto's own data: the debug battle menu, the script VM spike's run key (12.3's VM replaces it), the Kanto-only dungeon warps, `W2_TownMapLoaded` (written, never read) |
+
+Also made region-aware where the id comes from elsewhere: `WarpFound2`'s Rock Tunnel check (the destination id), the
+classic palette (region 1 returns `PAL_ROUTE`), the Celadon Mart roof patch and the object palettes of the Indigo
+lobby and Bill's house (`ld_kanto_map`, read in the WRAM bank-1 window the colour code already uses for `wCurMap`).
+
+### CONTINUE guard
+
+`SavedMapGuard` (10.5b) looked a saved id up in the saved region's tables. A lost map used to go to Kanto's last heal
+point because the heal point had no region. Now it goes to (`wLastBlackoutRegion`, `wLastBlackoutMap`) through that
+region's table (`NUM_R1_MAPS` or `NUM_MAPS`); a point the region does not have goes to `REDS_HOUSE_2F` of Kanto; both
+reset `wLastMap` (Red's house 1F exits by LAST_MAP and would read a stale Johto id). A heal region other than 1 is Kanto.
+Real 10.0 and 9.0 saves hold 0 in the old unnamed byte (`b121_continue.py` continues three fixtures on the debug and the
+release ROM and a lost map of one of them).
+
+### Tests (`tools/gx/tests/johto/`)
+
+`b121_audit.py` (static), `b121_tables.py` (tables, environments, gateway, doors), `b121_special_warps.py` (nurse, blackout
+in every pairing, rope, Dig, Teleport, Fly, the Pokémon menu), `b121_continue.py` (both regions, the guard, real saves);
+`tooling/b101b_room.py` also checks that a new game zeroes `wLastBlackoutRegion`. Helpers: `tools/gx/region_tools.py`.
+
+### What 12.1 leaves, and why
+
+- **No Johto connection is walked.** The debug maps have none that can be crossed (New Bark Town's edges are the sea, trees
+  and the gateway warps). A connection only changes `wCurMap`; the test pins that no code that runs in a walk writes
+  `wCurRegion`. The converter's real routes (12.4) get the crossing test.
+- **Fly into Johto, Johto fly points, the Johto town map** are 12.5's (the mechanism is `Region1FlyWarpDataPtr`).
+- **Fishing and wild data in region 1**: `SuperRodData` and `WildDataPointers` are Kanto tables (`ld_kanto_map` gives no
+  fish; region 1 has no wild data until Lot 14).
+- **Johto colours** (roofs, `W2_TownMapLoaded`, the classic palette) are 12.6's; 12.1 only stops Kanto ids from patching them.

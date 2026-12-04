@@ -165,7 +165,7 @@ def recalc_party_struct(raw, base_stats, egg=False):
     the nature, the two types the species' (B10.6c, when `base_stats` has `.types`); HP, max HP and every other byte untouched.
     Left byte for byte as it is: an `egg` (the species list says EGG) and a struct whose species has no base data (0, past the
     last species, $FF, the egg's own index: `base_stats.valid`), as a Pokémon received by trade or loaded by CONTINUE."""
-    if egg or (hasattr(base_stats, "valid") and not base_stats.valid(raw[0])):
+    if egg or raw[MON_SPARE] or (hasattr(base_stats, "valid") and not base_stats.valid(raw[0])):
         return bytes(raw)
     raw = bytearray(raw)
     for i, v in enumerate(party_stats(raw, base_stats)):

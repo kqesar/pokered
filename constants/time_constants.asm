@@ -46,3 +46,10 @@ DEF RTC_DAY_CYCLE EQU 140
 ; buffer, unlike wStringBuffer's union); InitTime then replaces them, in place, by
 ; the offsets from the RTC
 DEF wClockSetBuffer EQUS "wStartDay"
+
+; W2_EzFlags (WRAM bank 2, $dfff, not saved, kept across a soft reset): the Goomba Color GBA emulator
+; (docs/ezflash-goomba.md)
+	const_def
+	const BIT_EZ_GOOMBA     ; InitGbcMode saw Goomba's entry registers: single speed
+	const BIT_EZ_SOFT_CLOCK ; the RTC is frozen (checked at boot): the clock is the play time
+	const BIT_EZ_CHECKED    ; the freeze check has been made (a soft reset does not wait again)

@@ -21,7 +21,7 @@ LeadAbility:
 	ld a, [wPartyCount]
 	and a
 	ret z
-	ld a, [wPartySpecies]
+	ld a, [wPartySpecies] ; species-lo ok (EGG test)
 	cp EGG
 	jr z, .none
 	ld hl, wPartyMon1

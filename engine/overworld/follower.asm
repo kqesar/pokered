@@ -39,13 +39,23 @@ FollowerLoadIcon:
 	ld a, [wPartyCount]
 	and a
 	ret z
-	ld a, [wPartySpecies]
+	xor a
+	call GetPartyMonSpecies16 ; GX 11.4 g: de = the lead's species word (an egg: EGG)
 	ld hl, wFollowerTilesSpecies
+	ld a, e
 	cp [hl]
+	jr nz, .changed
+	ld a, [wFollowerTilesSpeciesHi]
+	cp d
 	jr z, .sameSpecies
+.changed
+	ld a, e
 	cp EGG
 	jr z, .loaded ; (it never follows: no views)
-	push af
+	push de
+	ld a, d
+	ld [wCurSpeciesHi], a ; (consumed by GetFollowerViewPointer)
+	ld a, e
 	call GetFollowerViewPointer ; b = bank, hl = front, back and side views, one after another
 	ld de, FOLLOWER_VRAM
 	ld c, 3
@@ -57,9 +67,12 @@ FollowerLoadIcon:
 	pop bc
 	dec c
 	jr nz, .copyViews
-	pop af
+	pop de
 .loaded
+	ld a, e
 	ld [wFollowerTilesSpecies], a
+	ld a, d
+	ld [wFollowerTilesSpeciesHi], a
 	callfar StoreFollowerPaletteID ; (of [wPartySpecies])
 	ld hl, wFollowerFlags
 	res BIT_FOLLOWER_SHINY, [hl]
@@ -96,7 +109,7 @@ FollowerLoadIcon:
 ; each step, when the walk counter reaches 0).
 FollowerTrack:
 	ld hl, wFollowerMap
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, wFollowerMap is forgotten at every region change (gateway, special warp)
 	cp [hl]
 	jr z, .sameMap
 	ld [hl], a
@@ -355,13 +368,18 @@ FollowerHidden:
 	ld a, [wPartyMon1HP + 1]
 	or b
 	jr z, .hidden ; fainted
-	ld a, [wPartySpecies]
+	ld a, [wPartySpecies] ; species-lo ok (an egg test of the list)
 	cp EGG
 	jr z, .hidden ; an egg (0 HP too, but this does not depend on it)
 	ld b, a
 	ld a, [wFollowerTilesSpecies]
 	cp b
 	jr nz, .hidden ; its icon is loaded at the next OverworldLoop iteration
+	ld a, [wFollowerTilesSpeciesHi] ; GX 11.4 g: the species word
+	ld b, a
+	ld a, [wPartyMon1 + MON_SPECIES_HI]
+	cp b
+	jr nz, .hidden
 	ld a, [wWalkBikeSurfState]
 	and a
 	jr nz, .hidden ; bike, Surf

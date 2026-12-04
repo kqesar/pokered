@@ -59,5 +59,6 @@ TrainerClassMoveChoiceModifications:
 	move_choices 1, 3, 4  ; AGATHA
 	move_choices 1, 3, 4  ; LANCE
 	move_choices 1, 3     ; JESSIE_JAMES
+	move_choices 1, 3, 4  ; YELLOW
 	assert __move_choices__ == NUM_TRAINERS, \
 		"TrainerClassMoveChoiceModifications: expected {d:NUM_TRAINERS} entries, got {d:__move_choices__}"

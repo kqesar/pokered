@@ -40,17 +40,19 @@ GiveFossilToCinnabarLab::
 	jr z, .choseDomeFossil
 	cp HELIX_FOSSIL
 	jr z, .choseHelixFossil
-	ld b, AERODACTYL
+	ld b, AERODACTYL ; species-lo ok (a Kanto fossil species: wFossilMonHi is cleared below)
 	jr .fossilSelected
 .choseHelixFossil
-	ld b, OMANYTE
+	ld b, OMANYTE ; species-lo ok (idem)
 	jr .fossilSelected
 .choseDomeFossil
-	ld b, KABUTO
+	ld b, KABUTO ; species-lo ok (idem)
 .fossilSelected
 	ld [wFossilItem], a
 	ld a, b
 	ld [wFossilMon], a
+	xor a
+	ld [wFossilMonHi], a ; GX 11.4 f: the species the lab revives is a word (the three of Kanto are below 256)
 	call LoadFossilItemAndMonName
 	ld hl, .ScientistSeesFossilText
 	call PrintText
@@ -98,7 +100,7 @@ PrintFossilsInBag:
 	cp $ff
 	ret z
 	push hl
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	call GetItemName
 	hlcoord 2, 2
 	ldh a, [hItemCounter]
@@ -115,6 +117,8 @@ PrintFossilsInBag:
 LoadFossilItemAndMonName::
 	ld a, [wFossilMon]
 	ld [wNamedObjectIndex], a
+	ld a, [wFossilMonHi]
+	ld [wNamedObjectIndexHi], a
 	call GetMonName
 	call CopyToStringBuffer
 	ld a, [wFossilItem]

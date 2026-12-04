@@ -12,7 +12,7 @@ RedrawPartyMenu_::
 	call ErasePartyMenuCursors
 	farcall InitPartyMenuBlkPacket
 	hlcoord 3, 0
-	ld de, wPartySpecies
+	ld de, wPartySpecies ; species-lo ok (list terminator test)
 	xor a
 	ld c, a
 	ldh [hPartyMonIndex], a
@@ -56,7 +56,7 @@ RedrawPartyMenu_::
 	inc hl
 	inc hl
 .skipUnfilledRightArrow
-	ld a, [wCurPartySpecies] ; GX: an egg has a name and an icon, nothing else
+	ld a, [wCurPartySpecies] ; GX: an egg has a name and an icon, nothing else ; species-lo ok (EGG test)
 	cp EGG
 	jr nz, .notEgg
 	push hl
@@ -132,14 +132,11 @@ RedrawPartyMenu_::
 	db "PAS APTE@"
 .evolutionStoneMenu
 	push hl
+	ld hl, wLoadedMon
+	call GetStructSpecies16 ; GX 11.4: de = the species word (struct bytes 0 and 26)
 	ld hl, EvosMovesPointerTable
-	ld b, 0
-	ld a, [wLoadedMonSpecies]
-	dec a
-	add a
-	rl b
-	ld c, a
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld de, wEvoDataBuffer
 	ld a, BANK(EvosMovesPointerTable)
 	ld bc, 2
@@ -154,7 +151,7 @@ RedrawPartyMenu_::
 	push hl
 	ld de, wEvoDataBuffer
 	ld a, BANK(EvosMovesPointerTable)
-	ld bc, 4
+	ld bc, MAX_EVO_ENTRY_SIZE
 	call FarCopyData
 	pop hl
 	ld de, .notAbleToEvolveText
@@ -163,14 +160,15 @@ RedrawPartyMenu_::
 	jr z, .placeEvolutionStoneString ; if so, place the "NOT ABLE" string
 	inc hl
 	inc hl
-	inc hl ; 3-byte entries (level, trade, happiness)
+	inc hl
+	inc hl ; 4-byte entries (level, trade, happiness: the species is a word)
 	cp EVOLVE_LEVEL
 	jr z, .checkEvolutionsLoop
 	cp EVOLVE_TRADE
 	jr z, .checkEvolutionsLoop
 	cp EVOLVE_HAPPINESS
 	jr z, .checkEvolutionsLoop
-	inc hl ; 4-byte entries (item, stat)
+	inc hl ; 5-byte entries (item, stat)
 	cp EVOLVE_ITEM
 	jr nz, .checkEvolutionsLoop
 	ld a, [wEvoDataBuffer + 1] ; evolution item

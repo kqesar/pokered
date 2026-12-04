@@ -30,3 +30,4 @@ DEF MAX_OBJECT_EVENTS EQU 16
 	const TILEANIM_NONE          ; 0
 	const TILEANIM_WATER         ; 1
 	const TILEANIM_WATER_FLOWER  ; 2
+	const TILEANIM_T1            ; 3: a Johto tileset has its own program of animated tiles (engine/overworld/johto_t1.asm)

@@ -124,7 +124,7 @@ DisplayTitleScreen:
 	call EnableLCD
 
 	ld a, STARTER1 ; which Pokemon to show first on the title screen
-	ld [wTitleMonSpecies], a
+	ld [wTitleMonSpecies], a ; species-lo ok (the title screen shows Kanto species)
 	call LoadTitleMonSprite
 
 	ld a, HIGH(vBGMap0 + $300)
@@ -232,8 +232,8 @@ DisplayTitleScreen:
 	jr .awaitUserInterruptionLoop
 
 .finishedWaiting
-	ld a, [wTitleMonSpecies]
-	call PlayCry
+	ld a, [wTitleMonSpecies] ; species-lo ok (idem)
+	call PlayCry ; species-lo ok (idem)
 	call WaitForSoundToFinish
 	call GBPalWhiteOutWithDelay3
 	call ClearSprites
@@ -283,7 +283,7 @@ TitleScreenPickNewMon:
 	ld hl, TitleMons
 	add hl, bc
 	ld a, [hl]
-	ld hl, wTitleMonSpecies
+	ld hl, wTitleMonSpecies ; species-lo ok (idem)
 
 ; Can't be the same as before.
 	cp [hl]
@@ -366,9 +366,11 @@ ClearBothBGMaps:
 
 LoadTitleMonSprite:
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (idem)
+	xor a
+	ld [wCurPartySpeciesHi], a
 	hlcoord 5, 10
-	call GetMonHeader
+	call GetMonHeader ; species-lo ok (idem)
 	jp LoadFrontSpriteByMonIndex
 
 TitleScreenCopyTileMapToVRAM:

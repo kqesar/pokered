@@ -87,3 +87,4 @@ SECTION "NPC Sprites 4", ROMX
 JessieSprite::           INCBIN "gfx/sprites/jessie.2bpp"
 JamesSprite::            INCBIN "gfx/sprites/james.2bpp"
 MeowthSprite::           INCBIN "gfx/sprites/meowth.2bpp"
+YellowSprite::           INCBIN "gfx/sprites/yellow.2bpp" ; tools/gx/gen_yellow_gfx.py (docs/yellow.md)

@@ -12,6 +12,8 @@ InitBattleVariables:
 	ld [wListScrollOffset], a
 	ld [wCriticalHitOrOHKO], a
 	ld [wBattleMonSpecies], a
+	ld [wBattleMonSpeciesHi], a ; GX 11.4 c
+	ld [wEnemyMonSpeciesHi], a
 	ld [wPartyGainExpFlags], a
 	ld [wPlayerMonNumber], a
 	ld [wEscapedFromBattle], a
@@ -31,8 +33,8 @@ InitBattleVariables:
 	dec b
 	jr nz, .loop
 	inc a ; POUND
-	ld [wTestBattlePlayerSelectedMove], a
-	ld a, [wCurMap]
+	ld [wTestBattlePlayerSelectedMove], a ; move-lo ok (the test battle's move is a byte)
+	ld_kanto_map ; region: Kanto id (the Safari Zone)
 	cp SAFARI_ZONE_EAST
 	jr c, .notSafariBattle
 	cp SAFARI_ZONE_CENTER_REST_HOUSE

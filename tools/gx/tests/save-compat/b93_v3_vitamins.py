@@ -72,7 +72,7 @@ out = TMP / "out.sav"
 gx.stop_save(out, TMP / "out.rtc")
 gx.close()
 res = bytearray(out.read_bytes())
-check("the file is version 5, keyed checksum", S.version(res) == 5 and S.main_sum_kind(res) == "keyed", S.version(res))
+check("the file is the current version, keyed checksum", S.version(res) == S.CURRENT and S.main_sum_kind(res) == "keyed", S.version(res))
 got = {(loc, i): r for loc, i, r in S.structs(res)}
 evs = [N.ev_of_statexp(int.from_bytes(BOOSTED[k:k + 2], "big")) for k in range(0, 10, 2)]
 for p in PLACES:

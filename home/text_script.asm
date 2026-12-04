@@ -9,7 +9,7 @@ DisplayTextID::
 	bit BIT_TEXT_PREDEF, [hl]
 	res BIT_TEXT_PREDEF, [hl]
 	jr nz, .skipSwitchToMapBank
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 .skipSwitchToMapBank
 	ld a, 30 ; half a second
@@ -106,7 +106,7 @@ HoldTextDisplayOpen::
 	jr nz, HoldTextDisplayOpen
 
 CloseTextDisplay::
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	ld a, $90
 	ldh [hWY], a ; move the window off the screen

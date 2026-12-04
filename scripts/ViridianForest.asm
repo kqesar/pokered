@@ -12,6 +12,7 @@ ViridianForest_ScriptPointers:
 	dw_const CheckFightingMapTrainers,              SCRIPT_VIRIDIANFOREST_DEFAULT
 	dw_const DisplayEnemyTrainerTextAndStartBattle, SCRIPT_VIRIDIANFOREST_START_BATTLE
 	dw_const EndTrainerBattle,                      SCRIPT_VIRIDIANFOREST_END_BATTLE
+	dw_const ViridianForestYellowEndBattleScript,   SCRIPT_VIRIDIANFOREST_YELLOW_END_BATTLE ; GX 11.x
 
 ViridianForest_TextPointers:
 	def_text_pointers
@@ -23,12 +24,35 @@ ViridianForest_TextPointers:
 	dw_const PickUpItemText,                    TEXT_VIRIDIANFOREST_POTION
 	dw_const PickUpItemText,                    TEXT_VIRIDIANFOREST_POKE_BALL
 	dw_const ViridianForestYoungster5Text,      TEXT_VIRIDIANFOREST_YOUNGSTER5
+	dw_const ViridianForestYellowText,          TEXT_VIRIDIANFOREST_YELLOW ; GX 11.x: the texts of the objects come before the signs' (docs/yellow.md)
 	dw_const ViridianForestTrainerTips1Text,    TEXT_VIRIDIANFOREST_TRAINER_TIPS1
 	dw_const ViridianForestUseAntidoteSignText, TEXT_VIRIDIANFOREST_USE_ANTIDOTE_SIGN
 	dw_const ViridianForestTrainerTips2Text,    TEXT_VIRIDIANFOREST_TRAINER_TIPS2
 	dw_const ViridianForestTrainerTips3Text,    TEXT_VIRIDIANFOREST_TRAINER_TIPS3
 	dw_const ViridianForestTrainerTips4Text,    TEXT_VIRIDIANFOREST_TRAINER_TIPS4
 	dw_const ViridianForestLeavingSignText,     TEXT_VIRIDIANFOREST_LEAVING_SIGN
+
+; GX: her fight is a generated battle (no trainer header): once back on the map, clear the flags EndTrainerBattle would
+ViridianForestYellowEndBattleScript:
+	ld hl, wStatusFlags3
+	res BIT_TALKED_TO_TRAINER, [hl]
+	res BIT_PRINT_END_BATTLE_TEXT, [hl]
+	xor a ; SCRIPT_VIRIDIANFOREST_DEFAULT
+	ld [wViridianForestCurScript], a
+	ld [wCurMapScript], a
+	ret
+
+ViridianForestYellowText:
+	text_asm
+	callfar YellowForestTalk
+	ld a, [wCurOpponent] ; species-lo ok (0: none, else the marker OPPONENT_TRAINER of her fight, which starts when this text script ends)
+	and a
+	jr z, .done
+	ld a, SCRIPT_VIRIDIANFOREST_YELLOW_END_BATTLE
+	ld [wViridianForestCurScript], a
+	ld [wCurMapScript], a
+.done
+	jp TextScriptEnd
 
 ViridianForestTrainerHeaders:
 	def_trainers 2

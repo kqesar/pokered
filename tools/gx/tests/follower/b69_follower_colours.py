@@ -59,6 +59,7 @@ sgb = {m[1]: [int(v) for v in m[0].replace(" ", "").split(",")]
 pal_names = re.findall(r"^\s*const (PAL_\w+)", (REPO / "constants/palette_constants.asm").read_text(), re.M)
 rows = [[int(v) for v in m.replace(" ", "").split(",")]
         for m in re.findall(r"RGB ([\d, ]+) ;", (REPO / "data/pokemon/follower_palettes.asm").read_text())]
+rows = rows[:C("NUM_POKEMON_INDEXES")]  # 11.4: the EGG row and the debug ROM's test species rows follow
 names = re.findall(r"; \$[0-9A-F]+ (\w+|\(no species\))$", (REPO / "data/pokemon/follower_palettes.asm").read_text(), re.M)
 species = [(i + 1, n) for i, n in enumerate(names) if n != "(no species)"]
 NUM_INDEXES = C("NUM_POKEMON_INDEXES")

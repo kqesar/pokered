@@ -28,9 +28,9 @@ StatusScreenWaitForButton:
 	hlcoord 10, 8
 	lb bc, 10, 10
 	call ClearScreenArea ; the panel's right half (the stats box clears its own)
-	ld a, [wMonHIndex]
-	ld [wCurSpecies], a
-	callfar StatusScreenBottomBoxes
+	ld a, [wMonHIndex] ; species-lo ok (idem)
+	ld [wCurSpecies], a ; species-lo ok (idem)
+	callfar StatusScreenBottomBoxes ; (wCurSpecies: PrintMonType reads the header, which is loaded)
 	callfar StatusScreenNatureColorsOn
 .toggled
 	pop af
@@ -210,7 +210,7 @@ StatusScreenNatureColorsOn::
 StatusScreenNatureColorsOff::
 	ld c, 0
 StatusScreenNatureColors:
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (EGG test)
 	cp EGG
 	ret z
 	ld e, 0

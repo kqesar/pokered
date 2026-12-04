@@ -172,15 +172,15 @@ def scenario(label, kind, rng, ref80):
     gx.tick(30)
     sent_block, sent_list = partner.blocks()
     enc_own = [L.encode_struct(s) for s in own_structs[:n_own]]
-    want_ext = L.ext10([L.slot_of(s) for s in own_structs[:n_own]])
-    check(f"{label}: we send the 10.0 block (n = 5, last item $A1, our slots {[L.slot_of(s) for s in own_structs[:n_own]]}, data level 1)",
-          sent_list[185:195] == want_ext and sent_list[150:185] == L.side_channel([e[1] for e in enc_own]),
-          (sent_list[185:195].hex(), want_ext.hex()))
+    want_ext = L.ext11([L.slot_of(s) for s in own_structs[:n_own]], species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI)  # 11.0: n = 7
+    check(f"{label}: we send the 11.0 block (n = 7, last item $A1, our slots {[L.slot_of(s) for s in own_structs[:n_own]]}, data level 1)",
+          sent_list[185:197] == want_ext and sent_list[150:185] == L.side_channel([e[1] for e in enc_own]),
+          (sent_list[185:197].hex(), want_ext.hex()))
     check(f"{label}: our items and balls are in the channel (byte 24 and 25 of each entry), the nature bytes without slot",
           all(sent_list[154 + 5 * i + 2:154 + 5 * i + 5] == bytes([own_structs[i][24], own_structs[i][25], 0]) and
               0x80 <= sent_list[154 + 5 * i + 1] <= 0x98 for i in range(n_own)),
           sent_list[150:185].hex())
-    check(f"{label}: no $FD-$FF in the channel and the block sent", max(sent_list[150:195]) < 0xFD)
+    check(f"{label}: no $FD-$FF in the channel and the block sent", max(sent_list[150:197]) < 0xFD)
     check(f"{label}: wLinkSharedLastMove = ${last_move:02X}, wLinkSharedLastItem = ${shared_item:02X} after the exchange",
           (gx.r8("wLinkSharedLastMove"), gx.r8("wLinkSharedLastItem")) == (last_move, shared_item),
           (hex(gx.r8("wLinkSharedLastMove")), hex(gx.r8("wLinkSharedLastItem"))))
@@ -258,7 +258,7 @@ def scenario(label, kind, rng, ref80):
     enc2 = [L.encode_struct(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)]
     check(f"{label}: the second exchange sends the party after the trade with its items and slots",
           sent_list2[150:185] == L.side_channel([e[1] for e in enc2]) and
-          sent_list2[185:195] == L.ext10([L.slot_of(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)]), "")
+          sent_list2[185:197] == L.ext11([L.slot_of(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)], species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI), "")
     if kind == "v80":  # what the real 8.0 makes of what we sent (first exchange): our party before the trade
         g80 = GX("b99_link_trade_8.0_receives", rom_dir=ref80, video=False, feature=FEATURE)
         g80.boot_debug()

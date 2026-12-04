@@ -2,9 +2,11 @@ EvolveMon:
 	push hl
 	push de
 	push bc
+	ld a, [wCurPartySpeciesHi] ; GX 11.4: the species word of the caller's menu, kept
+	push af
 	ld a, [wCurPartySpecies]
 	push af
-	ld a, [wCurSpecies]
+	ld a, [wCurSpecies] ; species-lo ok (saved with its pair wCurPartySpeciesHi above (wCurSpeciesHi is 0 at rest))
 	push af
 	ldh a, [rOBP0] ; the sparkles' palette order, whatever the COLOR PALETTE option
 	push af
@@ -24,11 +26,15 @@ EvolveMon:
 	xor a
 	ldh [hAutoBGTransferEnabled], a
 	ldh [hTileAnimations], a
+	ld a, [wEvoOldSpeciesHi] ; (NightSetSpeciesPalette takes the high byte from wWholeScreenPaletteMonSpeciesHi)
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [wEvoOldSpecies]
 	call NightSetSpeciesPalette
 	ld a, [wEvoNewSpecies]
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (Evolution_LoadPic sets wCurSpeciesHi from wCurPartySpeciesHi)
+	ld a, [wEvoNewSpeciesHi]
+	ld [wCurPartySpeciesHi], a
 	call Evolution_LoadPic
 	call Evolution_Silhouette
 	ld de, sSpriteBuffer1 ; (the picture, as a silhouette, replaces the real one in the buffers)
@@ -37,10 +43,14 @@ EvolveMon:
 	call CopyVideoData
 	ld a, [wEvoOldSpecies]
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (idem)
+	ld a, [wEvoOldSpeciesHi]
+	ld [wCurPartySpeciesHi], a
 	call Evolution_LoadPic
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
+	ld a, [wEvoOldSpeciesHi] ; (PlayCry consumes it)
+	ld [wCurSpeciesHi], a
 	ld a, [wEvoOldSpecies]
 	ld hl, Evolution_SaveBGMap
 	call Evolution_CryAnd
@@ -62,6 +72,8 @@ EvolveMon:
 	xor a
 	ld [wEvoCancelled], a
 	call Evolution_Reveal ; the flash, the new species pic
+	ld a, [wEvoNewSpeciesHi]
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [wEvoNewSpecies]
 .done
 	ld [wWholeScreenPaletteMonSpecies], a
@@ -71,18 +83,24 @@ EvolveMon:
 	call PlaySound
 	ld a, [wWholeScreenPaletteMonSpecies]
 	call NightSetSpeciesPalette ; the real colors, shiny included
+	ld a, [wWholeScreenPaletteMonSpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wWholeScreenPaletteMonSpecies]
 	ld hl, Evolution_RestoreBGMap
 	call Evolution_CryAnd
 	pop af
 	ldh [rOBP0], a
 	pop af
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (restored with the pair)
 	pop af
 	ld [wCurPartySpecies], a
+	pop af
+	ld [wCurPartySpeciesHi], a
 	pop bc
 	pop de
 	pop hl
+	xor a
+	ld [wWholeScreenPaletteMonSpeciesHi], a ; (GX 11.4 g: 0 at rest, the Hall of Fame sets its own)
 	ld a, [wEvoCancelled]
 	and a
 	ret z
@@ -94,9 +112,13 @@ EvolveMon:
 	ld [wEvoCancelled], a
 	ld a, [wEvoOldSpecies]
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (Evolution_LoadPic sets wCurSpeciesHi from wCurPartySpeciesHi)
+	ld a, [wEvoOldSpeciesHi]
+	ld [wCurPartySpeciesHi], a
 	call Evolution_ShowOldMap
 	call Evolution_LoadPic ; the real picture back
+	ld a, [wEvoOldSpeciesHi]
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [wEvoOldSpecies]
 	jr .done
 
@@ -108,7 +130,7 @@ Evolution_CryAnd:
 	ld b, [hl]
 	ld [hl], 1
 	push bc
-	call PlayCry ; (returns at once)
+	call PlayCry ; (returns at once)  ; species-lo ok (the caller set wCurSpeciesHi)
 	pop bc
 	ld a, b
 	ld [wSFXDontWait], a
@@ -180,6 +202,8 @@ EvolutionSetWholeScreenPalette:
 	jp RunPaletteCommand
 
 Evolution_LoadPic:
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 (d): the caller sets the species word (wCurSpecies / wCurPartySpecies + Hi)
+	ld [wCurSpeciesHi], a ; (GetMonHeader consumes it)
 	call GetMonHeader
 	hlcoord 7, 2
 	jp LoadFlippedFrontSpriteByMonIndex
@@ -340,8 +364,12 @@ Evolution_Reveal:
 	call NightStartSparkles
 	ld a, [wEvoNewSpecies]
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (Evolution_LoadPic sets wCurSpeciesHi from wCurPartySpeciesHi)
+	ld a, [wEvoNewSpeciesHi]
+	ld [wCurPartySpeciesHi], a
 	call Evolution_LoadPic ; the real picture of the new species, under the white
+	ld a, [wEvoNewSpeciesHi]
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [wEvoNewSpecies]
 	call NightSetSpeciesPalette
 	call NightFadeIn

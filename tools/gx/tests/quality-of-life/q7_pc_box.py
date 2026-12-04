@@ -104,7 +104,7 @@ assert gx.until_called(MENU, None, max_frames=900)
 gx.tick(20)
 
 gx.caption = "PC: my PC, deposit an item"
-items0, bag0 = gx.r8("wNumBoxItems"), gx.r8("wNumBagItems")
+items0, bag0 = len(gx.pc_items()), gx.r8("wNumBagItems")  # (the PC list is in SRAM since save v6)
 gx.menu_select(1)                          # <player>'s PC
 gx.press("a")
 assert gx.until_called(MENU, max_frames=900), "no item PC menu"
@@ -115,8 +115,8 @@ gx.press("a")
 assert gx.until_called("DisplayListMenuID", max_frames=900)
 gx.list_select(0)                          # first item of the bag
 gx.press("a")
-gx.a_until(lambda: gx.r8("wNumBoxItems") == items0 + 1, 10, gap=30)
-check("an item stored from anywhere", gx.r8("wNumBoxItems") == items0 + 1, f"PC items {items0} -> {gx.r8('wNumBoxItems')}")
+gx.a_until(lambda: len(gx.pc_items()) == items0 + 1, 10, gap=30)
+check("an item stored from anywhere", len(gx.pc_items()) == items0 + 1, f"PC items {items0} -> {len(gx.pc_items())}")
 gx.snap("4_item_stored")
 for _ in range(6):                         # out of the lists, back to the PC menu
     gx.tick(60)

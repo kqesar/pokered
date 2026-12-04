@@ -101,6 +101,8 @@ else:
     old_price = [int(x) for x in re.findall(r"^\tbcd3 +(\d+) ;", old.stdout, re.M)]
     cbank, cbase = gx.sym["TutorCompatibility"]
     rom_rows = [[gx.pb.memory[cbank, cbase + r * C("TUTOR_FLAGS_LENGTH") + i] for i in range(C("TUTOR_FLAGS_LENGTH"))] for r in range(27)]
+    for row in rom_rows:
+        row[-1] &= ~C("TUTOR_TEST_BITS") & 0xFF  # 11.4: the test species of the debug ROM learn the universal moves
     rom_price = [price(first + r) for r in range(27)]
     check("list 1 (27 moves): every compatibility row equals 8.0's, ANNIHILAPE still learns NIGHT_SLASH",
           len(old_rows) == 27 and rom_rows == old_rows and

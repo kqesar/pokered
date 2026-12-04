@@ -92,7 +92,7 @@ LEVELS = (1, 5, 50, 100)
 HMULT = 0xFF00 | (gx.sym["hMultiplicand"][1] & 0xFF)
 spdef_base = lambda sp: rom.rom[rom.off("BaseSpecialDefense", rom.dex(sp) - 1)]
 text = (REPO / "data/pokemon/mega_forms.asm").read_text()
-forms = re.findall(r"^\t; MEGA_(\w+)\n\tdb (\w+), \w+\n\tdb\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+) ; atk def spd spa spd", text, re.M)
+forms = re.findall(r"^\t; MEGA_(\w+)\n\tdw (\w+)\n\tdb \w+\n\tdb\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+) ; atk def spd spa spd", text, re.M)
 check("the Mega table has 20 forms", len(forms) == 20, len(forms))
 
 

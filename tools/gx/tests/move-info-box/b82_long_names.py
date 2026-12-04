@@ -583,11 +583,7 @@ mart((2, 5), "DRAGON_SCALE", "ECAILLE DRACO", 10000)
 
 # ================================================================ Red's PC: item list
 gx.caption = "PC items"
-for i, (item, _) in enumerate(LONG_ITEMS):
-    gx.w8("wBoxItems", C(item), 2 * i)
-    gx.w8("wBoxItems", 5, 2 * i + 1)
-gx.w8("wBoxItems", 0xFF, 2 * len(LONG_ITEMS))
-gx.w8("wNumBoxItems", len(LONG_ITEMS))
+gx.set_pc_items([(C(item), 5) for item, _ in LONG_ITEMS])  # (in SRAM since save v6)
 gx.fly_to("CELADON_CITY")
 x, y = gx.warp_door(0, "CELADON_POKECENTER", 1)
 gx.walk_to(x, y)

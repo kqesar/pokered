@@ -43,6 +43,10 @@ sGXDayCare2Mon::    ds BOXMON_STRUCT_LENGTH
 sGXBreedFlags::     db ; BIT_BREED_*
 sGXStepsToEgg::     db
 sGXCompatibility::  db ; cached compatibility of the two Day Care mons
+; 11.4 (e): the Pokédex flags 201-296 (docs/save-v6-plan.md), bit n - DEX_WRAM_FLAGS - 1 of the array (DexFlagAction, home/dex_flags.asm).
+; Zero in every v3-v5 file, so an old save keeps its dex as it was.
+sGXDexOwnedExt::    ds DEX_EXT_BYTES
+sGXDexSeenExt::     ds DEX_EXT_BYTES
 sGXExtReserved::    ds GX_EXT_SIZE - (@ - sGXExtPlay) ; 0 in every file of a version 3 build (IsV3ExtBlock)
 	ASSERT @ - sGXExtPlay == GX_EXT_SIZE, "sGXExtPlay: fields do not fit GX_EXT_SIZE"
 
@@ -50,6 +54,28 @@ sGXExtSaved::       ds GX_EXT_SIZE
 sGXExtChecksum::    db ; CalcCheckSum of sGXExtSaved
 ; ResetGXExtData clears both copies in one fill
 	ASSERT sGXExtSaved == sGXExtPlay + GX_EXT_SIZE, "sGXExtSaved must follow sGXExtPlay"
+
+; PC items (save v6, Lot 11.1, docs/save-v6-plan.md): wNumBoxItems and wBoxItems as they were, count + 50 pairs + $FF
+; (GX_PC_ITEMS_SIZE bytes), at $b631 right after the block above. The same pattern: a PLAY copy the PC menus read and write
+; (SRAM stays enabled with this bank selected while a menu runs), a SAVED copy that only a save writes (a reset without saving
+; brings the last saved list back, so a deposit cannot be duplicated), and the checksum of the saved copy. A block is valid by its
+; terminator and count (IsPCItemsListOk), never by the checksum alone.
+sGXPCItems::         ds GX_PC_ITEMS_SIZE
+sGXPCItemsSaved::    ds GX_PC_ITEMS_SIZE
+sGXPCItemsChecksum:: db
+	ASSERT sGXPCItems == sGXExtChecksum + 1, "the PC block follows the GX block's checksum"
+	ASSERT sGXPCItemsSaved == sGXPCItems + GX_PC_ITEMS_SIZE, "sGXPCItemsSaved must follow sGXPCItems"
+
+; The Johto block (Lot 11.6, docs/save-v6-plan.md; its fields are 12.3's: scenes, Fly points, daily flags...): the same pattern at $b6fe, 256 B
+; a copy. Valid by its format byte (GX_JOHTO_FORMAT at offset 0), never by the checksum alone. engine/gx/script_vm_cmds.asm reaches the play
+; copy by the constant GXJOHTO_PLAY; the assertion below keeps the two in step.
+sGXJohto::         ds GX_JOHTO_SIZE
+sGXJohtoSaved::    ds GX_JOHTO_SIZE
+sGXJohtoChecksum:: db
+	ASSERT sGXJohto == sGXPCItemsChecksum + 1, "the Johto block follows the PC block's checksum"
+	ASSERT sGXJohtoSaved == sGXJohto + GX_JOHTO_SIZE, "sGXJohtoSaved must follow sGXJohto"
+	ASSERT sGXJohto == GXJOHTO_PLAY, "GXJOHTO_PLAY (gx_script_constants.asm) is the play copy"
+	ASSERT sGXJohtoChecksum < $c000 - 1, "the Johto block fits SRAM"
 
 
 ; The PC boxes will not fit into one SRAM bank,

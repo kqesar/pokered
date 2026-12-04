@@ -142,8 +142,8 @@ check("W: 6 real wild battles with the game's own nature: stats and Sp. Def = th
 
 # ---------------------------------------------------------------- T. trainers
 bad, seen = [], set()
-for cls, no in (("OPP_BROCK", 1), ("OPP_LT_SURGE", 1), ("OPP_RIVAL1", 1), ("OPP_LANCE", 1)):
-    gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C(cls)), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
+for cls, no in (("BROCK", 1), ("LT_SURGE", 1), ("RIVAL1", 1), ("LANCE", 1)):
+    gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer(cls), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
             on_return=lambda: gx.w8("wCurOpponent", 0))
     for i in range(gx.r8("wEnemyPartyCount")):
         a = gx.mon_addr(i, "enemy")
@@ -171,7 +171,7 @@ check("T: Brock, Surge, Rival, Lance: the stored stats, the battle mon's stats a
 # the mirror match: the player's natures; the battle mon is computed with the copied nature
 for slot in range(6):
     gx.set_mem(gx.mon_addr(slot) + MON_NATURE, MARK | (slot * 4 + 3) % 25)
-gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_RIVAL1")), gx.w8("wTrainerNo", C("MIRROR_TRAINER_NO")), gx.w8("wLinkState", 0)),
+gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("RIVAL1"), gx.w8("wTrainerNo", C("MIRROR_TRAINER_NO")), gx.w8("wLinkState", 0)),
         on_return=lambda: gx.w8("wCurOpponent", 0))
 bad = []
 for i in range(gx.r8("wEnemyPartyCount")):
@@ -305,7 +305,7 @@ gx.wait_ready(extra=20)
 
 # ---------------------------------------------------------------- M. Mega Evolution
 text = (REPO / "data/pokemon/mega_forms.asm").read_text()
-forms = re.findall(r"^\t; MEGA_(\w+)\n\tdb (\w+), \w+\n\tdb\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+) ; atk def spd spa spd", text, re.M)
+forms = re.findall(r"^\t; MEGA_(\w+)\n\tdw (\w+)\n\tdb \w+\n\tdb\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+) ; atk def spd spa spd", text, re.M)
 check("M: the Mega table has 20 forms", len(forms) == 20, len(forms))
 bad = []
 st = gx.addr("wLoadedMon")

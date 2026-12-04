@@ -34,6 +34,9 @@ SuperRodData:
 	dbw CERULEAN_CAVE_2F,    .Group11
 	dbw CERULEAN_CAVE_B1F,   .Group11
 	dbw CERULEAN_CAVE_1F,    .Group11
+IF DEF(_DEBUG)
+	dbw UNUSED_MAP_0B,       .GroupDebug ; the 256+ test species (b114f)
+ENDC
 	db -1 ; end
 
 ; fishing groups
@@ -116,3 +119,12 @@ SuperRodData:
 	db 60, POLITOED
 	db 60, SLOWKING
 	db 60, SEADRA
+
+IF DEF(_DEBUG)
+.GroupDebug:
+	db 4
+	wild_mon 15, TEST_MON_1
+	wild_mon 16, TEST_MON_2
+	db       17, MAGIKARP
+	wild_mon 18, TEST_MON_3
+ENDC

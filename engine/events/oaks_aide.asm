@@ -5,10 +5,7 @@ OaksAideScript:
 	ld a, [wCurrentMenuItem]
 	and a
 	jr nz, .choseNo
-	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
-	ld a, [wNumSetBits]
+	call CountDexOwnedSat ; GX 11.4 e: the owned count, 255 at most (flags 201-296 included)
 	ldh [hOaksAideNumMonsOwned], a
 	ld b, a
 	ldh a, [hOaksAideRequirement]

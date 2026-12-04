@@ -97,8 +97,7 @@ SSAnne2FRivalStartBattleScript:
 	ldh [hTextID], a
 	call DisplayTextID
 	call Delay3
-	ld a, OPP_RIVAL2
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL2
 
 	; select which team to use during the encounter
 	ld a, [wRivalStarter]

@@ -9,7 +9,7 @@ The plan is docs/johto-engine-plan.md (§1 space audit, §4 budget per lot). Thi
   moves, 8-bit species).
 - **Projection**: `tools/gx/johto_budget.json` holds the plan's rates (KiB per species, per map, fixed costs per lot,
   each with a low / central / high value). The projection is what is not built yet; the margin is the free floating
-  ROMX minus that projection minus the reserve (96 KiB).
+  ROMX minus that projection minus the reserve (96 KiB). Re-based on T1 at 11.0: Johto's tilesets are their own item.
 - **Crystal** (`--crystal`, not run by `make check`): measures Johto in the read-only clones of pokecrystal and
   pokecrystal-mobile-fra (§1.1 / §3.1 of the plan) without building them; `--write` stores the result in the JSON.
 
@@ -163,12 +163,18 @@ WRAMX_EXTENTS = {
     "W2_ForceBGPUpdate": (2, 0xD788, 1, "perm"), "W2_ForceOBPUpdate": (2, 0xD789, 1, "perm"),
     "W2_UpdatedWindowPortion": (2, 0xD78A, 1, "perm"), "W2_DrewRowOrColumn": (2, 0xD78B, 1, "perm"),
     "W2_BattleMonPalette": (2, 0xD78C, 1, "perm"), "W2_VBCOPYBGNUMROWS": (2, 0xD78D, 1, "perm"),
-    "W2_FlipWindowMap": (2, 0xD78E, 1, "perm"),
+    "W2_FlipWindowMap": (2, 0xD78E, 1, "perm"), "W2_EzFlags": (2, 0xD7FE, 1, "perm"),  # 11.0 Goomba flags
+    "W2_EnemyMonPalette": (2, 0xD78F, 1, "perm"), "W2_BattleMonColors": (2, 0xD790, 4, "perm"),  # 11.3
     "W2_TintOn": (2, 0xD800, 1, "perm"), "W2_TintTables": (2, 0xD900, 0x60, "perm"),
     # 10.6b Crystal nights: rows number and fade flags, the mask, the blend scratch; the two fade snapshots live only during a fade
     "W2_PeriodRows": (2, 0xD801, 1, "perm"), "W2_FadeTarget": (2, 0xD802, 1, "perm"), "W2_FadeBlend": (2, 0xD803, 1, "perm"),
     "W2_BlendStep": (2, 0xD804, 1, "perm"), "W2_BlendFrom": (2, 0xD810, 3, "perm"), "W2_BlendTo": (2, 0xD813, 3, "perm"),
     "W2_TintPalMask": (2, 0xD820, 16, "perm"),
+    # 12.2 T1 renderer: the attribute map and its state, the row/column attributes, the animation program of the tileset
+    "W2_T1AttrMap": (2, 0xD083, 360, "perm"), "W2_T1Active": (2, 0xD1EB, 1, "perm"), "W2_T1RowCount": (2, 0xD1EC, 1, "perm"),
+    "W2_T1Tmp": (2, 0xD1ED, 2, "perm"), "W2_T1AttrPage": (2, 0xD1EF, 1, "perm"), "W2_T1VramTileset": (2, 0xD1F0, 1, "perm"),
+    "W2_T1AttrSrc": (2, 0xD960, 40, "perm"), "W2_T1AnimCycle": (2, 0xD990, 1, "perm"), "W2_T1AnimTick": (2, 0xD991, 1, "perm"),
+    "W2_T1AnimSched": (2, 0xD992, 20, "perm"), "W2_T1AnimEntries": (2, 0xD9A6, 30, "perm"), "W2_T1AnimTimer": (2, 0xD9C4, 1, "perm"),
     "W2_FadeFrom": (2, 0xDB00, 0x80, "scratch"), "W2_FadeTo": (2, 0xDC00, 0x80, "scratch"),
     "W3_ListMenuBottomTiles": (3, 0xD000, 120, "perm"),
     # bank 4: the silhouette work map $d000-$dd97 (W4_SilhouetteMap points one ring in), the flag, the seed page
@@ -270,6 +276,8 @@ def measure_room(root=ROOT, mapfile=None, symfile=None):
     r["wram0_gx_free"] = sum(x[0] for x in gx_free)
     r["wram_script_block"] = (sym["wGXScriptStateEnd"][1] - sym["wGXScriptState"][1]
                               if "wGXScriptState" in sym and "wGXScriptStateEnd" in sym else 0)
+    r["wram_w1_range"] = (sym["wGXV6PersistentEnd"][1] - sym["wGXV6Transient"][1]
+                          if "wGXV6Transient" in sym and "wGXV6PersistentEnd" in sym else 0)  # (11.1) the PC items' old bytes
     r["wram_spare"] = {s: run_stats([x for x in runs if "free (GX)" not in x[2]]) for s, runs in spare.items() if runs}
     r["wram_spare_runs"] = {s: sorted(runs, key=lambda x: -x[0]) for s, runs in spare.items()}
     r["hram_free"] = ram.get(("HRAM", 0), {"free": 0})["free"]
@@ -290,9 +298,10 @@ def measure_room(root=ROOT, mapfile=None, symfile=None):
         bits = 8 * (sym["wToggleableObjectFlagsEnd"][1] - sym["wToggleableObjectFlags"][1])
         r["toggles"] = (bits - consts["NUM_TOGGLEABLE_OBJECTS"], bits)
     r["hooks"] = hook_blocks(root / "constants/gx_hook_constants.asm", consts)
-    r["items_free"] = consts["HM01"] - (consts["NUM_ITEMS"] + consts["NUM_FLOORS"] + 1)
+    r["items_free"] = consts["HM01"] - (consts["NUM_ITEMS"] + 1)  # 11.5 (I1): the elevator floors are no items any more
+    r["items_floors"], r["items_machines"] = consts["NUM_FLOORS"], consts["NUM_TM_HM"]
     r["moves_free"] = consts["CANNOT_MOVE"] - consts["NUM_ATTACK_ANIMS"] - 1
-    r["species_free"] = consts["OPP_ID_OFFSET"] - consts["EGG"] - 1
+    r["species_free"] = consts["OPPONENT_TRAINER"] - consts["EGG"] - 1
     return r
 
 
@@ -623,13 +632,14 @@ def report(room, rates, sym, full=False):
     rows, free_kib, (low, central, high), reserve, (m_low, m_central, m_high) = margins(rates, room, sym)
     print(f"johto_budget: floating ROMX {free_kib:.1f} KiB free; Johto still to build {central:.0f} KiB "
           f"({low:.0f}-{high:.0f}); reserve {reserve} KiB")
+    lz = rates.get("lz_option_kib")
     print(f"johto_budget: margin {m_central:.1f} KiB central, {m_high:.1f} KiB worst case "
-          f"(rule: central >= 0)")
+          f"(T1 tilesets" + (f"; R5 LZ on Johto tiles would add {lz} KiB" if lz else "") + "; rule: central >= 0)")
     ev, tg = room["events"], room.get("toggles", (0, 0))
     johto_hooks = [b for b in room["hooks"] if b[2].lower().startswith("johto")]
     hooks = f"{johto_hooks[0][1] - johto_hooks[0][0] + 1 - johto_hooks[0][3]}" if johto_hooks else "?"
     print(f"johto_budget: ROM0 {room['rom0_free']} (floor {ROM0_FLOOR}), Battle Core {room['battle_core']}, "
-          f"WRAM0 {room['wram0_gx_free']}+{room['wram0_empty']} (+{room.get('wram_script_block', 0)} in wGXScriptState), "
+          f"WRAM0 {room['wram0_gx_free']}+{room['wram0_empty']} (+{room.get('wram_script_block', 0)} in wGXScriptState, +{room.get('wram_w1_range', 0)} in W1's range), "
           f"HRAM {room['hram_free']}; free ids: events {ev[0]}, "
           f"toggles {tg[0]}, Johto hooks {hooks}, items {room['items_free']}, moves {room['moves_free']}, "
           f"species {room['species_free']}")
@@ -644,7 +654,8 @@ def report(room, rates, sym, full=False):
         tight = ", ".join(f"${b:02x} {v}" for b, v in room["pinned"].items() if v < 1024)
         print(f"Pinned banks under 1 KiB of room: {tight}")
         print(f"WRAM0: {room['wram0_empty']} B empty at the end, {room['wram0_gx_free']} B declared free (GX), "
-              f"{room.get('wram_script_block', 0)} B in wGXScriptState (Lot 10.1b)")
+              f"{room.get('wram_script_block', 0)} B in wGXScriptState (Lot 10.1b), {room.get('wram_w1_range', 0)} B in W1's range "
+              f"(wGXV6Transient 67 + wGXV6Persistent 35, Lot 11.1)")
         for sec, (total, largest, n) in room["wram_spare"].items():
             print(f"  unnamed top-level ds in \"{sec}\": {total} B in {n} runs (largest {largest})")
         hs = room["hram_spare"]
@@ -657,6 +668,10 @@ def report(room, rates, sym, full=False):
               + f"; reserved: bank 0 gap {room.get('sram_bank0_gap')}, bank 1 head {room.get('sram_bank1_head')}, "
               f"GX extension block {room.get('sram_gx_ext_reserved')} per copy")
         print(f"Event flags: {room['events'][0]} of {room['events'][1]} free; toggles {tg[0]} of {tg[1]} free")
+        if "items_floors" in room:      # the id plan frozen at 11.0 (docs/save-v6-plan.md, "The id plans")
+            print(f"Ids: animations {room['moves_free']} free in 8 bits, 9-bit moves add $101-$1ff (70 new: $101-$146); "
+                  f"items {room['items_free']} free after I1 (11.5: the {room['items_floors']} floors left the item ids), {room['items_free'] + room['items_machines']} "
+                  f"once the {room['items_machines']} machine ids are retired (about 63 new items needed)")
         print("Hook ids per block (used / size): " + ", ".join(
             f"${a:02x} {s} {u}/{b - a + 1}" for a, b, s, u in room["hooks"]))
     for p in room["wramx_problems"]:

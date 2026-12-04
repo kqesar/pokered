@@ -1,6 +1,8 @@
 AerodactylFossil:
 	ld a, FOSSIL_AERODACTYL
 	ld [wCurPartySpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a ; (11.4: the species of the picture is 16 bits)
 	call DisplayMonFrontSpriteInBox
 	call EnableAutoTextBoxDrawing
 	tx_pre AerodactylFossilText
@@ -13,6 +15,8 @@ AerodactylFossilText::
 KabutopsFossil:
 	ld a, FOSSIL_KABUTOPS
 	ld [wCurPartySpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a
 	call DisplayMonFrontSpriteInBox
 	call EnableAutoTextBoxDrawing
 	tx_pre KabutopsFossilText
@@ -34,8 +38,7 @@ DisplayMonFrontSpriteInBox:
 	ld [wTextBoxID], a
 	call DisplayTextBoxID
 	call UpdateSprites
-	ld a, [wCurPartySpecies]
-	ld [wCurSpecies], a
+	call CurPartyToCurSpecies
 	call GetMonHeader
 	ld de, vChars1 tile $31
 	call LoadMonFrontSprite

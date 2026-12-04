@@ -48,6 +48,10 @@ HallOfFameResetEventsAndSaveScript:
 	ld [wHallOfFameCurScript], a
 	ld a, PALLET_TOWN
 	ld [wLastBlackoutMap], a
+IF DEF(_DEBUG)
+	xor a ; GX 12.1: the heal point is Pallet Town of Kanto, whichever region the Hall of Fame was reached from
+	ld [wLastBlackoutRegion], a
+ENDC
 	farcall SaveGameData
 	ld b, 5
 .delayLoop

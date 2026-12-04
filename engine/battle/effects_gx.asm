@@ -63,7 +63,7 @@ SwitchAndTeleportEffect_:
 	jr nc, .playerMoveWasSuccessful ; if so, allow teleporting
 	ld c, 50
 	call DelayFrames
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (the flee moves (TELEPORT, ROAR) are Kanto's: a new move with this effect is Lot 13's)
 	cp TELEPORT
 	jp nz, FarPrintDidntAffectText
 	jp FarPrintButItFailedText
@@ -73,13 +73,13 @@ SwitchAndTeleportEffect_:
 	ld [wAnimationType], a
 	inc a
 	ld [wEscapedFromBattle], a
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (the flee moves (TELEPORT, ROAR) are Kanto's: a new move with this effect is Lot 13's)
 	jr .playAnimAndPrintText
 .notWildBattle1
 	ld c, 50
 	call DelayFrames
 	ld hl, IsUnaffectedText
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (the flee moves (TELEPORT, ROAR) are Kanto's: a new move with this effect is Lot 13's)
 	cp TELEPORT
 	jp nz, PrintText
 	jp FarPrintButItFailedText
@@ -105,7 +105,7 @@ SwitchAndTeleportEffect_:
 	jr nc, .enemyMoveWasSuccessful
 	ld c, 50
 	call DelayFrames
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 	cp TELEPORT
 	jp nz, FarPrintDidntAffectText
 	jp FarPrintButItFailedText
@@ -115,13 +115,13 @@ SwitchAndTeleportEffect_:
 	ld [wAnimationType], a
 	inc a
 	ld [wEscapedFromBattle], a
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 	jr .playAnimAndPrintText
 .notWildBattle2
 	ld c, 50
 	call DelayFrames
 	ld hl, IsUnaffectedText
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 	cp TELEPORT
 	jp nz, PrintText
 	jpfar ConditionalPrintButItFailed
@@ -136,7 +136,7 @@ SwitchAndTeleportEffect_:
 	cp TELEPORT
 	jr z, .printText
 	ld hl, RanAwayScaredText
-	cp ROAR
+	cp ROAR ; move-lo ok (the same)
 	jr z, .printText
 	ld hl, WasBlownAwayText
 .printText
@@ -167,17 +167,17 @@ MimicEffect_:
 	jp nz, .mimicMissed ; jr in the Battle Core: the callfars made the jump longer
 	ldh a, [hWhoseTurn]
 	and a
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (a list base: SetMove9Bits and GetForeMove9 carry the high bit)
 	ld a, [wPlayerBattleStatus1]
 	jr nz, .enemyTurn
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr nz, .letPlayerChooseMove
-	ld hl, wEnemyMonMoves
+	ld hl, wEnemyMonMoves ; move-lo ok (the same)
 	ld a, [wEnemyBattleStatus1]
 .enemyTurn
 	bit INVULNERABLE, a
-	jr nz, .mimicMissed
+	jp nz, .mimicMissed
 .getRandomMove
 	push hl
 	gxhook HOOK_BATTLE_RANDOM
@@ -189,13 +189,16 @@ MimicEffect_:
 	pop hl
 	and a
 	jr z, .getRandomMove
-	ld d, a
+	call GetForeMove9 ; GX 11.5: the mimicked move is d (low byte) and wMoveSpare (high bit) until it is written to the slot
+	ld a, d
+	ld [wMoveSpare], a
+	ld d, e
 	ldh a, [hWhoseTurn]
 	and a
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (a list base: SetMove9Bits and GetForeMove9 carry the high bit)
 	ld a, [wPlayerMoveListIndex]
 	jr z, .playerTurn
-	ld hl, wEnemyMonMoves
+	ld hl, wEnemyMonMoves ; move-lo ok (the same)
 	ld a, [wEnemyMoveListIndex]
 	jr .playerTurn
 .letPlayerChooseMove
@@ -208,21 +211,42 @@ MimicEffect_:
 	ld [wMoveMenuType], a
 	callfar MoveSelectionMenu
 	call LoadScreenTilesFromBuffer1
-	ld hl, wEnemyMonMoves
 	ld a, [wCurrentMenuItem]
 	ld c, a
-	ld b, $0
-	add hl, bc
-	ld d, [hl]
+	call GetEnemyMonMove9
+	ld a, d
+	ld [wMoveSpare], a
+	ld d, e
 	pop af
 	ld hl, wBattleMonMoves
 .playerTurn
-	ld c, a
-	ld b, $0
-	add hl, bc
+	ld c, a ; the slot of the user's move that becomes the mimicked move
+	ld a, [wMoveSpare]
+	ld e, d
+	ld d, a ; de = the mimicked move
+	ldh a, [hWhoseTurn]
+	and a
+	ld a, [wBattleMonMovesHi]
+	jr z, .gotPacked
+	ld a, [wEnemyMonMovesHi]
+.gotPacked
+	ld b, a
+	call SetMove9Bits ; writes the low byte at hl + c and the high bit into b
+	ldh a, [hWhoseTurn]
+	and a
+	ld a, b
+	jr z, .storePlayerPacked
+	ld [wEnemyMonMovesHi], a
+	jr .storedPacked
+.storePlayerPacked
+	ld [wBattleMonMovesHi], a
+.storedPacked
+	ld a, e
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
 	ld a, d
-	ld [hl], a
-	ld [wNamedObjectIndex], a
+	ld [wMoveArgHi], a
+	xor a
+	ld [wMoveSpare], a
 	call GetMoveName
 	callfar PlayCurrentMoveAnimation
 	ld hl, MimicLearnedMoveText
@@ -238,19 +262,19 @@ DisableEffect_:
 	callfar MoveHitTest
 	ld a, [wMoveMissed]
 	and a
-	jr nz, .moveMissed
+	jp nz, .moveMissed
 	ld de, wEnemyDisabledMove
-	ld hl, wEnemyMonMoves
+	ld hl, wEnemyMonMoves ; move-lo ok (the same)
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .disableEffect
 	ld de, wPlayerDisabledMove
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (a list base: SetMove9Bits and GetForeMove9 carry the high bit)
 .disableEffect
 ; no effect if target already has a move disabled
 	ld a, [de]
 	and a
-	jr nz, .moveMissed
+	jp nz, .moveMissed
 .pickMoveToDisable
 	push hl
 	gxhook HOOK_BATTLE_RANDOM
@@ -262,7 +286,12 @@ DisableEffect_:
 	pop hl
 	and a
 	jr z, .pickMoveToDisable ; loop until a non-00 move slot is found
-	ld [wNamedObjectIndex], a ; store move number
+	ld [wNamedObjectIndex], a ; store move number ; species-lo ok (a move id)
+	push de
+	call GetForeMove9 ; GX 11.5: c = the slot; the high bit of the move waits in wMoveSpare
+	ld a, d
+	ld [wMoveSpare], a
+	pop de
 	push hl
 	ldh a, [hWhoseTurn]
 	and a
@@ -301,14 +330,28 @@ DisableEffect_:
 	add c ; map disabled move to high nibble of wEnemyDisabledMove / wPlayerDisabledMove
 	ld [de], a
 	callfar PlayCurrentMoveAnimation2
-	ld hl, wPlayerDisabledMoveNumber
+	ld hl, wPlayerDisabledMoveNumber ; move-lo ok (the high bit is stored below)
 	ldh a, [hWhoseTurn]
 	and a
 	jr nz, .printDisableText
 	inc hl ; wEnemyDisabledMoveNumber
 .printDisableText
-	ld a, [wNamedObjectIndex] ; move number
+	ld a, [wNamedObjectIndex] ; move number ; species-lo ok (a move id)
 	ld [hl], a
+	ld a, [wMoveSpare]
+	ld [wMoveArgHi], a
+	ld b, a
+	xor a
+	ld [wMoveSpare], a
+	ldh a, [hWhoseTurn]
+	and a
+	ld a, b
+	jr nz, .disablesPlayer
+	ld [wEnemyDisabledMoveHi], a
+	jr .disabledHiStored
+.disablesPlayer
+	ld [wPlayerDisabledMoveHi], a
+.disabledHiStored
 	call GetMoveName
 	ld hl, MoveWasDisabledText
 	jp PrintText

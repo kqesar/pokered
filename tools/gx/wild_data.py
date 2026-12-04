@@ -39,6 +39,7 @@ def wild_maps():
     names = re.findall(r"^\tmap_const (\w+),", (ROOT / "constants/map_constants.asm").read_text(), re.M)
     text = (ROOT / "data/wild/grass_water.asm").read_text()
     labels = re.findall(r"^\tdw (\w+WildMons)\b", text, re.M)
+    labels = ["NothingWildMons" if label == "UnusedMap0BWildMons" else label for label in labels]  # (the debug ROM's 256+ map, 11.4 f)
     assert len(labels) <= len(names)
     return {names[i]: blocks[label] for i, label in enumerate(labels)}
 

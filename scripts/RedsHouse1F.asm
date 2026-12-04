@@ -44,7 +44,19 @@ RedsHouse1FMomHealScript:
 	call PlayMusic
 	call GBFadeInFromWhite
 	ld hl, RedsHouse1FMomLookingGreatText
+	call PrintText
+; GX 11.x: after the League, until she has told her secret, her mother invites the player to go and see Yellow
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	ret z
+	CheckEvent EVENT_YELLOW_REVEALED
+	ret nz
+	call WaitForTextScrollButtonPress
+	ld hl, RedsHouse1FMomYellowText
 	jp PrintText
+
+RedsHouse1FMomYellowText:
+	text_far _YellowMomText
+	text_end
 
 RedsHouse1FMomYouShouldRestText:
 	text_far _RedsHouse1FMomYouShouldRestText

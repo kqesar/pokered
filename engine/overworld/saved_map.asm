@@ -44,7 +44,7 @@ IF DEF(_DEBUG)
 .regionKnown
 	ld a, [wCurRegion]
 	dec a
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, looked up in the saved region's tables just below
 	jr nz, .kantoMap
 	ld d, a
 	farcall RegionMapHeader ; hl = the header, e = its bank (the farcall clobbers a, b, c and hl)
@@ -54,7 +54,7 @@ IF DEF(_DEBUG)
 	jr .haveHeader
 .kantoMap
 ELSE
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, the Kanto branch of the region test above
 ENDC
 	cp NUM_MAPS
 	jr nc, .lost
@@ -65,12 +65,7 @@ ENDC
 	ld a, BANK(MapHeaderBanks)
 	call GetFarByte ; a = the bank of the map
 	ld [SAVED_MAP_SCRATCH + MAP_HEADER_MAX], a
-	ld hl, MapHeaderPointers
-	add hl, bc
-	add hl, bc
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
+	farcall GetMapHeaderPointer ; hl = the header of wCurMap (the farcall clobbers a, b, c and hl; bc is not read again)
 IF DEF(_DEBUG)
 .haveHeader
 ENDC
@@ -118,16 +113,42 @@ ENDC
 	ret c
 .lost
 IF DEF(_DEBUG)
-	xor a ; Kanto: wLastBlackoutMap has no region byte yet (v6)
+; GX 12.1: the last heal point, looked up in the tables of ITS region (wLastBlackoutRegion, set with the map by the
+; nurse): a point the region does not have goes to Red's house of Kanto. wLastMap is reset: it is a map of the
+; region the player left, and the exit of the house (LAST_MAP) would read it
+	ld a, [wLastBlackoutRegion]
+	cp REGION_JOHTO
+	ld a, REGION_KANTO
+	jr nz, .healRegion
+	ld a, REGION_JOHTO
+.healRegion
 	ld [wCurRegion], a
-ENDC
+	dec a
+	ld a, [wLastBlackoutMap]
+	jr nz, .kantoHeal
+	cp NUM_R1_MAPS
+	jr c, .map
+	jr .noHeal
+.kantoHeal
+	cp NUM_MAPS
+	jr c, .map
+.noHeal
+	xor a
+	ld [wCurRegion], a
+	ld a, REDS_HOUSE_2F
+.map
+	ld [wCurMap], a ; region: aware, the region byte is set just above
+	xor a
+	ld [wLastMap], a
+ELSE
 	ld a, [wLastBlackoutMap]
 	cp NUM_MAPS
 	jr c, .map
 	ld a, REDS_HOUSE_2F
 .map
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: Kanto-only, the release has no region code
 	xor a
+ENDC
 	ld [wCurMapScript], a
 	dec a
 	ld [wCurMapWidth], a
@@ -332,7 +353,11 @@ ENDC
 .keep
 	ld a, 1
 	ld [wGXLoadKeep], a
-; the NPCs the ROM describes are those of the save: they come back as saved (positions, facing, walking)
+; the NPCs the ROM describes are those of the save: they come back as saved (positions, facing, walking). Only
+; wMapSpriteData (picture and text id) is compared, not wMapSpriteExtraData: that one is ROM data too (the trainer or
+; item of each object), but Lot 11.2 changed what it holds for a trainer (the class, no longer class + 200) and for a
+; Pokémon object (bit 7 of the level), so a 9.0 / 10.0 save never matches it on a map with such objects. It is reloaded
+; from the ROM anyway; the picture loop below still checks that the NPCs are the same.
 	ld a, [SAVED_MAP_STASH + 2 * SAVED_NPC_STATE + SAVED_NPC_TABLES]
 	ld b, a
 	ld a, [wNumSprites]
@@ -340,7 +365,7 @@ ENDC
 	jr nz, .done
 	ld hl, wMapSpriteData
 	ld de, SAVED_MAP_STASH + 2 * SAVED_NPC_STATE
-	ld c, SAVED_NPC_TABLES
+	ld c, MAX_OBJECT_EVENTS * 2 ; wMapSpriteData only (see above)
 .tableLoop
 	ld a, [de]
 	cp [hl]

@@ -64,9 +64,9 @@ TutorCompatibility:
 	db $47, $e0, $10, $00, $00, $40, $00, $05, $00, $10, $00, $80, $01, $00, $30, $c0, $60, $89, $06, $08, $c0, $a0, $0a, $00, $08 ; SHADOW_CLAW
 	db $00, $00, $10, $12, $00, $20, $80, $00, $10, $20, $00, $84, $01, $10, $02, $00, $00, $02, $00, $00, $00, $00, $00, $80, $00 ; X_SCISSOR
 	db $88, $1e, $14, $08, $b0, $c2, $82, $48, $89, $80, $46, $00, $18, $04, $44, $80, $8f, $28, $9a, $c8, $31, $0a, $05, $00, $02 ; ZEN_HEADBUTT
-	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; RETURN
-	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; FRUSTRATION
-	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 ; HIDDEN_POWER
+	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 | TUTOR_TEST_BITS ; RETURN
+	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 | TUTOR_TEST_BITS ; FRUSTRATION
+	db $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $f7, $ff, $ff, $ff, $7f, $fe, $f3, $ef, $ff, $ff, $ff, $ff, $ff, $1f, $ff, $07 | TUTOR_TEST_BITS ; HIDDEN_POWER
 	db $ff, $f4, $f6, $9f, $bc, $df, $fa, $6b, $fe, $f7, $f9, $3f, $fe, $6f, $9c, $f3, $ef, $ff, $fe, $fc, $f3, $3e, $15, $80, $0f ; RAIN_DANCE
 	db $df, $ff, $3b, $73, $ff, $bf, $ef, $dd, $3f, $97, $a7, $c1, $f9, $1f, $7e, $73, $ef, $e9, $7f, $cb, $ff, $ff, $0a, $ff, $0f ; SUNNY_DAY
 	db $43, $94, $33, $40, $c2, $00, $21, $0c, $12, $07, $20, $86, $1f, $00, $24, $43, $ec, $01, $01, $00, $03, $3d, $08, $00, $00 ; SANDSTORM

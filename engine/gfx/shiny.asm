@@ -23,87 +23,153 @@ IsShinyDVs::
 ; GX follower Pokémon: carry if the lead party mon is shiny (never an egg: it is not drawn,
 ; and EGG has no shiny palette)
 IsLeadShiny::
-	ld a, [wPartySpecies]
+	ld a, [wPartySpecies] ; species-lo ok (an egg test of the list)
 	cp EGG
 	ret z ; equal: no carry
 	ld hl, wPartyMon1DVs
 	jr IsShinyDVs
 
-; a = species, e = palette slot: replaces the two middle colors of that palette
-; (wram bank 2) with the species' shiny colors. Call with wram bank 1 mapped;
-; nothing is pushed while bank 2 is mapped (the stack is in switchable wram).
+; a = species (low byte), b = its high byte, e = palette slot: replaces the two middle colors of that palette
+; (wram bank 2) with the species' shiny colors, whatever wram bank is mapped. The colors are
+; MonColors' (data/pokemon/mon_colors.asm), looked up by the 16-bit species id (GX 11.3, 11.4 g).
 LoadShinyColors:
-	push de
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	pop de
-	ld a, [wPokedexNum]
-	dec a
-	ld l, a
-	ld h, 0
-	add hl, hl
-	add hl, hl
-	ld bc, ShinyPalettes
-	add hl, bc
-	ld a, e
-	add a
-	add a
-	add a
-	add LOW(W2_BgPaletteData + 2)
-	ld e, a
-	ld a, HIGH(W2_BgPaletteData + 2)
-	adc 0
 	ld d, a
+	ld a, b
+	or_species_hi_into_e
+	set BIT_MON_COLORS_SHINY, e
+	farjp LoadMonColors
+
+; end of SetPal_Battle_Common (wram bank 1 mapped): the colors of the player's and the enemy's mon
+; (GBC sprite style: the species' own, shiny ones for a shiny mon), then a mega's colors.
+; W2_BattleMonPalette / W2_EnemyMonPalette are PAL_MON when the side is a species
+; (a trainer's picture has its class palette and keeps it).
+ApplyBattleMonColors::
+	call .player
+	call .enemy
+	callfar ApplyBattleMegaColors
+	ret
+
+; The player's mon: a mon that transformed keeps its own colors, shiny ones if it is shiny (Transform changes the
+; picture and the stats, not the palette: as W2_BattleMonPalette always kept it, and as the transform animation, which
+; refreshes the palettes before TRANSFORMED is set, shows it). The two colors it ended up with are kept in
+; W2_BattleMonColors at every refresh while it is not transformed, and put back while it is: the DVs it was given
+; by Transform are the target's, so they must not decide the colors again.
+.player
+	ld a, [wPlayerBattleStatus3]
+	bit TRANSFORMED, a
+	jr nz, .playerTransformed
+	ld hl, W2_BattleMonPalette
+	call ReadColorByte
+	cp PAL_MON
+	jr nz, .playerShiny
+	ld a, [wBattleMonSpecies]
+	ld d, a
+	ld e, 0 ; palette 0
+	ld a, [wBattleMonSpeciesHi]
+	or_species_hi_into_e
+	farcall LoadMonColors
+.playerShiny
+	ld hl, wBattleMonDVs
+	call IsShinyDVs
+	jr nc, .keepColors
+	ld a, [wBattleMonSpeciesHi]
+	ld b, a
+	ld a, [wBattleMonSpecies]
+	ld e, 0
+	call LoadShinyColors
+.keepColors
 	ld a, 2
-	ldh [rWBK], a
+	ldh [rWBK], a ; (nothing pushed while bank 2 is mapped)
+	ld hl, W2_BgPaletteData + 2
+	ld de, W2_BattleMonColors
 	ld b, 2 * 2
-.copy
+.saveColors
 	ld a, [hli]
 	ld [de], a
 	inc de
 	dec b
-	jr nz, .copy
+	jr nz, .saveColors
+	ld a, 1
+	ldh [rWBK], a
+	ret
+
+.playerTransformed
+	ld a, 2
+	ldh [rWBK], a
+	ld hl, W2_BattleMonColors
+	ld de, W2_BgPaletteData + 2
+	ld b, 2 * 2
+.restoreColors
+	ld a, [hli]
+	ld [de], a
+	inc de
+	dec b
+	jr nz, .restoreColors
 	ld a, 1
 	ld [W2_ForceBGPUpdate], a
-	ldh [rWBK], a ; back to bank 1
+	ldh [rWBK], a
 	ret
 
-; end of SetPal_Battle_Common: shiny colors for the player's and the enemy's mon,
-; then a mega's colors
-ApplyBattleShinyColors::
-	call .shiny
-	callfar ApplyBattleMegaColors
-	ret
-
-.shiny
-	ld a, [wPlayerBattleStatus3]
-	bit TRANSFORMED, a
-	jr nz, .enemy
-	ld hl, wBattleMonDVs
-	call IsShinyDVs
-	jr nc, .enemy
-	ld a, [wBattleMonSpecies]
-	ld e, 0
-	call LoadShinyColors
+; The enemy's mon: its own species (wEnemyMonSpecies2 ignores Transform), shiny by its own DVs: a transformed
+; enemy has the target's DVs now, the ones it had are in wTransformedEnemyMonOriginalDVs.
 .enemy
+	ld hl, W2_EnemyMonPalette
+	call ReadColorByte
+	cp PAL_MON
+	jr nz, .enemyShiny
+	ld a, [wEnemyMonSpecies2]
+	ld d, a
+	ld e, 1 ; the enemy's palette (1)
+	ld a, [wEnemyMonSpecies2Hi]
+	or_species_hi_into_e
+	farcall LoadMonColors
+.enemyShiny
+	ld hl, wEnemyMonDVs
 	ld a, [wEnemyBattleStatus3]
 	bit TRANSFORMED, a
-	ret nz
-	ld hl, wEnemyMonDVs
+	jr z, .enemyDVs
+	ld hl, wTransformedEnemyMonOriginalDVs
+.enemyDVs
 	call IsShinyDVs
 	ret nc
+	ld a, [wEnemyMonSpecies2Hi]
+	ld b, a
 	ld a, [wEnemyMonSpecies2]
 	ld e, 1
 	jp LoadShinyColors
 
-; end of SetPal_StatusScreen: shiny colors for the mon's picture
-ApplyStatusScreenShinyColors::
+; a = the byte at hl of wram bank 2, with wram bank 1 mapped again (nothing pushed while bank 2 is)
+ReadColorByte:
+	ld a, 2
+	ldh [rWBK], a
+	ld a, [hl]
+	ld b, a
+	ld a, 1
+	ldh [rWBK], a
+	ld a, b
+	ret
+
+; end of SetPal_StatusScreen: the colors of the mon's picture, shiny ones if it is shiny
+ApplyStatusScreenColors::
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 g: the species word
+	ld b, a
 	ld a, [wCurPartySpecies]
-	cp NUM_POKEMON_INDEXES + 1
+	inc b
+	dec b
+	jr nz, .species ; 256 and above: LoadMonColors knows what has colors
+	cp NUM_POKEMON_INDEXES + 1 ; species-lo ok (the high byte is 0 here)
 	ret nc
+.species
+	ld d, a
+	ld e, 0 ; palette 0
+	ld a, b
+	or_species_hi_into_e
+	farcall LoadMonColors
 	ld hl, wLoadedMonDVs
 	call IsShinyDVs
 	ret nc
+	ld a, [wCurPartySpeciesHi]
+	ld b, a
 	ld a, [wCurPartySpecies]
 	ld e, 0
 	jp LoadShinyColors
@@ -118,6 +184,8 @@ ApplyHatchShinyColors::
 	call AddNTimes
 	call IsShinyDVs
 	ret nc
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 g: set by NightSetSpeciesPalette
+	ld b, a
 	ld a, [wCurPartySpecies]
 	ld e, 0
 	jp LoadShinyColors
@@ -126,8 +194,8 @@ ApplyHatchShinyColors::
 ; shiny mon, where Crystal shows it (the glyph uses a blank tile of the English font, $df)
 StatusScreenMarks::
 	callfar StatusScreenGender
-	ld a, [wCurPartySpecies]
-	cp NUM_POKEMON_INDEXES + 1
+	call GetCurPartySpecies ; GX 11.4: the species word (an egg and a gap have no star)
+	call SpeciesIsReal
 	ret nc
 	ld hl, wLoadedMonDVs
 	call IsShinyDVs
@@ -388,4 +456,3 @@ ShinySparkleOffsets:
 
 ShinySparkleGFX: INCBIN "gfx/battle/shiny_sparkle.2bpp"
 
-INCLUDE "data/pokemon/shiny_palettes.asm"

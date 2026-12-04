@@ -32,6 +32,10 @@ GXHookTable::
 	hook_target HOOK_HELD_LUCKY_EGG, HeldLuckyEgg
 	hook_target HOOK_HELD_PRIZE, HeldPrize
 ; B9.6
+; P1
+	hook_target HOOK_HOME_UNPACK_SPRITE, _UnpackSprite
+	hook_target HOOK_HOME_QUANTITY_MENU, _DisplayChooseQuantityMenu
+	hook_target HOOK_HOME_LIST_ENTRIES, _PrintListMenuEntries
 ; B9.7
 	hook_target HOOK_STATUS_PAGE3, StatusScreenPage3Hook
 	hook_target HOOK_EGG_BALL, GetEggBall
@@ -101,10 +105,25 @@ IF DEF(_DEBUG)
 	hook_target HOOK_REGION_SONG, RegionSongHook
 	hook_target HOOK_REGION_GATEWAY, RegionGatewayHook
 	hook_target HOOK_REGION_TILESET, RegionTilesetHook
+	hook_target HOOK_REGION_OUTSIDE, RegionOutsideHook
+	hook_target HOOK_REGION_BIKE, RegionBikeHook
+ENDC
+	hook_target HOOK_T1_MAPVIEW, JohtoT1MapView
+	hook_target HOOK_T1_ROW, JohtoT1RowAttr
+	hook_target HOOK_T1_COLUMN, JohtoT1ColumnAttr
+	hook_target HOOK_T1_TILES, JohtoT1Tiles
+	hook_target HOOK_T1_SCREEN, JohtoT1ScreenAttr
+	hook_target HOOK_T1_RELOAD, JohtoT1Reload
+IF DEF(_DEBUG)
 	hook_target HOOK_TEST_REGS, GXHookTestRegs
 	hook_target HOOK_TEST_NESTED, GXHookTestNested
 	hook_target HOOK_GX_SCRIPT_TICK, GXScriptTick
 	hook_target HOOK_GX_SCRIPT_TALK, GXScriptTalkHook
+	hook_target HOOK_GX_MAP_LOADED, GXMapLoadedHook
+	hook_target HOOK_GX_TILES, GXTilesHook
+	hook_target HOOK_GX_CONNECTION, GXConnectionHook
+	hook_target HOOK_GX_HIDDEN, GXHiddenHook
+	hook_target HOOK_GX_BGEVENT, GXBgEventHook
 ENDC
 GXHookTableEnd::
 

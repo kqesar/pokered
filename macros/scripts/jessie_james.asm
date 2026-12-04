@@ -63,8 +63,7 @@ MACRO jj_start_battle
 	ld hl, \2
 	ld de, \2
 	call SaveEndBattleTextPointers
-	ld a, OPP_JESSIE_JAMES
-	ld [wCurOpponent], a
+	set_opponent_trainer JESSIE_JAMES
 	ld a, \1
 	ld [wTrainerNo], a
 	xor a

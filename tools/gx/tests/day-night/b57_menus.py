@@ -15,6 +15,23 @@ gx.encounters = False
 P = Pal(gx)
 ok = True
 
+# The two walking NPCs of Pallet Town (the girl and the fisher) wander at random, and where they stand when a dialogue
+# opens depends on the cycle count of the build: one overlapped the SAVE box and added a sprite colour to it. They stand
+# still instead (as b105c_script_vm does): every sprite that is ready to move goes back to waiting before each frame.
+_tick = gx.tick
+
+
+def _hold_tick(n=1):
+    for _ in range(n):
+        for npc in (2, 3):
+            if gx.r8("wSpriteStateData1", npc * 16 + 1) == 1 and gx.r8("wSpriteStateData2", npc * 16 + 6) >= 0xFE:
+                gx.w8("wSpriteStateData1", 2, npc * 16 + 1)
+                gx.w8("wSpriteStateData2", 0xFF, npc * 16 + 8)
+        _tick(1)
+
+
+gx.tick = _hold_tick
+
 
 def check(name, cond, detail=""):
     global ok

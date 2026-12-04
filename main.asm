@@ -6,7 +6,6 @@ INCLUDE "engine/battle/safari_zone.asm"
 INCLUDE "engine/movie/title.asm"
 INCLUDE "engine/pokemon/load_mon_data.asm"
 ; (GX B9.3: the item names and prices moved to their own section, "Item Data": bank 1 was full in the debug build)
-INCLUDE "data/text/unused_names.asm"
 INCLUDE "engine/gfx/sprite_oam.asm"
 INCLUDE "engine/gfx/oam_dma.asm"
 INCLUDE "engine/link/print_waiting_text.asm"
@@ -197,7 +196,6 @@ INCLUDE "engine/battle/unused_stats_functions.asm"
 INCLUDE "engine/battle/scroll_draw_trainer_pic.asm"
 INCLUDE "engine/battle/trainer_ai.asm"
 INCLUDE "engine/battle/smart_ai.asm"
-INCLUDE "engine/battle/generated_trainers.asm"
 INCLUDE "engine/events/game_settings.asm"
 INCLUDE "engine/battle/draw_hud_pokeball_gfx.asm"
 INCLUDE "gfx/trade.asm"
@@ -207,6 +205,17 @@ INCLUDE "engine/battle/move_effects/transform.asm"
 INCLUDE "engine/battle/move_effects/reflect_light_screen.asm"
 
 INCLUDE "color/draw_hud_pokeball_gfx.asm"
+
+
+; The trainer parties and what reads them (ReadTrainer, the generated parties, the lone moves), out of "Battle Engine 7"
+; since Lot 11.2: the new party format (a level and a species word per Pokémon) no longer fits there. Everything that
+; reads the data shares the section (plain loads); HardModeTrainerLevel stays in Battle Engine 7 (callfar).
+SECTION "Trainer Parties", ROMX
+
+INCLUDE "engine/battle/read_trainer_party.asm"
+INCLUDE "engine/battle/generated_trainers.asm"
+INCLUDE "data/trainers/special_moves.asm"
+INCLUDE "data/trainers/parties.asm"
 
 
 SECTION "Battle Core", ROMX
@@ -225,6 +234,12 @@ INCLUDE "engine/battle/used_move_text.asm"
 SECTION "Link Gen 1", ROMX
 
 INCLUDE "engine/link/link_gen1.asm"
+
+; B11.1 (P2): the move menu and the experience bar out of Battle Core (docs/johto-engine-plan.md, "11.1 as built").
+SECTION "Move Menu", ROMX
+
+INCLUDE "engine/battle/move_menu.asm"
+INCLUDE "engine/battle/exp_bar.asm"
 
 
 ; B9.2: rarely used move effects out of Battle Core, to make room for the Batch 9 hook sites.
@@ -370,7 +385,6 @@ SECTION "bank1C", ROMX
 
 INCLUDE "engine/movie/splash.asm"
 INCLUDE "engine/movie/hall_of_fame.asm"
-INCLUDE "engine/overworld/healing_machine.asm"
 INCLUDE "engine/overworld/player_animations.asm"
 INCLUDE "engine/battle/ghost_marowak_anim.asm"
 INCLUDE "engine/battle/battle_transitions.asm"
@@ -378,6 +392,13 @@ INCLUDE "engine/items/town_map.asm"
 INCLUDE "engine/gfx/mon_icons.asm"
 INCLUDE "engine/events/in_game_trades.asm"
 INCLUDE "engine/gfx/palettes.asm"
+
+; The Pokémon Center's healing machine (farcall-ed, a bank of its own does no harm) left bank $1C in 11.4 (f): the Hall of
+; Fame grew by the species high byte and this section is full up to the pinned BattleTransition_BlackScreen.
+SECTION "Healing Machine", ROMX
+
+INCLUDE "engine/overworld/healing_machine.asm"
+
 
 SECTION "Engine Save", ROMX
 
@@ -493,6 +514,7 @@ SECTION "Clock", ROMX
 INCLUDE "engine/rtc/rtc.asm"
 INCLUDE "engine/rtc/timeset.asm"
 INCLUDE "engine/events/happiness_events.asm"
+INCLUDE "engine/events/yellow.asm" ; Yellow (docs/yellow.md): reads the happiness tiers and shares RefreshDailyFlags
 
 
 SECTION "Bookshelf Texts", ROMX
@@ -652,12 +674,20 @@ ASSERT BANK(EVYields) == BANK(GainEVs), "GainEVs reads EVYields without a bank s
 ASSERT BANK(EncodeLinkParty) == BANK(CeilSqrt16), "link_gx.asm calls the routines of natures.asm without a bank switch"
 
 
-; The bosses' hand-picked data (B8.5 natures; B9.5 items), reached through the rst $30 hook (B9.1).
-; The lookups read their tables with plain loads: they share this section.
+; The bosses' hand-picked nature, reached through the rst $30 hook (B9.1); a field of the party record since 11.2.
 SECTION "Boss Data", ROMX
 
 INCLUDE "engine/pokemon/boss_data.asm"
-INCLUDE "data/trainers/boss_natures.asm"
+
+
+; HOME code moved to ROMX (P1, docs/home-budget.md): reached through stubs in ROM0 (rst $30 hooks) or, for the map header
+; table, through a farcall. The routines share one section on purpose: the unpacking modes and the list menu read their
+; own tables and texts with plain loads.
+SECTION "Moved from Home", ROMX
+
+INCLUDE "engine/gfx/unpack_sprite.asm"
+INCLUDE "engine/menus/list_menu_entries.asm"
+INCLUDE "engine/overworld/map_header_pointer.asm"
 
 
 ; The rst $30 hook table (B9.1, docs/hooks.md): GXHookDispatch switches to its bank to read it.
@@ -691,4 +721,12 @@ IF DEF(_DEBUG)
 SECTION "Region", ROMX
 
 INCLUDE "engine/overworld/region.asm"
+ENDC
+
+
+; GX 12.2: the T1 renderer (docs/t1-renderer.md): the code is in every build and inert on Kanto's tile format; the
+; Johto tilesets (graphics and blocksets, converter output) are debug ROM only until Lot 14
+INCLUDE "engine/overworld/johto_t1.asm"
+IF DEF(_DEBUG)
+INCLUDE "data/tilesets/johto_t1_gfx.asm"
 ENDC

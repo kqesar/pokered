@@ -136,7 +136,7 @@ FindHiddenItemOrCoinsIndex:
 	ld d, a
 	ld a, [wHiddenEventX]
 	ld e, a
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (Kanto's hidden item list)
 	ld b, a
 	ld c, -1
 .loop

@@ -99,7 +99,7 @@ v4_sav, v4_rtc = TMP / "v4.sav", TMP / "v4.rtc"
 g.stop_save(v4_sav, v4_rtc)
 g.close()
 v4 = bytearray(v4_sav.read_bytes())
-check("the migrated file: version 5 (4 until B9.3), keyed checksum", S.version(v4) == 5 and S.main_sum_kind(v4) == "keyed",
+check("the migrated file: version 5 (4 until B9.3), keyed checksum", S.version(v4) == S.CURRENT and S.main_sum_kind(v4) == "keyed",
       (S.version(v4), S.main_sum_kind(v4)))
 
 # 2. the old build refuses it

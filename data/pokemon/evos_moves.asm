@@ -1,13 +1,19 @@
 ; Evos+moves data structure:
-; - Evolution methods:
-;    * db EVOLVE_LEVEL, level, species
-;    * db EVOLVE_ITEM, used item, min level (1), species
-;    * db EVOLVE_TRADE, min level (1), species
-;    * db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF / ATK_EQ_DEF, species
+; - Evolution methods (the species is a word, see macros/data.asm: evo_species):
+;    * db EVOLVE_LEVEL, level                          ; evo_species SPECIES
+;    * db EVOLVE_ITEM, used item, min level (1)        ; evo_species SPECIES
+;    * db EVOLVE_TRADE, min level (1)                  ; evo_species SPECIES
+;    * db EVOLVE_STAT, level, ATK_GT_DEF / ATK_LT_DEF / ATK_EQ_DEF ; evo_species SPECIES
+;    * db EVOLVE_HAPPINESS, TR_ANYTIME / TR_MORNDAY / TR_NITE      ; evo_species SPECIES
+;   (an entry is 4 or 5 bytes, none of them 0)
 ; - db 0 ; no more evolutions
 ; - Learnset (in increasing level order):
 ;    * db level, move
 ; - db 0 ; no more level-up moves
+
+IF DEF(_DEBUG) ; the evolution chain of the test species, across 255 (the macro of FARFETCHD's row comes from it)
+INCLUDE "data/pokemon/evos_moves_test.asm"
+ENDC
 
 EvosMovesPointerTable:
 	table_width 2
@@ -208,7 +214,12 @@ EvosMovesPointerTable:
 	dw SylveonEvosMoves
 	dw AnnihilapeEvosMoves
 	dw EggEvosMoves
-	assert_table_length NUM_POKEMON_INDEXES + 1
+IF DEF(_DEBUG) ; the test species of the debug ROM: the learnsets of their clones, the evolutions of data/pokemon/evos_moves_test.asm
+	dw TestMon1EvosMoves ; TEST_MON_1 (learnset of BULBASAUR)
+	dw TestMon2EvosMoves ; TEST_MON_2 (learnset of CHARIZARD)
+	dw TestMon3EvosMoves ; TEST_MON_3 (learnset of MEWTWO)
+ENDC
+	assert_table_length NUM_SPECIES_SLOTS
 
 EggEvosMoves: ; no evolution, no level-up move
 	db 0
@@ -216,7 +227,8 @@ EggEvosMoves: ; no evolution, no level-up move
 
 RhydonEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, PROTECTOR, 1, RHYPERIOR
+	db EVOLVE_ITEM, PROTECTOR, 1
+	evo_species RHYPERIOR
 	db 0
 ; Learnset
 	db 30, STOMP
@@ -242,7 +254,8 @@ KangaskhanEvosMoves:
 
 NidoranMEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 16, NIDORINO
+	db EVOLVE_LEVEL, 16
+	evo_species NIDORINO
 	db 0
 ; Learnset
 	db 8, HORN_ATTACK
@@ -255,7 +268,8 @@ NidoranMEvosMoves:
 
 ClefairyEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, MOON_STONE, 1, CLEFABLE
+	db EVOLVE_ITEM, MOON_STONE, 1
+	evo_species CLEFABLE
 	db 0
 ; Learnset
 	db 13, SING
@@ -270,7 +284,8 @@ ClefairyEvosMoves:
 
 SpearowEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 20, FEAROW
+	db EVOLVE_LEVEL, 20
+	evo_species FEAROW
 	db 0
 ; Learnset
 	db 9, LEER
@@ -282,7 +297,8 @@ SpearowEvosMoves:
 
 VoltorbEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, ELECTRODE
+	db EVOLVE_LEVEL, 30
+	evo_species ELECTRODE
 	db 0
 ; Learnset
 	db 17, SONICBOOM
@@ -318,7 +334,8 @@ SlowbroEvosMoves:
 
 IvysaurEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 32, VENUSAUR
+	db EVOLVE_LEVEL, 32
+	evo_species VENUSAUR
 	db 0
 ; Learnset
 	db 7, LEECH_SEED
@@ -339,7 +356,8 @@ ExeggutorEvosMoves:
 
 LickitungEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 33, LICKILICKY
+	db EVOLVE_LEVEL, 33
+	evo_species LICKILICKY
 	db 0
 ; Learnset
 	db 7, STOMP
@@ -351,7 +369,8 @@ LickitungEvosMoves:
 
 ExeggcuteEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, LEAF_STONE, 1, EXEGGUTOR
+	db EVOLVE_ITEM, LEAF_STONE, 1
+	evo_species EXEGGUTOR
 	db 0
 ; Learnset
 	db 25, REFLECT
@@ -364,7 +383,8 @@ ExeggcuteEvosMoves:
 
 GrimerEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 38, MUK
+	db EVOLVE_LEVEL, 38
+	evo_species MUK
 	db 0
 ; Learnset
 	db 30, POISON_GAS
@@ -387,7 +407,8 @@ GengarEvosMoves:
 
 NidoranFEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 16, NIDORINA
+	db EVOLVE_LEVEL, 16
+	evo_species NIDORINA
 	db 0
 ; Learnset
 	db 8, SCRATCH
@@ -410,7 +431,8 @@ NidoqueenEvosMoves:
 
 CuboneEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 28, MAROWAK
+	db EVOLVE_LEVEL, 28
+	evo_species MAROWAK
 	db 0
 ; Learnset
 	db 25, LEER
@@ -422,7 +444,8 @@ CuboneEvosMoves:
 
 RhyhornEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 42, RHYDON
+	db EVOLVE_LEVEL, 42
+	evo_species RHYDON
 	db 0
 ; Learnset
 	db 30, STOMP
@@ -477,7 +500,8 @@ GyaradosEvosMoves:
 
 ShellderEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, WATER_STONE, 1, CLOYSTER
+	db EVOLVE_ITEM, WATER_STONE, 1
+	evo_species CLOYSTER
 	db 0
 ; Learnset
 	db 18, SUPERSONIC
@@ -489,7 +513,8 @@ ShellderEvosMoves:
 
 TentacoolEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, TENTACRUEL
+	db EVOLVE_LEVEL, 30
+	evo_species TENTACRUEL
 	db 0
 ; Learnset
 	db 7, SUPERSONIC
@@ -504,7 +529,8 @@ TentacoolEvosMoves:
 
 GastlyEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 25, HAUNTER
+	db EVOLVE_LEVEL, 25
+	evo_species HAUNTER
 	db 0
 ; Learnset
 	db 27, HYPNOSIS
@@ -515,7 +541,8 @@ GastlyEvosMoves:
 
 ScytherEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, METAL_COAT, 1, SCIZOR
+	db EVOLVE_ITEM, METAL_COAT, 1
+	evo_species SCIZOR
 	db 0
 ; Learnset
 	db 17, LEER
@@ -529,7 +556,8 @@ ScytherEvosMoves:
 
 StaryuEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, WATER_STONE, 1, STARMIE
+	db EVOLVE_ITEM, WATER_STONE, 1
+	evo_species STARMIE
 	db 0
 ; Learnset
 	db 17, WATER_GUN
@@ -569,7 +597,8 @@ PinsirEvosMoves:
 
 TangelaEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 33, TANGROWTH
+	db EVOLVE_LEVEL, 33
+	evo_species TANGROWTH
 	db 0
 ; Learnset
 	db 29, ABSORB
@@ -596,7 +625,8 @@ SteelixEvosMoves:
 
 PichuEvosMoves:
 ; Evolutions
-	db EVOLVE_HAPPINESS, TR_ANYTIME, PIKACHU
+	db EVOLVE_HAPPINESS, TR_ANYTIME
+	evo_species PIKACHU
 	db 0
 ; Learnset
 	db 8, SWEET_KISS
@@ -605,7 +635,8 @@ PichuEvosMoves:
 
 GrowlitheEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, FIRE_STONE, 1, ARCANINE
+	db EVOLVE_ITEM, FIRE_STONE, 1
+	evo_species ARCANINE
 	db 0
 ; Learnset
 	db 18, EMBER
@@ -619,7 +650,8 @@ GrowlitheEvosMoves:
 
 OnixEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, METAL_COAT, 1, STEELIX
+	db EVOLVE_ITEM, METAL_COAT, 1
+	evo_species STEELIX
 	db 0
 ; Learnset
 	db 12, DRAGONBREATH
@@ -645,7 +677,8 @@ FearowEvosMoves:
 
 PidgeyEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 18, PIDGEOTTO
+	db EVOLVE_LEVEL, 18
+	evo_species PIDGEOTTO
 	db 0
 ; Learnset
 	db 5, SAND_ATTACK
@@ -658,8 +691,10 @@ PidgeyEvosMoves:
 
 SlowpokeEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 37, SLOWBRO
-	db EVOLVE_ITEM, KINGS_ROCK, 1, SLOWKING
+	db EVOLVE_LEVEL, 37
+	evo_species SLOWBRO
+	db EVOLVE_ITEM, KINGS_ROCK, 1
+	evo_species SLOWKING
 	db 0
 ; Learnset
 	db 18, DISABLE
@@ -674,7 +709,8 @@ SlowpokeEvosMoves:
 
 KadabraEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, CABLE_LINK, 1, ALAKAZAM
+	db EVOLVE_ITEM, CABLE_LINK, 1
+	evo_species ALAKAZAM
 	db 0
 ; Learnset
 	db 16, CONFUSION
@@ -687,7 +723,8 @@ KadabraEvosMoves:
 
 GravelerEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, CABLE_LINK, 1, GOLEM
+	db EVOLVE_ITEM, CABLE_LINK, 1
+	evo_species GOLEM
 	db 0
 ; Learnset
 	db 11, DEFENSE_CURL
@@ -700,7 +737,8 @@ GravelerEvosMoves:
 
 ChanseyEvosMoves:
 ; Evolutions
-	db EVOLVE_HAPPINESS, TR_ANYTIME, BLISSEY
+	db EVOLVE_HAPPINESS, TR_ANYTIME
+	evo_species BLISSEY
 	db 0
 ; Learnset
 	db 24, SING
@@ -713,7 +751,8 @@ ChanseyEvosMoves:
 
 MachokeEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, CABLE_LINK, 1, MACHAMP
+	db EVOLVE_ITEM, CABLE_LINK, 1
+	evo_species MACHAMP
 	db 0
 ; Learnset
 	db 20, LOW_KICK
@@ -782,7 +821,8 @@ ParasectEvosMoves:
 
 PsyduckEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 33, GOLDUCK
+	db EVOLVE_LEVEL, 33
+	evo_species GOLDUCK
 	db 0
 ; Learnset
 	db 18, ZEN_HEADBUTT
@@ -795,7 +835,8 @@ PsyduckEvosMoves:
 
 DrowzeeEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 26, HYPNO
+	db EVOLVE_LEVEL, 26
+	evo_species HYPNO
 	db 0
 ; Learnset
 	db 12, DISABLE
@@ -821,7 +862,8 @@ GolemEvosMoves:
 
 CleffaEvosMoves:
 ; Evolutions
-	db EVOLVE_HAPPINESS, TR_ANYTIME, CLEFAIRY
+	db EVOLVE_HAPPINESS, TR_ANYTIME
+	evo_species CLEFAIRY
 	db 0
 ; Learnset
 	db 4, SING
@@ -831,7 +873,8 @@ CleffaEvosMoves:
 
 MagmarEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, MAGMARIZER, 1, MAGMORTAR
+	db EVOLVE_ITEM, MAGMARIZER, 1
+	evo_species MAGMORTAR
 	db 0
 ; Learnset
 	db 36, LEER
@@ -845,7 +888,8 @@ MagmarEvosMoves:
 
 IgglybuffEvosMoves:
 ; Evolutions
-	db EVOLVE_HAPPINESS, TR_ANYTIME, JIGGLYPUFF
+	db EVOLVE_HAPPINESS, TR_ANYTIME
+	evo_species JIGGLYPUFF
 	db 0
 ; Learnset
 	db 4, DEFENSE_CURL
@@ -856,7 +900,8 @@ IgglybuffEvosMoves:
 
 ElectabuzzEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, ELECTIRIZER, 1, ELECTIVIRE
+	db EVOLVE_ITEM, ELECTIRIZER, 1
+	evo_species ELECTIVIRE
 	db 0
 ; Learnset
 	db 34, THUNDERSHOCK
@@ -868,7 +913,8 @@ ElectabuzzEvosMoves:
 
 MagnetonEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, THUNDER_STONE, 1, MAGNEZONE
+	db EVOLVE_ITEM, THUNDER_STONE, 1
+	evo_species MAGNEZONE
 	db 0
 ; Learnset
 	db 21, SONICBOOM
@@ -882,7 +928,8 @@ MagnetonEvosMoves:
 
 KoffingEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 35, WEEZING
+	db EVOLVE_LEVEL, 35
+	evo_species WEEZING
 	db 0
 ; Learnset
 	db 32, SLUDGE
@@ -904,7 +951,8 @@ CrobatEvosMoves:
 
 MankeyEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 28, PRIMEAPE
+	db EVOLVE_LEVEL, 28
+	evo_species PRIMEAPE
 	db 0
 ; Learnset
 	db 15, KARATE_CHOP
@@ -917,7 +965,8 @@ MankeyEvosMoves:
 
 SeelEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 34, DEWGONG
+	db EVOLVE_LEVEL, 34
+	evo_species DEWGONG
 	db 0
 ; Learnset
 	db 7, CHARM
@@ -931,7 +980,8 @@ SeelEvosMoves:
 
 DiglettEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 26, DUGTRIO
+	db EVOLVE_LEVEL, 26
+	evo_species DUGTRIO
 	db 0
 ; Learnset
 	db 15, GROWL
@@ -980,6 +1030,9 @@ EspeonEvosMoves:
 
 FarfetchdEvosMoves:
 ; Evolutions
+IF DEF(_DEBUG)
+	farfetchd_test_evolutions ; the start of the chain across 255, data/pokemon/evos_moves_test.asm
+ENDC
 	db 0
 ; Learnset
 	db 7, LEER
@@ -991,7 +1044,8 @@ FarfetchdEvosMoves:
 
 VenonatEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 31, VENOMOTH
+	db EVOLVE_LEVEL, 31
+	evo_species VENOMOTH
 	db 0
 ; Learnset
 	db 24, POISONPOWDER
@@ -1055,7 +1109,8 @@ ScizorEvosMoves:
 
 DoduoEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 31, DODRIO
+	db EVOLVE_LEVEL, 31
+	evo_species DODRIO
 	db 0
 ; Learnset
 	db 20, GROWL
@@ -1068,7 +1123,8 @@ DoduoEvosMoves:
 
 PoliwagEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 25, POLIWHIRL
+	db EVOLVE_LEVEL, 25
+	evo_species POLIWHIRL
 	db 0
 ; Learnset
 	db 16, HYPNOSIS
@@ -1130,7 +1186,8 @@ DittoEvosMoves:
 
 MeowthEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 28, PERSIAN
+	db EVOLVE_LEVEL, 28
+	evo_species PERSIAN
 	db 0
 ; Learnset
 	db 12, BITE
@@ -1143,7 +1200,8 @@ MeowthEvosMoves:
 
 KrabbyEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 28, KINGLER
+	db EVOLVE_LEVEL, 28
+	evo_species KINGLER
 	db 0
 ; Learnset
 	db 8, METAL_CLAW
@@ -1169,7 +1227,8 @@ KingdraEvosMoves:
 
 Porygon2EvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, DUBIOUS_DISC, 1, PORYGON_Z
+	db EVOLVE_ITEM, DUBIOUS_DISC, 1
+	evo_species PORYGON_Z
 	db 0
 ; Learnset
 	db 15, THUNDERSHOCK
@@ -1182,16 +1241,20 @@ Porygon2EvosMoves:
 
 TyrogueEvosMoves:
 ; Evolutions
-	db EVOLVE_STAT, 20, ATK_GT_DEF, HITMONLEE
-	db EVOLVE_STAT, 20, ATK_LT_DEF, HITMONCHAN
-	db EVOLVE_STAT, 20, ATK_EQ_DEF, HITMONTOP
+	db EVOLVE_STAT, 20, ATK_GT_DEF
+	evo_species HITMONLEE
+	db EVOLVE_STAT, 20, ATK_LT_DEF
+	evo_species HITMONCHAN
+	db EVOLVE_STAT, 20, ATK_EQ_DEF
+	evo_species HITMONTOP
 	db 0
 ; Learnset
 	db 0
 
 VulpixEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, FIRE_STONE, 1, NINETALES
+	db EVOLVE_ITEM, FIRE_STONE, 1
+	evo_species NINETALES
 	db 0
 ; Learnset
 	db 16, QUICK_ATTACK
@@ -1209,7 +1272,8 @@ NinetalesEvosMoves:
 
 PikachuEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, THUNDER_STONE, 1, RAICHU
+	db EVOLVE_ITEM, THUNDER_STONE, 1
+	evo_species RAICHU
 	db 0
 ; Learnset
 	db 9, THUNDER_WAVE
@@ -1238,7 +1302,8 @@ HitmontopEvosMoves:
 
 SmoochumEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, JYNX
+	db EVOLVE_LEVEL, 30
+	evo_species JYNX
 	db 0
 ; Learnset
 	db 12, CONFUSION
@@ -1251,7 +1316,8 @@ SmoochumEvosMoves:
 
 DratiniEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, DRAGONAIR
+	db EVOLVE_LEVEL, 30
+	evo_species DRAGONAIR
 	db 0
 ; Learnset
 	db 10, THUNDER_WAVE
@@ -1265,7 +1331,8 @@ DratiniEvosMoves:
 
 DragonairEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 55, DRAGONITE
+	db EVOLVE_LEVEL, 55
+	evo_species DRAGONITE
 	db 0
 ; Learnset
 	db 10, THUNDER_WAVE
@@ -1279,7 +1346,8 @@ DragonairEvosMoves:
 
 KabutoEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 40, KABUTOPS
+	db EVOLVE_LEVEL, 40
+	evo_species KABUTOPS
 	db 0
 ; Learnset
 	db 34, ABSORB
@@ -1300,7 +1368,8 @@ KabutopsEvosMoves:
 
 HorseaEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 32, SEADRA
+	db EVOLVE_LEVEL, 32
+	evo_species SEADRA
 	db 0
 ; Learnset
 	db 19, SMOKESCREEN
@@ -1315,7 +1384,8 @@ HorseaEvosMoves:
 
 SeadraEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, DRAGON_SCALE, 1, KINGDRA
+	db EVOLVE_ITEM, DRAGON_SCALE, 1
+	evo_species KINGDRA
 	db 0
 ; Learnset
 	db 19, SMOKESCREEN
@@ -1330,7 +1400,8 @@ SeadraEvosMoves:
 
 ElekidEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, ELECTABUZZ
+	db EVOLVE_LEVEL, 30
+	evo_species ELECTABUZZ
 	db 0
 ; Learnset
 	db 4, THUNDERSHOCK
@@ -1346,7 +1417,8 @@ ElekidEvosMoves:
 
 MagbyEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, MAGMAR
+	db EVOLVE_LEVEL, 30
+	evo_species MAGMAR
 	db 0
 ; Learnset
 	db 4, EMBER
@@ -1361,7 +1433,8 @@ MagbyEvosMoves:
 
 SandshrewEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 22, SANDSLASH
+	db EVOLVE_LEVEL, 22
+	evo_species SANDSLASH
 	db 0
 ; Learnset
 	db 10, SAND_ATTACK
@@ -1386,7 +1459,8 @@ SandslashEvosMoves:
 
 OmanyteEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 40, OMASTAR
+	db EVOLVE_LEVEL, 40
+	evo_species OMASTAR
 	db 0
 ; Learnset
 	db 34, HORN_ATTACK
@@ -1407,7 +1481,8 @@ OmastarEvosMoves:
 
 JigglypuffEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, MOON_STONE, 1, WIGGLYTUFF
+	db EVOLVE_ITEM, MOON_STONE, 1
+	evo_species WIGGLYTUFF
 	db 0
 ; Learnset
 	db 9, POUND
@@ -1428,14 +1503,22 @@ WigglytuffEvosMoves:
 
 EeveeEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, FIRE_STONE, 1, FLAREON
-	db EVOLVE_ITEM, THUNDER_STONE, 1, JOLTEON
-	db EVOLVE_ITEM, WATER_STONE, 1, VAPOREON
-	db EVOLVE_HAPPINESS, TR_MORNDAY, ESPEON
-	db EVOLVE_HAPPINESS, TR_NITE, UMBREON
-	db EVOLVE_ITEM, LEAF_STONE, 1, LEAFEON
-	db EVOLVE_ITEM, ICE_STONE, 1, GLACEON
-	db EVOLVE_ITEM, SHINY_STONE, 1, SYLVEON
+	db EVOLVE_ITEM, FIRE_STONE, 1
+	evo_species FLAREON
+	db EVOLVE_ITEM, THUNDER_STONE, 1
+	evo_species JOLTEON
+	db EVOLVE_ITEM, WATER_STONE, 1
+	evo_species VAPOREON
+	db EVOLVE_HAPPINESS, TR_MORNDAY
+	evo_species ESPEON
+	db EVOLVE_HAPPINESS, TR_NITE
+	evo_species UMBREON
+	db EVOLVE_ITEM, LEAF_STONE, 1
+	evo_species LEAFEON
+	db EVOLVE_ITEM, ICE_STONE, 1
+	evo_species GLACEON
+	db EVOLVE_ITEM, SHINY_STONE, 1
+	evo_species SYLVEON
 	db 0
 ; Learnset
 	db 27, QUICK_ATTACK
@@ -1489,7 +1572,8 @@ VaporeonEvosMoves:
 
 MachopEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 28, MACHOKE
+	db EVOLVE_LEVEL, 28
+	evo_species MACHOKE
 	db 0
 ; Learnset
 	db 20, LOW_KICK
@@ -1501,7 +1585,8 @@ MachopEvosMoves:
 
 ZubatEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 22, GOLBAT
+	db EVOLVE_LEVEL, 22
+	evo_species GOLBAT
 	db 0
 ; Learnset
 	db 10, SUPERSONIC
@@ -1513,7 +1598,8 @@ ZubatEvosMoves:
 
 EkansEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 22, ARBOK
+	db EVOLVE_LEVEL, 22
+	evo_species ARBOK
 	db 0
 ; Learnset
 	db 10, POISON_STING
@@ -1525,7 +1611,8 @@ EkansEvosMoves:
 
 ParasEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 24, PARASECT
+	db EVOLVE_LEVEL, 24
+	evo_species PARASECT
 	db 0
 ; Learnset
 	db 13, STUN_SPORE
@@ -1538,8 +1625,10 @@ ParasEvosMoves:
 
 PoliwhirlEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, WATER_STONE, 1, POLIWRATH
-	db EVOLVE_ITEM, KINGS_ROCK, 1, POLITOED
+	db EVOLVE_ITEM, WATER_STONE, 1
+	evo_species POLIWRATH
+	db EVOLVE_ITEM, KINGS_ROCK, 1
+	evo_species POLITOED
 	db 0
 ; Learnset
 	db 16, HYPNOSIS
@@ -1561,14 +1650,16 @@ PoliwrathEvosMoves:
 
 WeedleEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 7, KAKUNA
+	db EVOLVE_LEVEL, 7
+	evo_species KAKUNA
 	db 0
 ; Learnset
 	db 0
 
 KakunaEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 10, BEEDRILL
+	db EVOLVE_LEVEL, 10
+	evo_species BEEDRILL
 	db 0
 ; Learnset
 	db 0
@@ -1611,7 +1702,8 @@ DodrioEvosMoves:
 
 PrimeapeEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 35, ANNIHILAPE
+	db EVOLVE_LEVEL, 35
+	evo_species ANNIHILAPE
 	db 0
 ; Learnset
 	db 15, KARATE_CHOP
@@ -1661,7 +1753,8 @@ DewgongEvosMoves:
 
 LarvitarEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, PUPITAR
+	db EVOLVE_LEVEL, 30
+	evo_species PUPITAR
 	db 0
 ; Learnset
 	db 3, ROCK_THROW
@@ -1677,7 +1770,8 @@ LarvitarEvosMoves:
 
 PupitarEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 55, TYRANITAR
+	db EVOLVE_LEVEL, 55
+	evo_species TYRANITAR
 	db 0
 ; Learnset
 	db 9, BITE
@@ -1692,14 +1786,16 @@ PupitarEvosMoves:
 
 CaterpieEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 7, METAPOD
+	db EVOLVE_LEVEL, 7
+	evo_species METAPOD
 	db 0
 ; Learnset
 	db 0
 
 MetapodEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 10, BUTTERFREE
+	db EVOLVE_LEVEL, 10
+	evo_species BUTTERFREE
 	db 0
 ; Learnset
 	db 0
@@ -1769,7 +1865,8 @@ HypnoEvosMoves:
 
 GolbatEvosMoves:
 ; Evolutions
-	db EVOLVE_HAPPINESS, TR_ANYTIME, CROBAT
+	db EVOLVE_HAPPINESS, TR_ANYTIME
+	evo_species CROBAT
 	db 0
 ; Learnset
 	db 10, SUPERSONIC
@@ -1803,7 +1900,8 @@ SnorlaxEvosMoves:
 
 MagikarpEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 20, GYARADOS
+	db EVOLVE_LEVEL, 20
+	evo_species GYARADOS
 	db 0
 ; Learnset
 	db 15, TACKLE
@@ -1811,7 +1909,8 @@ MagikarpEvosMoves:
 
 AronEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 32, LAIRON
+	db EVOLVE_LEVEL, 32
+	evo_species LAIRON
 	db 0
 ; Learnset
 	db 4, METAL_CLAW
@@ -1826,7 +1925,8 @@ AronEvosMoves:
 
 LaironEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 42, AGGRON
+	db EVOLVE_LEVEL, 42
+	evo_species AGGRON
 	db 0
 ; Learnset
 	db 12, ROAR
@@ -1883,7 +1983,8 @@ CloysterEvosMoves:
 
 BagonEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, SHELGON
+	db EVOLVE_LEVEL, 30
+	evo_species SHELGON
 	db 0
 ; Learnset
 	db 5, BITE
@@ -1951,7 +2052,8 @@ MarowakEvosMoves:
 
 ShelgonEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 50, SALAMENCE
+	db EVOLVE_LEVEL, 50
+	evo_species SALAMENCE
 	db 0
 ; Learnset
 	db 15, HEADBUTT
@@ -1966,7 +2068,8 @@ ShelgonEvosMoves:
 
 HaunterEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, CABLE_LINK, 1, GENGAR
+	db EVOLVE_ITEM, CABLE_LINK, 1
+	evo_species GENGAR
 	db 0
 ; Learnset
 	db 29, HYPNOSIS
@@ -1977,7 +2080,8 @@ HaunterEvosMoves:
 
 AbraEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 16, KADABRA
+	db EVOLVE_LEVEL, 16
+	evo_species KADABRA
 	db 0
 ; Learnset
 	db 0
@@ -1996,7 +2100,8 @@ AlakazamEvosMoves:
 
 PidgeottoEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 36, PIDGEOT
+	db EVOLVE_LEVEL, 36
+	evo_species PIDGEOT
 	db 0
 ; Learnset
 	db 5, SAND_ATTACK
@@ -2027,7 +2132,8 @@ StarmieEvosMoves:
 
 BulbasaurEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 16, IVYSAUR
+	db EVOLVE_LEVEL, 16
+	evo_species IVYSAUR
 	db 0
 ; Learnset
 	db 7, LEECH_SEED
@@ -2081,7 +2187,8 @@ SalamenceEvosMoves:
 
 GoldeenEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 33, SEAKING
+	db EVOLVE_LEVEL, 33
+	evo_species SEAKING
 	db 0
 ; Learnset
 	db 19, SUPERSONIC
@@ -2106,7 +2213,8 @@ SeakingEvosMoves:
 
 MimeJrEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 18, MR_MIME
+	db EVOLVE_LEVEL, 18
+	evo_species MR_MIME
 	db 0
 ; Learnset
 	db 12, CONFUSION
@@ -2120,7 +2228,8 @@ MimeJrEvosMoves:
 
 HappinyEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, OVAL_STONE, 1, CHANSEY
+	db EVOLVE_ITEM, OVAL_STONE, 1
+	evo_species CHANSEY
 	db 0
 ; Learnset
 	db 4, DEFENSE_CURL
@@ -2130,7 +2239,8 @@ HappinyEvosMoves:
 
 MunchlaxEvosMoves:
 ; Evolutions
-	db EVOLVE_HAPPINESS, TR_ANYTIME, SNORLAX
+	db EVOLVE_HAPPINESS, TR_ANYTIME
+	evo_species SNORLAX
 	db 0
 ; Learnset
 	db 4, DEFENSE_CURL
@@ -2152,7 +2262,8 @@ MagnezoneEvosMoves:
 
 PonytaEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 40, RAPIDASH
+	db EVOLVE_LEVEL, 40
+	evo_species RAPIDASH
 	db 0
 ; Learnset
 	db 30, TAIL_WHIP
@@ -2177,7 +2288,8 @@ RapidashEvosMoves:
 
 RattataEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 20, RATICATE
+	db EVOLVE_LEVEL, 20
+	evo_species RATICATE
 	db 0
 ; Learnset
 	db 7, QUICK_ATTACK
@@ -2200,7 +2312,8 @@ RaticateEvosMoves:
 
 NidorinoEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, MOON_STONE, 1, NIDOKING
+	db EVOLVE_ITEM, MOON_STONE, 1
+	evo_species NIDOKING
 	db 0
 ; Learnset
 	db 8, HORN_ATTACK
@@ -2213,7 +2326,8 @@ NidorinoEvosMoves:
 
 NidorinaEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, MOON_STONE, 1, NIDOQUEEN
+	db EVOLVE_ITEM, MOON_STONE, 1
+	evo_species NIDOQUEEN
 	db 0
 ; Learnset
 	db 8, SCRATCH
@@ -2227,7 +2341,8 @@ NidorinaEvosMoves:
 
 GeodudeEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 25, GRAVELER
+	db EVOLVE_LEVEL, 25
+	evo_species GRAVELER
 	db 0
 ; Learnset
 	db 11, DEFENSE_CURL
@@ -2240,7 +2355,8 @@ GeodudeEvosMoves:
 
 PorygonEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, UP_GRADE, 1, PORYGON2
+	db EVOLVE_ITEM, UP_GRADE, 1
+	evo_species PORYGON2
 	db 0
 ; Learnset
 	db 23, PSYBEAM
@@ -2274,7 +2390,8 @@ LickilickyEvosMoves:
 
 MagnemiteEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 30, MAGNETON
+	db EVOLVE_LEVEL, 30
+	evo_species MAGNETON
 	db 0
 ; Learnset
 	db 21, SONICBOOM
@@ -2310,7 +2427,8 @@ TangrowthEvosMoves:
 
 CharmanderEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 16, CHARMELEON
+	db EVOLVE_LEVEL, 16
+	evo_species CHARMELEON
 	db 0
 ; Learnset
 	db 9, EMBER
@@ -2324,7 +2442,8 @@ CharmanderEvosMoves:
 
 SquirtleEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 16, WARTORTLE
+	db EVOLVE_LEVEL, 16
+	evo_species WARTORTLE
 	db 0
 ; Learnset
 	db 8, BUBBLE
@@ -2338,7 +2457,8 @@ SquirtleEvosMoves:
 
 CharmeleonEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 36, CHARIZARD
+	db EVOLVE_LEVEL, 36
+	evo_species CHARIZARD
 	db 0
 ; Learnset
 	db 9, EMBER
@@ -2352,7 +2472,8 @@ CharmeleonEvosMoves:
 
 WartortleEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 36, BLASTOISE
+	db EVOLVE_LEVEL, 36
+	evo_species BLASTOISE
 	db 0
 ; Learnset
 	db 8, BUBBLE
@@ -2411,7 +2532,8 @@ MonGhostEvosMoves:
 
 OddishEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 21, GLOOM
+	db EVOLVE_LEVEL, 21
+	evo_species GLOOM
 	db 0
 ; Learnset
 	db 15, POISONPOWDER
@@ -2425,8 +2547,10 @@ OddishEvosMoves:
 
 GloomEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, LEAF_STONE, 1, VILEPLUME
-	db EVOLVE_ITEM, SUN_STONE, 1, BELLOSSOM
+	db EVOLVE_ITEM, LEAF_STONE, 1
+	evo_species VILEPLUME
+	db EVOLVE_ITEM, SUN_STONE, 1
+	evo_species BELLOSSOM
 	db 0
 ; Learnset
 	db 15, POISONPOWDER
@@ -2449,7 +2573,8 @@ VileplumeEvosMoves:
 
 BellsproutEvosMoves:
 ; Evolutions
-	db EVOLVE_LEVEL, 21, WEEPINBELL
+	db EVOLVE_LEVEL, 21
+	evo_species WEEPINBELL
 	db 0
 ; Learnset
 	db 13, WRAP
@@ -2463,7 +2588,8 @@ BellsproutEvosMoves:
 
 WeepinbellEvosMoves:
 ; Evolutions
-	db EVOLVE_ITEM, LEAF_STONE, 1, VICTREEBEL
+	db EVOLVE_ITEM, LEAF_STONE, 1
+	evo_species VICTREEBEL
 	db 0
 ; Learnset
 	db 13, WRAP

@@ -1,6 +1,6 @@
 ; formats a string at wMovesString that lists the moves at wMoves
 FormatMovesString:
-	ld hl, wMoves
+	ld hl, wMoves ; move-lo ok (b is the slot: its high bit is in wMovesHi)
 	ld de, wMovesString
 	ld b, $0
 .printMoveNameLoop
@@ -8,12 +8,19 @@ FormatMovesString:
 	and a ; end of move list?
 	jr z, .printDashLoop ; print dashes when no moves are left
 	push hl
-	ld [wNameListIndex], a
-	ld a, BANK(MoveNames)
-	ld [wPredefBank], a
-	ld a, MOVE_NAME
-	ld [wNameListType], a
-	call GetName
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, b ; GX 11.5: b = the slot: its high bit is in wMovesHi
+	call MoveHiMask
+	ld c, a
+	ld a, [wMovesHi]
+	and c
+	jr z, .gotHighBit
+	ld a, 1
+.gotHighBit
+	ld [wMoveArgHi], a
+	push de
+	call GetMoveName
+	pop de
 	ld hl, wNameBuffer
 .copyNameLoop
 	ld a, [hli]
@@ -91,10 +98,6 @@ InitList:
 	ld [wListPointer], a
 	ld a, h
 	ld [wListPointer + 1], a
-	ld a, e
-	ld [wUnusedNamePointer], a
-	ld a, d
-	ld [wUnusedNamePointer + 1], a
 	ld bc, ItemPrices
 	ld a, c
 	ld [wItemPrices], a
@@ -104,19 +107,19 @@ InitList:
 
 ; get species of mon e in list [wMonDataLocation] for LoadMonData
 GetMonSpecies:
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (the list's low byte: LoadMonData sets the high byte from the struct)
 	ld a, [wMonDataLocation]
 	and a
 	jr z, .getSpecies
 	dec a
 	jr z, .enemyParty
-	ld hl, wBoxSpecies
+	ld hl, wBoxSpecies ; species-lo ok (the list's low byte: LoadMonData sets the high byte from the struct)
 	jr .getSpecies
 .enemyParty
-	ld hl, wEnemyPartySpecies
+	ld hl, wEnemyPartySpecies ; species-lo ok (the list's low byte: LoadMonData sets the high byte from the struct)
 .getSpecies
 	ld d, 0
 	add hl, de
 	ld a, [hl]
-	ld [wCurPartySpecies], a
+	ld [wCurPartySpecies], a ; species-lo ok (the list's low byte: LoadMonData sets the high byte from the struct)
 	ret

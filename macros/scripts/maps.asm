@@ -11,8 +11,9 @@ ENDM
 ;\5 range or direction
 ;\6 text id
 ;\7 items only: item id
-;\7 trainers only: trainer class/pokemon id
-;\8 trainers only: trainer number/pokemon level
+;\7 trainers only: trainer class
+;\8 trainers only: trainer number
+; (a Pokémon the player fights: object_event_mon, below)
 MACRO object_event
 	db \3
 	db \2 + 4
@@ -20,9 +21,10 @@ MACRO object_event
 	db \4
 	db \5
 	IF _NARG > 7
+		ASSERT (\8) < OBJECT_MON_FLAG, "a trainer number or a level must stay below $80: bit 7 of the byte says 'a Pokémon object' (Lot 11.2)"
 		db TRAINER | \6
 		db \7
-		db \8
+		db (\8) | (_OBJECT_IS_MON << BIT_OBJECT_MON)
 	ELIF _NARG > 6
 		db ITEM | \6
 		db \7
@@ -36,6 +38,15 @@ MACRO object_event
 		REDEF _OBJECT_EVENT_{d:{_NUM_OBJECT_EVENTS}}_TEXT_ID EQUS "\6"
 	ENDC
 	DEF {_NUM_OBJECT_EVENTS} += 1
+ENDM
+
+; A Pokémon the player fights (the Power Plant, Snorlax-like): \7 = species, \8 = level; same as a trainer
+; but the level carries OBJECT_MON_FLAG, which keeps a species and a class apart now that both are plain ids.
+DEF _OBJECT_IS_MON = 0
+MACRO object_event_mon
+	DEF _OBJECT_IS_MON = 1
+	object_event \1, \2, \3, \4, \5, \6, \7, \8
+	DEF _OBJECT_IS_MON = 0
 ENDM
 
 MACRO def_warp_events

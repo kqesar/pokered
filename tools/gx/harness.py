@@ -126,6 +126,10 @@ class GX:
         self._ff = None
         self._audio = None
         self._frame = 0
+        self.hi_violations = []
+        self._hi_points = set()
+        if os.environ.get("GX_HI_GUARD") == "1":
+            self.guard_species_hi()
         self.out_dir.mkdir(parents=True, exist_ok=True)
         if video:
             # video (30 fps, every 2nd frame) and sound (every frame, s8 stereo)
@@ -318,7 +322,29 @@ class GX:
         self._frame_image().resize((480, 480), Image.NEAREST).save(path)
         return path
 
+    # 11.4 (docs/species16.md): the scratch high bytes of a species are 0 at rest. A converted routine consumes them; a leak
+    # makes the next 8-bit lookup read a species of 256 and above. The guard looks at them wherever the game is idle.
+    HI_GUARD_POINTS = ("OverworldLoop", "DisplayTextID", "DisplayBattleMenu", "HandleMenuInput", "MainInBattleLoop")
+    # (11.5) the argument bytes of the move lookups (consumed by GetMoveName, MoveRowPointer, the animation lookup...) and the scratch
+    # byte of the move flows: 0 at every idle point, like the species ones. A build without them (an older ROM of a parity run) skips them.
+    HI_GUARD_BYTES = ("wCurSpeciesHi", "wPokedexNumHi", "wMoveArgHi", "wMoveSpare")
+    HI_GUARD_BATTLE_BYTES = ("wCurOpponentHi", "wEnemyMonSpecies2Hi", "wBattleMonSpeciesHi", "wEnemyMonSpeciesHi",
+                             "wCapturedMonSpeciesHi")  # (11.4 c) at the overworld loop with no battle requested or running
+
+    def guard_species_hi(self):
+        """Debug-only guard: record every moment the game reaches one of HI_GUARD_POINTS with a scratch high byte set
+        (self.hi_violations: (label, byte, value)). With GX_HI_GUARD=1 every test turns it on, and close() prints a FAIL line
+        for the first violations (run_tests.sh counts it)."""
+        self.hi_violations = []
+        if "wCurSpeciesHi" not in self.sym:
+            return
+        # the same hooks as watch(): one hook per address, so the labels are watched, and _hit does the check
+        self._hi_points = {l for l in self.HI_GUARD_POINTS if l in self.sym}
+        self.watch(*sorted(self._hi_points))
+
     def close(self):
+        if getattr(self, "hi_violations", None):
+            print("FAIL species high bytes not 0 at rest:", self.hi_violations[:5])
         if self._ff:
             self._ff.stdin.close()
             self._ff.wait()
@@ -354,6 +380,33 @@ class GX:
     def set_sram(self, bank, addr, data):
         for i, b in enumerate(data):
             self.pb.memory[bank, addr + i] = b
+
+    # The PC item list lives in SRAM since save v6 (Lot 11.1): a play copy the menus use and a saved copy + checksum that only
+    # a save writes (sGXPCItems, sGXPCItemsSaved, sGXPCItemsChecksum). Not for the builds before it (the list is in WRAM there).
+    PC_ITEMS_SIZE = 102
+
+    def pc_items(self, saved=False):
+        """The PC items as [(item id, quantity)], from the play copy (or the saved copy)."""
+        bank, a = self.sym["sGXPCItemsSaved" if saved else "sGXPCItems"]
+        raw = self.sram(bank, a, self.PC_ITEMS_SIZE)
+        return [(raw[1 + 2 * i], raw[2 + 2 * i]) for i in range(raw[0])]
+
+    def pc_items_raw(self, saved=False):
+        bank, a = self.sym["sGXPCItemsSaved" if saved else "sGXPCItems"]
+        return self.sram(bank, a, self.PC_ITEMS_SIZE)
+
+    def set_pc_items(self, items, saved=True):
+        """The PC items = [(id, quantity)] in the play copy, and in the saved copy with its checksum (saved=True)."""
+        raw = bytearray(self.PC_ITEMS_SIZE)
+        raw[0] = len(items)
+        for i, (item, qty) in enumerate(items):
+            raw[1 + 2 * i], raw[2 + 2 * i] = item, qty
+        raw[1 + 2 * len(items)] = 0xFF
+        bank, a = self.sym["sGXPCItems"]
+        self.set_sram(bank, a, raw)
+        if saved:
+            self.set_sram(bank, self.sym["sGXPCItemsSaved"][1], raw)
+            self.set_sram(bank, self.sym["sGXPCItemsChecksum"][1], [(~sum(raw)) & 0xFF])
 
     # ---------------------------------------------------------------- memory
     def addr(self, name):
@@ -427,6 +480,12 @@ class GX:
         vals = [self._consts[n] for n in names]
         return vals[0] if len(vals) == 1 else vals
 
+    def set_opponent_trainer(self, cls):
+        """Request a trainer battle of class `cls` (a name or an id) as the game's set_opponent_trainer does
+        (Lot 11.2): the class in wTrainerClass, wCurOpponent = OPPONENT_TRAINER."""
+        self.w8("wTrainerClass", self.const(cls) if isinstance(cls, str) else cls)
+        self.w8("wCurOpponent", self.const("OPPONENT_TRAINER"))
+
     def event(self, name):
         v = self.const(name)
         return bool(self.r8("wEventFlags", v // 8) >> (v % 8) & 1)
@@ -436,6 +495,54 @@ class GX:
         b = self.r8("wEventFlags", v // 8)
         b = b | (1 << v % 8) if on else b & ~(1 << v % 8)
         self.w8("wEventFlags", b, v // 8)
+
+    # ---------------------------------------------------------------- Pokédex flags (11.4 e)
+    def dex_flag_where(self, which, n):
+        """Where the flag of Pokédex number n is: ("w", address, mask) in wPokedexOwned / wPokedexSeen, or ("s", sram address, mask) in the GX
+        block's arrays (sGXDexOwnedExt / sGXDexSeenExt, bank 1), or None for a number outside the flags. `which` is "owned" or "seen"
+        (or the WRAM symbol's name). The first range ends at DEX_WRAM_FLAGS: 200 in the release, 195 in the debug ROM (a build of before
+        11.4 e has no such constant: 200)."""
+        which = "owned" if "wned" in which else "seen"
+        try:
+            wf, ext = self.const("DEX_WRAM_FLAGS", "DEX_EXT_FLAGS")
+        except Exception:
+            wf, ext = 200, 0
+        if 1 <= n <= wf:
+            return ("w", self.addr("wPokedexOwned" if which == "owned" else "wPokedexSeen") + (n - 1) // 8, 1 << ((n - 1) % 8))
+        if wf < n <= wf + ext:
+            k = n - wf - 1
+            return ("s", self.sym["sGXDexOwnedExt" if which == "owned" else "sGXDexSeenExt"][1] + k // 8, 1 << (k % 8))
+        return None
+
+    def dex_flag(self, which, n):
+        """1 if the Pokédex flag of number n is set (either range), else 0."""
+        w = self.dex_flag_where(which, n)
+        if not w:
+            return 0
+        kind, a, mask = w
+        byte = self.mem(a) if kind == "w" else self.sram(1, a)[0]
+        return 1 if byte & mask else 0
+
+    def clear_dex_flags(self):
+        """Every Pokédex flag off, owned and seen, both ranges (the WRAM arrays and the GX block's)."""
+        for i in range(50):
+            self.set_mem(self.addr("wPokedexOwned") + i, 0)
+        self.set_sram(1, self.sym["sGXDexOwnedExt"][1], bytes(24))
+
+    def fill_dex_flags(self):
+        """Every Pokédex flag on, both ranges: the 25 + 25 bytes of WRAM and the GX block's 24 (a list then runs to the last flag)."""
+        for i in range(50):
+            self.set_mem(self.addr("wPokedexOwned") + i, 0xFF)
+        if "sGXDexOwnedExt" in self.sym:
+            self.set_sram(1, self.sym["sGXDexOwnedExt"][1], bytes([0xFF] * 24))
+
+    def set_dex_flag(self, which, n, on=True):
+        w = self.dex_flag_where(which, n)
+        kind, a, mask = w
+        if kind == "w":
+            self.set_mem(a, self.mem(a) & ~mask | (mask if on else 0))
+        else:
+            self.set_sram(1, a, [self.sram(1, a)[0] & ~mask | (mask if on else 0)])
 
     def set_bit(self, name, bit, on=True):
         b = self.r8(name)
@@ -489,6 +596,22 @@ class GX:
                                  f"'Pitfall: gx.call that never ends')\n").encode())
                     os._exit(3)
         threading.Thread(target=run, daemon=True).start()
+
+    def timing_random_caller(self):
+        """For the parity tests that replace `Random` by a seeded generator: returns f(ret) -> True when the call whose
+        return address is `ret` comes from the VBlank handler or from the NPC walking code (UpdateNPCSprite ..
+        GetTileSpriteStandsOn). Those calls happen when a frame or a step ends, so how many there are depends on the exact frame
+        timing of the build (12.1 shifted one by a frame); the test makes them no-ops and counts the others, the ones
+        the game's rules draw."""
+        vb_lo, vb_hi = self.sym["VBlank"][1], self.sym["DelayFrame"][1]
+        npc_bank, npc_lo = self.sym["UpdateNPCSprite"]
+        npc_hi = self.sym["GetTileSpriteStandsOn"][1]
+        bank_addr = self.addr("hLoadedROMBank")
+        mem = self.pb.memory
+
+        def f(ret):
+            return vb_lo <= ret < vb_hi or (npc_lo <= ret < npc_hi and mem[bank_addr] == npc_bank)
+        return f
 
     STUB = 0x0038  # ROM0 pad bytes (the crash vector): no game code runs here, call_async's routine returns to it
 
@@ -575,7 +698,19 @@ class GX:
         def done():
             state["polls"] = state.get("polls", 0) + 1
             # a routine that runs for good (an exchange routine of a link pair): the spot hook that could not leave while it
-            # ran keeps firing on every halt cycle, which makes every frame slow; short calls clear it at the stub as before
+            # ran keeps firing on every halt cycle, which makes every frame slow; short calls clear it at the stub as before.
+            # A call injected at DelayFrame's halt (spots[0]) is cleared by the first poll while it runs: the hook is
+            # then no longer running, and left registered it fires on every later `halt`, which PyBoy never finishes
+            # single-stepping after a hook: any call outlasting a frame wedged the emulator (b87_evolution_screen, 12.2
+            # shifted the frame phase onto it). The Joypad hook is not a halt: it stays for 300 polls as before.
+            if state["step"] == 1 and state["spot"] == spots[0]:
+                for addr in state.pop("late", []):
+                    try:
+                        self.pb.hook_deregister(0, addr)
+                    except ValueError:  # at_stub's unhook took it off already (never touch it after: the next call may own it)
+                        pass
+                    if addr in state["spots"]:
+                        state["spots"].remove(addr)
             for addr in state.get("late", [])[:] if state["polls"] > 300 else []:
                 try:
                     self.pb.hook_deregister(0, addr)
@@ -652,6 +787,17 @@ class GX:
 
     def _hit(self, label):
         self.hits[label] += 1
+        if label in self._hi_points:
+            for n in self.HI_GUARD_BYTES:
+                v = self.r8(n) if n in self.sym else 0
+                if v:
+                    self.hi_violations.append((label, n, v))
+            # (11.4 c) the battle's words are 0 in the overworld, once no battle is requested or running
+            if label == "OverworldLoop" and "wCurOpponentHi" in self.sym and not self.r8("wIsInBattle") and not self.r8("wCurOpponent"):
+                for n in self.HI_GUARD_BATTLE_BYTES:
+                    v = self.r8(n)
+                    if v:
+                        self.hi_violations.append((label, n, v))
 
     def until(self, cond, button="a", max_frames=1800):
         """Wait for cond(), pressing `button` once for each text that waits
@@ -1185,13 +1331,13 @@ class GX:
         return ok
 
     def battle_turn(self, slot=0):
-        """From the battle menu: FIGHT, move `slot`, then play the turn until the
+        """From the battle menu: FIGHT, move `slot` (0 = the first; the move menu counts from 1), then play the turn until the
         next battle menu (True) or the end of the battle (False)."""
         n = self.hits["DisplayBattleMenu"]
         self.press("a", after=10)  # FIGHT
         self.until_called("HandleMenuInput", None, max_frames=120)
         self.tick(10)
-        self.menu_select(slot)
+        self.menu_select(slot + 1)
         self.press("a", after=10)
         self.until(lambda: self.hits["DisplayBattleMenu"] > n or not self.in_battle(),
                    max_frames=4000)

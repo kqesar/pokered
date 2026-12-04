@@ -52,4 +52,5 @@ TrainerAIPointers:
 	dbw 2, AgathaAI ; AGATHA
 	dbw 1, LanceAI ; LANCE
 	dbw 3, GenericAI ; JESSIE_JAMES
+	dbw 3, GenericAI ; YELLOW
 	assert_table_length NUM_TRAINERS

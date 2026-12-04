@@ -45,6 +45,8 @@ Mon6MovesAndPP:
 SetMovesAndPP:
 	ld a, [bc]
 	ld [wCurPartySpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a
 	inc bc
 	ld a, %01000000 ; PureRGBnote: ADDED: 1 in higher nybble to skip nicknaming in debug mode
 	ld [wMonDataLocation], a
@@ -100,37 +102,37 @@ IF DEF(_DEBUG)
 	ld [wObtainedBadges], a
 	
 	; Set moves for the first 6 Pokemon
-    ld hl, wPartyMon1Moves
+    ld hl, wPartyMon1Moves ; move-lo ok (a Kanto move written over a fresh Pokémon whose high bits are 0)
     ld de, wPartyMon1PP
     ld bc, Mon1MovesAndPP
     call SetMovesAndPP
 	
 	; Set moves for the second Pokemon.
-    ld hl, wPartyMon2Moves
+    ld hl, wPartyMon2Moves ; move-lo ok (a Kanto move written over a fresh Pokémon whose high bits are 0)
     ld de, wPartyMon2PP
     ld bc, Mon2MovesAndPP
     call SetMovesAndPP
 	
 	; Set moves for the third Pokemon.
-    ld hl, wPartyMon3Moves + 2
+    ld hl, wPartyMon3Moves + 2 ; move-lo ok (a Kanto move written over a fresh Pokémon whose high bits are 0)
     ld de, wPartyMon3PP + 2
     ld bc, Mon3MovesAndPP
     call SetMovesAndPP
 	
 	; Set moves for the fourth Pokemon.
-    ld hl, wPartyMon4Moves
+    ld hl, wPartyMon4Moves ; move-lo ok (a Kanto move written over a fresh Pokémon whose high bits are 0)
     ld de, wPartyMon4PP
     ld bc, Mon4MovesAndPP
     call SetMovesAndPP
 	
 	; Set moves for the fifth Pokemon.
-    ld hl, wPartyMon5Moves
+    ld hl, wPartyMon5Moves ; move-lo ok (a Kanto move written over a fresh Pokémon whose high bits are 0)
     ld de, wPartyMon5PP
     ld bc, Mon5MovesAndPP
     call SetMovesAndPP
 
 	; Set moves for the sixth Pokemon.
-    ld hl, wPartyMon6Moves + 2
+    ld hl, wPartyMon6Moves + 2 ; move-lo ok (a Kanto move written over a fresh Pokémon whose high bits are 0)
     ld de, wPartyMon6PP + 2
 	ld bc, Mon6MovesAndPP
     call SetMovesAndPP

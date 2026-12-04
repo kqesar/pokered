@@ -9,7 +9,7 @@ LearnMove:
 	call CopyData
 
 DontAbandonLearning:
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the empty slot is a low byte of 0; the high bit is written at .next)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	ld a, [wWhichPokemon]
 	call AddNTimes
@@ -30,22 +30,38 @@ DontAbandonLearning:
 	push hl
 	push de
 	ld [wNamedObjectIndex], a
+	ld a, [wMoveSpare] ; GX 11.5: TryingToLearn left the high bit of the forgotten move here
+	ld [wMoveArgHi], a
+	xor a
+	ld [wMoveSpare], a
 	call GetMoveName
 	ld hl, OneTwoAndText
 	call PrintText
 	pop de
 	pop hl
 .next
+	push hl ; GX 11.5: the move to learn is wMoveNum and its high bit wMoveNumHi (byte 25 of the struct)
+	push de
+	ld a, l
+	sub e
+	ld c, a ; the slot
+	ld h, d
+	ld l, e
 	ld a, [wMoveNum]
-	ld [hl], a
+	ld e, a
+	ld a, [wMoveNumHi]
+	ld d, a
+	call SetStructMove9
+	pop de
+	pop hl
+	ld a, [wMoveNum]
 	ld bc, MON_PP - MON_MOVES
 	add hl, bc
 	push hl
 	push de
-	dec a
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	set_move_arg wMoveNumHi
+	ld a, [wMoveNum]
+	call MoveRowPointer
 	ld de, wBuffer
 	ld a, BANK(Moves)
 	call FarCopyData
@@ -63,6 +79,13 @@ DontAbandonLearning:
 	jp nz, PrintLearnedMove
 	ld h, d
 	ld l, e
+	push hl
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	and MOVE_HI_MASK
+	ld [wBattleMonMovesHi], a
+	pop hl
 	ld de, wBattleMonMoves
 	ld bc, NUM_MOVES
 	call CopyData
@@ -110,6 +133,12 @@ TryingToLearn:
 	ret c
 	ld bc, -NUM_MOVES
 	add hl, bc
+	push hl
+	ld bc, MON_BALL - MON_MOVES ; GX 11.5: FormatMovesString takes the high bits from wMovesHi
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
 	push hl
 	ld de, wMoves
 	ld bc, NUM_MOVES
@@ -163,14 +192,20 @@ TryingToLearn:
 	ld c, a
 	ld b, 0
 	add hl, bc
-	ld a, [hl]
-	push af
-	push bc
-	call IsMoveHM
-	pop bc
-	pop de
+	call GetStructSlotMove9 ; GX 11.5: de = the move of the chosen slot (hl, bc kept)
 	ld a, d
+	ld [wMoveSpare], a ; its high bit, for the caller's "forgot" text
+	and a
+	jr nz, .notHM ; a move of 256 and above is not an HM
+	push bc
+	push de
+	ld a, e
+	call IsMoveHM ; (it clobbers de)
+	pop de
+	pop bc
 	jr c, .hm
+.notHM
+	ld a, e
 	pop hl
 	add hl, bc
 	and a

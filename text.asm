@@ -281,3 +281,9 @@ INCLUDE "data/pokemon/dex_text_gx.asm"
 SECTION "Move Names", ROMX
 
 INCLUDE "data/moves/names.asm"
+
+
+; 11.5: the names of the moves $101 and above (GetMoveName sets wPredefBank itself: bank $2C is full)
+SECTION "New Move Names", ROMX
+
+INCLUDE "data/moves/new_names.asm"

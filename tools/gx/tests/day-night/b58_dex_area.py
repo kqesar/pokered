@@ -51,7 +51,8 @@ def locations(species):
         v = gx.r8("wBuffer", i)
         if v == 0xFF:
             return out
-        out.append(v)
+        if v != C("UNUSED_MAP_0B"):  # (the debug ROM's 256+ test map lists Kanto rows too: b114f_wild_fishing.py)
+            out.append(v)
     return out
 
 

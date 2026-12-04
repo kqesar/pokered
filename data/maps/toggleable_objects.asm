@@ -441,6 +441,11 @@ ToggleableObjectAppendedStates:
 	appended_toggle_object_state SILPH_CO_11F,       SILPHCO11F_JESSIE,       OFF, TOGGLE_SILPH_CO_11F_JESSIE
 	appended_toggle_object_state SILPH_CO_11F,       SILPHCO11F_JAMES,        OFF, TOGGLE_SILPH_CO_11F_JAMES
 	appended_toggle_object_state SILPH_CO_11F,       SILPHCO11F_MEOWTH,       OFF, TOGGLE_SILPH_CO_11F_MEOWTH
+; Yellow (docs/yellow.md): their own init event, EVENT_YELLOW_TOGGLES_INIT (the entries from FIRST_YELLOW_TOGGLE on)
+	appended_toggle_object_state VERMILION_CITY,     VERMILIONCITY_YELLOW,    OFF, TOGGLE_VERMILION_CITY_YELLOW
+	appended_toggle_object_state VERMILION_CITY,     VERMILIONCITY_FISHING_GURU, OFF, TOGGLE_VERMILION_CITY_FISHING_GURU
+	appended_toggle_object_state VERMILION_OLD_ROD_HOUSE, VERMILIONOLDRODHOUSE_FISHING_GURU, ON, TOGGLE_VERMILION_OLD_ROD_HOUSE_FISHING_GURU
+	appended_toggle_object_state INDIGO_PLATEAU,     INDIGOPLATEAU_YELLOW,    OFF, TOGGLE_INDIGO_PLATEAU_YELLOW
 
 	assert_table_length NUM_TOGGLEABLE_OBJECTS
 

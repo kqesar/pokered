@@ -203,6 +203,7 @@ def battle_types_unit(rng):
             base = gx.mon_addr(i)
             for k in range(S):
                 gx.set_mem(base + k, rng.randrange(256))
+            gx.set_mem(base + C("MON_SPECIES_HI"), 0)  # 11.4: the species' high byte
             gx.set_mem(base, C(name))
             gx.set_mem(base + 5, C(NEW[name][0]))
             gx.set_mem(base + 6, C(NEW[name][1]))
@@ -242,6 +243,7 @@ def enemy_types_unit(rng):
             base = gx.addr("wEnemyMons") + i * S
             for k in range(S):
                 gx.set_mem(base + k, rng.randrange(256))
+            gx.set_mem(base + C("MON_SPECIES_HI"), 0)  # 11.4: byte 26 is the species' high byte (0 for every received Pokémon, InitMonGXBytes)
             gx.set_mem(base, {2: C("CLEFAIRY"), 3: 0, 4: 0xFF}.get(i, species[i]))  # an egg keeps its real species in the struct
         rest = [read(gx, gx.addr("wEnemyMons") + i * S, S) for i in range(6)]
         gx.call("RefreshEnemyTypes")

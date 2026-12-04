@@ -5,7 +5,7 @@
 ; Returns a = that entry. Preserves bc, de, hl.
 IsPartyMonEgg::
 	push hl
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 	add l
 	ld l, a
 	ld a, [hl]
@@ -13,4 +13,4 @@ IsPartyMonEgg::
 	pop hl
 	ret
 
-	assert HIGH(wPartySpecies) == HIGH(wPartySpecies + PARTY_LENGTH) ; no carry in `add l`
+	assert HIGH(wPartySpecies) == HIGH(wPartySpecies + PARTY_LENGTH) ; no carry in `add l` ; species-lo ok (EGG test of the list)

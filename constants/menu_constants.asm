@@ -1,5 +1,7 @@
 DEF BAG_ITEM_CAPACITY EQU 20
 DEF PC_ITEM_CAPACITY  EQU 50
+; the PC item list in SRAM since save v6 (Lot 11.1): count, 50 (item, quantity) pairs, $FF; = the 102 bytes W1 freed in WRAM
+DEF GX_PC_ITEMS_SIZE  EQU PC_ITEM_CAPACITY * 2 + 2
 
 ; text box IDs
 	const_def 1
@@ -99,3 +101,9 @@ DEF FIRST_PARTY_MENU_TEXT_ID EQU const_value
 	const_def
 	const STATUS_SCREEN_STATS_BOX ; 0
 	const LEVEL_UP_STATS_BOX      ; 1
+
+; The Johto block of the save (Lot 11.6, docs/save-v6-plan.md): 256 bytes kept twice in SRAM bank 1 like the PC block. Offset 0 is the
+; format byte, which is what makes a block valid (never the checksum alone: 256 bytes of $ff have a right one); a new block holds 0
+; everywhere else.
+DEF GX_JOHTO_SIZE   EQU 256
+DEF GX_JOHTO_FORMAT EQU 1

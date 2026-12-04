@@ -29,7 +29,7 @@ def check(name, cond, detail=""):
 
 forms = {}
 src = (REPO / "data/pokemon/mega_forms.asm").read_text()
-for m in re.finditer(r"; (MEGA_\w+)\n\tdb (\w+), (\w+)\n\tdb\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+).*\n\tdb (\w+), (\w+)", src):
+for m in re.finditer(r"; (MEGA_\w+)\n\tdw (\w+)\n\tdb (\w+)\n\tdb\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+),\s+(\d+).*\n\tdb (\w+), (\w+)", src):
     forms[m.group(1)] = dict(species=m.group(2), stats=[int(m.group(i)) for i in range(4, 9)], types=(m.group(9), m.group(10)))
 
 
@@ -221,7 +221,7 @@ def sample_speech():
 bank, addr = gx.sym["EnemySendOutFirstMon"]
 gx.pb.hook_register(bank, addr, ace_first("SALAMENCE"), None)
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
-gx.w8("wCurOpponent", C("OPP_LANCE"))
+gx.set_opponent_trainer("LANCE")
 gx.w8("wTrainerNo", 2)                              # the rematch team
 assert gx.battle_menu(), "no trainer battle"
 gx.pb.hook_deregister(bank, addr)
@@ -282,7 +282,7 @@ gx.caption = "Post-game Champion: MEGA BLASTOISE"
 swapped.clear()
 speech.clear()
 gx.pb.hook_register(bank, addr, ace_first("BLASTOISE"), None)
-gx.w8("wCurOpponent", C("OPP_RIVAL3"))
+gx.set_opponent_trainer("RIVAL3")
 gx.w8("wTrainerNo", 4)                              # the rematch team of the Squirtle rival
 assert gx.battle_menu(), "no trainer battle"
 gx.pb.hook_deregister(bank, addr)

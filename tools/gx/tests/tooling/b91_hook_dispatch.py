@@ -401,12 +401,13 @@ check("guard: ...and links once the entry exists (all three ids)", ok_a and ok_l
 rel = GX("b91_hook_dispatch_release", debug=False, video=False)
 rel.tick(600)
 C = rel.const
-text = (REPO / "data/trainers/boss_natures.asm").read_text()
-m = re.search(r"^\tboss_natures BROCK, 2, ([A-Z, ]+?) ;", text, re.M)
-want = [0x80 | C(n.strip()) for n in m.group(1).split(",")]
+sys.path.insert(0, str(REPO / "tools/gx"))
+import trainer_tools as T
+brock2 = next(p for p in T.parse_parties((REPO / "data/trainers/parties.asm").read_text()) if (p["cls"], p["no"]) == ("BROCK", 2))
+want = [0x80 | C(m["nature"]) for m in brock2["mons"]]
 rel.watch("FindBossNature")
 rel.stack_paint()
-rel.call("ReadTrainer", on_start=lambda: (rel.w8("wCurOpponent", C("OPP_BROCK")), rel.w8("wTrainerNo", 2),
+rel.call("ReadTrainer", on_start=lambda: (rel.set_opponent_trainer("BROCK"), rel.w8("wTrainerNo", 2),
                                           rel.w8("wLinkState", 0)),
          on_return=lambda: rel.w8("wCurOpponent", 0))
 got = [rel.nature_byte(i, "enemy") & 0x9F for i in range(rel.r8("wEnemyPartyCount"))]  # (bits 5-6: the ability slot, B9.3)

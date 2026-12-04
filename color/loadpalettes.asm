@@ -16,6 +16,10 @@ LoadTilesetPalette:
 	xor a
 	ldh [rWBK], a
 	ld a, [wCurMapTileset] ; Located in wram bank 1
+	cp FIRST_JOHTO_TILESET ; GX 12.2: a Johto tileset takes OVERWORLD's set and map here (JohtoT1LoadPalettes overrides below)
+	jr c, .gxTileset
+	xor a
+.gxTileset
 IF DEF(_DEBUG)
 	ld b, a
 	ld a, [wCurRegion] ; GX 10.5b: bit 7 of the saved tileset id says "region 1" for the palette map below
@@ -122,7 +126,7 @@ ENDC
 	; Switch to wram bank 1 just to read wCurMap
 	xor a
 	ldh [rWBK], a
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (CELADON_MART_ROOF, in the bank 1 window)
 	ld b, a
 	ld a, 2
 	ldh [rWBK], a
@@ -172,6 +176,9 @@ ENDC
 	call z, LoadTownPalette
 	cp PLATEAU ; tileset 0 isn't the only outside tileset
 	call z, LoadTownPalette
+	ldh a, [rWBK] ; GX 12.2: a Johto tileset's own colours (the routine keeps this bank mapped)
+	ld d, a
+	farcall JohtoT1LoadPalettes
 
 	pop hl
 	pop de
@@ -186,7 +193,7 @@ LoadTownPalette:
 	ldh [rWBK], a
 
 	; Get the current map.
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, the roof index is shifted in region 1 just below
 IF DEF(_DEBUG)
 	ld c, a
 	ld a, [wCurRegion] ; GX 10.5b: region 1's roof colours follow Kanto's in RoofPalettes
@@ -243,7 +250,7 @@ ENDC
 	pop hl
 	pop de
 
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: Kanto-only, W2_TownMapLoaded is written and never read
 	ld [W2_TownMapLoaded], a
 
 	pop af

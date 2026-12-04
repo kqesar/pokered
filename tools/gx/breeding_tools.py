@@ -197,7 +197,8 @@ class Rom:
         return self.byte("BaseEggCycles", self.dex(idx) - 1)
 
     def egg_species(self, idx):
-        return self.byte("EggSpecies", self.dex(idx) - 1)
+        d = 2 * (self.dex(idx) - 1)  # 11.4: a table of words
+        return self.byte("EggSpecies", d) | self.byte("EggSpecies", d + 1) << 8
 
     def gender(self, idx, dvs):
         """'F', 'M' or None (genderless)."""

@@ -182,7 +182,7 @@ AbilityFrisk:
 	ld a, ABILITY_FRISK
 	call IvAnnounce
 	call .foeItem
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	call GetItemName
 	ld hl, AbilityFriskText
 	jp PrintText
@@ -198,10 +198,10 @@ AbilityFrisk:
 AbilityForewarn:
 	ldh a, [hWhoseTurn]
 	xor 1
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (the foe's slots are read through GetForeMove9, which skips the new moves)
 	and a
 	jr z, .gotMoves
-	ld hl, wEnemyMonMoves
+	ld hl, wEnemyMonMoves ; move-lo ok (the same)
 .gotMoves
 	ld b, NUM_MOVES
 	ld c, 0 ; the best score
@@ -210,7 +210,19 @@ AbilityForewarn:
 	ld a, [hli]
 	and a
 	jr z, .next
-	ld d, a
+	push hl
+	push bc
+	ld a, NUM_MOVES
+	sub b
+	ld c, a
+	call GetForeMoveHi ; GX 11.5: the moves of 256 and above are not rated (their effects are Lot 13's)
+	pop bc
+	pop hl
+	and a
+	jr nz, .next
+	dec hl
+	ld d, [hl]
+	inc hl
 	push hl
 	push bc
 	push de
@@ -247,15 +259,15 @@ AbilityForewarn:
 	ld a, ABILITY_FOREWARN
 	call IvAnnounce
 	pop af
-	ld [wNamedObjectIndex], a
-	call GetMoveName
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	call GetMoveName ; move-lo ok (a Kanto move: the new ones are not rated)
 	ld hl, AbilityForewarnText
 	jp PrintText
 
 ; d = a move number. Returns a = its score. Clobbers bc, de, hl.
 ForewarnScore:
 	ld a, d
-	cp COUNTER
+	cp COUNTER ; move-lo ok (ForewarnScore only sees Kanto moves)
 	ld a, 120
 	ret z
 	push de
@@ -303,10 +315,10 @@ AbilityAnticipation:
 	ld [wBuffer + 2], a
 	ldh a, [hWhoseTurn]
 	xor 1
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (the foe's slots are read through GetForeMove9, which skips the new moves)
 	and a
 	jr z, .gotMoves
-	ld hl, wEnemyMonMoves
+	ld hl, wEnemyMonMoves ; move-lo ok (the same)
 .gotMoves
 	ld b, NUM_MOVES
 .loop
@@ -315,7 +327,19 @@ AbilityAnticipation:
 	jr z, .next
 	push hl
 	push bc
-	ld d, a
+	ld a, NUM_MOVES
+	sub b
+	ld c, a
+	call GetForeMoveHi ; GX 11.5: the moves of 256 and above are not rated (Lot 13)
+	pop bc
+	pop hl
+	and a
+	jr nz, .next
+	dec hl
+	ld d, [hl]
+	inc hl
+	push hl
+	push bc
 	call AnticipationDanger
 	pop bc
 	pop hl
@@ -388,11 +412,11 @@ AbilityImposter:
 	ld a, ABILITY_IMPOSTER
 	call IvAnnounce
 ; the move animation of the TRANSFORM effect plays the move number of the buffer: it is set to TRANSFORM for the call
-	ld hl, wPlayerMoveNum
+	ld hl, wPlayerMoveNum ; move-lo ok (a pointer; the move row is exchanged whole)
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .gotMove
-	ld hl, wEnemyMoveNum
+	ld hl, wEnemyMoveNum ; move-lo ok (the same)
 .gotMove
 	ld a, [hl]
 	push af
@@ -450,7 +474,7 @@ AbilityEffectPreIV::
 	gxhook HOOK_ABILITY_PRE_STAGE_I
 	ret
 
-; MIROIR MAGIK: a reflectable move (MOVEFLAG_REFLECTABLE) aimed at its holder is sent back. The two move buffers are
+; MIROIR MAGIK: a reflectable move (MOVEFLAG_REFLECTABLE) aimed at its holder is sent back. The two move buffers are)
 ; exchanged, and the effect runs once more with the sides flipped and BIT_BATTLE_BOUNCING set, so it is never bounced
 ; twice; the original user is then the target. Its accuracy was rolled once (against the holder). Carry = bounced.
 MagicBounce:
@@ -471,8 +495,8 @@ MagicBounce:
 	ld a, ABILITY_MAGIC_BOUNCE
 	call IvAnnounceDefender
 	call IvMoveId
-	ld [wNamedObjectIndex], a
-	call GetMoveName
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	call GetMoveName ; move-lo ok (a Kanto move: the new ones are not rated)
 	ldh a, [hWhoseTurn]
 	xor 1
 	ld d, a
@@ -499,8 +523,8 @@ MagicBounce:
 
 ; Exchanges the move of the player (wPlayerMoveNum...) and the move of the enemy: Num, Effect, Power, Type, Accuracy, MaxPP.
 BounceSwapMoves:
-	ld hl, wPlayerMoveNum
-	ld de, wEnemyMoveNum
+	ld hl, wPlayerMoveNum ; move-lo ok (a pointer; the move row is exchanged whole)
+	ld de, wEnemyMoveNum ; move-lo ok (the same)
 	ld b, MOVE_LENGTH
 .loop
 	ld a, [de]
@@ -512,12 +536,18 @@ BounceSwapMoves:
 	inc de
 	dec b
 	jr nz, .loop
+	ld a, [wPlayerMoveNumHi] ; GX 11.5: the high bits go with the moves
+	ld hl, wEnemyMoveNumHi
+	ld b, [hl]
+	ld [hl], a
+	ld a, b
+	ld [wPlayerMoveNumHi], a
 	ret
 	ASSERT wPlayerMoveMaxPP - wPlayerMoveNum + 1 == MOVE_LENGTH
 	ASSERT wEnemyMoveMaxPP - wEnemyMoveNum + 1 == MOVE_LENGTH
 
 ; HOOK_ABILITY_AI: carry = the enemy's move (wEnemyMove*) is useless against the player: ATTRACTION that cannot work
-; (the same conditions as the move, under both rule sets), a reflectable move against MIROIR MAGIK, then stage I's rules.
+; (the same conditions as the move, under both rule sets), a reflectable move against MIROIR MAGIK, then stage I's rules.)
 ; Keeps all but a, f.
 AbilityAIIV::
 	push bc
@@ -545,6 +575,9 @@ AbilityAIIV::
 	call IvAbilityOfSide
 	cp ABILITY_MAGIC_BOUNCE
 	jr nz, .stageI
+	ld a, [wEnemyMoveNumHi]
+	and a
+	jr nz, .stageI ; a move of 256 and above has no flags (11.5)
 	ld a, [wEnemyMoveNum]
 	call IvMoveFlags
 	and MOVEFLAG_REFLECTABLE

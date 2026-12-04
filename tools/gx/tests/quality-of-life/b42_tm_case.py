@@ -167,11 +167,8 @@ for i, (it, qty) in enumerate(kept + [(0xFF, 0)]):
     gx.w8("wBagItems", it, 2 * i)
     gx.w8("wBagItems", qty, 2 * i + 1)
 gx.w8("wNumBagItems", len(kept))
-nbox = gx.r8("wNumBoxItems")
-gx.w8("wBoxItems", C("TM_CASE"), 2 * nbox)
-gx.w8("wBoxItems", 1, 2 * nbox + 1)
-gx.w8("wBoxItems", 0xFF, 2 * nbox + 2)
-gx.w8("wNumBoxItems", nbox + 1)
+pc_before = gx.pc_items()  # (the PC list is in SRAM since save v6)
+gx.set_pc_items(pc_before + [(C("TM_CASE"), 1)])
 gx.call("GiveItem", {"B": C("TM_REFLECT"), "C": 1})
 gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
@@ -183,8 +180,7 @@ for i, (it, qty) in enumerate(items + [(0xFF, 0)]):     # back in the bag
     gx.w8("wBagItems", it, 2 * i)
     gx.w8("wBagItems", qty, 2 * i + 1)
 gx.w8("wNumBagItems", len(items))
-gx.w8("wBoxItems", 0xFF, 2 * nbox)
-gx.w8("wNumBoxItems", nbox)
+gx.set_pc_items(pc_before)
 
 # ---------------------------------------------------------------- empty
 gx.caption = "Empty TM CASE"

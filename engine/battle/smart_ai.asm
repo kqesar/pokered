@@ -161,6 +161,12 @@ SmartAIRateMon:
 	ld [wSmartAIDefTypes], a
 	ld a, [wBattleMonType2]
 	ld [wSmartAIDefTypes + 1], a
+	push hl ; GX 11.5: the high bits of the four moves (byte 25) wait in wMovesHi
+	ld bc, MON_BALL
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
 	ld bc, MON_MOVES
 	add hl, bc
 	ld e, NUM_MOVES
@@ -170,11 +176,22 @@ SmartAIRateMon:
 	jr z, .movesDone
 	push hl
 	push de
-	ld [wSmartAIMove], a
-	dec a
-	ld hl, Moves + MOVE_POWER
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	ld [wSmartAIMove], a ; (8-bit: HiddenPowerSmartAIType compares it with HIDDEN_POWER, above the new moves' low bytes)
+	ld c, a
+	ld a, NUM_MOVES
+	sub e
+	call MoveHiMask
+	ld b, a
+	ld a, [wMovesHi]
+	and b
+	jr z, .gotHighBit
+	ld a, 1
+.gotHighBit
+	ld [wMoveArgHi], a
+	ld a, c
+	call MoveRowPointer
+	inc hl
+	inc hl ; MOVE_POWER
 	ld a, [hli] ; power
 	and a
 	jr z, .nextMove

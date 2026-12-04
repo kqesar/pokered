@@ -208,6 +208,7 @@ ItemUseBall:
 .canUseBall
 	xor a
 	ld [wCapturedMonSpecies], a
+	ld [wCapturedMonSpeciesHi], a ; GX 11.4 c
 	ld a, [wCurItem]
 	ld [wCaptureBall], a ; GX: the ball of the Pokémon, read by GetNewMonBall (B9.7)
 
@@ -249,9 +250,12 @@ ItemUseBall:
 .notOldManBattle
 ; If the player is fighting the ghost Marowak, set the value that indicates the
 ; Pokémon can't be caught and skip the capture calculations.
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (POKEMON_TOWER_6F)
 	cp POKEMON_TOWER_6F
 	jr nz, .catchFormula
+	ld a, [wEnemyMonSpecies2Hi]
+	and a
+	jr nz, .catchFormula ; GX 11.4 c: a species of 256 and above is never the restless soul
 	ld a, [wEnemyMonSpecies2]
 	cp RESTLESS_SOUL
 	ld b, $10 ; can't be caught value
@@ -570,6 +574,8 @@ ItemUseBall:
 	jr z, .notTransformed
 	ld a, DITTO
 	ld [wEnemyMonSpecies2], a
+	xor a
+	ld [wEnemyMonSpecies2Hi], a ; (11.4: a species word: $00:DITTO)
 	jr .skip6
 
 .notTransformed
@@ -586,11 +592,17 @@ ItemUseBall:
 .skip6
 	ld a, [wCurPartySpecies]
 	push af
+	ld a, [wCurPartySpeciesHi]
+	push af
 	ld a, [wEnemyMonSpecies2]
 	ld [wCurPartySpecies], a
+	ld a, [wEnemyMonSpecies2Hi]
+	ld [wCurPartySpeciesHi], a
 	ld a, [wEnemyMonLevel]
 	ld [wCurEnemyLevel], a
 	callfar LoadEnemyMonData
+	pop af
+	ld [wCurPartySpeciesHi], a
 	pop af
 	ld [wCurPartySpecies], a
 	pop hl
@@ -601,33 +613,33 @@ ItemUseBall:
 	ld [hld], a
 	pop af
 	ld [hl], a
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4: the species word of the capture (AddPartyMon, SendNewMonToBox)
+	ld [wCapturedMonSpeciesHi], a
+	ld [wCurPartySpeciesHi], a
+	ld [wPokedexNumHi], a ; (11.4 c: IndexToPokedex reads the species word there)
 	ld a, [wEnemyMonSpecies]
 	ld [wCapturedMonSpecies], a
 	ld [wCurPartySpecies], a
 	ld [wPokedexNum], a
 	ld a, [wBattleType]
 	dec a ; is this the old man battle?
-	jr z, .oldManCaughtMon ; if so, don't give the player the caught Pokémon
+	jp z, .oldManCaughtMon ; if so, don't give the player the caught Pokémon
 
 	ld hl, ItemUseBallText05
 	call PrintText
 	callfar GiveCatchExperience ; GX: experience for a capture
 
 ; Add the caught Pokémon to the Pokédex.
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
+	predef IndexToPokedex ; the number, a word
 	ld b, FLAG_TEST
 	ld hl, wPokedexOwned
-	predef FlagActionPredef
+	call DexFlagActionNum
 	ld a, c
 	push af
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
 	ld b, FLAG_SET
-	predef FlagActionPredef
+	call DexFlagActionNum
+	xor a
+	ld [wPokedexNumHi], a ; (11.4 e: the number's high byte)
 	pop af
 
 	and a ; was the Pokémon already in the Pokédex?
@@ -636,11 +648,15 @@ ItemUseBall:
 	ld hl, ItemUseBallText06
 	call PrintText
 	call ClearSprites
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4 c: the species word (ShowPokedexData takes it in the pair, and clears it)
+	ld [wPokedexNumHi], a
 	ld a, [wEnemyMonSpecies]
 	ld [wPokedexNum], a
 	predef ShowPokedexData
 
 .skipShowingPokedexData
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4 c: the Pokédex page clears wCurPartySpeciesHi, AddPartyMon and SendNewMonToBox read the word there
+	ld [wCurPartySpeciesHi], a
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH ; is party full?
 	jr z, .sendToBox
@@ -874,7 +890,7 @@ ItemUseEvoStone:
 	pop bc
 	jr c, .canceledItemUse
 	ld a, b
-	ld [wCurPartySpecies], a
+	ld [wCurPartySpecies], a ; species-lo ok (an item id: wCurItem shares the byte, the stone's id)
 	ld a, TRUE
 	ld [wForceEvolution], a
 	ld a, SFX_HEAL_AILMENT
@@ -1370,14 +1386,19 @@ ItemUseMedicine:
 	jp ReloadMapData
 .useVitamin
 	push hl
-	ld a, [hl]
+	push de ; (d is the party index the name lookup below needs)
+	call GetStructSpecies16 ; GX 11.4 (d): de = the species word of the struct (keeps hl and bc)
+	ld a, d
+	ld [wCurSpeciesHi], a ; (GetMonHeader below consumes it)
+	ld a, e
+	pop de
 	ld [wCurSpecies], a
-	ld [wPokedexNum], a
+	ld [wPokedexNum], a ; species-lo ok (a Rare Candy sets the word before LearnMoveFromLevelUp)
 	ld bc, MON_LEVEL
 	add hl, bc ; hl now points to level
 	ld a, [hl] ; a = level
 	ld [wCurEnemyLevel], a ; store level
-	call GetMonHeader
+	call GetMonHeader ; species-lo ok (wCurSpeciesHi is set from the struct above)
 	push de
 	ld a, d
 	ld hl, wPartyMonNicks
@@ -1575,7 +1596,7 @@ ItemUseMedicine:
 	ld a, [wUsedItemOnWhichPokemon]
 	ld [wWhichPokemon], a
 	ld d, a
-	ld a, [wCurSpecies]
+	ld a, [wCurSpecies] ; species-lo ok (the word is set from LoadMonData's pair before LearnMoveFromLevelUp)
 	ld [wPokedexNum], a
 	ld e, HAPPINESS_GAINLEVEL ; GX: happiness (batch 5)
 	callfar ChangeHappiness
@@ -1587,8 +1608,10 @@ ItemUseMedicine:
 	call WaitForTextScrollButtonPress
 	xor a ; PLAYER_PARTY_DATA
 	ld [wMonDataLocation], a
+	call CurPartyToPokedexNum ; GX 11.4 (d): LoadMonData set the species word of the mon
 	predef LearnMoveFromLevelUp
 	xor a
+	ld [wPokedexNumHi], a ; (the routine hands the word back)
 	ld [wForceEvolution], a
 	callfar TryEvolvingMon
 	ld a, $01
@@ -1679,9 +1702,21 @@ ItemUseEscapeRope:
 	ld a, [wIsInBattle]
 	and a
 	jr nz, .notUsable
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (AGATHAS_ROOM)
 	cp AGATHAS_ROOM
 	jr z, .notUsable
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 12.1: in region 1 the map's environment says where a rope or Dig works (Crystal's CAVE and DUNGEON)
+	dec a
+	jr nz, .kantoTilesets
+	call GetR1Environment
+	cp R1_ENV_CAVE
+	jr z, .usable
+	cp R1_ENV_DUNGEON
+	jr nz, .notUsable
+	jr .usable
+.kantoTilesets
+ENDC
 	ld a, [wCurMapTileset]
 	ld b, a
 	ld hl, EscapeRopeTilesets
@@ -1691,6 +1726,7 @@ ItemUseEscapeRope:
 	jr z, .notUsable
 	cp b
 	jr nz, .loop
+.usable
 	ld hl, wStatusFlags6
 	set BIT_FLY_WARP, [hl]
 	set BIT_ESCAPE_WARP, [hl]
@@ -1758,7 +1794,7 @@ ItemUseCardKey:
 	jp nz, ItemUseNotTime
 	ld hl, CardKeyTable3
 .next1
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (CardKeyTable)
 	ld b, a
 .loop
 	ld a, [hli]
@@ -1833,6 +1869,10 @@ ItemUseXStat:
 	ret
 .inBattle
 	ld hl, wPlayerMoveNum
+	ld a, [wPlayerMoveNumHi] ; GX 11.5: the animation lookup of the X item is the id below, not a move of 256 and above
+	push af
+	xor a
+	ld [wPlayerMoveNumHi], a
 	ld a, [hli]
 	push af ; save [wPlayerMoveNum]
 	ld a, [hl]
@@ -1843,7 +1883,7 @@ ItemUseXStat:
 	ld [hl], a ; store player move effect
 	call PrintItemUseTextAndRemoveItem
 	ld a, XSTATITEM_ANIM ; X stat item animation ID
-	ld [wPlayerMoveNum], a
+	ld [wPlayerMoveNum], a ; move-lo ok (XSTATITEM_ANIM, with wPlayerMoveNumHi cleared)
 	call LoadScreenTilesFromBuffer1 ; restore saved screen
 	call Delay3
 	xor a
@@ -1858,6 +1898,8 @@ ItemUseXStat:
 	ld [hld], a ; restore [wPlayerMoveEffect]
 	pop af
 	ld [hl], a ; restore [wPlayerMoveNum]
+	pop af
+	ld [wPlayerMoveNumHi], a
 	ret
 
 ItemUsePokeFlute:
@@ -1866,7 +1908,7 @@ ItemUsePokeFlute:
 	jr nz, .inBattle
 ; if not in battle
 	call ItemUseReloadOverworldData
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (ROUTE_12)
 	cp ROUTE_12
 	jr nz, .notRoute12
 	CheckEvent EVENT_BEAT_ROUTE12_SNORLAX
@@ -2023,7 +2065,7 @@ CoinCaseNumCoinsText:
 ItemUseOldRod:
 	call FishingInit
 	jp c, ItemUseNotTime
-	lb bc, 5, MAGIKARP
+	lb bc, 5, MAGIKARP ; species-lo ok (the Old Rod: MAGIKARP, bit 7 of the level byte is clear)
 	ld a, $1 ; set bite
 	jr RodResponse
 
@@ -2066,8 +2108,13 @@ RodResponse:
 	; if yes, store level and species data
 	ld a, 1
 	ld [wMoveMissed], a
-	ld a, b ; level
+	ld a, b ; level (bit 7: the high byte of the species, GX 11.4 f)
+	and $7f
 	ld [wCurEnemyLevel], a
+	ld a, b
+	rlca
+	and 1
+	ld [wCurOpponentHi], a
 	ld a, c ; species
 	ld [wCurOpponent], a
 
@@ -2179,20 +2226,20 @@ ItemUsePPRestore:
 	ld a, 0
 	ld [wPlayerMoveListIndex], a
 	jr nz, .chooseMon
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the slot is addressed; the high bits are read from byte 25 or wMovesHi)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call GetSelectedMoveOffset
 	push hl
-	ld a, [hl]
-	ld [wNamedObjectIndex], a
-	call GetMoveName
+	ld a, [wCurrentMenuItem]
+	ld c, a
+	call GetStructSlotMoveName ; GX 11.5: hl = the slot, c = its number
 	call CopyToStringBuffer
 	pop hl
 	ld a, [wPPRestoreItem]
 	cp ETHER
 	jr nc, .useEther ; if Ether or Max Ether
 ; use PP Up
-	ld bc, MON_PP - MON_MOVES
+	ld bc, MON_PP - MON_MOVES ; move-lo ok (a PP offset)
 	add hl, bc
 	ld a, [hl] ; move PP
 	cp 3 << 6 ; have 3 PP Ups already been used?
@@ -2243,10 +2290,10 @@ ItemUsePPRestore:
 	xor a ; PLAYER_PARTY_DATA
 	ld [wMonDataLocation], a
 	call GetMaxPP
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the slot is addressed; the high bits are read from byte 25 or wMovesHi)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call GetSelectedMoveOffset
-	ld bc, MON_PP - MON_MOVES
+	ld bc, MON_PP - MON_MOVES ; move-lo ok (a PP offset)
 	add hl, bc ; hl now points to move's PP
 	ld a, [wMaxPP]
 	ld b, a
@@ -2293,7 +2340,7 @@ ItemUsePPRestore:
 ; loop through each move and restore PP
 .elixirLoop
 	push bc
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the slot is addressed; the high bits are read from byte 25 or wMovesHi)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call GetSelectedMoveOffset
 	ld a, [hl]
@@ -2362,6 +2409,8 @@ ItemUseTMHM:
 	predef TMToMove ; get move ID from TM/HM ID
 	ld a, [wTempTMHM]
 	ld [wMoveNum], a
+	xor a
+	ld [wMoveNumHi], a ; the machines teach the 55 Kanto moves
 	call GetMoveName
 	call CopyToStringBuffer
 	pop af
@@ -2580,6 +2629,12 @@ RestoreBonusPP:
 	ld a, [wWhichPokemon]
 	call AddNTimes
 	push hl
+	ld bc, MON_BALL - MON_MOVES ; GX 11.5: LoadMovePPs takes the high bits from wMovesHi
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
+	push hl
 	ld de, wNormalMaxPPList - 1
 	predef LoadMovePPs ; loads the normal max PP of each of the pokemon's moves to wNormalMaxPPList
 	pop hl
@@ -2668,32 +2723,41 @@ AddBonusPP:
 GetMaxPP:
 	ld a, [wMonDataLocation]
 	and a
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the slot is addressed; the high bits are read from byte 25 or wMovesHi)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	jr z, .sourceWithMultipleMon
-	ld hl, wEnemyMon1Moves
+	ld hl, wEnemyMon1Moves ; move-lo ok (the same)
 	dec a
 	jr z, .sourceWithMultipleMon
-	ld hl, wBoxMon1Moves
+	ld hl, wBoxMon1Moves ; move-lo ok (the same)
 	ld bc, BOXMON_STRUCT_LENGTH
 	dec a
 	jr z, .sourceWithMultipleMon
-	ld hl, wDayCareMonMoves
+	ld hl, wDayCareMonMoves ; move-lo ok (the same)
 	dec a
 	jr z, .sourceWithOneMon
-	ld hl, wBattleMonMoves ; player's in-battle pokemon
+	ld hl, wBattleMonMoves ; player's in-battle pokemon ; move-lo ok (wBattleMonMovesHi (GetBattleMonMove9))
 .sourceWithOneMon
 	call GetSelectedMoveOffset2
 	jr .next
 .sourceWithMultipleMon
 	call GetSelectedMoveOffset
 .next
-	ld a, [hl]
-	dec a
+	ld a, [wCurrentMenuItem] ; GX 11.5: the move is its low byte at hl and its high bit (struct byte 25, or wBattleMonMovesHi)
+	ld c, a
+	ld a, [wMonDataLocation]
+	cp 4
+	jr nz, .structMove
+	call GetBattleMonMove9
+	jr .gotMove9
+.structMove
+	call GetStructSlotMove9
+.gotMove9
+	ld a, d
+	ld [wMoveArgHi], a
+	ld a, e
 	push hl
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	call MoveRowPointer
 	ld de, wMoveData
 	ld a, BANK(Moves)
 	call FarCopyData
@@ -2702,18 +2766,18 @@ GetMaxPP:
 	ld b, a ; b = normal max PP
 	pop hl
 	push bc
-	ld bc, MON_PP - MON_MOVES ; PP offset if not player's in-battle pokemon data
+	ld bc, MON_PP - MON_MOVES ; PP offset if not player's in-battle pokemon data ; move-lo ok (a PP offset)
 	ld a, [wMonDataLocation]
 	cp 4 ; player's in-battle pokemon?
 	jr nz, .addPPOffset
-	ld bc, wBattleMonPP - wBattleMonMoves ; PP offset if player's in-battle pokemon data
+	ld bc, wBattleMonPP - wBattleMonMoves ; PP offset if player's in-battle pokemon data ; move-lo ok (wBattleMonMovesHi (GetBattleMonMove9))
 .addPPOffset
 	add hl, bc
 	ld a, [hl] ; a = current PP
 	and PP_UP_MASK
 	pop bc
 	or b ; place normal max PP in 6 lower bits of a
-	ASSERT wMoveData + MOVE_PP + 1 == wPPUpCountAndMaxPP
+	ASSERT wMoveData + MOVE_PP + 1 == wPPUpCountAndMaxPP ; move-lo ok (the PP of the row MoveRowPointer found)
 	ld h, d
 	ld l, e
 	inc hl ; hl = wPPUpCountAndMaxPP
@@ -2824,9 +2888,9 @@ IsKeyItem_::
 	push af
 	ld hl, KeyItemFlags
 	ld de, wBuffer
-	ld bc, (NUM_ITEMS + NUM_FLOORS + 7) / 8 ; GX: 22 bytes since the held items (B9.3), the floors included
-	ASSERT (NUM_ITEMS + NUM_FLOORS + 7) / 8 <= 30, "KeyItemFlags must fit in wBuffer"
-	ASSERT FLOOR_B4F == NUM_ITEMS + NUM_FLOORS && FLOOR_B4F < HM01
+	ld bc, (HM01 - 1 + 7) / 8 ; GX: a bit for every number below HM01 (25 bytes since I1, 11.5)
+	ASSERT (HM01 - 1 + 7) / 8 <= 30, "KeyItemFlags must fit in wBuffer"
+	ASSERT NUM_ITEMS < HM01
 	call CopyData
 	pop af
 	dec a
@@ -2867,6 +2931,8 @@ SendNewMonToBox:
 	cp -1
 	jr nz, .shiftSpeciesLoop
 
+	ld a, [wCurPartySpeciesHi] ; GX 11.4: the species word (the growth rate of CalcExperience below is its header's)
+	ld [wCurSpeciesHi], a
 	call GetMonHeader
 	ld hl, wBoxMonOT
 	ld bc, NAME_LENGTH
@@ -3063,7 +3129,7 @@ ReadSuperRodData:
 ; return e = 2 if no fish on this map
 ; return e = 1 if a bite, bc = level,species
 ; return e = 0 if no bite
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SuperRodData, Johto fishing is Lot 14's, by fishing group)
 	ld de, 3 ; each fishing group is three bytes wide
 	ld hl, SuperRodData
 	call IsInArray
@@ -3151,12 +3217,26 @@ FindWildLocationsOfMon:
 	ld l, a
 	ld b, [hl] ; number of mons in the group
 .groupLoop
-	inc hl ; level
+	inc hl ; level (bit 7 = the high byte of the species)
+	ld a, [hl]
+	rlca
+	and 1
+	push af
 	inc hl
 	ld a, [wPokedexNum]
 	cp [hl]
+	jr nz, .noMatch
+	pop af
+	push af
+	push hl
+	ld hl, wPokedexNumHi
+	cp [hl]
+	pop hl
+	jr nz, .noMatch
 	ld a, c
-	call z, AddWildLocation
+	call AddWildLocation
+.noMatch
+	pop af
 	dec b
 	jr nz, .groupLoop
 	pop hl
@@ -3239,20 +3319,31 @@ CheckGrassForMon:
 	ret
 
 ; hl = a table of NUM_WILDMONS "level, species" in the wild data; c = the map.
-; Lists the map if the species of wPokedexNum is in the table. out: hl = the end of the table
+; Lists the map if the species word of wPokedexNum / wPokedexNumHi is in the table. out: hl = the end of the table
 CheckMapForMon:
 	ld b, NUM_WILDMONS
 .loop
-	inc hl ; level
+	call ReadWildByte ; the level (bit 7 = the high byte of the species)
+	rlca
+	and 1
+	push af
 	call ReadWildByte
 	push hl
 	ld hl, wPokedexNum
 	cp [hl]
 	pop hl
 	jr nz, .nextEntry
+	pop af
+	push af
+	push hl
+	ld hl, wPokedexNumHi
+	cp [hl]
+	pop hl
+	jr nz, .nextEntry
 	ld a, c
 	call AddWildLocation
 .nextEntry
+	pop af
 	dec b
 	jr nz, .loop
 	ret

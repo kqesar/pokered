@@ -715,16 +715,15 @@ def write_asm():
 # ------------------------------------------------------------------ review sheet
 
 def palette_colors(name):
-    """The species' 4 battle-palette colors (white, light, dark, black): what the icons had before
-    B6.9 (gen_follower_palettes.py compares with them)."""
-    txt = (ROOT / "data/pokemon/palettes.asm").read_text()
-    pals = re.findall(r"^\s*db (PAL_\w+)", txt.split("ELSE")[0], re.M)
-    rgb = {m[1]: [int(v) * 8 for v in m[0].replace(" ", "").split(",")]
-           for m in re.findall(r"RGB ([\d, ]+) ; (PAL_\w+)",
-                               (ROOT / "data/sgb/sgb_palettes.asm").read_text())}
-    d = [n for n, _ in dex_order()].index(name) + 1
-    p = rgb[pals[d]]
-    return {255: None, 170: tuple(p[3:6]), 85: tuple(p[6:9]), 0: (0, 0, 0)}
+    """The species' 4 battle-palette colors (white, light, dark, black), from data/pokemon/mon_colors.asm:
+    what the icons had before B6.9 (gen_follower_palettes.py compares with them)."""
+    ids = [l.split()[1] for l in (ROOT / "constants/pokemon_constants.asm").read_text().splitlines()
+           if l.strip().startswith("const ") and "; $" in l and l.split()[1] != "NO_MON"]
+    rows = [[int(v) * 8 for v in m.replace(" ", "").split(",")]
+            for m in re.findall(r"^\s*RGB ([\d, ]+);", (ROOT / "data/pokemon/mon_colors.asm").read_text(), re.M)]
+    norm = lambda s: re.sub(r"[\W_]", "", s.upper())
+    p = rows[[norm(i) for i in ids].index(norm(name))]
+    return {255: None, 170: tuple(p[0:3]), 85: tuple(p[3:6]), 0: (0, 0, 0)}
 
 
 def draw_grid(sheet, grid, colors, x0, y0, scale=4):

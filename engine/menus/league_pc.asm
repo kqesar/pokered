@@ -43,6 +43,8 @@ PKMNLeaguePC:
 	ldh [hTileAnimations], a
 	pop af
 	ld [wUpdateSpritesEnabled], a
+	xor a
+	ld [wHoFMonSpeciesHi], a
 	pop hl
 	res BIT_NO_TEXT_DELAY, [hl]
 	call GBPalWhiteOutWithDelay3
@@ -82,11 +84,16 @@ LeaguePCShowMon:
 	call ClearScreen
 	ld hl, wHallOfFame
 	ld a, [hli]
-	ld [wHoFMonSpecies], a
-	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
-	ld [wBattleMonSpecies2], a
-	ld [wWholeScreenPaletteMonSpecies], a
+	ld [wHoFMonSpecies], a ; species-lo ok (the high bytes are set below)
+	ld [wCurPartySpecies], a ; species-lo ok (idem)
+	ld [wCurSpecies], a ; species-lo ok (wCurSpeciesHi is set right before GetMonHeader)
+	ld [wBattleMonSpecies2], a ; species-lo ok (the high bytes are set below)
+	ld [wWholeScreenPaletteMonSpecies], a ; species-lo ok (idem)
+	ld a, [wHallOfFame + HOF_MON_SPECIES_HI] ; GX 11.4 f: the species word of the record (0 in every record of a v5 file)
+	ld [wHoFMonSpeciesHi], a
+	ld [wCurPartySpeciesHi], a
+	ld [wBattleMonSpecies2Hi], a
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [hli]
 	ld [wHoFMonLevel], a
 	ld de, wNameBuffer
@@ -96,6 +103,8 @@ LeaguePCShowMon:
 	ld c, 0
 	call RunPaletteCommand
 	hlcoord 12, 5
+	ld a, [wHoFMonSpeciesHi]
+	ld [wCurSpeciesHi], a ; (GetMonHeader consumes it)
 	call GetMonHeader
 	call LoadFrontSpriteByMonIndex
 	call GBPalNormal

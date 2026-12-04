@@ -32,13 +32,6 @@ SetPalRet:
 ; HAX: Custom functions squeezed in here
 ; Before, SetPal functions were here
 
-WaitForVBlank:
-	ldh a, [rSTAT]
-	and a, 3
-	dec a
-	jr nz, WaitForVBlank
- 	ret
-
 ; Palette commands are moved to the end of the bank (in color/color.asm)
 SetPalFunctions:
 ; entries correspond to SET_PAL_* constants
@@ -61,38 +54,79 @@ SetPalFunctions:
 	dw SetPal_NameEntry	   ; Name entry (partially replaces 08)
 	dw SetPal_BattleAfterBlack ; Like SetPal_Battle but specifically for clearing the black palettes
 
-; hl = palette table for the POKéMON SPRITES option (preserves af)
-GetMonsterPalettesTable:
-	push af
-	ld hl, MonsterPalettes
+; GX 11.3: a species has no PAL_* of its own in the GBC sprite style: PAL_MON is its base, and the
+; callers write the species' two colours over it (LoadMonColors, data/pokemon/mon_colors.asm).
+; The RED and YELLOW sprite styles keep the classic PAL_* of the 151 (MonsterPalettesGen1).
+; a = Pokédex number of a species (not 0) -> its PAL_*; a number past NUM_POKEMON (a new species, 11.4) has no classic palette
+GetSpeciesPaletteID:
+	ld e, a
 	ld a, [wOptions2]
 	and SPRITE_STYLE_MASK
-	jr z, .gotTable ; GBC sprite style: Gen 2 palettes
+	ld a, PAL_MON
+	ret z ; GBC sprite style
+	ld a, e
+	cp NUM_POKEMON + 1 ; species-lo ok (a Pokédex number below 256: the high byte took GetNewSpeciesPaletteID)
+	ld a, PAL_MON
+	ret nc
+	ld d, $00
 	ld hl, MonsterPalettesGen1
-.gotTable
-	pop af
+	add hl, de
+	ld a, [hl]
+	ret
+
+GetNewSpeciesPaletteID:
+	ld a, PAL_MON
 	ret
 
 ; HAXed to give trainers palettes independently
 ; Also skips the "transform" check, caller does that instead
 DeterminePaletteID:
 	cp EGG ; GX: the egg is no Pokédex species
-	ld [wPokedexNum], a
+	ld [wPokedexNum], a ; species-lo ok (wPokedexNumHi is set below)
 	jr nz, .notEgg
+	xor a
+	ld [wCurSpeciesHi], a ; (consumed on every path)
 	ld a, PAL_EGG
 	ret
 .notEgg
+	ld a, [wCurSpeciesHi] ; GX 11.4: the species argument is 16 bits (consumed)
+	ld [wPokedexNumHi], a
+	ld hl, wPokedexNum ; species-lo ok (or-ed with the high byte already in a: the word)
+	or [hl] ; the species word 0 is a trainer (or the player's back picture): no Pokédex lookup at all
+	ld hl, wCurSpeciesHi
+	ld [hl], 0 ; (keeps the flags)
+	jr z, .noSpecies
+	ld a, [wPokedexNumHi]
 	and a
+	jr nz, .convert ; 256 and above: IndexToPokedex reads no table
+	ld a, [wPokedexNum] ; species-lo ok (the high byte is 0)
+	cp NUM_POKEMON_INDEXES + 1 ; species-lo ok (the high byte is 0): never read PokedexOrder past its end
+	jp nc, GetNewSpeciesPaletteID
+.convert
 
 	push bc
 	predef IndexToPokedex ; turn Pokemon ID number into Pokedex number
 	pop bc
 
-	ld a, [wPokedexNum]
-	call GetMonsterPalettesTable
+	ld hl, wPokedexNumHi
+	ld a, [hl]
+	ld [hl], 0
 	and a
-	jr nz, .skipDexNumConversion ; Check if trainer?
+	jr nz, GetNewSpeciesPaletteID ; a number of 256 and above
+	ld a, [wPokedexNum] ; species-lo ok (the high byte was consumed above)
+	and a
+	jr z, .trainer ; a species with no Pokédex number (the ghost, a fossil)
+	jr GetSpeciesPaletteID
 
+.noSpecies
+	; GX 11.4: 10.0 sent the species 0 through IndexToPokedex, which reads PokedexOrder[255] ($D5, past its table), then read the
+	; palette table at $D5, past its end too. That luck gave PAL_PSYCHIC (GBC sprite style) or PAL_VERMILION (RED / YELLOW) to every
+	; trainer. The RED / YELLOW sprite styles keep PAL_VERMILION, now as a constant; the GBC style gets the class palettes.
+	ld a, [wOptions2]
+	and SPRITE_STYLE_MASK
+	ld a, PAL_VERMILION
+	ret nz
+.trainer
 IF GEN_2_GRAPHICS ; Trainers are given individualized palettes
 	; In link battle, don't rely in wTrainerClass (for some reason it's set to
 	; OPP_GARY, so ignore it)
@@ -102,6 +136,10 @@ IF GEN_2_GRAPHICS ; Trainers are given individualized palettes
 	ret z
 
 	ld a, [wTrainerClass] ; Get trainer ID
+	cp NUM_TRAINERS + 1 ; never read past TrainerPalettes (a stale or glitched class)
+	ld a, PAL_HERO
+	ret nc
+	ld a, [wTrainerClass]
 	ld hl, TrainerPalettes
 ELSE
 	; Trainers are given a single palette (PAL_MEWMON)
@@ -113,18 +151,19 @@ ELSE
 	ret z
 
 	ld a, e
+	ld hl, MonsterPalettesGen1
 ENDC
 
-.skipDexNumConversion
 	ld e, a
 	ld d, $00
 	add hl, de
 	ld a, [hl]
 	ret
-	
 
 ; GX follower Pokémon: [wFollowerPalette] = PAL_* of the lead party mon
 StoreFollowerPaletteID::
+	ld a, [wPartyMon1 + MON_SPECIES_HI] ; GX 11.4 g: the lead's species word (an egg: DeterminePaletteID takes EGG first)
+	ld [wCurSpeciesHi], a
 	ld a, [wPartySpecies]
 	call DeterminePaletteID
 	ld [wFollowerPalette], a
@@ -133,32 +172,53 @@ StoreFollowerPaletteID::
 DetermineBackSpritePaletteID:
 	cp EGG ; GX: the hatching scene shows an egg alone on the screen (B6.7)
 	jr nz, .notEgg
+	xor a
+	ld [wCurSpeciesHi], a ; (consumed on every path)
 	ld a, PAL_EGG
 	ret
 .notEgg
-	ld [wPokedexNum], a
+	ld [wPokedexNum], a ; species-lo ok (wPokedexNumHi is set below)
+	ld a, [wCurSpeciesHi] ; GX 11.4: the species argument is 16 bits (consumed)
+	ld [wPokedexNumHi], a
+	ld hl, wPokedexNum ; species-lo ok (or-ed with the high byte already in a: the word)
+	or [hl] ; the species word 0 is the player: no Pokédex lookup (see DeterminePaletteID)
+	ld hl, wCurSpeciesHi
+	ld [hl], 0 ; (keeps the flags)
+	jr z, .player
+	ld a, [wPokedexNumHi]
 	and a
+	jr nz, .convert ; 256 and above: IndexToPokedex reads no table
+	ld a, [wPokedexNum] ; species-lo ok (the high byte is 0)
+	cp NUM_POKEMON_INDEXES + 1 ; species-lo ok (the high byte is 0): never read PokedexOrder past its end
+	jp nc, GetNewSpeciesPaletteID
+.convert
 
 	push bc
 	predef IndexToPokedex ; turn Pokemon ID number into Pokedex number
 	pop bc
 
-	ld a, [wPokedexNum]
-	call GetMonsterPalettesTable
+	ld hl, wPokedexNumHi
+	ld a, [hl]
+	ld [hl], 0
 	and a
-	jr nz, .getPaletteID ; Check if trainer?
+	jp nz, GetNewSpeciesPaletteID ; a number of 256 and above
+	ld a, [wPokedexNum] ; species-lo ok (the high byte was consumed above)
+	and a
+	jp nz, GetSpeciesPaletteID ; a species with no Pokédex number is the player too
 
 IF GEN_2_GRAPHICS
+	jr .hero
+.player
+	ld a, [wOptions2]
+	and SPRITE_STYLE_MASK
+	ld a, PAL_VERMILION ; the RED / YELLOW sprite styles: what 10.0 showed (see DeterminePaletteID)
+	ret nz
+.hero
 	ld a, PAL_HERO
 ELSE
+.player
 	ld a, PAL_REDMON
 ENDC
-	ret
-.getPaletteID
-	ld e, a
-	ld d, $00
-	add hl, de
-	ld a, [hl]
 	ret
 
 
@@ -284,35 +344,6 @@ LoadSGB:
 
 SECTION "PrepareSuperNintendoVRAMTransfer", ROMX
 
-PrepareSuperNintendoVRAMTransfer:
-	ld hl, .packetPointers
-	ld c, 9
-.loop
-	push bc
-	ld a, [hli]
-	push hl
-	ld h, [hl]
-	ld l, a
-	call SendSGBPacket
-	pop hl
-	inc hl
-	pop bc
-	dec c
-	jr nz, .loop
-	ret
-
-.packetPointers
-; Only the first packet is needed.
-	dw MaskEnFreezePacket
-	dw DataSndPacket1
-	dw DataSndPacket2
-	dw DataSndPacket3
-	dw DataSndPacket4
-	dw DataSndPacket5
-	dw DataSndPacket6
-	dw DataSndPacket7
-	dw DataSndPacket8
-
 CheckSGB:
 ; Returns whether the game is running on an SGB in carry.
 	ld hl, MltReq2Packet
@@ -370,45 +401,6 @@ SendMltReq1Packet:
 	call SendSGBPacket
 	jp Wait7000
 
-CopyGfxToSuperNintendoVRAM:
-	di
-	push de
-	call DisableLCD
-	ld a, $e4
-	ldh [rBGP], a
-	ld de, vChars1
-	ld a, [wCopyingSGBTileData]
-	and a
-	jr z, .notCopyingTileData
-	call CopySGBBorderTiles
-	jr .next
-.notCopyingTileData
-	ld bc, 256 tiles
-	call CopyData
-.next
-	ld hl, vBGMap0
-	ld de, TILEMAP_WIDTH - SCREEN_WIDTH
-	ld a, $80
-	ld c, (256 + SCREEN_WIDTH - 1) / SCREEN_WIDTH ; enough rows to fit 256 tiles
-.loop
-	ld b, SCREEN_WIDTH
-.innerLoop
-	ld [hli], a
-	inc a
-	dec b
-	jr nz, .innerLoop
-	add hl, de
-	dec c
-	jr nz, .loop
-	ld a, LCDC_DEFAULT
-	ldh [rLCDC], a
-	pop hl
-	call SendSGBPacket
-	xor a
-	ldh [rBGP], a
-	ei
-	ret
-
 Wait7000:
 ; Each loop takes 9 cycles so this routine actually waits 63000 cycles.
 	ld de, 7000
@@ -420,76 +412,6 @@ Wait7000:
 	ld a, d
 	or e
 	jr nz, .loop
-	ret
-
-SendSGBPackets:
-	ld a, [wOnCGB]
-	and a
-	jr z, .notCGB
-	push de
-	call InitCGBPalettes
-	pop hl
-	call EmptyFunc3
-	ret
-.notCGB
-	push de
-	call SendSGBPacket
-	pop hl
-	jp SendSGBPacket
-
-InitCGBPalettes:
-	ld a, $80 ; index 0 with auto-increment
-	ldh [rBGPI], a
-	inc hl
-	ld c, $20
-.loop
-	ld a, [hli]
-	inc hl
-	add a
-	add a
-	add a
-	ld de, SuperPalettes
-	add e
-	jr nc, .noCarry
-	inc d
-.noCarry
-	ld a, [de]
-	ldh [rBGPD], a
-	dec c
-	jr nz, .loop
-	ret
-
-EmptyFunc3:
-	ret
-
-CopySGBBorderTiles:
-; SGB tile data is stored in a 4BPP planar format.
-; Each tile is 32 bytes. The first 16 bytes contain bit planes 1 and 2, while
-; the second 16 bytes contain bit planes 3 and 4.
-; This function converts 2BPP planar data into this format by mapping
-; 2BPP colors 0-3 to 4BPP colors 0-3. 4BPP colors 4-15 are not used.
-	ld b, 128
-.tileLoop
-; Copy bit planes 1 and 2 of the tile data.
-	ld c, TILE_SIZE
-.copyLoop
-	ld a, [hli]
-	ld [de], a
-	inc de
-	dec c
-	jr nz, .copyLoop
-
-; Zero bit planes 3 and 4.
-	ld c, 16
-	xor a
-.zeroLoop
-	ld [de], a
-	inc de
-	dec c
-	jr nz, .zeroLoop
-
-	dec b
-	jr nz, .tileLoop
 	ret
 
 INCLUDE "data/sgb/sgb_packets.asm"

@@ -198,7 +198,12 @@ BaseGender::
 	db GENDER_UNKNOWN ; porygon-z
 	db GENDER_F12_5   ; sylveon
 	db GENDER_F50     ; annihilape
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	db GENDER_F12_5 ; TEST_MON_1 (clone of BULBASAUR)
+	db GENDER_F12_5 ; TEST_MON_2 (clone of CHARIZARD)
+	db GENDER_UNKNOWN ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS
 
 ; group 1 in the high nibble, group 2 in the low one (the same twice when there is one)
 BaseEggGroups::
@@ -396,7 +401,12 @@ BaseEggGroups::
 	dn EGG_MINERAL, EGG_MINERAL ; porygon-z
 	dn EGG_GROUND, EGG_GROUND ; sylveon
 	dn EGG_GROUND, EGG_GROUND ; annihilape
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	dn EGG_MONSTER, EGG_PLANT ; TEST_MON_1 (clone of BULBASAUR)
+	dn EGG_MONSTER, EGG_DRAGON ; TEST_MON_2 (clone of CHARIZARD)
+	dn EGG_NONE, EGG_NONE ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS
 
 ; one cycle is 256 steps
 BaseEggCycles::
@@ -594,205 +604,215 @@ BaseEggCycles::
 	db  20 ; porygon-z
 	db  35 ; sylveon
 	db  20 ; annihilape
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	db  20 ; TEST_MON_1 (clone of BULBASAUR)
+	db  20 ; TEST_MON_2 (clone of CHARIZARD)
+	db 120 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS
 
-; species index of the egg (lowest stage), 0 if the species does not breed
+; species id (a word since 11.4) of the egg (lowest stage), 0 if the species does not breed
 EggSpecies::
-	table_width 1
-	db BULBASAUR  ; bulbasaur
-	db BULBASAUR  ; ivysaur
-	db BULBASAUR  ; venusaur
-	db CHARMANDER ; charmander
-	db CHARMANDER ; charmeleon
-	db CHARMANDER ; charizard
-	db SQUIRTLE   ; squirtle
-	db SQUIRTLE   ; wartortle
-	db SQUIRTLE   ; blastoise
-	db CATERPIE   ; caterpie
-	db CATERPIE   ; metapod
-	db CATERPIE   ; butterfree
-	db WEEDLE     ; weedle
-	db WEEDLE     ; kakuna
-	db WEEDLE     ; beedrill
-	db PIDGEY     ; pidgey
-	db PIDGEY     ; pidgeotto
-	db PIDGEY     ; pidgeot
-	db RATTATA    ; rattata
-	db RATTATA    ; raticate
-	db SPEAROW    ; spearow
-	db SPEAROW    ; fearow
-	db EKANS      ; ekans
-	db EKANS      ; arbok
-	db PICHU      ; pikachu
-	db PICHU      ; raichu
-	db SANDSHREW  ; sandshrew
-	db SANDSHREW  ; sandslash
-	db NIDORAN_F  ; nidoran-f
-	db 0          ; nidorina
-	db 0          ; nidoqueen
-	db NIDORAN_M  ; nidoran-m
-	db NIDORAN_M  ; nidorino
-	db NIDORAN_M  ; nidoking
-	db CLEFFA     ; clefairy
-	db CLEFFA     ; clefable
-	db VULPIX     ; vulpix
-	db VULPIX     ; ninetales
-	db IGGLYBUFF  ; jigglypuff
-	db IGGLYBUFF  ; wigglytuff
-	db ZUBAT      ; zubat
-	db ZUBAT      ; golbat
-	db ODDISH     ; oddish
-	db ODDISH     ; gloom
-	db ODDISH     ; vileplume
-	db PARAS      ; paras
-	db PARAS      ; parasect
-	db VENONAT    ; venonat
-	db VENONAT    ; venomoth
-	db DIGLETT    ; diglett
-	db DIGLETT    ; dugtrio
-	db MEOWTH     ; meowth
-	db MEOWTH     ; persian
-	db PSYDUCK    ; psyduck
-	db PSYDUCK    ; golduck
-	db MANKEY     ; mankey
-	db MANKEY     ; primeape
-	db GROWLITHE  ; growlithe
-	db GROWLITHE  ; arcanine
-	db POLIWAG    ; poliwag
-	db POLIWAG    ; poliwhirl
-	db POLIWAG    ; poliwrath
-	db ABRA       ; abra
-	db ABRA       ; kadabra
-	db ABRA       ; alakazam
-	db MACHOP     ; machop
-	db MACHOP     ; machoke
-	db MACHOP     ; machamp
-	db BELLSPROUT ; bellsprout
-	db BELLSPROUT ; weepinbell
-	db BELLSPROUT ; victreebel
-	db TENTACOOL  ; tentacool
-	db TENTACOOL  ; tentacruel
-	db GEODUDE    ; geodude
-	db GEODUDE    ; graveler
-	db GEODUDE    ; golem
-	db PONYTA     ; ponyta
-	db PONYTA     ; rapidash
-	db SLOWPOKE   ; slowpoke
-	db SLOWPOKE   ; slowbro
-	db MAGNEMITE  ; magnemite
-	db MAGNEMITE  ; magneton
-	db FARFETCHD  ; farfetchd
-	db DODUO      ; doduo
-	db DODUO      ; dodrio
-	db SEEL       ; seel
-	db SEEL       ; dewgong
-	db GRIMER     ; grimer
-	db GRIMER     ; muk
-	db SHELLDER   ; shellder
-	db SHELLDER   ; cloyster
-	db GASTLY     ; gastly
-	db GASTLY     ; haunter
-	db GASTLY     ; gengar
-	db ONIX       ; onix
-	db DROWZEE    ; drowzee
-	db DROWZEE    ; hypno
-	db KRABBY     ; krabby
-	db KRABBY     ; kingler
-	db VOLTORB    ; voltorb
-	db VOLTORB    ; electrode
-	db EXEGGCUTE  ; exeggcute
-	db EXEGGCUTE  ; exeggutor
-	db CUBONE     ; cubone
-	db CUBONE     ; marowak
-	db TYROGUE    ; hitmonlee
-	db TYROGUE    ; hitmonchan
-	db LICKITUNG  ; lickitung
-	db KOFFING    ; koffing
-	db KOFFING    ; weezing
-	db RHYHORN    ; rhyhorn
-	db RHYHORN    ; rhydon
-	db HAPPINY    ; chansey
-	db TANGELA    ; tangela
-	db KANGASKHAN ; kangaskhan
-	db HORSEA     ; horsea
-	db HORSEA     ; seadra
-	db GOLDEEN    ; goldeen
-	db GOLDEEN    ; seaking
-	db STARYU     ; staryu
-	db STARYU     ; starmie
-	db MIME_JR    ; mr-mime
-	db SCYTHER    ; scyther
-	db SMOOCHUM   ; jynx
-	db ELEKID     ; electabuzz
-	db MAGBY      ; magmar
-	db PINSIR     ; pinsir
-	db TAUROS     ; tauros
-	db MAGIKARP   ; magikarp
-	db MAGIKARP   ; gyarados
-	db LAPRAS     ; lapras
-	db 0          ; ditto
-	db EEVEE      ; eevee
-	db EEVEE      ; vaporeon
-	db EEVEE      ; jolteon
-	db EEVEE      ; flareon
-	db PORYGON    ; porygon
-	db OMANYTE    ; omanyte
-	db OMANYTE    ; omastar
-	db KABUTO     ; kabuto
-	db KABUTO     ; kabutops
-	db AERODACTYL ; aerodactyl
-	db MUNCHLAX   ; snorlax
-	db 0          ; articuno
-	db 0          ; zapdos
-	db 0          ; moltres
-	db DRATINI    ; dratini
-	db DRATINI    ; dragonair
-	db DRATINI    ; dragonite
-	db 0          ; mewtwo
-	db 0          ; mew
-	db ONIX       ; steelix
-	db 0          ; pichu
-	db 0          ; cleffa
-	db 0          ; igglybuff
-	db ZUBAT      ; crobat
-	db ODDISH     ; bellossom
-	db POLIWAG    ; politoed
-	db EEVEE      ; espeon
-	db EEVEE      ; umbreon
-	db SLOWPOKE   ; slowking
-	db SCYTHER    ; scizor
-	db HORSEA     ; kingdra
-	db PORYGON    ; porygon2
-	db 0          ; tyrogue
-	db TYROGUE    ; hitmontop
-	db 0          ; smoochum
-	db 0          ; elekid
-	db 0          ; magby
-	db HAPPINY    ; blissey
-	db LARVITAR   ; larvitar
-	db LARVITAR   ; pupitar
-	db LARVITAR   ; tyranitar
-	db ARON       ; aron
-	db ARON       ; lairon
-	db ARON       ; aggron
-	db BAGON      ; bagon
-	db BAGON      ; shelgon
-	db BAGON      ; salamence
-	db 0          ; mime-jr
-	db 0          ; happiny
-	db 0          ; munchlax
-	db MAGNEMITE  ; magnezone
-	db LICKITUNG  ; lickilicky
-	db RHYHORN    ; rhyperior
-	db TANGELA    ; tangrowth
-	db ELEKID     ; electivire
-	db MAGBY      ; magmortar
-	db EEVEE      ; leafeon
-	db EEVEE      ; glaceon
-	db PORYGON    ; porygon-z
-	db EEVEE      ; sylveon
-	db MANKEY     ; annihilape
-	assert_table_length NUM_POKEMON
+	table_width 2
+	dw BULBASAUR  ; bulbasaur
+	dw BULBASAUR  ; ivysaur
+	dw BULBASAUR  ; venusaur
+	dw CHARMANDER ; charmander
+	dw CHARMANDER ; charmeleon
+	dw CHARMANDER ; charizard
+	dw SQUIRTLE   ; squirtle
+	dw SQUIRTLE   ; wartortle
+	dw SQUIRTLE   ; blastoise
+	dw CATERPIE   ; caterpie
+	dw CATERPIE   ; metapod
+	dw CATERPIE   ; butterfree
+	dw WEEDLE     ; weedle
+	dw WEEDLE     ; kakuna
+	dw WEEDLE     ; beedrill
+	dw PIDGEY     ; pidgey
+	dw PIDGEY     ; pidgeotto
+	dw PIDGEY     ; pidgeot
+	dw RATTATA    ; rattata
+	dw RATTATA    ; raticate
+	dw SPEAROW    ; spearow
+	dw SPEAROW    ; fearow
+	dw EKANS      ; ekans
+	dw EKANS      ; arbok
+	dw PICHU      ; pikachu
+	dw PICHU      ; raichu
+	dw SANDSHREW  ; sandshrew
+	dw SANDSHREW  ; sandslash
+	dw NIDORAN_F  ; nidoran-f
+	dw 0          ; nidorina
+	dw 0          ; nidoqueen
+	dw NIDORAN_M  ; nidoran-m
+	dw NIDORAN_M  ; nidorino
+	dw NIDORAN_M  ; nidoking
+	dw CLEFFA     ; clefairy
+	dw CLEFFA     ; clefable
+	dw VULPIX     ; vulpix
+	dw VULPIX     ; ninetales
+	dw IGGLYBUFF  ; jigglypuff
+	dw IGGLYBUFF  ; wigglytuff
+	dw ZUBAT      ; zubat
+	dw ZUBAT      ; golbat
+	dw ODDISH     ; oddish
+	dw ODDISH     ; gloom
+	dw ODDISH     ; vileplume
+	dw PARAS      ; paras
+	dw PARAS      ; parasect
+	dw VENONAT    ; venonat
+	dw VENONAT    ; venomoth
+	dw DIGLETT    ; diglett
+	dw DIGLETT    ; dugtrio
+	dw MEOWTH     ; meowth
+	dw MEOWTH     ; persian
+	dw PSYDUCK    ; psyduck
+	dw PSYDUCK    ; golduck
+	dw MANKEY     ; mankey
+	dw MANKEY     ; primeape
+	dw GROWLITHE  ; growlithe
+	dw GROWLITHE  ; arcanine
+	dw POLIWAG    ; poliwag
+	dw POLIWAG    ; poliwhirl
+	dw POLIWAG    ; poliwrath
+	dw ABRA       ; abra
+	dw ABRA       ; kadabra
+	dw ABRA       ; alakazam
+	dw MACHOP     ; machop
+	dw MACHOP     ; machoke
+	dw MACHOP     ; machamp
+	dw BELLSPROUT ; bellsprout
+	dw BELLSPROUT ; weepinbell
+	dw BELLSPROUT ; victreebel
+	dw TENTACOOL  ; tentacool
+	dw TENTACOOL  ; tentacruel
+	dw GEODUDE    ; geodude
+	dw GEODUDE    ; graveler
+	dw GEODUDE    ; golem
+	dw PONYTA     ; ponyta
+	dw PONYTA     ; rapidash
+	dw SLOWPOKE   ; slowpoke
+	dw SLOWPOKE   ; slowbro
+	dw MAGNEMITE  ; magnemite
+	dw MAGNEMITE  ; magneton
+	dw FARFETCHD  ; farfetchd
+	dw DODUO      ; doduo
+	dw DODUO      ; dodrio
+	dw SEEL       ; seel
+	dw SEEL       ; dewgong
+	dw GRIMER     ; grimer
+	dw GRIMER     ; muk
+	dw SHELLDER   ; shellder
+	dw SHELLDER   ; cloyster
+	dw GASTLY     ; gastly
+	dw GASTLY     ; haunter
+	dw GASTLY     ; gengar
+	dw ONIX       ; onix
+	dw DROWZEE    ; drowzee
+	dw DROWZEE    ; hypno
+	dw KRABBY     ; krabby
+	dw KRABBY     ; kingler
+	dw VOLTORB    ; voltorb
+	dw VOLTORB    ; electrode
+	dw EXEGGCUTE  ; exeggcute
+	dw EXEGGCUTE  ; exeggutor
+	dw CUBONE     ; cubone
+	dw CUBONE     ; marowak
+	dw TYROGUE    ; hitmonlee
+	dw TYROGUE    ; hitmonchan
+	dw LICKITUNG  ; lickitung
+	dw KOFFING    ; koffing
+	dw KOFFING    ; weezing
+	dw RHYHORN    ; rhyhorn
+	dw RHYHORN    ; rhydon
+	dw HAPPINY    ; chansey
+	dw TANGELA    ; tangela
+	dw KANGASKHAN ; kangaskhan
+	dw HORSEA     ; horsea
+	dw HORSEA     ; seadra
+	dw GOLDEEN    ; goldeen
+	dw GOLDEEN    ; seaking
+	dw STARYU     ; staryu
+	dw STARYU     ; starmie
+	dw MIME_JR    ; mr-mime
+	dw SCYTHER    ; scyther
+	dw SMOOCHUM   ; jynx
+	dw ELEKID     ; electabuzz
+	dw MAGBY      ; magmar
+	dw PINSIR     ; pinsir
+	dw TAUROS     ; tauros
+	dw MAGIKARP   ; magikarp
+	dw MAGIKARP   ; gyarados
+	dw LAPRAS     ; lapras
+	dw 0          ; ditto
+	dw EEVEE      ; eevee
+	dw EEVEE      ; vaporeon
+	dw EEVEE      ; jolteon
+	dw EEVEE      ; flareon
+	dw PORYGON    ; porygon
+	dw OMANYTE    ; omanyte
+	dw OMANYTE    ; omastar
+	dw KABUTO     ; kabuto
+	dw KABUTO     ; kabutops
+	dw AERODACTYL ; aerodactyl
+	dw MUNCHLAX   ; snorlax
+	dw 0          ; articuno
+	dw 0          ; zapdos
+	dw 0          ; moltres
+	dw DRATINI    ; dratini
+	dw DRATINI    ; dragonair
+	dw DRATINI    ; dragonite
+	dw 0          ; mewtwo
+	dw 0          ; mew
+	dw ONIX       ; steelix
+	dw 0          ; pichu
+	dw 0          ; cleffa
+	dw 0          ; igglybuff
+	dw ZUBAT      ; crobat
+	dw ODDISH     ; bellossom
+	dw POLIWAG    ; politoed
+	dw EEVEE      ; espeon
+	dw EEVEE      ; umbreon
+	dw SLOWPOKE   ; slowking
+	dw SCYTHER    ; scizor
+	dw HORSEA     ; kingdra
+	dw PORYGON    ; porygon2
+	dw 0          ; tyrogue
+	dw TYROGUE    ; hitmontop
+	dw 0          ; smoochum
+	dw 0          ; elekid
+	dw 0          ; magby
+	dw HAPPINY    ; blissey
+	dw LARVITAR   ; larvitar
+	dw LARVITAR   ; pupitar
+	dw LARVITAR   ; tyranitar
+	dw ARON       ; aron
+	dw ARON       ; lairon
+	dw ARON       ; aggron
+	dw BAGON      ; bagon
+	dw BAGON      ; shelgon
+	dw BAGON      ; salamence
+	dw 0          ; mime-jr
+	dw 0          ; happiny
+	dw 0          ; munchlax
+	dw MAGNEMITE  ; magnezone
+	dw LICKITUNG  ; lickilicky
+	dw RHYHORN    ; rhyperior
+	dw TANGELA    ; tangrowth
+	dw ELEKID     ; electivire
+	dw MAGBY      ; magmortar
+	dw EEVEE      ; leafeon
+	dw EEVEE      ; glaceon
+	dw PORYGON    ; porygon-z
+	dw EEVEE      ; sylveon
+	dw MANKEY     ; annihilape
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	dw BULBASAUR ; TEST_MON_1 (clone of BULBASAUR)
+	dw CHARMANDER ; TEST_MON_2 (clone of CHARIZARD)
+	dw 0 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS
 
 ; db move..., -1: moves a father passes down (only those the ROM has)
 EggMovePointers::
@@ -990,7 +1010,12 @@ EggMovePointers::
 	dw NoEggMoves           ; porygon-z
 	dw NoEggMoves           ; sylveon
 	dw NoEggMoves           ; annihilape
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	dw BulbasaurEggMoves ; TEST_MON_1 (clone of BULBASAUR)
+	dw NoEggMoves ; TEST_MON_2 (clone of CHARIZARD)
+	dw NoEggMoves ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS
 
 NoEggMoves:
 	db -1

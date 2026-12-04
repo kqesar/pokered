@@ -8,8 +8,7 @@ AskName:
 	ld b, 4
 	ld c, 11
 	call z, ClearScreenArea ; only if in wild battle
-	ld a, [wCurPartySpecies]
-	ld [wNamedObjectIndex], a
+	call CurPartyToNamedObject ; (GX 11.4: the species word)
 	call GetMonName
 	ld hl, DoYouWantToNicknameText
 	call PrintText
@@ -462,12 +461,12 @@ PrintNamingText:
 	ld de, RivalsTextString
 	dec a
 	jr z, .placeString
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a ; (the icon's species word; consumed)
 	ld a, [wCurPartySpecies]
-	ld [wMonPartySpriteSpecies], a
-	push af
+	ld [wMonPartySpriteSpecies], a ; species-lo ok (the high byte is in wCurSpeciesHi, above)
 	farcall WriteMonPartySpriteOAMBySpecies
-	pop af
-	ld [wNamedObjectIndex], a
+	call CurPartyToNamedObject
 	call GetMonName
 	hlcoord 4, 1
 	call PlaceString

@@ -16,9 +16,13 @@
 PartyMenuChosen::
 	ld a, [wCurrentMenuItem]
 	ld [wWhichPokemon], a
-	call IsPartyMonEgg
-	ld [wCurPartySpecies], a
+	call GetPartyMonSpecies16 ; GX 11.4: the species word of the member (an egg: EGG)
+	call SetCurPartySpecies
+	ld a, d
+	ld [wBattleMonSpecies2Hi], a
+	ld a, e
 	ld [wBattleMonSpecies2], a
+	cp EGG
 	jr z, .egg
 .accepted
 	and a ; no carry
@@ -93,7 +97,7 @@ GetRepelLevel::
 	ld e, a
 	ret z
 	ld c, a
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 	ld de, wPartyMon1HP
 .loop
 	ld a, [hli]
@@ -161,7 +165,7 @@ PrintMonListLevel::
 	pop hl
 	ld bc, SCREEN_WIDTH + 8 ; 1 row down and 8 columns right
 	add hl, bc
-	ld a, [wCurPartySpecies] ; (LoadMonData: the list's entry)
+	ld a, [wCurPartySpecies] ; (LoadMonData: the list's entry) ; species-lo ok (EGG test: the list's entry)
 	cp EGG
 	jr z, .noLevel
 	call PrintLevel
@@ -176,7 +180,7 @@ CountPartyNonEggs::
 	ld a, [wPartyCount]
 	ld c, a
 	ld e, 0
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 .loop
 	ld a, [hli]
 	cp EGG
@@ -191,7 +195,7 @@ CountPartyNonEggs::
 PartyHasEgg::
 	ld a, [wPartyCount]
 	ld c, a
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 .loop
 	ld a, [hli]
 	cp EGG
@@ -207,13 +211,13 @@ PartyHasEgg::
 ; PC deposit: the mon chosen in the list [wWhichPokemon] / [wCurPartySpecies] must not
 ; be the last one that is not an egg. Prints the refusal, carry. Called with callfar.
 CheckDepositKeepsAMon::
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (EGG test)
 	cp EGG
 	jr z, .ok ; (an egg only leaves the party if another mon stays: checked before)
 	ld a, [wPartyCount]
 	ld c, a
 	ld e, 0
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 .loop
 	ld a, [hli]
 	cp EGG
@@ -399,7 +403,7 @@ EggHoFRecordIndex::
 	ld a, [wHoFPartyMonIndex]
 	ld c, a
 	ld e, a
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 	inc c
 .loop
 	dec c
@@ -424,7 +428,7 @@ GetFirstNonEggHappiness::
 	ld a, [wPartyCount]
 	ld c, a
 	ld b, 0
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 .loop
 	ld a, [hli]
 	cp EGG

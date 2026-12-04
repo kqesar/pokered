@@ -102,7 +102,7 @@ camera at both rates, on the bike and with B.
   be mapped while copying.
 - **Colors**: object palette 6, the overworld "tree" palette, which no map sprite uses
   (`SpritePaletteAssignments` never names `SPR_PAL_TREE`). Colours 0 (transparent) and 3
-  (the black outline) are the species' `PAL_*` ones (`DeterminePaletteID`, as in battle);
+  (the black outline) are those of the base palette `PAL_MON` (`DeterminePaletteID`; before 11.3 each species' `PAL_*`, which had the same white and black);
   colours 1 and 2, the icon's light and dark shades, come from `FollowerPalettes` (B6.9,
   [below](#colours-b69)), the shiny pair of the table for a shiny lead. That is done by
   `LoadFollowerPalette` alone, in bank $2C, from `wFollowerTilesSpecies` and
@@ -180,7 +180,7 @@ pixels in `overworld_shiny.pal`. Then:
   Seel, Glaceon, Clefable, Happiny, Leafeon), from the colours of GX's battle shiny so that follower and
   battle agree (Mewtwo pale green, Jolteon lime, Flareon burnt orange, Magnemite dull gold, Seel pale
   pink, Glaceon and Happiny lavender; Primeape golden brown and olive). The battle shiny palettes
-  (`ShinyPalettes`) were not used: they colour the battle sprite's two middle colours, which are not
+  (the shiny pairs, now in `mon_colors.asm`) were not used: they colour the battle sprite's two middle colours, which are not
   the icon's two shades, so they would need the same per-species alignment.
 - `OVERRIDES` fixes what the alignment gets wrong, by palette index of the source sprite (the
   shiny colour follows for free) or by an RGB: 20 species (Bulbasaur, whose light shade

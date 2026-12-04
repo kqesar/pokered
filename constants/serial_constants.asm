@@ -46,9 +46,12 @@ DEF LINK_SIDE_OFFSET         EQU 150
 ; Pokemon 1-3 and 4-6 (2 bits each, from bit 0). An 8.0 reads byte 0 only; a 9.0 reads 4 bytes when n >= 4.
 ; 10.0 (I2 of the 10.0 review) sends n = 5: byte 4 the data level (1: modern types and base stats).
 DEF LINK_EXT_HEADER          EQU 4  ; magic (3 bytes) and length
-DEF LINK_EXT_PAYLOAD_LENGTH  EQU 5  ; 10.0: last move, last item, the slots of Pokemon 1-3 and 4-6, data level (9.0 sent 4, 8.0 sent 1)
+; 11.0 (Lot 11.6, docs/link-protocol.md "Link v6") sends n = 7: byte 5 the highest species id above $FF it knows minus $FF, byte 6 the same for moves (0 = none).
+; (The plan of 11.0 numbered them 4 and 5, but 10.0 shipped with the data level at byte 4: the new bytes follow it.)
+DEF LINK_EXT_PAYLOAD_LENGTH  EQU 7  ; 11.0: last move, last item, the slots of Pokemon 1-3 and 4-6, data level, species high bound, move high bound (10.0 sent 5, 9.0 sent 4, 8.0 sent 1)
 DEF LINK_EXT_MIN_V9          EQU 4  ; a block of at least this many payload bytes is read as 9.0 (a later build may send more)
 DEF LINK_EXT_MIN_V10         EQU 5  ; a block of at least this many payload bytes carries a data level (10.0)
+DEF LINK_EXT_MIN_V11         EQU 7  ; a block of at least this many payload bytes carries the species and move high bounds (11.0)
 DEF LINK_EXT_LENGTH          EQU LINK_EXT_HEADER + LINK_EXT_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
 DEF LINK_DATA_LEVEL          EQU 1  ; 10.0 (payload byte 4): 1 = modern types and base stats, 0 (never sent) = Gen 1 data. docs/link-protocol.md
 DEF LINK_PARTNER_GX          EQU 1  ; wLinkGXPartner: a GX 7.0-9.0.1 partner (a valid side channel)

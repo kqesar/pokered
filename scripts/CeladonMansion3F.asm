@@ -26,10 +26,7 @@ CeladonMansion3FWriterText:
 
 CeladonMansion3FGameDesignerText:
 	text_asm
-	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
-	ld a, [wNumSetBits]
+	call CountDexOwnedSat ; GX 11.4 e: the owned count, 255 at most (flags 201-296 included)
 	cp NUM_POKEMON - 1 ; discount Mew
 	jr nc, .completed_dex
 	ld hl, .Text

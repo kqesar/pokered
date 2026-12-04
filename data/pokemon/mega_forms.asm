@@ -6,16 +6,18 @@
 MegaForms:
 	table_width MEGA_FORM_SIZE
 	; MEGA_VENUSAUR
-	db VENUSAUR, VENUSAURITE
+	dw VENUSAUR
+	db VENUSAURITE
 	db 100, 123,  80, 122, 120 ; atk def spd spa spd
 	db GRASS, POISON
 	db BANK(MegaVenusaurPicFront)
 	dw MegaVenusaurPicFront, MegaVenusaurPicBack
 	INCBIN "gfx/pokemon/gsfront/mega_venusaur.pic", 0, 1 ; front pic dimensions
-	RGB 12, 31, 19, 31,  9, 19 ; colors
+	RGB  8, 25, 11, 29,  7, 14 ; colors
 	RGB 18, 25, 11, 31, 22,  3 ; shiny
 	; MEGA_CHARIZARD_X
-	db CHARIZARD, CHARIZITE_X
+	dw CHARIZARD
+	db CHARIZITE_X
 	db 130, 111, 100, 130,  85 ; atk def spd spa spd
 	db FIRE, DRAGON
 	db BANK(MegaCharizardXPicFront)
@@ -24,7 +26,8 @@ MegaForms:
 	RGB 17, 25, 29,  8, 10, 11 ; colors
 	RGB 19, 25, 26,  6, 11, 12 ; shiny
 	; MEGA_CHARIZARD_Y
-	db CHARIZARD, CHARIZITE_Y
+	dw CHARIZARD
+	db CHARIZITE_Y
 	db 104,  78, 100, 159, 115 ; atk def spd spa spd
 	db FIRE, FLYING
 	db BANK(MegaCharizardYPicFront)
@@ -33,7 +36,8 @@ MegaForms:
 	RGB 31, 11,  0,  6,  9, 15 ; colors
 	RGB 20, 15, 21,  8, 21, 14 ; shiny
 	; MEGA_BLASTOISE
-	db BLASTOISE, BLASTOISITE
+	dw BLASTOISE
+	db BLASTOISITE
 	db 103, 120,  78, 135, 115 ; atk def spd spa spd
 	db WATER, WATER
 	db BANK(MegaBlastoisePicFront)
@@ -42,7 +46,8 @@ MegaForms:
 	RGB 24, 20,  3,  8, 11, 31 ; colors
 	RGB 14, 21,  7, 16, 16, 20 ; shiny
 	; MEGA_BEEDRILL
-	db BEEDRILL, BEEDRILLITE
+	dw BEEDRILL
+	db BEEDRILLITE
 	db 150,  40, 145,  15,  80 ; atk def spd spa spd
 	db BUG, POISON
 	db BANK(MegaBeedrillPicFront)
@@ -51,7 +56,8 @@ MegaForms:
 	RGB 31, 19,  4, 30,  4,  1 ; colors
 	RGB 17, 20, 13,  8,  7, 27 ; shiny
 	; MEGA_PIDGEOT
-	db PIDGEOT, PIDGEOTITE
+	dw PIDGEOT
+	db PIDGEOTITE
 	db  80,  80, 121, 135,  80 ; atk def spd spa spd
 	db NORMAL, FLYING
 	db BANK(MegaPidgeotPicFront)
@@ -60,7 +66,8 @@ MegaForms:
 	RGB 31, 10, 12, 19,  8,  2 ; colors
 	RGB 31, 20, 14, 15, 17,  2 ; shiny
 	; MEGA_ALAKAZAM
-	db ALAKAZAM, ALAKAZITE
+	dw ALAKAZAM
+	db ALAKAZITE
 	db  50,  65, 150, 175, 105 ; atk def spd spa spd
 	db PSYCHIC_TYPE, PSYCHIC_TYPE
 	db BANK(MegaAlakazamPicFront)
@@ -69,7 +76,8 @@ MegaForms:
 	RGB 28, 19,  3, 12,  8, 10 ; colors
 	RGB 19, 19,  3, 21,  2, 21 ; shiny
 	; MEGA_SLOWBRO
-	db SLOWBRO, SLOWBRONITE
+	dw SLOWBRO
+	db SLOWBRONITE
 	db  75, 180,  30, 130,  80 ; atk def spd spa spd
 	db WATER, PSYCHIC_TYPE
 	db BANK(MegaSlowbroPicFront)
@@ -78,7 +86,8 @@ MegaForms:
 	RGB 31, 10, 17, 12, 17, 11 ; colors
 	RGB 21, 10, 31, 18, 18,  0 ; shiny
 	; MEGA_GENGAR
-	db GENGAR, GENGARITE
+	dw GENGAR
+	db GENGARITE
 	db  65,  80, 130, 170,  95 ; atk def spd spa spd
 	db GHOST, POISON
 	db BANK(MegaGengarPicFront)
@@ -87,7 +96,8 @@ MegaForms:
 	RGB 31,  5,  2,  9,  0, 16 ; colors
 	RGB 31,  0, 29, 15, 12, 23 ; shiny
 	; MEGA_KANGASKHAN
-	db KANGASKHAN, KANGASKHITE
+	dw KANGASKHAN
+	db KANGASKHITE
 	db 125, 100, 100,  60, 100 ; atk def spd spa spd
 	db NORMAL, NORMAL
 	db BANK(MegaKangaskhanPicFront)
@@ -96,7 +106,8 @@ MegaForms:
 	RGB 19, 14,  4,  8,  8,  2 ; colors
 	RGB 16, 16, 19,  3, 11,  3 ; shiny
 	; MEGA_PINSIR
-	db PINSIR, PINSIRITE
+	dw PINSIR
+	db PINSIRITE
 	db 155, 120, 105,  65,  90 ; atk def spd spa spd
 	db BUG, FLYING
 	db BANK(MegaPinsirPicFront)
@@ -105,7 +116,8 @@ MegaForms:
 	RGB 20, 20, 14, 17, 10,  7 ; colors
 	RGB 23, 23,  9, 11, 11, 15 ; shiny
 	; MEGA_GYARADOS
-	db GYARADOS, GYARADOSITE
+	dw GYARADOS
+	db GYARADOSITE
 	db 155, 109,  81,  70, 130 ; atk def spd spa spd
 	db WATER, DARK
 	db BANK(MegaGyaradosPicFront)
@@ -114,16 +126,18 @@ MegaForms:
 	RGB 27, 25,  7,  9, 14, 26 ; colors
 	RGB 25, 20,  8, 27, 10,  5 ; shiny
 	; MEGA_AERODACTYL
-	db AERODACTYL, AERODACTITE
+	dw AERODACTYL
+	db AERODACTITE
 	db 135,  85, 150,  70,  95 ; atk def spd spa spd
 	db ROCK, FLYING
 	db BANK(MegaAerodactylPicFront)
 	dw MegaAerodactylPicFront, MegaAerodactylPicBack
 	INCBIN "gfx/pokemon/gsfront/mega_aerodactyl.pic", 0, 1 ; front pic dimensions
-	RGB 21, 15, 18, 13, 11,  8 ; colors
+	RGB 19, 19, 15, 12, 11, 11 ; colors
 	RGB 22,  9, 23, 12,  9, 21 ; shiny
 	; MEGA_MEWTWO_X
-	db MEWTWO, MEWTWONITE_X
+	dw MEWTWO
+	db MEWTWONITE_X
 	db 190, 100, 130, 154, 100 ; atk def spd spa spd
 	db PSYCHIC_TYPE, FIGHTING
 	db BANK(MegaMewtwoXPicFront)
@@ -132,7 +146,8 @@ MegaForms:
 	RGB 22, 20, 25, 16,  5, 20 ; colors
 	RGB 19, 21, 22, 15, 15,  0 ; shiny
 	; MEGA_MEWTWO_Y
-	db MEWTWO, MEWTWONITE_Y
+	dw MEWTWO
+	db MEWTWONITE_Y
 	db 150,  70, 140, 194, 120 ; atk def spd spa spd
 	db PSYCHIC_TYPE, PSYCHIC_TYPE
 	db BANK(MegaMewtwoYPicFront)
@@ -141,7 +156,8 @@ MegaForms:
 	RGB 22, 20, 25, 16,  5, 20 ; colors
 	RGB 19, 21, 22, 15, 15,  0 ; shiny
 	; MEGA_STEELIX
-	db STEELIX, STEELIXITE
+	dw STEELIX
+	db STEELIXITE
 	db 125, 230,  30,  55,  95 ; atk def spd spa spd
 	db STEEL, GROUND
 	db BANK(MegaSteelixPicFront)
@@ -150,16 +166,18 @@ MegaForms:
 	RGB 17, 15, 26, 12,  8, 12 ; colors
 	RGB 19, 15,  3, 15,  8,  8 ; shiny
 	; MEGA_SCIZOR
-	db SCIZOR, SCIZORITE
+	dw SCIZOR
+	db SCIZORITE
 	db 150, 140,  75,  65, 100 ; atk def spd spa spd
 	db BUG, STEEL
 	db BANK(MegaScizorPicFront)
 	dw MegaScizorPicFront, MegaScizorPicBack
 	INCBIN "gfx/pokemon/gsfront/mega_scizor.pic", 0, 1 ; front pic dimensions
-	RGB 26,  8,  5,  7,  8, 10 ; colors
+	RGB 26,  8,  8,  7,  8, 13 ; colors
 	RGB 22, 22,  8,  6, 14,  7 ; shiny
 	; MEGA_TYRANITAR
-	db TYRANITAR, TYRANITARITE
+	dw TYRANITAR
+	db TYRANITARITE
 	db 164, 150,  71,  95, 120 ; atk def spd spa spd
 	db ROCK, DARK
 	db BANK(MegaTyranitarPicFront)
@@ -168,7 +186,8 @@ MegaForms:
 	RGB 16, 28,  0, 15, 10, 27 ; colors
 	RGB 21, 18, 15, 19,  1, 31 ; shiny
 	; MEGA_AGGRON
-	db AGGRON, AGGRONITE
+	dw AGGRON
+	db AGGRONITE
 	db 140, 230,  50,  60,  80 ; atk def spd spa spd
 	db STEEL, STEEL
 	db BANK(MegaAggronPicFront)
@@ -177,7 +196,8 @@ MegaForms:
 	RGB 27, 25, 25, 15, 14, 14 ; colors
 	RGB 27, 27, 24, 15, 15, 11 ; shiny
 	; MEGA_SALAMENCE
-	db SALAMENCE, SALAMENCITE
+	dw SALAMENCE
+	db SALAMENCITE
 	db 145, 130, 120, 120,  90 ; atk def spd spa spd
 	db DRAGON, FLYING
 	db BANK(MegaSalamencePicFront)

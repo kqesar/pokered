@@ -37,7 +37,7 @@ v5, rtc = TMP / "v5.sav", TMP / "v5.rtc"
 gx.stop_save(v5, rtc)
 gx.close()
 data = v5.read_bytes()
-check("the file is v5 (keyed checksum)", S.version(bytearray(data)) == 5 and S.main_sum_kind(bytearray(data)) == "keyed")
+check("the file is the current version (keyed checksum)", S.version(bytearray(data)) == S.CURRENT and S.main_sum_kind(bytearray(data)) == "keyed")
 
 for label, ref in (("8.0", L.ref80_dir()), ("7.0", L.ref70_dir())):
     if ref is None:
@@ -60,7 +60,7 @@ for label, ref in (("8.0", L.ref80_dir()), ("7.0", L.ref70_dir())):
 g = GX("b93_downgrade_back", debug=False, sav=v5, rtc=rtc, feature="save-compat", video=False)
 g.encounters = False
 g.watch("MigrateToV5")
-check("this release again: CONTINUE, version 5, no migration", g.continue_game() and g.r8("wGXSaveVersion") & 0x7F == 5
+check("this release again: CONTINUE, version 5, no migration", g.continue_game() and g.r8("wGXSaveVersion") & 0x7F == S.CURRENT
       and g.hits["MigrateToV5"] == 0)
 ram = bytes(g.pb.memory[b, 0xA000 + i] for b in range(4) for i in range(0x2000))
 g.close()

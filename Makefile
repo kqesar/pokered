@@ -76,16 +76,22 @@ tidy:
 compare: $(roms)
 	@$(SHA1) -c roms.sha1
 
-# GX: text widths, ROM space, Johto budget, unreferenced labels (docs/tooling.md)
+# GX: text widths, ROM space, Johto budget, species / move id widths, unreferenced labels (docs/tooling.md)
 check: $(roms)
 	python3 tools/gx/check_text.py
 	python3 tools/gx/bank_space.py
+	python3 tools/gx/list_pointer_audit.py
 	RGBASM="$(RGBASM)" python3 tools/gx/johto_budget.py
+	python3 tools/gx/species_width.py
+	python3 tools/gx/move_width.py
 	python3 tools/gx/unreferenced_labels.py
+	python3 tools/gx/region_audit.py
 
 tools:
 	$(MAKE) -C tools/
 
+# GX: a glyph the charmap lacks prints as a blank tile (found in the 11.0 review: "Ç", "À"): fail the build instead
+RGBASMFLAGS += -Werror=unmapped-char
 
 RGBASMFLAGS += -Q8 -P includes.asm
 # Create a sym/map for debug purposes if `make` run with `DEBUG=1`
@@ -125,7 +131,7 @@ RGBLINKFLAGS += -d
 pokered.gbc:        RGBLINKFLAGS += -p 0x00
 pokered_debug.gbc:  RGBLINKFLAGS += -p 0xff
 
-RGBFIXFLAGS += -Cjsv -n 0 -k 01 -l 0x33 -m MBC3+TIMER+RAM+BATTERY -r 03
+RGBFIXFLAGS += -Cjv -n 0 -k 01 -l 0x33 -m MBC3+TIMER+RAM+BATTERY -r 03
 pokered.gbc:        RGBFIXFLAGS += -p 0x00 -t "POKEMON RED"
 pokered_debug.gbc:  RGBFIXFLAGS += -p 0xff -t "POKEMON RED"
 

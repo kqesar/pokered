@@ -248,6 +248,7 @@ AgathaPic::        INCBIN "gfx/trainers/agatha.pic"
 LancePic::         INCBIN "gfx/trainers/lance.pic"
 ENDC
 JessieJamesPic::  INCBIN "gfx/trainers/jessiejames.pic" ; pret/pokeyellow, in the Gen 1 style for both sets (B10.3)
+YellowPic::       INCBIN "gfx/trainers/yellow.pic" ; the Gen 2 bug catcher without his net, with a rod (tools/gx/gen_yellow_gfx.py), for both sets
 
 
 ; Inserted pokemon images go here

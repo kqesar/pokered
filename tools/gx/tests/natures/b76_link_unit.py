@@ -158,8 +158,8 @@ check("A: at the exchange, 17-26 are the squares and the other bytes unchanged (
 check("A: the side channel at offset 150 of the list sent equals the model", not bad_chan, bad_chan)
 check("A: after DecodeLinkParties our party is byte for byte what it was", not bad_back, bad_back)
 check("A: the slots after the last Pokemon are never touched", not bad_junk, bad_junk)
-check("A: the rest of the list sent is as built (entries and terminators kept, zeros between), the 10.0 extension block at 185 (n = 5, 10 bytes)",
-      sent[:150] == make_list()[:150] and sent[185:] == L.EXT_10 + bytes(5), sent[185:].hex())
+check("A: the rest of the list sent is as built (entries and terminators kept, zeros between), the 11.0 extension block at 185 (n = 7, 12 bytes; the debug ROM advertises species 4 and move $47)",
+      sent[:150] == make_list()[:150] and sent[185:] == L.EXT_11_DEBUG + bytes(3), sent[185:].hex())
 own = [L.random_v4_struct(rng)]
 own[0] = own[0][:17] + bytes([0, 0, 0, 192, 0, 0, 0x80 | 5, 0, 0, 0]) + own[0][27:]
 wire, _, back, _ = run(own, [L.encode_struct(own[0])[0]])
@@ -338,7 +338,7 @@ for name, lst, want_last, want_gx in cases:
     decoded_ok = enemy[:3 * S] == (b"".join(seen) if want_gx else b"".join(L.decode_struct(e[0]) for e in enc))
     check(f"G: {name}: shared last move ${want_last:02X}, GX partner {want_gx}, the model agrees, the channel decoded as without a block",
           got == (want_last, want_gx) and model == want_last and L.gx_partner(lst) == want_gx and decoded_ok, (hex(got[0]), got[1], hex(model), decoded_ok))
-check("G: constants", C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS") == [10, 0xBF, 0xC5],
+check("G: constants", C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS") == [12, 0xBF, 0xC5],
       C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS"))
 
 # ---------------------------------------------------------------- F

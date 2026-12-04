@@ -42,7 +42,7 @@ class BattleRun:
             gx.set_bit("wStatusFlags4", gx.const("BIT_NO_BATTLES"), False)
             if kind == "trainer":
                 gx.w8("wTrainerNo", 1)
-                gx.w8("wCurOpponent", gx.const("OPP_BROCK"))
+                gx.set_opponent_trainer("BROCK")
             else:
                 gx.w8("wCurEnemyLevel", 50)
                 gx.w8("wCurOpponent", gx.const("SNORLAX"))

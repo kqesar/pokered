@@ -1,0 +1,69 @@
+{
+ "made_by": "8.0 release ROM (SHA1 55c93e014860b4b5cb5116065968970c7c0c9de8): v4_gx80.sav with TM_THUNDERBOLT x3, HM_SURF, TM_EARTHQUAKE x2 in the bag and TM_BLIZZARD x4, HM_STRENGTH, TM_PSYCHIC_M x5, TM_THUNDERBOLT x2 in the PC, saved; then the 9.0 release ROM (SHA1 88754102ab82ca28ae8c219927379adef1b347ca) CONTINUE, v5 migration, START > SAUVER, the bag never opened",
+ "version": 5,
+ "map": 0,
+ "x": 5,
+ "y": 6,
+ "badges": 7,
+ "pc_items": [
+  [
+   20,
+   1
+  ],
+  [
+   214,
+   4
+  ],
+  [
+   199,
+   1
+  ],
+  [
+   229,
+   5
+  ],
+  [
+   224,
+   2
+  ]
+ ],
+ "bag_items": [
+  [
+   20,
+   5
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   30,
+   2
+  ],
+  [
+   38,
+   3
+  ],
+  [
+   36,
+   1
+  ],
+  [
+   120,
+   1
+  ],
+  [
+   224,
+   3
+  ],
+  [
+   198,
+   1
+  ],
+  [
+   226,
+   2
+  ]
+ ],
+ "wBeatGymFlags": 0
+}

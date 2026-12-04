@@ -63,7 +63,7 @@ DrawHP_:
 
 StatusScreen:
 	call LoadMonData
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (EGG test)
 	cp EGG
 	jr nz, .notEgg
 	farjp EggStatusScreen ; GX: its own screen (StatusScreen2 returns at once)
@@ -140,14 +140,16 @@ ENDC
 	call PlaceString ; "STATUS/"
 	hlcoord 14, 2
 	call PrintLevel
+	ld a, [wMonHIndexHi] ; GX 11.4: the species word (the header's)
+	ld [wPokedexNumHi], a
 	ld a, [wMonHIndex]
 	ld [wPokedexNum], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (the header is loaded: nothing reads wCurSpecies as a species here)
 	predef IndexToPokedex
 	hlcoord 3, 7
-	ld de, wPokedexNum
-	lb bc, LEADING_ZEROES | 1, 3
-	call PrintNumber ; Pokémon no.
+	call PrintDexNum ; Pokémon no. (GX 11.4 e: a 16-bit number, 3 digits)
+	xor a
+	ld [wPokedexNumHi], a ; (the number's high byte)
 	ld hl, NamePointers2
 	call .GetStringPointer
 	ld d, h
@@ -160,8 +162,7 @@ ENDC
 	call GBPalNormal
 	hlcoord 1, 0
 	call LoadFlippedFrontSpriteByMonIndex ; draw Pokémon picture
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry
 	farcall StatusScreenWaitForButton ; GX: SELECT shows the DVs and stat exp
 	pop af
 	ldh [hTileAnimations], a
@@ -191,6 +192,10 @@ StatusScreenBottomBoxes::
 	hlcoord 10, 9
 	ld de, TypesIDNoOTText
 	call PlaceString
+	ld a, [wLoadedMonSpecies] ; GX 11.4: PrintMonType reads the header of wCurSpecies / wCurSpeciesHi (the status screen's mon)
+	ld [wCurSpecies], a
+	ld a, [wLoadedMon + MON_SPECIES_HI]
+	ld [wCurSpeciesHi], a
 	hlcoord 11, 10
 	predef PrintMonType
 	ld hl, OTPointers
@@ -377,7 +382,7 @@ PrintStatsBoxSplit:
 	next "SPE@"
 
 StatusScreen2:
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (EGG test)
 	cp EGG
 	ret z ; GX: the egg's page was all of it
 	ldh a, [hTileAnimations]
@@ -386,12 +391,14 @@ StatusScreen2:
 	ldh [hTileAnimations], a
 	ldh [hAutoBGTransferEnabled], a
 	ld bc, NUM_MOVES + 1
-	ld hl, wMoves
+	ld hl, wMoves ; move-lo ok (wMovesHi is the list's high bits)
 	call FillMemory
 	ld hl, wLoadedMonMoves
-	ld de, wMoves
+	ld de, wMoves ; move-lo ok (wMovesHi is the list's high bits)
 	ld bc, NUM_MOVES
 	call CopyData
+	ld a, [wLoadedMonBall] ; GX 11.5: the high bits of the four moves
+	ld [wMovesHi], a
 	callfar FormatMovesString
 	hlcoord 9, 2
 	lb bc, 5, 10
@@ -428,7 +435,7 @@ ENDC
 	ld a, '-'
 	call StatusScreen_PrintPP ; Fill the rest with --
 .InitPP
-	ld hl, wLoadedMonMoves
+	ld hl, wLoadedMonMoves ; move-lo ok (wMovesHi is set from byte 25; GetMaxPP reads it from the struct)
 	decoord 14, 10
 	ld b, 0
 .PrintPP
@@ -451,7 +458,7 @@ ENDC
 	pop de
 	pop hl
 	push hl
-	ld bc, MON_PP - MON_MOVES - 1
+	ld bc, MON_PP - MON_MOVES - 1 ; move-lo ok (a PP offset)
 	add hl, bc
 	ld a, [hl]
 	and PP_MASK
@@ -512,6 +519,8 @@ ENDC
 
 	hlcoord 9, 1
 	call StatusScreen_ClearName
+	ld a, [wMonHIndexHi]
+	ld [wNamedObjectIndexHi], a
 	ld a, [wMonHIndex]
 	ld [wNamedObjectIndex], a
 	call GetMonName

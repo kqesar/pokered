@@ -390,7 +390,15 @@ RedMonPics:
 	gen1_mon_pics SylveonPicFront, SylveonPicBack
 	INCBIN "gfx/pokemon/gsfront/annihilape.pic", 0, 1 ; sprite dimensions
 	gen1_mon_pics AnnihilapePicFront, AnnihilapePicBack
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	INCBIN "gfx/pokemon/front/bulbasaur.pic", 0, 1 ; TEST_MON_1 (clone of BULBASAUR)
+	gen1_mon_pics BulbasaurPicFrontRed, BulbasaurPicBackGen1 ; TEST_MON_1 (clone of BULBASAUR)
+	INCBIN "gfx/pokemon/front/charizard.pic", 0, 1 ; TEST_MON_2 (clone of CHARIZARD)
+	gen1_mon_pics CharizardPicFrontRed, CharizardPicBackGen1 ; TEST_MON_2 (clone of CHARIZARD)
+	INCBIN "gfx/pokemon/front/mewtwo.pic", 0, 1 ; TEST_MON_3 (clone of MEWTWO)
+	gen1_mon_pics MewtwoPicFrontRed, MewtwoPicBackGen1 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS
 
 YellowMonPics:
 	table_width GEN1_MON_PICS_ENTRY_SIZE, YellowMonPics
@@ -780,4 +788,12 @@ YellowMonPics:
 	gen1_mon_pics SylveonPicFront, SylveonPicBack
 	INCBIN "gfx/pokemon/gsfront/annihilape.pic", 0, 1 ; sprite dimensions
 	gen1_mon_pics AnnihilapePicFront, AnnihilapePicBack
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	INCBIN "gfx/pokemon/front_yellow/bulbasaur.pic", 0, 1 ; TEST_MON_1 (clone of BULBASAUR)
+	gen1_mon_pics BulbasaurPicFrontYellow, BulbasaurPicBackGen1 ; TEST_MON_1 (clone of BULBASAUR)
+	INCBIN "gfx/pokemon/front_yellow/charizard.pic", 0, 1 ; TEST_MON_2 (clone of CHARIZARD)
+	gen1_mon_pics CharizardPicFrontYellow, CharizardPicBackGen1 ; TEST_MON_2 (clone of CHARIZARD)
+	INCBIN "gfx/pokemon/front_yellow/mewtwo.pic", 0, 1 ; TEST_MON_3 (clone of MEWTWO)
+	gen1_mon_pics MewtwoPicFrontYellow, MewtwoPicBackGen1 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS

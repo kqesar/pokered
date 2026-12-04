@@ -2,8 +2,15 @@ HandleLedges::
 	ld a, [wMovementFlags]
 	bit BIT_LEDGE_OR_FISHING, a
 	ret nz
+	ld a, [wCurMapTileset]
+	cp FIRST_JOHTO_TILESET
+	jr c, .gxTileset
+	farcall JohtoT1LedgeInput ; GX 12.2: a Johto tileset's ledges are the hop classes of Crystal's collision (johto_t1.asm)
+	ret z
+	jr .foundMatch ; e = the input that jumps it
+.gxTileset
 IF DEF(_DEBUG)
-	ld a, [wCurRegion] ; GX 10.5b: LedgeTiles holds Kanto's tile ids; Johto's ledges are Lot 12.2
+	ld a, [wCurRegion] ; GX 10.5b: LedgeTiles holds Kanto's tile ids; the T2 spike maps of region 1 have no ledges
 	dec a
 	ret z
 ENDC

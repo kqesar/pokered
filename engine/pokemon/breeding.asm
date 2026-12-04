@@ -22,7 +22,7 @@ DEF wBreedDexSeen EQUS "wEnemyMon + 2 * BM_SIZE + 2"
 DEF wBreedHeritable EQUS "wEnemyMon + 2 * BM_SIZE + 3"
 DEF wBreedOther EQUS "wEnemyMon + 2 * BM_SIZE + 3 + NUM_MOVES"
 DEF BREED_SCRATCH_SIZE EQU 2 * BM_SIZE + 3 + 2 * NUM_MOVES
-	ASSERT BREED_SCRATCH_SIZE <= 29, "breeding scratch does not fit wEnemyMon" ; battle_struct
+	ASSERT BREED_SCRATCH_SIZE <= wEnemyMonBaseExp + 1 - wEnemyMon, "breeding scratch does not fit wEnemyMon" ; battle_struct (29 B) and, since the species is a word (11.4 b), the battle's base stats and catch rate that follow it (nothing reads them outside a battle)
 
 ; ---------------------------------------------------------------- SRAM
 
@@ -42,52 +42,37 @@ DisableBreedSRAM:
 
 ; ---------------------------------------------------------------- tables
 
-; a = species index -> a = Pokédex number - 1, carry if a is not a species (an egg, 0...).
-; Keeps bc, de and hl.
-BreedDexIndex:
-	push hl
-	push de
-	push bc
-	and a
-	jr z, .none
-	cp NUM_POKEMON_INDEXES + 1
-	jr nc, .none
-	ld b, a
-	ld a, [wPokedexNum]
-	push af
-	ld a, b
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	ld c, a
-	pop af
-	ld [wPokedexNum], a
-	ld a, c
-	and a
-	jr z, .none
-	cp NUM_POKEMON + 1
-	jr nc, .none
-	dec a
-	and a ; no carry
-	jr .done
-.none
-	scf
-.done
-	pop bc
-	pop de
-	pop hl
+; a = species index, [wCurSpeciesHi] = its high byte (consumed) -> de = its Pokédex number, carry if it is not a species (an egg,
+; 0, a gap...). Keeps bc and hl.
+BreedDexNum:
+	ld e, a
+	call TakeSpeciesHi
+	call SpeciesToDex ; carry = a species with a number
+	ccf
 	ret
 
-; hl = a table of bytes in Pokédex order, a = species -> a = its entry, carry if a is not a
+; hl = a table in Pokédex order, bc = the size of a row, a = species ([wCurSpeciesHi] consumed) -> hl = its row, carry if a is
+; not a species (hl is then the table). Keeps bc and de.
+BreedTableEntry:
+	push de
+	push hl
+	call BreedDexNum
+	pop hl
+	jr c, .done
+	call GetTableEntry16
+	and a ; no carry
+.done
+	pop de
+	ret
+
+; hl = a table of bytes in Pokédex order, a = species ([wCurSpeciesHi] consumed) -> a = its entry, carry if a is not a
 ; species. Keeps bc, de and hl.
 BreedTableByte:
 	push hl
 	push bc
-	call BreedDexIndex
+	ld bc, 1
+	call BreedTableEntry
 	jr c, .done
-	ld c, a
-	ld b, 0
-	add hl, bc
 	ld a, [hl]
 	and a ; no carry
 .done
@@ -124,6 +109,13 @@ CopyBreedParent:
 	ld [de], a
 	inc de
 	push hl
+	ld bc, MON_SPECIES_HI
+	add hl, bc
+	ld a, [hl] ; the species' high byte (BM_SPECIES_HI)
+	ld [de], a
+	inc de
+	pop hl
+	push hl
 	ld bc, MON_DVS
 	add hl, bc
 	ld a, [hli]
@@ -145,11 +137,45 @@ CopyBreedParent:
 	pop hl
 	ld bc, MON_MOVES
 	add hl, bc
-REPT NUM_MOVES
+	push hl ; GX 11.5: a move of 256 and above is not passed on (the copy holds a 0 for it: the inheritance skips it; Lot 13 gives it a place)
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	swap a
+	ld b, a ; the four high bits, in bits 0-3
+	pop hl
+	ld c, NUM_MOVES
+.copyMove
 	ld a, [hli]
+	srl b
+	jr nc, .storeMove
+	xor a
+.storeMove
 	ld [de], a
 	inc de
-ENDR
+	dec c
+	jr nz, .copyMove
+	ret
+
+; hl = a parent (wBreedMon1 or wBreedMon2) -> a = its species' low byte and [wCurSpeciesHi] = its high byte: the arguments of
+; GetGender, GetEggGroups, BreedTableEntry... (which consume it). Keeps bc, de, hl.
+BreedSpeciesArg:
+	ASSERT BM_SPECIES_HI == BM_SPECIES + 1
+	push hl
+	inc hl
+	ld a, [hl]
+	ld [wCurSpeciesHi], a
+	pop hl
+	ld a, [hl]
+	ret
+
+; hl = a parent -> z if its species is DITTO (the high byte is 0 too). Clobbers a, hl.
+BreedIsDitto:
+	ld a, [hli]
+	cp DITTO
+	ret nz
+	ld a, [hl]
+	and a
 	ret
 
 ; ---------------------------------------------------------------- compatibility
@@ -160,7 +186,8 @@ CheckBreedmonCompatibility::
 	call .CheckBreedingGroupCompatibility
 	ld c, 0
 	jp nc, .done
-	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1
+	call BreedSpeciesArg
 	ld hl, wBreedMon1 + BM_DVS
 	call GetGender
 	jr c, .genderless
@@ -169,7 +196,8 @@ CheckBreedmonCompatibility::
 	inc b
 .breedmon2
 	push bc
-	ld a, [wBreedMon2 + BM_SPECIES]
+	ld hl, wBreedMon2
+	call BreedSpeciesArg
 	ld hl, wBreedMon2 + BM_DVS
 	call GetGender
 	pop bc
@@ -183,24 +211,30 @@ CheckBreedmonCompatibility::
 .genderless
 	; the same gender, or one of them has none: only with a Ditto
 	ld c, 0
-	ld a, [wBreedMon1 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon1
+	call BreedIsDitto
 	jr z, .ditto1
-	ld a, [wBreedMon2 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon2
+	call BreedIsDitto
 	jr nz, .done
 	jr .compute
 .ditto1
-	ld a, [wBreedMon2 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon2
+	call BreedIsDitto
 	jr z, .done ; two Dittos
 .compute
 	call .CheckDVs
 	ld c, BREED_INBRED
 	jp z, .done
-	ld a, [wBreedMon2 + BM_SPECIES]
+	ld a, [wBreedMon1 + BM_SPECIES] ; the two species words
 	ld b, a
-	ld a, [wBreedMon1 + BM_SPECIES]
+	ld a, [wBreedMon2 + BM_SPECIES]
+	cp b
+	ld c, BREED_OTHER_SPECIES
+	jr nz, .compare_ids
+	ld a, [wBreedMon1 + BM_SPECIES_HI]
+	ld b, a
+	ld a, [wBreedMon2 + BM_SPECIES_HI]
 	cp b
 	ld c, BREED_SAME_SPECIES
 	jr z, .compare_ids
@@ -244,17 +278,21 @@ CheckBreedmonCompatibility::
 ; carry if the egg groups of the two parents allow it: neither is Undiscovered, and a Ditto
 ; fits anything else, otherwise they share a group
 .CheckBreedingGroupCompatibility
-	ld a, [wBreedMon2 + BM_SPECIES]
+	ld hl, wBreedMon2
+	call BreedSpeciesArg
 	call GetEggGroups
 	cp EGG_NONE * $11
 	jr z, .Incompatible
-	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1
+	call BreedSpeciesArg
 	call GetEggGroups
 	cp EGG_NONE * $11
 	jr z, .Incompatible
-	ld a, [wBreedMon2 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon2
+	call BreedIsDitto
 	jr z, .Compatible
+	ld hl, wBreedMon2
+	call BreedSpeciesArg
 	call GetEggGroups
 	push af
 	and $0f
@@ -263,9 +301,11 @@ CheckBreedmonCompatibility::
 	and $f0
 	swap a
 	ld c, a
-	ld a, [wBreedMon1 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon1
+	call BreedIsDitto
 	jr z, .Compatible
+	ld hl, wBreedMon1
+	call BreedSpeciesArg
 	call GetEggGroups
 	push af
 	and $0f
@@ -293,15 +333,16 @@ CheckBreedmonCompatibility::
 
 ; wBreedMother: Crystal's wBreedMotherOrNonDitto
 SetBreedMother:
-	ld a, [wBreedMon1 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon1
+	call BreedIsDitto
 	ld a, 1
 	jr z, .store
-	ld a, [wBreedMon2 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon2
+	call BreedIsDitto
 	ld a, 0
 	jr z, .store
-	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1
+	call BreedSpeciesArg
 	ld hl, wBreedMon1 + BM_DVS
 	call GetGender
 	ld a, 0
@@ -502,6 +543,8 @@ InheritEggAbility:
 	add a ; in place, bits 5-6
 .known
 	ld c, a
+	ld a, [wCurPartySpeciesHi] ; (AbilityRow takes the high byte from wCurSpeciesHi, and consumes it)
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	ld b, a
 	ld a, c
@@ -529,10 +572,11 @@ NewEggStruct:
 ; Pokédex flag action b (FLAG_TEST / FLAG_RESET) on the egg species' bit of the array hl
 ; (wPokedexOwned / wPokedexSeen), the result in c.
 BreedDexFlag:
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
-	call BreedDexIndex
-	ld c, a
-	predef_jump FlagActionPredef
+	call BreedDexNum
+	jp DexFlagAction ; (11.4 e: de = the number, 16 bits)
 
 ; Creates the egg in the party from the two parents in the Day Care (the party must have room).
 ; Crystal builds it when the pair is deposited; this builds it when it is handed over, from the
@@ -550,20 +594,36 @@ CreateEgg::
 	; the egg's species: the lowest stage of the mother's line (a Ditto's partner is the mother)
 	ld a, [wBreedMother]
 	and a
-	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1
 	jr z, .gotMother
-	ld a, [wBreedMon2 + BM_SPECIES]
+	ld hl, wBreedMon2
 .gotMother
-	ld b, a
+	call BreedSpeciesArg ; GX 11.4: the mother's species word, d = its low byte, e = its high byte
+	ld d, a
+	ld a, [wCurSpeciesHi]
+	ld e, a
+	ld a, d
 	ld hl, EggSpecies
-	call BreedTableByte
-	and a
+	ld bc, 2 ; GX 11.4: the egg species is a word
+	call BreedTableEntry ; (consumes wCurSpeciesHi, keeps bc and de)
+	ld a, d
+	ld b, e ; a species that has no egg species: itself
+	jr c, .gotEggSpecies
+	ld a, [hli]
+	ld c, a
+	ld b, [hl]
+	or b
+	ld a, c
 	jr nz, .gotEggSpecies
-	ld a, b ; (a species that has no egg species: itself)
-.gotEggSpecies
+	ld a, d
+	ld b, e
+.gotEggSpecies ; a = the egg species' low byte, b = its high byte
 	; Nidoran (F) can give birth to either gender of Nidoran
 	cp NIDORAN_F
 	jr nz, .setSpecies
+	inc b
+	dec b
+	jr nz, .setSpecies ; (a new species whose low byte is NIDORAN_F)
 	call Random
 	cp 50 percent + 1
 	ld a, NIDORAN_F
@@ -571,6 +631,8 @@ CreateEgg::
 	ld a, NIDORAN_M
 .setSpecies
 	ld [wCurPartySpecies], a
+	ld a, b
+	ld [wCurPartySpeciesHi], a
 	; _AddPartyMon marks the species seen and owned: an egg is neither
 	ld hl, wPokedexOwned
 	ld b, FLAG_TEST
@@ -623,6 +685,8 @@ CreateEgg::
 	xor a
 	ld [hli], a
 	ld [hl], a
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	ld hl, BaseEggCycles
 	call BreedTableByte
@@ -632,6 +696,8 @@ CreateEgg::
 	add hl, bc
 	ld [hl], e
 	; the stats follow the inherited DVs (a hatched egg recalculates them again)
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	call GetMonHeader
@@ -659,7 +725,7 @@ CreateEgg::
 	ld a, [wPartyCount]
 	ld c, a
 	ld b, 0
-	ld hl, wPartySpecies - 1
+	ld hl, wPartySpecies - 1 ; species-lo ok (writes EGG in the list)
 	add hl, bc
 	ld [hl], EGG
 	and a ; no carry
@@ -672,7 +738,7 @@ EggNicknameEnd:
 ; hl = the moves of the new party mon; clobbers a and bc
 NewEggMovesPtr:
 	call NewEggStruct
-	ld bc, MON_MOVES
+	ld bc, MON_MOVES ; move-lo ok (the high bits are read from byte 25 (the copy zeroes a move of 256 and above))
 	add hl, bc
 	ret
 
@@ -685,14 +751,20 @@ InheritEggDVs:
 	call NewEggStruct
 	ld bc, MON_DVS
 	add hl, bc
+	push hl
+	ld hl, wBreedMon1
+	call BreedIsDitto
+	pop hl
 	ld de, wBreedMon1 + BM_DVS
-	ld a, [wBreedMon1 + BM_SPECIES]
-	cp DITTO
 	jr z, .gotDVs
+	push hl
+	ld hl, wBreedMon2
+	call BreedIsDitto
+	pop hl
 	ld de, wBreedMon2 + BM_DVS
-	ld a, [wBreedMon2 + BM_SPECIES]
-	cp DITTO
 	jr z, .gotDVs
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	call GetGender
 	ret c ; genderless
@@ -784,21 +856,43 @@ InitEggMoves:
 	ld a, [hld]
 	ld [hli], a
 	ld [hl], d
+	call NewEggStruct ; GX 11.5: the high bits move up with the moves (slot 3 gets 0: the inherited move is below 256)
+	ld bc, MON_BALL
+	add hl, bc
+	ld a, [hl]
+	ld b, a
+	srl a
+	and MOVE_HI_MASK & $70
+	ld c, a
+	ld a, b
+	and BALL_MASK
+	or c
+	ld [hl], a
 	ret
 .put
 	dec hl
 	ld [hl], d
+	ld a, NUM_MOVES ; GX 11.5: the slot's high bit is cleared (the inherited move is below 256)
+	sub b
+	call MoveHiMask
+	cpl
+	ld e, a
+	call NewEggStruct
+	ld bc, MON_BALL
+	add hl, bc
+	ld a, [hl]
+	and e
+	ld [hl], a
 	ret
 
 ; d = a move of the father, carry if the egg inherits it. Keeps d.
 GetEggMove:
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
-	call BreedDexIndex
-	ld c, a
-	ld b, 0
 	ld hl, EggMovePointers
-	add hl, bc
-	add hl, bc
+	ld bc, 2
+	call BreedTableEntry
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -822,13 +916,15 @@ GetEggMove:
 	jr nz, .motherKnows
 	jr .tmhm
 .levelUp
+	push de ; d = the move
 	ld a, [wCurPartySpecies]
-	dec a
-	ld c, a
-	ld b, 0
+	ld e, a
+	ld a, [wCurPartySpeciesHi]
+	ld d, a
 	ld hl, EvosMovesPointerTable
-	add hl, bc
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
+	pop de
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	ld e, a
@@ -849,9 +945,12 @@ GetEggMove:
 	and a
 	jr z, .tmhm
 	inc hl
+	ld c, a ; the level byte: bit 7 is the high bit of the move (GX 11.5)
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	inc hl
+	bit 7, c
+	jr nz, .learnset ; a move of 256 and above is not the move of the parent
 	cp d
 	jr nz, .learnset
 	scf
@@ -872,6 +971,8 @@ GetEggMove:
 .isMachine
 	ld a, d
 	ld [wMoveNum], a
+	xor a
+	ld [wMoveNumHi], a
 	push de
 	predef CanLearnTM ; the egg species (wCurPartySpecies): c = 1 if it can
 	pop de
@@ -884,11 +985,11 @@ GetEggMove:
 ; Fills wBreedHeritable with the father's moves and wBreedOther with the other parent's
 ; (Crystal's GetHeritableMoves and GetBreedmonMovePointer).
 SetBreedMoveLists:
-	ld a, [wBreedMon1 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon1
+	call BreedIsDitto
 	jr z, .ditto1
-	ld a, [wBreedMon2 + BM_SPECIES]
-	cp DITTO
+	ld hl, wBreedMon2
+	call BreedIsDitto
 	jr z, .ditto2
 	ld a, [wBreedMother]
 	and a
@@ -900,7 +1001,8 @@ SetBreedMoveLists:
 	jr .copy
 .ditto1
 	; the partner (mon 2) passes its moves on, unless it is female: then the Ditto's
-	ld a, [wBreedMon2 + BM_SPECIES]
+	ld hl, wBreedMon2
+	call BreedSpeciesArg
 	ld hl, wBreedMon2 + BM_DVS
 	call GetGender
 	ld hl, wBreedMon2 + BM_MOVES
@@ -910,7 +1012,8 @@ SetBreedMoveLists:
 	ld hl, wBreedMon1 + BM_MOVES
 	jr .copy
 .ditto2
-	ld a, [wBreedMon1 + BM_SPECIES]
+	ld hl, wBreedMon1
+	call BreedSpeciesArg
 	ld hl, wBreedMon1 + BM_DVS
 	call GetGender
 	ld hl, wBreedMon1 + BM_MOVES

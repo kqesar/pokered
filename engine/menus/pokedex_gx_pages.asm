@@ -45,7 +45,9 @@ PokedexGXClearArea:
 
 PokedexGXBaseStatsPage:
 	call PokedexGXClearArea
-	ld a, [wCurSpecies]
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 e: the species of the page is a word (set by the data screen)
+	ld [wCurSpeciesHi], a
+	ld a, [wCurSpecies] ; species-lo ok (the high byte just above)
 	push af
 	call GetMonHeader
 	pop af
@@ -81,15 +83,20 @@ PokedexGXBaseStatsPage:
 ; base Sp. Def: BaseSpecialDefense, by Pokédex number
 	ld a, [wPokedexNum]
 	push af
-	ld a, [wCurSpecies]
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a
+	ld a, [wCurSpecies] ; species-lo ok (the high byte just above)
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
-	dec a
-	ld c, a
-	ld b, 0
+	ld e, a
+	ld a, [wPokedexNumHi]
+	ld d, a
+	xor a
+	ld [wPokedexNumHi], a
 	ld hl, BaseSpecialDefense
-	add hl, bc
+	ld bc, 1
+	call GetTableEntry16 ; a Pokédex number is its own slot (11.4 e: 16 bits)
 	ld a, BANK(BaseSpecialDefense)
 	call GetFarByte
 	ld b, a
@@ -154,13 +161,13 @@ PokedexGXShowPage:
 
 ; One or more pages, two evolutions per page.
 PokedexGXEvolutionPages:
-	ld a, [wCurSpecies]
-	dec a
-	ld c, a
-	ld b, 0
+	ld a, [wCurSpecies] ; species-lo ok (its high byte next: GX 11.4 d, the species of the page is the persistent pair)
+	ld e, a
+	ld a, [wCurPartySpeciesHi]
+	ld d, a
 	ld hl, EvosMovesPointerTable
-	add hl, bc
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	ld [wDexEvoPtr], a
@@ -277,8 +284,11 @@ PokedexGXEvolutionPages:
 	ld de, .TradeText
 	call PlaceString
 .species
+	call .readByte ; the species word: low byte, then the high byte plus one (evo_species)
+	ld [wNamedObjectIndex], a ; species-lo ok (the high byte next)
 	call .readByte
-	ld [wNamedObjectIndex], a
+	dec a
+	ld [wNamedObjectIndexHi], a ; (GetMonName consumes it)
 	call GetMonName
 	ld a, [wDexEvoRow]
 	inc a

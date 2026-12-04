@@ -40,6 +40,11 @@
 	const HOOK_HELD_LUCKY_EGG      ; GainExperience: carry = party mon wWhichPokemon holds OEUF CHANCE; keeps bc, de, hl
 	const HOOK_HELD_PRIZE          ; TrainerBattleVictory: wAmountMoneyWon x2 when PIECE RUNE took part; keeps all
 	const_next $40 ; B9.6: held items outside battle
+	const_next $48 ; P1 ($48-$4f; $40-$47 stays B9.6's, $4b-$4f is free for a next HOME step): HOME code moved to ROMX (docs/home-budget.md). Each stub in ROM0 keeps its old name and is `gxhook` + `ret`
+	               ; (3 bytes); the routine keeps a, f, bc, de and hl as they were at the call, both ways
+	const HOOK_HOME_UNPACK_SPRITE ; _UnpackSprite (home/uncompress.asm): the unpacking modes of the sprite decompressor; returns nothing
+	const HOOK_HOME_QUANTITY_MENU ; _DisplayChooseQuantityMenu (home/list_menu.asm): the quantity (and price) box; returns a and the flags of the old routine
+	const HOOK_HOME_LIST_ENTRIES  ; _PrintListMenuEntries (home/list_menu.asm): the entries of the list menu; returns nothing
 	const_next $50 ; B9.7: capture ball, status page 3
 	const HOOK_STATUS_PAGE3 ; StatusScreenPage3Hook (Abilities): page 3 after page 2's wait; returns nothing, clobbers all
 	const HOOK_EGG_BALL     ; GetEggBall (New Mon GX): a = byte 25 of the parent -> a = the egg's ball code; keeps bc, de, hl
@@ -115,7 +120,17 @@ IF DEF(_DEBUG)
 	const HOOK_REGION_SONG    ; LoadMapHeader after wMapMusicSoundID: the region's song of wCurMap when wCurRegion = 1; keeps all but a
 	const HOOK_REGION_GATEWAY ; WarpFound2: a warp to GATEWAY switches region, map and warp; keeps bc, de, hl
 	const HOOK_REGION_TILESET ; LoadTilesetHeader: hl = the row of Tilesets, hl = the region's row of wCurMapTileset when wCurRegion = 1; keeps all but a, hl
+	const HOOK_REGION_OUTSIDE ; CheckIfInOutsideMap, region 1: z = a route or a town (Crystal's CheckOutdoorMap); keeps bc, de, hl
+	const HOOK_REGION_BIKE    ; IsBikeRidingAllowed, region 1: carry = a town, a route, a cave or a gate; keeps bc, de, hl
 ENDC
+	; Lot 12.2, the T1 renderer (docs/t1-renderer.md): production, inert on a map of Kanto's tile format
+	const_next $e9
+	const HOOK_T1_MAPVIEW  ; JohtoT1MapView: LoadCurrentMapView, hl = the view in wSurroundingTiles: a T1 map copies it itself (bank bit stripped, attributes to W2_T1AttrMap), carry; clobbers all
+	const HOOK_T1_ROW      ; JohtoT1RowAttr: end of CopyToRedrawRowOrColumnSrcTiles, hl = source + 40: the row's attributes to W2_T1AttrSrc; keeps all
+	const HOOK_T1_COLUMN   ; JohtoT1ColumnAttr: end of ScheduleColumnRedrawHelper, hl = source + 360: the column's attributes; keeps all
+	const HOOK_T1_TILES    ; JohtoT1Tiles: end of LoadTilesetTilePatternData (LCD off): the roof and the VRAM bank 1 half; keeps all
+	const HOOK_T1_SCREEN   ; JohtoT1ScreenAttr: start of CopyScreenTileBufferToVRAM: the screen's attributes, text cells included, to W2_TilesetPaletteMap; keeps all
+	const HOOK_T1_RELOAD   ; JohtoT1Reload: CheckMapConnections after LoadTileBlockMap: a connection to another T1 tileset reloads tiles and view; clobbers all
 	const_next $f0 ; debug build only: the dispatcher's own tests
 
 IF DEF(_DEBUG)
@@ -125,4 +140,10 @@ IF DEF(_DEBUG)
 	const_next $f8 ; the script VM spike (10.5c, docs/script-vm.md): debug build only, not in the release ROM
 	const HOOK_GX_SCRIPT_TICK ; GXScriptTick: RunMapScript, every overworld frame: resumes a waiting script, or starts the coord event under the player; clobbers all
 	const HOOK_GX_SCRIPT_TALK ; GXScriptTalkHook: DisplayTextID, hl = the text address: a talk with an object that has a script runs it, hl = an empty text; else hl unchanged; the site needs only hl, everything else is clobbered
+; Lot 12.3 (engine/gx/johto_events.asm): the events of a Johto map, region 1 only; debug build, not in the release ROM
+	const HOOK_GX_MAP_LOADED  ; GXMapLoadedHook: LoadMapHeader .finishUp, hl = the def_warps_to table (kept): scene cache, NEWMAP and OBJECTS callbacks, the object pass; clobbers all but hl
+	const HOOK_GX_TILES       ; GXTilesHook: end of LoadTileBlockMap: the TILES callback; keeps all
+	const HOOK_GX_CONNECTION  ; GXConnectionHook: the connected map was loaded: the first cell may fire a coord event; clobbers a, hl
+	const HOOK_GX_HIDDEN      ; GXHiddenHook: IsObjectHidden: carry = region 1 answered through hIsToggleableObjectOff; clobbers a, hl
+	const HOOK_GX_BGEVENT     ; GXBgEventHook: the A press after IsSpriteOrSignInFrontOfPlayer: carry = a bg event's script ran; clobbers all
 ENDC

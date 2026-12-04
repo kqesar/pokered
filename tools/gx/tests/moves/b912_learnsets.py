@@ -138,25 +138,12 @@ def add(sp, level, where):
 
 
 # trainers
-trainer_src = text("data/trainers/parties.asm")
-group = None
-for line in trainer_src.splitlines():
-    m = re.match(r"^(\w+)Data:$", line)
-    if m:
-        group = m.group(1)
-        continue
-    m = re.match(r"^\tdb (\$FF), (.+), 0$", line)
-    if m:
-        items = [x.strip() for x in m.group(2).split(",")]
-        for lv, sp in zip(items[::2], items[1::2]):
-            add(sp, int(lv), f"trainer {group}")
-            TRAINER_PAIRS.add((sp, int(lv)))
-        continue
-    m = re.match(r"^\tdb (\d+), (.+), 0$", line)
-    if m:
-        for sp in m.group(2).split(", "):
-            add(sp.strip(), int(m.group(1)), f"trainer {group}")
-            TRAINER_PAIRS.add((sp.strip(), int(m.group(1))))
+sys.path.insert(0, str(REPO / "tools/gx"))
+import trainer_tools as TT  # noqa: E402
+for party in TT.parse_parties(text("data/trainers/parties.asm")):  # Lot 11.2 party format
+    for mon in party["mons"]:
+        add(mon["species"], mon["level"], f"trainer {party['label']}")
+        TRAINER_PAIRS.add((mon["species"], mon["level"]))
 # wild: grass / water (level, species), rods
 for path in sorted((REPO / "data/wild/maps").glob("*.asm")) + [REPO / "data/wild/good_rod.asm", REPO / "data/wild/super_rod.asm"]:
     for lv, sp in re.findall(r"^\tdb\s+(\d+),\s*(\w+)\s*$", path.read_text(encoding="utf-8"), re.M):
@@ -230,21 +217,22 @@ import link_tools as L  # noqa: E402
 
 ENEMY = gx.addr("wEnemyMons")
 STRUCT_LEN = 44
-parties = text("data/trainers/parties.asm")
-classes = re.findall(r"^\tdw (\w+Data)$", parties, re.M)
-counts = []
-for label in classes:
-    body = parties.split(label + ":\n")[1].split("\n\n")[0]
-    counts.append(sum(1 for line in body.splitlines() if line.startswith("\tdb ")))
+classes = [f"{c}Data" for c, _ in TT.party_counts(text("data/trainers/parties.asm"), True)]
+counts = [n for _, n in TT.party_counts(text("data/trainers/parties.asm"), True)]
 check("trainer classes read from parties.asm", len(classes) >= 40 and sum(counts) > 300, (len(classes), sum(counts)))
 
 
-def party_moves(g, cls, no):
+def party_moves(g, cls, no, old=False):
     def setup():  # set at the instant of the call and cleared at its return: with wCurOpponent set during the game's own
         # frames, the overworld starts the battle by itself (whether it does depends on the frame count, so the party
         # moves of a trainer changed with any shift of the debug ROM's cycles)
-        g.w8("wCurOpponent", C("OPP_ID_OFFSET") + cls)
+        if old:  # a build before 11.2 (the 8.0 reference): the class + OPP_ID_OFFSET in wCurOpponent
+            g.w8("wCurOpponent", 200 + cls)
+        else:
+            g.set_opponent_trainer(cls)
         g.w8("wTrainerNo", no)
+        if cls == C("RIVAL3"):  # the Champion's starter move follows the starter: the party number says which
+            g.w8("wRivalStarter", [C("STARTER2"), C("STARTER3"), C("STARTER1")][(no - 1) % 3])
         g.w8("wLoneAttackNo", 0)
         g.w8("wLinkState", 0)
         g.w8("wIsInBattle", 0)  # InitBattleCommon calls ReadTrainer before it sets TRAINER_BATTLE
@@ -254,7 +242,7 @@ def party_moves(g, cls, no):
              g.mem(ENEMY + i * STRUCT_LEN + MON_LEVEL)) for i in range(g.r8("wEnemyPartyCount"))]
 
 
-AFTER_80 = {"JessieJamesData"}  # B10.3: Jessie and James, a trainer class added after 8.0
+AFTER_80 = {"JessieJamesData", "YellowData"}  # classes added after 8.0: B10.3 Jessie and James, 11.x Yellow (the straw-hat healer)
 ref = L.ref80_dir() if os.environ.get("GX_WORKDIR") else None
 if ref is None:  # CI checks out without tags
     print("SKIP the comparison with the real 8.0 build: the gx-8.0 tag cannot be had here (missing, build failed or SHA1 not 8.0's)")
@@ -268,7 +256,7 @@ else:
             if classes[cls - 1] in AFTER_80:  # a class the 8.0 build does not have: only the "no new move" count applies
                 gained += sum(1 for _, mv, _ in a for m in mv if C("RAIN_DANCE") <= m <= C("ATTRACT"))
                 continue
-            b = party_moves(g80, cls, no)
+            b = party_moves(g80, cls, no, old=True)
             n_trainers += 1
             if a != b:
                 diff.append((classes[cls - 1], no, [(x[0], x[1], y[1]) for x, y in zip(a, b) if x != y][:2]))
@@ -281,7 +269,7 @@ else:
 bad = 0
 for _ in range(20):
     def setup():  # at the instant of the call, cleared at its return: a wCurOpponent left set across frames starts a battle
-        gx.w8("wCurOpponent", C("OPP_ID_OFFSET") + 1)
+        gx.set_opponent_trainer(1)
         gx.w8("wTrainerNo", C("RANDOM_TRAINER_NO"))
         gx.w8("wIsInBattle", 0)
         gx.w8("wPartyCount", 6)

@@ -57,7 +57,7 @@ GXScriptBegin:
 	ld [wGXScriptDepth], a
 	ld [wGXScriptWait], a
 	ld [wGXScriptTalked], a
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: Kanto-only, the script VM spike keys a run to a map (12.3's VM replaces it)
 	ld [wGXScriptMap], a
 	ld a, 1 << GXS_ACTIVE
 	ld [wGXScriptFlags], a
@@ -104,7 +104,7 @@ GXScriptTick:
 	ld a, [wGXScriptFlags]
 	bit GXS_ACTIVE, a
 	jp z, GXScriptCoordEvents
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: Kanto-only, the script VM spike keys a run to a map (12.3's VM replaces it)
 	ld hl, wGXScriptMap
 	cp [hl]
 	jp nz, GXSEnd.stop ; the map changed under the script (not by its own warp): it does not go on
@@ -119,9 +119,11 @@ GXScriptTick:
 	ld a, [wIsInBattle]
 	inc a ; LOST_BATTLE = -1: the player blacked out, the script is over
 	jp z, GXSEnd.stop
-	ld a, [wCurOpponent]
+	ld a, [wCurOpponent] ; species-lo ok (tests for 'a battle is about to start': no species has a low byte of 0)
 	and a
 	ret nz ; the battle is about to start
+	ld hl, wStatusFlags3
+	res BIT_PRINT_END_BATTLE_TEXT, [hl] ; the win text of a trainer is the battle's, once
 	ld a, [wBattleResult] ; fought, and the map is back: Crystal's var holds the result
 	ld [wGXScriptVar], a
 	jr .done
@@ -212,6 +214,8 @@ GXSEnd:
 	ld a, [wGXScriptDepth]
 	and a
 	jr nz, GXScriptPop
+	call GXScriptRunDeferred ; sdefer: the deferred script takes over
+	ret nc
 .stop ; the end of the outermost script: a box left open is closed, the player is free
 	ld a, [wGXScriptFlags]
 	bit GXS_TEXT, a
@@ -333,8 +337,11 @@ GXSAddVal:
 
 GXSReadVar:
 	call GXScriptByte
+	ld c, a
 	cp VAR_FACING
 	jr z, .facing
+	cp NUM_GX_VARS
+	jr nc, .zero
 	add a
 	ld e, a
 	ld d, 0
@@ -343,24 +350,91 @@ GXSReadVar:
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
+	or h
+	jr z, .computed ; a variable with no address: the routines below
 	ld a, [hl]
-	jr GXScriptSetVar
+	jp GXScriptSetVar
+.zero
+	xor a
+	jp GXScriptSetVar
 .facing ; pokered's facing byte is 0, 4, 8, $c: the direction times 4
 	ld a, [wSpritePlayerStateData1FacingDirection]
 	srl a
 	srl a
-	jr GXScriptSetVar
+	jp GXScriptSetVar
+.computed ; (a read of VAR_FACING never gets here; the others are told apart by the id again)
+	ld a, c ; the id
+	cp VAR_WEEKDAY
+	jr z, .weekday
+	cp VAR_BADGES
+	jr z, .badges
+	cp VAR_DEXCAUGHT
+	jr z, .dexCaught
+	cp VAR_DEXSEEN
+	jr z, .dexSeen
+	cp VAR_BOXSPACE
+	jr z, .boxSpace
+	jr .zero ; VAR_UNOWNCOUNT, VAR_BATTLETYPE
+.weekday ; wCurDay mod 7
+	ld a, [wCurDay]
+.mod7
+	sub 7
+	jr nc, .mod7
+	add 7
+	jp GXScriptSetVar
+.badges
+	ld hl, wJohtoBadges
+	ld b, 1
+	call CountSetBits
+	ld a, c
+	push af
+	ld hl, wObtainedBadges
+	ld b, 1
+	call CountSetBits
+	pop af
+	add c
+	jp GXScriptSetVar
+.dexCaught
+	ld hl, wPokedexOwned
+	jr .countDex
+.dexSeen
+	ld hl, wPokedexSeen
+.countDex
+	ld b, wPokedexOwnedEnd - wPokedexOwned
+	call CountSetBits
+	ld a, c
+	jp GXScriptSetVar
+.boxSpace
+	ld a, [wBoxCount]
+	ld b, a
+	ld a, MONS_PER_BOX
+	sub b
+	jp GXScriptSetVar
 
 GXScriptVarAddresses:
+	table_width 2
 	dw wPartyCount     ; VAR_PARTYCOUNT
 	dw 0               ; VAR_FACING (computed)
 	dw wXCoord         ; VAR_XCOORD
 	dw wYCoord         ; VAR_YCOORD
-	dw wCurMap         ; VAR_MAP
+	dw wCurMap         ; VAR_MAP ; region: Kanto-only, the script VM spike variable
+	dw wBattleResult   ; VAR_BATTLERESULT
+	dw wTimeOfDay      ; VAR_TIMEOFDAY
+	dw hHours          ; VAR_HOUR
+	dw 0               ; VAR_WEEKDAY (computed)
+	dw 0               ; VAR_BADGES
+	dw 0               ; VAR_DEXCAUGHT
+	dw 0               ; VAR_DEXSEEN
+	dw 0               ; VAR_BOXSPACE
+	dw 0               ; VAR_UNOWNCOUNT
+	dw 0               ; VAR_BATTLETYPE
+	assert_table_length NUM_GX_VARS
 
-; Reads an event index: hl = its byte of wEventFlags, c = its bit mask. Keeps nothing else.
+; Reads an event index from the script: hl = its byte of wEventFlags, a = its bit mask. Keeps nothing else.
 GXScriptEventAddress:
 	call GXScriptWord
+; de = an event index: hl = its byte of wEventFlags, a = its bit mask
+GXEventAddress:
 	ld a, e
 	and 7
 	ld c, a
@@ -383,9 +457,9 @@ GXScriptEventAddress:
 GXSCheckEvent:
 	call GXScriptEventAddress
 	and [hl]
-	jr z, GXScriptSetVar
+	jp z, GXScriptSetVar
 	ld a, 1
-	jr GXScriptSetVar
+	jp GXScriptSetVar
 
 GXSSetEvent:
 	call GXScriptEventAddress
@@ -404,13 +478,7 @@ GXSClearEvent:
 
 GXSCheckScene:
 	ld a, [wGXScriptScene]
-	jr GXScriptSetVar
-
-GXSSetScene:
-	call GXScriptByte
-	ld [wGXScriptScene], a
-	and a
-	ret
+	jp GXScriptSetVar
 
 ; ---------------------------------------------------------------------------------------------- engine calls
 
@@ -461,9 +529,21 @@ ENDM
 GXScriptSpecials:
 	table_width 3
 	special_entry GXSpecialNop       ; SPECIAL_NOP
-	special_entry PlayDefaultMusic   ; SPECIAL_RESTART_MAP_MUSIC
+	special_entry GXSpecialRestartMapMusic ; SPECIAL_RESTART_MAP_MUSIC
 	special_entry HealParty          ; SPECIAL_HEAL_PARTY
 	special_entry GBFadeOutToBlack   ; SPECIAL_FADE_BLACK
+	special_entry AnimateHealingMachine ; SPECIAL_HEAL_MACHINE_ANIM
+	special_entry ActivatePC         ; SPECIAL_POKECENTER_PC
+	special_entry GXSpecialSetBlackoutPoint ; SPECIAL_SET_BLACKOUT_POINT
+	special_entry GXSpecialFadeOutMusic ; SPECIAL_FADE_OUT_MUSIC
+	special_entry GBFadeOutToWhite   ; SPECIAL_FADE_OUT_TO_WHITE
+	special_entry GBFadeInFromWhite  ; SPECIAL_FADE_IN_FROM_WHITE
+	special_entry GBFadeInFromBlack  ; SPECIAL_FADE_IN_FROM_BLACK
+	special_entry GBFadeOutToBlack   ; SPECIAL_FADE_OUT_TO_BLACK
+	special_entry UpdateSprites      ; SPECIAL_RELOAD_SPRITES
+	special_entry GXSpecialPlaceMoney ; SPECIAL_PLACE_MONEY_TOP_RIGHT
+	special_entry PlayDefaultMusic   ; SPECIAL_PLAY_MAP_MUSIC
+	special_entry GXSpecialPlayCurMonCry ; SPECIAL_PLAY_CUR_MON_CRY
 	assert_table_length NUM_GX_SPECIALS
 
 GXSpecialNop:
@@ -587,6 +667,15 @@ GXSJumpText:
 
 ; ---------------------------------------------------------------------------------------------- objects
 
+; a = the next script byte read as an object: PLAYER (0), LAST_TALKED (the sprite the player talked to), else a sprite
+; index. Keeps bc, de, hl.
+GXScriptObjArg:
+	call GXScriptByte
+	cp LAST_TALKED
+	ret nz
+	ld a, [wGXScriptTalked]
+	ret
+
 ; a = the object (0 = the player), c = a direction (0-3): the object faces it, and keeps facing it when a text box
 ; closes (CloseTextDisplay puts every sprite's ORIGFACINGDIRECTION back).
 GXTurnObject:
@@ -603,7 +692,7 @@ GXTurnObject:
 	jp UpdateSprites
 
 GXSTurnObject:
-	call GXScriptByte
+	call GXScriptObjArg
 	ld b, a
 	call GXScriptByte
 	ld c, a
@@ -669,19 +758,37 @@ GXSFacePlayer:
 
 ; hl = the destination list, c = 0 for NPC movement bytes, 1 for joypad masks. Converts the Crystal movement bytes at
 ; the script position (the caller points it at the data) up to step_end. Returns b = the number of steps, and the
-; turn_head that ends the movement in wGXScriptWait (bit 7, direction << 4). Slow, normal and big steps all walk one
-; step; any other byte is skipped.
+; turn_head that ends the movement in wGXScriptWait (bit 7, direction << 4). Crystal's movements (macros/scripts/movement.asm
+; there) map as: turn_head $00-$03 a turn (the last one is applied when the movement ends); turn_step, slow_step, step, big_step,
+; the slides and the jumps ($04-$37) one step each (a jump has no arc, a slide no sliding); turn_away and turn_in ($20-$27)
+; a turn; fix_facing, remove_fixed_facing, set_sliding, remove_sliding, show_object, hide_object ($38-$3d) and every step_sleep
+; ($3e-$46, the last one with a length byte) nothing: an NPC list has no pause and the walk keeps its own pace.
 GXMovementConvert:
 	ld b, 0
 .next
 	call GXScriptByte
 	cp $47 ; step_end
 	ret z
-	cp $14
-	jr nc, .next
-	cp $08
-	jr nc, .step
-	swap a ; turn_head: a direction 0-3
+	cp $46 ; step_sleep with a length byte after it
+	jr nz, .notLong
+	call GXScriptByte
+	jr .next
+.notLong
+	cp $3e
+	jr nc, .next ; step_sleep 1-8, and what is above step_end: not movements
+	cp $38
+	jr nc, .next ; remove_sliding .. hide_object
+	cp $2c
+	jr nc, .step ; the jumps
+	cp $28
+	jr nc, .next ; turn_waterfall
+	cp $20
+	jr nc, .turn ; turn_away, turn_in
+	cp $04
+	jr nc, .step ; turn_step .. the slides
+.turn ; a turn: the direction is the low two bits
+	and 3
+	swap a
 	or $80
 	ld [wGXScriptWait], a
 	jr .next
@@ -710,7 +817,7 @@ GXMovementPadMasks:
 
 GXSApplyMovement:
 	call GXScriptFlush
-	call GXScriptByte
+	call GXScriptObjArg
 	ld b, a ; the object
 	call GXScriptWord ; de = the movement data
 	ld hl, wGXScriptPos ; the position after the arguments goes to the stack, the data is read as if it were the script
@@ -797,7 +904,7 @@ GXSShowEmote:
 	call GXScriptFlush
 	call GXScriptByte
 	ld [wWhichEmotionBubble], a
-	call GXScriptByte
+	call GXScriptObjArg
 	ld [wEmotionBubbleSpriteIndex], a
 	call GXScriptByte ; the frames: EmotionBubble keeps the bubble 60 frames
 	predef EmotionBubble
@@ -824,7 +931,13 @@ GXFindToggle:
 
 GXSAppear:
 	call GXScriptFlush
-	call GXScriptByte
+	call GXScriptObjArg
+	ld b, a
+	ld c, 0
+	ld a, [wCurRegion]
+	cp REGION_JOHTO
+	jp z, GXObjectSetHiddenNoCarry ; region 1: the object's event flag and hidden bit (no toggles)
+	ld a, b
 	call GXFindToggle
 	jr nc, .done
 	predef ShowObject
@@ -834,7 +947,13 @@ GXSAppear:
 
 GXSDisappear:
 	call GXScriptFlush
-	call GXScriptByte
+	call GXScriptObjArg
+	ld b, a
+	ld c, 1
+	ld a, [wCurRegion]
+	cp REGION_JOHTO
+	jp z, GXObjectSetHiddenNoCarry
+	ld a, b
 	call GXFindToggle
 	jr nc, .done
 	predef HideObject
@@ -848,6 +967,8 @@ GXSPlayMusic:
 	ld a, SFX_STOP_ALL_MUSIC
 	call PlaySound
 	call GXScriptByte
+	and a ; MUSIC_NONE: Crystal's way to stop the music
+	ret z
 	call PlayMusic
 	and a
 	ret
@@ -929,6 +1050,17 @@ GXSGivePoke:
 	call GivePokemon
 	jr GXScriptVarFromCarry
 
+; species (word, low byte first), level: a gift of a species of 256 and above (givepoke is the byte form)
+GXSGivePoke16:
+	call GXScriptByte
+	ld b, a
+	call GXScriptByte
+	ld d, a
+	call GXScriptByte
+	ld c, a
+	call GivePokemon16
+	jr GXScriptVarFromCarry
+
 ; map, x, y. The spike places the player by warp id only: with x = $ff, y is the destination warp id (Kanto's
 ; form); any other x is a position, which waits for the header v2 and SavedMapPlace (10.2): warp 0 then.
 GXSWarp:
@@ -958,10 +1090,17 @@ GXSLoadTrainer: ; only noted: wCurOpponent starts a battle at the next overworld
 GXSStartBattle:
 	ld a, [wGXScriptTrainer]
 	and a
-	ret z ; no trainer loaded: nothing to fight
+	jr nz, .trainer
+	ld a, [wCurOpponent] ; species-lo ok (a wild Pokemon loaded by loadwildmon: its battle starts at the next overworld iteration)
+	and a
+	ret z ; nothing to fight
+	ld a, GXS_WAIT_BATTLE << GXS_WAIT_SHIFT
+	jp GXScriptYield
+.trainer
 	dec a
-	add OPP_ID_OFFSET
-	ld [wCurOpponent], a
+	ld [wTrainerClass], a
+	ld a, OPPONENT_TRAINER
+	ld [wCurOpponent], a ; species-lo ok (the marker OPPONENT_TRAINER, not a species)
 	xor a
 	ld [wGXScriptTrainer], a
 	ld a, GXS_WAIT_BATTLE << GXS_WAIT_SHIFT
@@ -1023,9 +1162,82 @@ GXScriptCommands:
 	dw GXSLoadTrainer         ; gxs_loadtrainer
 	dw GXSStartBattle         ; gxs_startbattle
 	dw GXSReloadMapAfterBattle ; gxs_reloadmapafterbattle
+	dw GXSGivePoke16          ; gxs_givepoke16
+	dw GXSJumpStd             ; gxs_jumpstd
+	dw GXSCallStd             ; gxs_callstd
+	dw GXSEnd                 ; gxs_endcallback
+	dw GXSSDefer              ; gxs_sdefer
+	dw GXSSetMapScene         ; gxs_setmapscene
+	dw GXSCheckMapScene       ; gxs_checkmapscene
+	dw GXSRandom              ; gxs_random
+	dw GXSReadMem             ; gxs_readmem
+	dw GXSWriteMem            ; gxs_writemem
+	dw GXSLoadMem             ; gxs_loadmem
+	dw GXSWriteVar            ; gxs_writevar
+	dw GXSCheckFlag           ; gxs_checkflag
+	dw GXSSetFlag             ; gxs_setflag
+	dw GXSClearFlag           ; gxs_clearflag
+	dw GXSCheckTime           ; gxs_checktime
+	dw GXSTakeItem            ; gxs_takeitem
+	dw GXSGiveMoney           ; gxs_givemoney
+	dw GXSTakeMoney           ; gxs_takemoney
+	dw GXSCheckMoney          ; gxs_checkmoney
+	dw GXSGiveCoins           ; gxs_givecoins
+	dw GXSTakeCoins           ; gxs_takecoins
+	dw GXSCheckCoins          ; gxs_checkcoins
+	dw GXSGetNum              ; gxs_getnum
+	dw GXSGetMonName          ; gxs_getmonname
+	dw GXSGetItemName         ; gxs_getitemname
+	dw GXSGetTrainerName      ; gxs_gettrainername
+	dw GXSGetString           ; gxs_getstring
+	dw GXSItemNotify          ; gxs_itemnotify
+	dw GXSPocketIsFull        ; gxs_pocketisfull
+	dw GXSLoadWildMon         ; gxs_loadwildmon
+	dw GXSWinLossText         ; gxs_winlosstext
+	dw GXSLoadTempTrainer     ; gxs_loadtemptrainer
+	dw GXSTrainerText         ; gxs_trainertext
+	dw GXSTrainerFlagAction   ; gxs_trainerflagaction
+	dw GXSScriptTalkAfter     ; gxs_scripttalkafter
+	dw GXSEndIfJustBattled    ; gxs_endifjustbattled
+	dw GXSCheckJustBattled    ; gxs_checkjustbattled
+	dw GXSTrainerWalk         ; gxs_trainerwalk
+	dw GXSSetLastTalked       ; gxs_setlasttalked
+	dw GXSFaceObject          ; gxs_faceobject
+	dw GXSPokeMart            ; gxs_pokemart
+	dw GXSCry                 ; gxs_cry
+	dw GXSMusicFadeOut        ; gxs_musicfadeout
+	dw GXSPlayMapMusic        ; gxs_playmapmusic
+	dw GXSDontRestartMapMusic ; gxs_dontrestartmapmusic
+	dw GXSWait                ; gxs_wait
+	dw GXSMoveObject          ; gxs_moveobject
+	dw GXSChangeBlock         ; gxs_changeblock
+	dw GXSRefreshMap          ; gxs_refreshmap
+	dw GXSEarthquake          ; gxs_earthquake
+	dw GXSVariableSprite      ; gxs_variablesprite
+	dw GXSFruitTree           ; gxs_fruittree
+	dw GXSWarpFacing          ; gxs_warpfacing
+	dw GXSEnd                 ; gxs_warpcheck
+	dw GXSNop0                ; gxs_nop0
+	dw GXSNop1                ; gxs_nop1
+	dw GXSNop0                ; gxs_phone0
+	dw GXSNop1                ; gxs_phone1
+	dw GXSPhone2              ; gxs_phone2
+	dw GXSPhoneVar0           ; gxs_phonevar0
+	dw GXSPhoneVar1           ; gxs_phonevar1
+	dw GXSPhoneVar2           ; gxs_phonevar2
+	dw GXSAskForPhoneNumber   ; gxs_askforphonenumber
 	assert_table_length NUM_GXS_COMMANDS
 
 
 ; ---------------------------------------------------------------------------------------------- the debug bridge
 
+INCLUDE "engine/gx/script_vm_cmds.asm"
+INCLUDE "engine/gx/script_vm_battle.asm"
+INCLUDE "engine/gx/script_vm_world.asm"
+INCLUDE "data/johto/marts.asm"
+INCLUDE "data/johto/fruit_trees.asm"
+INCLUDE "engine/gx/johto_events.asm"
+INCLUDE "data/johto/initial_events.asm"
+INCLUDE "data/johto/engine_flags.asm"
 INCLUDE "engine/gx/script_vm_bridge.asm"
+INCLUDE "engine/gx/std_scripts.asm"

@@ -49,6 +49,8 @@ IvAbilityFlags:
 
 ; a = a move number. Returns a = its MoveFlags byte. Keeps bc, de.
 IvMoveFlags:
+	and a
+	ret z ; GX 11.5: a move of 256 and above has no flags until Lot 13
 	push hl
 	dec a
 	ld hl, MoveFlags
@@ -74,13 +76,18 @@ IvHeldItem:
 	ret
 	ASSERT wEnemyMonItem == wBattleMonItem + 1
 
-; a = a side. Returns a = its species. Keeps bc, de. Clobbers hl.
+; a = a side. Returns a = its species (low byte; the high byte is in wCurSpeciesHi). Keeps bc, de. Clobbers hl.
 IvSpecies:
-	ld hl, wBattleMonSpecies
 	and a
-	jr z, .read
+	jr nz, .enemy
+	ld a, [wBattleMonSpeciesHi]
+	ld hl, wBattleMonSpecies
+	jr .read
+.enemy
+	ld a, [wEnemyMonSpeciesHi]
 	ld hl, wEnemyMonSpecies
 .read
+	ld [wCurSpeciesHi], a ; GX 11.4 c: its only caller (SideWeight) gives it to GetSpeciesWeight, which consumes the high byte
 	ld a, [hl]
 	ret
 
@@ -124,15 +131,20 @@ IvPrintFor:
 
 ; The move of hWhoseTurn's Pokemon: IvMoveOfTurn returns hl = Num, Effect, Power, Type. Keep bc, de.
 IvMoveOfTurn:
-	ld hl, wPlayerMoveNum
+	ld hl, wPlayerMoveNum ; move-lo ok (a pointer; the id is IvMoveId)
 	ldh a, [hWhoseTurn]
 	and a
 	ret z
-	ld hl, wEnemyMoveNum
+	ld hl, wEnemyMoveNum ; move-lo ok
 	ret
+; The Kanto id of the move in use, 0 for a move of 256 and above (its low byte would match another move's constant; 11.5).
 IvMoveId:
 	call IvMoveOfTurn
+	call GetTurnMoveNumHi
+	and a
 	ld a, [hl]
+	ret z
+	xor a
 	ret
 IvMoveEffect:
 	call IvMoveOfTurn
@@ -145,8 +157,8 @@ IvMovePower:
 	inc hl
 	ld a, [hl]
 	ret
-	ASSERT wPlayerMoveEffect == wPlayerMoveNum + 1 && wPlayerMovePower == wPlayerMoveNum + 2
-	ASSERT wEnemyMoveEffect == wEnemyMoveNum + 1 && wEnemyMovePower == wEnemyMoveNum + 2
+	ASSERT wPlayerMoveEffect == wPlayerMoveNum + 1 && wPlayerMovePower == wPlayerMoveNum + 2 ; move-lo ok (a pointer: the id with its high bit is IvMoveId)
+	ASSERT wEnemyMoveEffect == wEnemyMoveNum + 1 && wEnemyMovePower == wEnemyMoveNum + 2 ; move-lo ok (the same)
 
 ; ---------------------------------------------------------------- ATTRACTION
 
@@ -166,7 +178,12 @@ IvGender:
 	ld hl, wPartyMons
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	ld a, [hl] ; MON_SPECIES
+	push de ; (IvGender keeps d)
+	call GetStructSpecies16 ; GX 11.4 c: the species word of the struct (keeps hl and bc)
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
+	pop de
 	ld bc, MON_DVS
 	add hl, bc
 	jr .go
@@ -177,6 +194,8 @@ IvGender:
 	jr z, .gotDVs
 	ld hl, wTransformedEnemyMonOriginalDVs
 .gotDVs
+	ld a, [wEnemyMonSpecies2Hi]
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 .go
 	gxhook HOOK_GET_GENDER

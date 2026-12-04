@@ -151,10 +151,9 @@ TrainerNatureHash:
 	ld hl, wTrainerNo
 	xor [hl]
 	ld l, a
-	ld a, [wCurOpponent]
-	sub OPP_ID_OFFSET ; the trainer class
+	ld a, [wTrainerClass]
 	ld h, a
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (a hash of the trainer's species: the low byte is enough)
 	xor h
 	ld h, a
 	call Xorshift16
@@ -245,6 +244,8 @@ PickEnemyMonDVsAndNature::
 	jr nc, .gotOrigin
 	ld c, ABILITY_ORIGIN_ALPHA
 .gotOrigin
+	ld a, [wEnemyMonSpecies2Hi] ; (11.4: AbilityRow takes the high byte from wCurSpeciesHi)
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 	ld b, a
 	gxhook HOOK_NEW_MON_ABILITY_SLOT ; a = the slot, in bits 5-6
@@ -349,25 +350,19 @@ GainEVs::
 	jr z, .done ; at 510 or more
 	push bc
 	push de
-	ld a, [wPokedexNum]
-	push af
 	ld a, [wEnemyMonSpecies2]
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld l, a
-	ld h, 0
-	add hl, hl
-	ld bc, EVYields
-	add hl, bc
+	ld e, a
+	ld a, [wEnemyMonSpecies2Hi]
+	ld d, a
+	call SpeciesToDex ; (nc: not a species, de is then the species itself: the yield of dex number 0 is garbage as before)
+	ld bc, 2
+	ld hl, EVYields
+	call GetTableEntry16
 	ld a, [hli]
 	ld b, a
 	ld a, [hl]
 	ld l, a
 	ld h, b ; hl = the yields: 2 bits per stat from bit 15 (HP) to bit 4 (Sp. Def), then 0000
-	pop af
-	ld [wPokedexNum], a
 	pop de
 	pop bc
 .statLoop
@@ -517,7 +512,7 @@ IsV5BoxMon:
 	pop de
 	pop hl
 	ret
-	ASSERT MON_ITEM == MON_NATURE + 1 && MON_BALL == MON_NATURE + 2 && MON_GX_RESERVED == MON_NATURE + 3
+	ASSERT MON_ITEM == MON_NATURE + 1 && MON_BALL == MON_NATURE + 2 && MON_SPECIES_HI == MON_NATURE + 3
 
 ; hl = a box struct of save version 3 (or 4: skipped). Stat exp -> EVs and a nature, in place:
 ;   EV = min(252, ceil(sqrt(stat exp))) for HP, Atk, Def, Spe and Sp. Atk; Sp. Def = the Special's
@@ -574,7 +569,7 @@ ConvertBoxMon:
 	ld [hld], a ; Attack EV
 	pop af
 	ld [hld], a ; HP EV
-	ld bc, MON_GX_RESERVED - MON_HP_EV + 1
+	ld bc, MON_SPECIES_HI - MON_HP_EV + 1
 	add hl, bc ; byte 26, the last of the 3 bytes after the nature (v5: item, ball, 0)
 	xor a
 	ld [hld], a
@@ -679,28 +674,8 @@ IsRealSpecies:
 	push bc
 	push de
 	push hl
-	ld a, [hl] ; MON_SPECIES
-	and a
-	jr z, .no
-	cp NUM_POKEMON_INDEXES + 1
-	jr nc, .no ; (IndexToPokedex would read past PokedexOrder)
-	ld b, a
-	ld a, [wPokedexNum]
-	push af
-	ld a, b
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	ld b, a
-	pop af
-	ld [wPokedexNum], a
-	ld a, b
-	and a
-	jr z, .no ; not a species
-	scf
-	jr .done
-.no
-	and a ; no carry
+	call GetStructSpecies16 ; de = MON_SPECIES and MON_SPECIES_HI
+	call SpeciesToDex ; carry = a species with a Pokédex number (IndexToPokedex would read past PokedexOrder)
 .done
 	pop hl
 	pop de
@@ -714,7 +689,10 @@ RefreshMonTypes::
 	call IsRealSpecies
 	ret nc
 	push hl
-	ld a, [hl] ; MON_SPECIES
+	call GetStructSpecies16 ; GX 11.4: de = the species word (keeps hl)
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	ld [wCurSpecies], a
 	call GetMonHeader ; (keeps hl)
 	pop hl
@@ -760,7 +738,7 @@ RefreshEnemyTypes::
 	ret nc
 	ld b, a
 	ld hl, wEnemyMons
-	ld de, wEnemyPartySpecies
+	ld de, wEnemyPartySpecies ; species-lo ok (EGG test of the list)
 .loop
 	ld a, b
 	and a

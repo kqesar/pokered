@@ -268,6 +268,13 @@ MACRO givepoke
 	db \2
 ENDM
 
+; the species is a word (a species of 256 and above, GX 11.4 f)
+MACRO givepoke16
+	db gxs_givepoke16
+	dw \1
+	db \2
+ENDM
+
 ; map, x, y of the player on arrival
 MACRO warp
 	db gxs_warp
@@ -288,6 +295,421 @@ ENDM
 
 MACRO reloadmapafterbattle
 	db gxs_reloadmapafterbattle
+ENDM
+
+; ---------------------------------------------------------------------------------------------- Lot 12.3: the full set
+; Crystal's names and argument order (macros/scripts/events.asm there). Differences, all argued in docs/script-vm.md:
+;   jumpstd/callstd   a byte id (the std script's own name: constants of std_scripts.asm), not a word
+;   setmapscene       the scene SLOT of the map (SCENE_SLOT_*, the converter's name for it), then the scene
+;   money             `dt` amounts become 3 bytes of BCD (pokered's money format)
+
+MACRO jumpstd
+	db gxs_jumpstd
+	db \1StdScript
+ENDM
+
+MACRO callstd
+	db gxs_callstd
+	db \1StdScript
+ENDM
+
+MACRO endcallback
+	db gxs_endcallback
+ENDM
+
+MACRO sdefer
+	db gxs_sdefer
+	dw \1
+ENDM
+
+MACRO setmapscene
+	db gxs_setmapscene
+	db \1 ; the scene slot
+	db \2
+ENDM
+
+MACRO checkmapscene
+	db gxs_checkmapscene
+	db \1 ; the scene slot
+ENDM
+
+MACRO random
+	db gxs_random
+	db \1
+ENDM
+
+MACRO readmem
+	db gxs_readmem
+	dw \1
+ENDM
+
+MACRO writemem
+	db gxs_writemem
+	dw \1
+ENDM
+
+MACRO loadmem
+	db gxs_loadmem
+	dw \1
+	db \2
+ENDM
+
+MACRO writevar
+	db gxs_writevar
+	db \1
+ENDM
+
+; setval + writevar, as Crystal's macro
+MACRO loadvar
+	setval \2
+	writevar \1
+ENDM
+
+MACRO checkflag
+	db gxs_checkflag
+	dw \1
+ENDM
+
+MACRO setflag
+	db gxs_setflag
+	dw \1
+ENDM
+
+MACRO clearflag
+	db gxs_clearflag
+	dw \1
+ENDM
+
+MACRO checktime ; MORN, DAY, NITE or a sum of them
+	db gxs_checktime
+	db \1
+ENDM
+
+MACRO takeitem
+	db gxs_takeitem
+	db \1
+IF _NARG > 1
+	db \2
+ELSE
+	db 1
+ENDC
+ENDM
+
+; 3 bytes of BCD of a decimal amount up to 999999
+MACRO gx_bcd3
+	db (((\1) / 100000) % 10) << 4 | (((\1) / 10000) % 10)
+	db (((\1) / 1000) % 10) << 4 | (((\1) / 100) % 10)
+	db (((\1) / 10) % 10) << 4 | ((\1) % 10)
+ENDM
+
+MACRO givemoney
+	db gxs_givemoney
+	db \1
+	gx_bcd3 \2
+ENDM
+
+MACRO takemoney
+	db gxs_takemoney
+	db \1
+	gx_bcd3 \2
+ENDM
+
+; the var: 0 = more than the amount, 1 = exactly, 2 = less (Crystal's HAVE_MORE, HAVE_AMOUNT, HAVE_LESS)
+MACRO checkmoney
+	db gxs_checkmoney
+	db \1
+	gx_bcd3 \2
+ENDM
+
+MACRO givecoins
+	db gxs_givecoins
+	dw \1
+ENDM
+
+MACRO takecoins
+	db gxs_takecoins
+	dw \1
+ENDM
+
+MACRO checkcoins
+	db gxs_checkcoins
+	dw \1
+ENDM
+
+MACRO getnum
+	db gxs_getnum
+	db \1 ; string buffer
+ENDM
+
+MACRO getmonname
+	db gxs_getmonname
+	dw \2 ; species (a word: 16 bits since 11.4)
+	db \1
+ENDM
+
+MACRO getitemname
+	db gxs_getitemname
+	db \2 ; item
+	db \1
+ENDM
+
+MACRO gettrainername
+	db gxs_gettrainername
+	db \2 ; trainer class
+	db \3 ; trainer number (unused: a GX name belongs to the class)
+	db \1
+ENDM
+
+MACRO getstring
+	db gxs_getstring
+	dw \2 ; text
+	db \1
+ENDM
+
+MACRO itemnotify
+	db gxs_itemnotify
+ENDM
+
+MACRO pocketisfull
+	db gxs_pocketisfull
+ENDM
+
+MACRO loadwildmon
+	db gxs_loadwildmon
+	dw \1 ; species (a word)
+	db \2
+ENDM
+
+MACRO winlosstext
+	db gxs_winlosstext
+	dw \1, \2
+ENDM
+
+MACRO loadtemptrainer
+	db gxs_loadtemptrainer
+ENDM
+
+MACRO trainertext
+	db gxs_trainertext
+	db \1
+ENDM
+
+MACRO trainerflagaction
+	db gxs_trainerflagaction
+	db \1
+ENDM
+
+MACRO scripttalkafter
+	db gxs_scripttalkafter
+ENDM
+
+MACRO endifjustbattled
+	db gxs_endifjustbattled
+ENDM
+
+MACRO checkjustbattled
+	db gxs_checkjustbattled
+ENDM
+
+MACRO trainerwalk
+	db gxs_trainerwalk
+ENDM
+
+MACRO setlasttalked
+	db gxs_setlasttalked
+	db \1
+ENDM
+
+MACRO faceobject
+	db gxs_faceobject
+	db \1 ; the object that turns
+	db \2 ; the object it turns towards
+ENDM
+
+MACRO applymovementlasttalked
+	applymovement LAST_TALKED, \1
+ENDM
+
+MACRO pokemart
+	db gxs_pokemart
+	db \1 ; the dialog type
+	dw \2 ; the mart
+ENDM
+
+MACRO cry
+	db gxs_cry
+	dw \1 ; species (a word)
+ENDM
+
+MACRO musicfadeout
+	db gxs_musicfadeout
+	db \1 ; the song that follows
+	db \2 ; the time
+ENDM
+
+MACRO playmapmusic
+	db gxs_playmapmusic
+ENDM
+
+MACRO dontrestartmapmusic
+	db gxs_dontrestartmapmusic
+ENDM
+
+MACRO wait
+	db gxs_wait
+	db \1
+ENDM
+
+MACRO moveobject
+	db gxs_moveobject
+	db \1
+	db \2 ; x
+	db \3 ; y
+ENDM
+
+MACRO changeblock
+	db gxs_changeblock
+	db \1 ; x
+	db \2 ; y
+	db \3 ; block
+ENDM
+
+MACRO refreshmap
+	db gxs_refreshmap
+ENDM
+
+MACRO reloadmap
+	db gxs_refreshmap
+ENDM
+
+MACRO newloadmap
+	db gxs_nop1
+	db \1
+ENDM
+
+MACRO earthquake
+	db gxs_earthquake
+	db \1
+ENDM
+
+MACRO variablesprite
+	db gxs_variablesprite
+	db \1 - SPRITE_VARS
+	db \2
+ENDM
+
+MACRO fruittree
+	db gxs_fruittree
+	db \1
+ENDM
+
+MACRO warpfacing
+	db gxs_warpfacing
+	db \1
+	db \2
+	db \3
+	db \4
+ENDM
+
+MACRO warpcheck
+	db gxs_warpcheck
+ENDM
+
+MACRO reanchormap
+	db gxs_nop0
+ENDM
+
+MACRO blackoutmod
+	db gxs_nop0
+ENDM
+
+MACRO warpsound
+	db gxs_nop0
+ENDM
+
+MACRO specialsound
+	db gxs_nop0
+ENDM
+
+MACRO encountermusic
+	db gxs_nop0
+ENDM
+
+MACRO writeobjectxy
+	db gxs_nop1
+	db \1
+ENDM
+
+MACRO loademote
+	db gxs_nop1
+	db \1
+ENDM
+
+MACRO deactivatefacing
+	db gxs_nop1
+	db \1
+ENDM
+
+MACRO hangup
+	db gxs_phone0
+ENDM
+
+MACRO addcellnum
+	db gxs_phone1
+	db \1
+ENDM
+
+MACRO delcellnum
+	db gxs_phone1
+	db \1
+ENDM
+
+MACRO describedecoration
+	db gxs_phone1
+	db \1
+ENDM
+
+MACRO battletowertext
+	db gxs_phone1
+	db \1
+ENDM
+
+MACRO phonecall
+	db gxs_phone2
+	dw \1
+ENDM
+
+MACRO givepokemail
+	db gxs_phone2
+	dw \1
+ENDM
+
+MACRO specialphonecall
+	db gxs_phone2
+	dw \1
+ENDM
+
+MACRO checkphonecall
+	db gxs_phonevar0
+ENDM
+
+MACRO checkver
+	db gxs_phonevar0
+ENDM
+
+MACRO checkcellnum
+	db gxs_phonevar1
+	db \1
+ENDM
+
+MACRO checkpokemail
+	db gxs_phonevar2
+	dw \1
+ENDM
+
+MACRO askforphonenumber
+	db gxs_askforphonenumber
+	db \1
 ENDM
 
 ; ---------------------------------------------------------------------------------------------- movement

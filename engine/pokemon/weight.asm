@@ -3,11 +3,13 @@
 ; Pokédex entries, which hold the weight of every species in 0.1 kg (the unit of PokeAPI), so no table is needed for the
 ; 196 species and no bank switch is. A Mega Evolution has its own weight (MegaWeights, 20 words).
 
-; b = species index, c = Mega Evolution form (MEGA_*, 0 = not Mega Evolved).
+; b = species index ([wCurSpeciesHi] = its high byte, consumed), c = Mega Evolution form (MEGA_*, 0 = not Mega Evolved).
 ; Returns hl = the weight in 0.1 kg: 0 for an index that is no Pokédex entry (0, the egg, anything larger).
 ; The abilities and TRANSFORM are the caller's business: HEAVY METAL doubles, LIGHT METAL halves, a transformed
 ; Pokémon asks with its target's species. Clobbers a and de. Keeps bc.
 GetSpeciesWeight::
+	ld e, b
+	call TakeSpeciesHi
 	ld a, c
 	and a
 	jr z, .species
@@ -24,15 +26,13 @@ GetSpeciesWeight::
 	ld l, a
 	ret
 .species
-	ld a, b
-	dec a
-	cp NUM_POKEMON_INDEXES
+	call SpeciesIsReal
 	jr nc, .none
-	ld l, a
-	ld h, 0
-	add hl, hl
-	ld de, PokedexEntryPointers
-	add hl, de
+	push bc
+	ld hl, PokedexEntryPointers
+	ld bc, 2
+	call GetSpeciesTableEntry
+	pop bc
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a ; the entry: category "@", height (1 byte), weight (a word), the text

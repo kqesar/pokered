@@ -13,6 +13,7 @@
 	const SPRITESET_CYCLING_ROAD    ; 09
 	const SPRITESET_FUCHSIA         ; 0a
 	const SPRITESET_ROUTE_5         ; 0b (GX: the Day Care's old man, B6.6)
+	const SPRITESET_VERMILION_CITY  ; 0c (GX 11.x: Yellow and her uncle on the quay, docs/yellow.md)
 DEF NUM_SPRITE_SETS EQU const_value - 1
 
 ; split sprite set ids

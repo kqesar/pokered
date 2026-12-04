@@ -124,11 +124,14 @@ def coins():
 
 def open_window(who):
     """Face the vendor and talk until its window is on screen (the gambler walks in the row: try again if he is in the way)."""
-    for _ in range(4):
+    for _ in range(12):
         try:
             D.face(gx, who)
         except Exception:
             gx.tick(60)
+            continue
+        if gx.pos() != D.OUTSIDE[who][0]:  # the gambler stands on the vendor's spot: walk_to stopped short, wait for him to move on
+            gx.tick(90)
             continue
         gx.press("a", after=10)
         if gx.a_until(lambda: gx.on_screen("NON MERCI") and "?" not in gx.screen_text(1, 17, 3), 12, gap=40):

@@ -2,7 +2,7 @@
 ReloadMapData::
 	ldh a, [hLoadedROMBank]
 	push af
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	call DisableLCD
 	call LoadTextBoxTilePatterns
@@ -18,7 +18,7 @@ ReloadMapData::
 ReloadTilesetTilePatterns::
 	ldh a, [hLoadedROMBank]
 	push af
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	call DisableLCD
 	call LoadTilesetTilePatternData

@@ -39,12 +39,22 @@ def drawn():
     return sum(1 for y, x, t, f in oam() if 0 < y < 160 and 0 < x < 168)
 
 
+def drawn_centre():
+    """The sprites away from the left and right edges of the screen (x 24-151): the player, the follower and whatever a scene leaves behind
+    (its shell, its sparkles) are there. A wandering NPC standing at the very edge of the screen on one side of the scene and not on the
+    other is not a leftover of the scene: where an NPC stands depends on every Random drawn since the boot, which moves with every change
+    of the code that runs before the test (the debug boot makes six Pokémon), so the count ignores the two edge columns."""
+    return sum(1 for y, x, t, f in oam() if 0 < y < 160 and 24 < x < 152)
+
+
 def freeze_npcs():
     """The NPCs of the map stand still (movement byte $ff): one that walks into or out of view during a scene would change the count of
-    sprites on screen, and the frames a scene takes decide where the random walks are."""
+    sprites on screen, and the frames a scene takes decide where the random walks are. (11.4 e: this read the picture id of the struct at the
+    wrong byte (wSpriteStateData2 + $0D is 0 for every NPC), so it froze nothing and the test passed by the luck of where a wandering NPC was.)"""
     for i in range(1, 16):
-        if gx.r8("wSpriteStateData2", 16 * i + 0x0D):                      # a picture id: the struct is in use
+        if gx.r8("wSpriteStateData1", 16 * i):                             # a picture id: the struct is in use
             gx.w8("wSpriteStateData2", 0xFF, 16 * i + 6)
+            gx.w8("wSpriteStateData1", 0, 16 * i)                          # and not drawn (picture id 0)
 
 
 def shot():
@@ -58,6 +68,7 @@ freeze_npcs()
 W.hop()
 gx.tick(40)
 sprites_settled = drawn()
+centre_settled = drawn_centre()
 player = [(y, x) for y, x, t, f in oam() if 0 < y < 160 and 56 <= x - 8 + 8 <= 90 and 50 <= y - 16 + 16 <= 100][:4]
 py0, px0 = min(e[0] for e in player), min(e[1] for e in player)
 box = (py0 - 16, py0, px0 - 8, px0 + 8)          # the player's 16 x 16 (OAM y, x are offset by 16, 8)
@@ -116,8 +127,8 @@ gx.settle(stable=20)
 # taken back on that square
 gx.step({"left": "right", "right": "left"}[W.dir])
 gx.settle(stable=20)
-check("the number of sprites drawn is the same as before the hatch (back on the square of the count)", drawn() == sprites_settled,
-      (drawn(), sprites_settled))
+check("the number of sprites drawn (player, follower, scene; not the edge columns) is the same as before the hatch (back on the square of the count)",
+      drawn_centre() == centre_settled, (drawn_centre(), centre_settled, drawn(), sprites_settled))
 gx.snap("review_first_frame")
 from PIL import Image
 Image.fromarray(f).resize((320, 288), Image.NEAREST).save(gx.out_dir / "b67_first_map_frame.png")

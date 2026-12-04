@@ -103,7 +103,7 @@ The egg path is `InheritEggBall` in `breeding.asm` (B9.6), which calls this hook
 ```asm
 	ld a, [parent's byte 25]   ; the parent that gives the species: the female, or the one that is not a DITTO
 	gxhook HOOK_EGG_BALL       ; a = the egg's ball code; bc, de and hl are kept
-	; ... after AddPartyMon / the box copy has run (InitMonGXBytes wrote 0 there):
+	; ... after AddPartyMon / the box copy has run (InitMonGXBytes wrote byte 26, the species' high byte, there):
 	ld [egg's byte 25], a
 ```
 

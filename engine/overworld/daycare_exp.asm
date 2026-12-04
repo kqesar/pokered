@@ -82,10 +82,9 @@ EnterGrannySlot::
 	ret z
 	dec a
 	jr nz, .invalid
-	ld a, [wDayCareMonSpecies]
-	and a
-	jr z, .invalid
-	cp NUM_POKEMON_INDEXES + 1
+	ld hl, wDayCareMon
+	call GetStructSpecies16 ; GX 11.4: the species word (a high byte that names no species empties the slot too)
+	call SpeciesIsReal
 	jr nc, .invalid
 	ld a, [wDayCareMonBoxLevel]
 	and a
@@ -96,14 +95,24 @@ EnterGrannySlot::
 	ld [wDayCareMonName + NAME_LENGTH - 1], a
 	ld [wDayCareMonOT + NAME_LENGTH - 1], a
 	; c = mask of the valid moves (bit i = move i), built with the first move in bit 4 then swapped
+	ld a, [wDayCareMon + MON_BALL] ; GX 11.5: d = the high bits of the four moves, in bits 0-3
+	swap a
+	ld d, a
 	ld hl, wDayCareMon + MON_MOVES
 	ld b, NUM_MOVES
 	ld c, 0
 .scanMoves
+	srl d ; carry = the high bit of this move
 	ld a, [hli]
+	jr c, .bigMove
 	and a ; clears the carry: no move
 	jr z, .rotate
-	cp NUM_ATTACKS + 1 ; carry set = a valid move
+	cp NUM_ATTACKS + 1 ; carry set = a valid move ; move-lo ok (the bound of a move below 256; the new moves are checked against NUM_NEW_MOVES below)
+	jr .rotate
+.bigMove
+	and a
+	jr z, .rotate ; (a low byte of 0 is no move)
+	cp NUM_NEW_MOVES + 1 ; carry set = a valid move of 256 and above
 .rotate
 	rr c
 	dec b
@@ -113,7 +122,21 @@ EnterGrannySlot::
 	and a
 	jr z, .invalid
 	push bc
+	ld a, [wDayCareMon + MON_BALL] ; the high bits go the same way as the moves
+	swap a
+	and $0f
+	ld b, c
+	call CompactHiBits
+	swap a
+	and MOVE_HI_MASK
+	ld b, a
+	ld a, [wDayCareMon + MON_BALL]
+	and BALL_MASK
+	or b
+	ld [wDayCareMon + MON_BALL], a
 	ld hl, wDayCareMon + MON_MOVES
+	pop bc
+	push bc
 	call CompactByMask
 	pop bc
 	ld hl, wDayCareMon + MON_PP ; the PP of the dropped moves go the same way
@@ -121,6 +144,34 @@ EnterGrannySlot::
 .invalid
 	xor a
 	ld [wDayCareInUse], a
+	ret
+
+; a = four bits (bit i = the high bit of move i), b = which moves to keep (bit i = move i) -> a = the bits of the kept moves, in order
+; (the same compaction as CompactByMask). Clobbers b, d, e, h.
+CompactHiBits:
+	ld d, a
+	ld e, 0
+	ld h, 1 ; the next output bit
+	ld a, NUM_MOVES
+.hiLoop
+	srl b ; carry = this move is kept
+	jr nc, .dropped
+	srl d ; carry = its high bit
+	jr nc, .zeroBit
+	push af
+	ld a, e
+	or h
+	ld e, a
+	pop af
+.zeroBit
+	sla h
+	jr .nextHi
+.dropped
+	srl d
+.nextHi
+	dec a
+	jr nz, .hiLoop
+	ld a, e
 	ret
 
 ; hl = a list of NUM_MOVES bytes, c = which ones to keep (bit i = entry i): the kept ones move up

@@ -195,4 +195,9 @@ BaseSpecialDefense:
 	db  75 ; porygon-z
 	db 130 ; sylveon
 	db  90 ; annihilape
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	db  65 ; TEST_MON_1 (clone of BULBASAUR)
+	db  85 ; TEST_MON_2 (clone of CHARIZARD)
+	db  90 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS

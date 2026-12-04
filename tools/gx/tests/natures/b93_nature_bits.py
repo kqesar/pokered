@@ -5,7 +5,7 @@ docs/save-v5.md "New Pokémon").
             Pokémon keeps the slot it came with; a caught one keeps the battle's slot (0 there: drawn as wild); a boss
             takes the slot of its byte (1 for a slot its species lacks); a trade gets slot 1; a gift draws 1 or 2; a nature
             byte that is not a nature becomes nature 0; bytes 24-26 (item, ball, spare) are written 0 whatever was there
-            (the item and ball stubs of B9.5 / B9.7), except a link Pokémon's 24-25 (B9.9); the marker is set; de is kept;
+            (the item and ball stubs of B9.5 / B9.7), except a link Pokémon's 24-26 (B9.9, 11.6); the marker is set; de is kept;
   mint      ApplyMint keeps the slot (each of the 4 values) and the marker;
   boss      ReadTrainer of a boss party: the table's natures, each Pokémon with a slot (1-3), the same at a rematch;
   trade     AddPartyMon of an in-game trade (wMonDataLocation $80): slot 1; a gift (0): slot 1 or 2;
@@ -73,7 +73,7 @@ for origin, sp, byte, want in cases:
     for _ in range(12 if len(want) > 1 else 1):
         got, rest, de_ok = init(sp, byte, origin)
         seen.add(got)
-        want_rest = bytes([0xFF, 0xFF, 0]) if origin == "NEW_MON_LINK" else bytes(3)  # B9.9: the cable keeps the item and ball it checked
+        want_rest = bytes([0xFF, 0xFF, 0xFF]) if origin == "NEW_MON_LINK" else bytes(3)  # B9.9, 11.6: the cable keeps the item, ball and byte 26 it checked
         if got not in want or rest != want_rest or not de_ok:
             bad.append((origin, hex(byte), hex(got), rest.hex(), de_ok))
     if seen != want:
@@ -98,7 +98,7 @@ for i, b in enumerate(saved):
 # ---------------------------------------------------------------- boss
 runs = []
 for _ in range(2):
-    gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_LANCE")), gx.w8("wTrainerNo", 2), gx.w8("wLinkState", 0)),
+    gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("LANCE"), gx.w8("wTrainerNo", 2), gx.w8("wLinkState", 0)),
             on_return=lambda: gx.w8("wCurOpponent", 0))
     runs.append([gx.nature_byte(i, "enemy") for i in range(gx.r8("wEnemyPartyCount"))])
 check("boss: LANCE 2, each Pokémon has a slot (1-3), the same at a rematch, bytes 25-26 = 0 (byte 24 is the boss item, B9.5)",
@@ -140,8 +140,8 @@ gx.w8("wCurPartySpecies", saved[0])
 with gx.stub("AskName"):
     gx.call("_AddEnemyMonToPlayerParty")
 raw = gx.struct33(5)
-check("link: _AddEnemyMonToPlayerParty keeps the slot, the item and the ball of the received struct, byte 26 written 0 (B9.9)",
-      gx.r8("wPartyCount") == 6 and raw[NAT] == 0x80 | 3 << 5 | 6 and raw[ITEM:ITEM + 3] == bytes([0x0B, 0x02, 0]), (gx.r8("wPartyCount"), hex(raw[NAT]), raw[24:27].hex()))
+check("link: _AddEnemyMonToPlayerParty keeps the slot, the item, the ball and byte 26 of the received struct (B9.9; 11.6: byte 26 and the move bits were bounded by FinishLinkParty)",
+      gx.r8("wPartyCount") == 6 and raw[NAT] == 0x80 | 3 << 5 | 6 and raw[ITEM:ITEM + 3] == bytes([0x0B, 0x02, 0x55]), (gx.r8("wPartyCount"), hex(raw[NAT]), raw[24:27].hex()))
 for s in range(6):
     gx.set_mem(gx.mon_addr(s) + NAT, 0x80 | (s % 4) << 5 | (3 * s + 1))
 party = [bytes(gx.mem(gx.mon_addr(s) + i) for i in range(44)) for s in range(6)]

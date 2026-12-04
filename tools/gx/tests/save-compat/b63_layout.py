@@ -38,7 +38,7 @@ for rom in ("pokered", "pokered_debug"):
     A = lambda n: sym[n][1]
     B = lambda n: sym[n][0]
     size = const("GX_EXT_SIZE")
-    check(f"{rom}: GX_EXT_SIZE is 128, GX_SAVE_VERSION is 5 (3: the block; 4: EVs and natures; 5: B9.3)", size == 128 and const("GX_SAVE_VERSION") == 5,
+    check(f"{rom}: GX_EXT_SIZE is 128, GX_SAVE_VERSION is 6 (3: the block; 4: EVs and natures; 5: B9.3; 6: Lot 11.1)", size == 128 and const("GX_SAVE_VERSION") == 6,
           (size, const("GX_SAVE_VERSION")))
     check(f"{rom}: the main data is where it was (sGameData $a598, checksum $b52f, bank 1)",
           A("sGameData") == 0xA598 and A("sMainDataCheckSum") == 0xB52F and A("sGameDataEnd") == 0xB52F
@@ -56,17 +56,17 @@ for rom in ("pokered", "pokered_debug"):
           end - A("sGXExtPlay") == 2 * size + 1 and end <= 0xC000, end - A("sGXExtPlay"))
     # the fields of one copy: the 56 bytes of a Day Care slot in the order of wDayCare*, then 3 bytes
     fields = ["sGXDayCare2InUse", "sGXDayCare2MonName", "sGXDayCare2MonOT", "sGXDayCare2Mon",
-              "sGXBreedFlags", "sGXStepsToEgg", "sGXCompatibility", "sGXExtReserved"]
+              "sGXBreedFlags", "sGXStepsToEgg", "sGXCompatibility", "sGXDexOwnedExt", "sGXDexSeenExt", "sGXExtReserved"]
     offs = [A(f) - A("sGXExtPlay") for f in fields]
-    check(f"{rom}: fields 1 + 11 + 11 + 33 (day care slot), flags, steps, compatibility, then the reserved bytes",
-          offs == [0, 1, 12, 23, 56, 57, 58, 59], offs)
+    check(f"{rom}: fields 1 + 11 + 11 + 33 (day care slot), flags, steps, compatibility, the dex flags 201-296 (12 + 12, 11.4 e), then the reserved bytes",
+          offs == [0, 1, 12, 23, 56, 57, 58, 59, 71, 83], offs)
     check(f"{rom}: the day care slot has the layout of wDayCare*",
           [A("wDayCareMonName") - A("wDayCareInUse"), A("wDayCareMonOT") - A("wDayCareInUse"),
            A("wDayCareMon") - A("wDayCareInUse")] == offs[1:4]
           and A("wDayCareMon") + 33 - A("wDayCareInUse") == 56,
           [A("wDayCareMonName") - A("wDayCareInUse"), A("wDayCareMonOT") - A("wDayCareInUse"),
            A("wDayCareMon") - A("wDayCareInUse")])
-    check(f"{rom}: 69 reserved bytes", size - offs[-1] == 69, size - offs[-1])
+    check(f"{rom}: 45 reserved bytes (69 before the dex flags took 24)", size - offs[-1] == 45, size - offs[-1])
     check(f"{rom}: the SRAM bank 0, 2 and 3 symbols did not move",
           A("sSpriteBuffer0") == 0xA000 and A("sHallOfFame") == 0xA598 and B("sHallOfFame") == 0
           and A("sBox1") == 0xA000 and B("sBox1") == 2 and A("sBank2AllBoxesChecksum") == 0xBA4C

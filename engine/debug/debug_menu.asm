@@ -97,18 +97,19 @@ TestBattle: ; unreferenced except in _DEBUG
 	ld [hl], a
 
 	; Give the player a level 20 Rhydon.
-	ld a, RHYDON
+	ld a, RHYDON ; species-lo ok (debug content, a Kanto species)
 	ld [wCurPartySpecies], a
 	ld a, 20
 	ld [wCurEnemyLevel], a
 	xor a
+	ld [wCurPartySpeciesHi], a
 	ld [wMonDataLocation], a
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: Kanto-only, the debug battle menu starts in Kanto
 	call AddPartyMon
 
 	; Fight against a level 20 Rhydon.
-	ld a, RHYDON
-	ld [wCurOpponent], a
+	ld a, RHYDON ; species-lo ok (debug content, a Kanto species)
+	ld [wCurOpponent], a ; species-lo ok (debug content, a Kanto species: wCurOpponentHi is 0)
 
 	predef InitOpponent
 

@@ -29,6 +29,7 @@ import link_tools as L  # noqa: E402
 
 ok = True
 S = 44
+RANDOM_LIST = bytes([94, 181, 14, 104, 196, 34, 130, 228, 72, 174])
 FEATURE = "b106c"
 
 
@@ -110,6 +111,13 @@ class Side:
             self._deliver(kind, data)
             return
         n, sent = self._sent(kind)
+        if kind == "bytes" and n == 17:
+            # the random list (7 preamble bytes, 10 numbers below $FD from Random): fixed, so that the battle's draws do not depend on the
+            # exact frame the game asks for them (a build that is a few cycles off would play another battle: a faint or a status that
+            # ends it before the sixth meeting). Both sides send the same list, whichever of them is the master.
+            sent = sent[:7] + RANDOM_LIST
+            for i, b in enumerate(RANDOM_LIST):  # the master plays the list it generated: its own copy is replaced too
+                self.gx.set_mem(self.gx.pb.register_file.HL + 7 + i, b)
         self.pending = (kind, n, sent)
         o = self.other
         if o.pending and o.pending[:2] == (kind, n):

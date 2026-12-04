@@ -1,6 +1,6 @@
 """B7.3: a save of any older version becomes version 4 (release ROM, CONTINUE), checked against a Python model.
 Since B9.3 the same load goes on to save v5 (docs/save-v5.md): with no PIERRE STASE at the Day Care (none in these
-fixtures) the v5 step changes no struct, so the model is the v4 one with the version byte V = GX_SAVE_VERSION (5).
+fixtures) the v5 step changes no struct, so the model is the v4 one with the version byte V = GX_SAVE_VERSION (6 since Lot 11.1, whose step is the model of v6_tools.py on top).
 
 The reference is fixtures/v3_14480da6.sav (87 Pokémon: the party with 2 eggs and a fainted one, the current
 box with an egg, the 12 PC boxes of SRAM banks 2 and 3 with 7 more eggs, both Day Care slots, 2 Hall of Fame
@@ -30,6 +30,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 import nature_tools as N
 import save_tools as S
+import v6_tools
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 SAV, RTC = FIX / "v3_14480da6.sav", FIX / "v3_14480da6.rtc"
@@ -59,10 +60,8 @@ def expected_file(orig, base_stats, keep_ext_play=True):
     saved = S.fpos(1, A("sGXExtSaved"))
     exp[play:play + S.GX_EXT_SIZE] = exp[saved:saved + S.GX_EXT_SIZE]
     exp[S.fpos(1, A("sGXExtChecksum"))] = S.checksum(exp[saved:saved + S.GX_EXT_SIZE])
-    S.set_version(exp, V)
     S.recalc_box_checksums(exp)
-    S.fix_main_sum(exp, keyed=True)
-    return exp
+    return v6_tools.v6_model(exp)  # Lot 11.1: the v5 -> v6 step on top (the PC block, the freed range, version 6, the keyed checksum)
 
 
 def diff(a, b, limit=40):
@@ -99,7 +98,7 @@ BASE = N.rom_base_stats(gx)
 model = expected_file(orig, BASE)
 check("A: CONTINUE reaches the overworld", gx.continue_game())
 gx.settle(stable=20)
-check("A: wGXSaveVersion is GX_SAVE_VERSION (5)", gx.r8("wGXSaveVersion") & 0x7F == V == 5,
+check("A: wGXSaveVersion is GX_SAVE_VERSION (6 since Lot 11.1)", gx.r8("wGXSaveVersion") & 0x7F == V == 6,
       gx.r8("wGXSaveVersion"))
 check("A: wSaveFileStatus 2 (good file)", gx.r8("wSaveFileStatus") == 2)
 check("B: every struct of WRAM passes the v4 test", gx.assert_v4_structs())
@@ -258,7 +257,7 @@ check("D v1: version 5 and the EVs follow the model",
 
 # noise in the unused bytes of bank 1 (after the extension block), a damaged box (count 21) left alone
 noisy = bytearray(orig)
-end = S.fpos(1, A("sGXExtChecksum")) + 1
+end = S.fpos(1, A("sGXJohtoChecksum")) + 1
 noisy[end:S.fpos(1, 0xC000)] = S.noise(S.fpos(1, 0xC000) - end, 5)
 cut = S.fpos(2, A("sBox2"))
 noisy[cut] = 21

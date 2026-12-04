@@ -15,8 +15,7 @@ ReadGeneratedTrainer:
 	ld c, PARTY_LENGTH
 .randomLoop
 	push bc
-	call .pickSpecies
-	ld [wCurPartySpecies], a
+	call .pickSpecies ; the species word, in wCurPartySpecies / Hi
 	call Random
 	and %11
 	ld c, a
@@ -35,7 +34,8 @@ ReadGeneratedTrainer:
 	jr nz, .randomLoop
 	jp ReadTrainer.FinishUp
 
-; a species of the pool that the party doesn't have yet
+; a species of the pool that the party doesn't have yet (GX 11.4 f: the pool holds words, so the party's mons are
+; compared by word). out: wCurPartySpecies / wCurPartySpeciesHi. Keeps b (the level) and c.
 .pickSpecies
 	call Random
 .mod
@@ -46,18 +46,31 @@ ReadGeneratedTrainer:
 	ld d, 0
 	ld hl, RandomTrainerPool
 	add hl, de
-	ld e, [hl]
-	ld hl, wEnemyPartySpecies
-.checkDuplicate
+	add hl, de
 	ld a, [hli]
-	cp $ff
-	jr z, .gotSpecies
+	ld d, [hl]
+	ld e, a
+	call SetCurPartySpecies
+	ld a, [wEnemyPartyCount]
+.checkDuplicate
+	and a
+	ret z
+	dec a
+	push af
+	push bc
+	call GetEnemyMonSpecies16 ; de = the word of member a
+	pop bc
+	ld a, [wCurPartySpecies]
 	cp e
-	jr z, .pickSpecies
+	jr nz, .different
+	ld a, [wCurPartySpeciesHi]
+	cp d
+	jr nz, .different
+	pop af
+	jr .pickSpecies
+.different
+	pop af
 	jr .checkDuplicate
-.gotSpecies
-	ld a, e
-	ret
 
 ; mirror match: the player's party, same species, levels, moves and natures
 .mirror
@@ -69,12 +82,14 @@ ReadGeneratedTrainer:
 	jp nc, ReadTrainer.FinishUp
 	ld c, a
 	ld b, 0
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 	add hl, bc
 	ld a, [hl]
 	cp EGG ; GX: an egg is no opponent
-	jr z, .mirrorNext
-	ld [wCurPartySpecies], a
+	jp z, .mirrorNext
+	ld a, [wWhichPokemon]
+	call GetPartyMonSpecies16 ; GX 11.4: the species word of the mon mirrored
+	call SetCurPartySpecies
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMon1Level
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -89,13 +104,13 @@ ReadGeneratedTrainer:
 	pop af
 	ld [wWhichPokemon], a
 ; copy the moves and their PP
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the high bits are copied below)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	push hl
 	ld a, [wEnemyPartyCount] ; (the last one added: eggs leave no gap)
 	dec a
-	ld hl, wEnemyMon1Moves
+	ld hl, wEnemyMon1Moves ; move-lo ok (the same)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	ld d, h
@@ -107,7 +122,27 @@ ReadGeneratedTrainer:
 	call CopyData
 	pop de
 	pop hl
-	ld bc, MON_PP - MON_MOVES
+	push hl ; GX 11.5: and the high bits of the four moves (the high nibble of byte 25; the low nibble, the ball, stays)
+	push de
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	and MOVE_HI_MASK
+	ld [wMoveSpare], a
+	ld h, d
+	ld l, e
+	add hl, bc
+	ld a, [hl]
+	and BALL_MASK
+	ld b, a
+	ld a, [wMoveSpare]
+	or b
+	ld [hl], a
+	xor a
+	ld [wMoveSpare], a
+	pop de
+	pop hl
+	ld bc, MON_PP - MON_MOVES ; move-lo ok (the same)
 	add hl, bc
 	push hl
 	ld h, d

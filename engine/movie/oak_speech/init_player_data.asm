@@ -21,8 +21,7 @@ InitPlayerData2:
 	call InitializeEmptyList
 	ld hl, wNumBagItems
 	call InitializeEmptyList
-	ld hl, wNumBoxItems
-	call InitializeEmptyList
+	; the PC list: ClearGXExtPlay above emptied it (GX, 11.1, W1: it is in SRAM since save v6)
 
 DEF START_MONEY EQU $3000
 	ld hl, wPlayerMoney + 1

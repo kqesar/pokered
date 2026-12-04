@@ -38,7 +38,8 @@ banks = {sym[t][0] for t in ("BaseGender", "BaseEggGroups", "BaseEggCycles", "Eg
 check("the five tables are in one ROMX bank", len(banks) == 1 and banks.pop() > 0, sym["BaseGender"])
 for a, b in (("BaseGender", "BaseEggGroups"), ("BaseEggGroups", "BaseEggCycles"), ("BaseEggCycles", "EggSpecies"),
              ("EggSpecies", "EggMovePointers")):
-    check(f"{a} is {N} bytes, {b} follows", sym[b][1] - sym[a][1] == N, sym[b][1] - sym[a][1])
+    w = 2 if a == "EggSpecies" else 1  # 11.4: EggSpecies is a table of words
+    check(f"{a} is {w * N} bytes, {b} follows", sym[b][1] - sym[a][1] == w * N, sym[b][1] - sym[a][1])
 check(f"EggMovePointers is {2 * N} bytes, NoEggMoves follows", sym["NoEggMoves"][1] - sym["EggMovePointers"][1] == 2 * N)
 
 species = {}  # constant -> index
@@ -63,7 +64,7 @@ def table(label, width=1):
 gender = [b[0] for b in table("BaseGender")]
 groups = [b[0] for b in table("BaseEggGroups")]
 cycles = [b[0] for b in table("BaseEggCycles")]
-egg = [b[0] for b in table("EggSpecies")]
+egg = [b[0] | b[1] << 8 for b in table("EggSpecies", 2)]
 ptrs = [b[0] | b[1] << 8 for b in table("EggMovePointers", 2)]
 g1 = [g >> 4 for g in groups]
 g2 = [g & 15 for g in groups]
@@ -110,7 +111,8 @@ text = (REPO / "data/pokemon/breeding.asm").read_text()
 
 
 def asm_table(label):
-    body = re.search(rf"^{label}::\n\ttable_width \d\n(.*?)\tassert_table_length NUM_POKEMON", text, re.M | re.S).group(1)
+    body = re.search(rf"^{label}::\n\ttable_width \d\n(.*?)\tassert_table_length NUM_DEX_SLOTS", text, re.M | re.S).group(1)
+    body = re.sub(r"IF DEF\(_DEBUG\).*?ENDC\n", "", body, flags=re.S)  # 11.4: the debug ROM's test species rows
     return [l.split(";")[0].strip() for l in body.splitlines() if l.strip()]
 
 
@@ -173,14 +175,14 @@ else:
     print("skip PokeAPI comparison ($GX_POKEAPI not set)")
 
 # ---------------------------------------------------------------- evolutions of the ROM
-EVO_LEN = {1: 3, 2: 4, 3: 3, 4: 4, 5: 3}  # LEVEL, ITEM, TRADE, STAT, HAPPINESS: the last byte is the species
+EVO_LEN = {1: 4, 2: 5, 3: 4, 4: 5, 5: 4}  # LEVEL, ITEM, TRADE, STAT, HAPPINESS: the last two bytes are the species (11.4 d: low byte, high byte + 1)
 evo_bank = sym["EvosMovesPointerTable"][0]
 evolves_to = {}
 for i in range(1, species["ANNIHILAPE"] + 1):
     p = rom[off("EvosMovesPointerTable", (i - 1) * 2)] | rom[off("EvosMovesPointerTable", (i - 1) * 2 + 1)] << 8
     o = evo_bank * 0x4000 + p - 0x4000
     while rom[o]:
-        evolves_to.setdefault(i, []).append(rom[o + EVO_LEN[rom[o]] - 1])
+        evolves_to.setdefault(i, []).append(rom[o + EVO_LEN[rom[o]] - 2] | (rom[o + EVO_LEN[rom[o]] - 1] - 1) << 8)
         o += EVO_LEN[rom[o]]
 pre = {}
 for a, bs in evolves_to.items():

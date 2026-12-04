@@ -1,0 +1,45 @@
+{
+ "made_by": "10.0 release ROM (commit 6db668e9), CONTINUE of v5_gx901_types.sav with the badges cleared, Brock beaten by play in PEWTER_GYM (talk, battle, victory script), START > SAUVER",
+ "version": 5,
+ "map": 54,
+ "x": 4,
+ "y": 2,
+ "badges": 1,
+ "pc_items": [
+  [
+   20,
+   1
+  ]
+ ],
+ "bag_items": [
+  [
+   20,
+   5
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   30,
+   2
+  ],
+  [
+   38,
+   3
+  ],
+  [
+   36,
+   1
+  ],
+  [
+   120,
+   1
+  ],
+  [
+   97,
+   1
+  ]
+ ],
+ "wBeatGymFlags": 1
+}

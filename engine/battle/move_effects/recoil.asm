@@ -1,10 +1,10 @@
 RecoilEffect_:
 	ldh a, [hWhoseTurn]
 	and a
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (compared with STRUGGLE)
 	ld hl, wBattleMonMaxHP
 	jr z, .recoilEffect
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 	ld hl, wEnemyMonMaxHP
 .recoilEffect
 	ld d, a

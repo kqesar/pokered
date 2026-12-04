@@ -181,6 +181,32 @@ python3 tools/gx/release/make_release.py --register-legacy 5.11=/path/to/old/pok
     --date 2026-11-17 --commit ee879cef --save-version 2 --save-note "..."
 ```
 
+### Before cutting a release (checklist)
+
+Written for the first save-v6 release (11.0); the rules apply to every later release.
+
+- **Save stamp.** Does this build write a value the previous release cannot read (a map id, a species or a move
+  beyond its tables, an item, a block format it does not know, a new use of a reserved field)? Then it stamps the next
+  save version through an identity migration: the rule and its reason are in
+  [save-v6-plan.md](save-v6-plan.md) (rule 5, "The stamp rule"). For 11.0, v6 is new and the answer is "no v7".
+- **`--save-compat`.** Compare `GX_SAVE_VERSION` at `--ref` and at the previous release. 5 to 6 gives
+  `--save-compat upgrade`, and every source is `upgrade`. 11.0 is the first release that refuses a newer stamp, so the
+  notes say that 10.0 and every older build report the converted file as destroyed.
+- **Save note.** `--save-note` goes into `release.json` and onto the web page: evidence from real save files, in English,
+  and no wording that names content not yet announced. Suggested text for 11.0: *Save v6 (the PC items in their own SRAM
+  block, a reserved block and wider id fields for later; docs/save-v6-plan.md). Every older file is converted at the main
+  menu and then refused untouched by 10.0, 9.0.1, 9.0, 8.0 and 7.0 (b111_v6_downgrade). Machines left in a 9.0/10.0 bag
+  or PC move into the TM case bits. A save standing on a cell the ROM blocks do not allow restarts at the map's first
+  warp (SavedMapPlace).*
+- **Fixtures.** A save of the previous release (for 11.0 the four `v5_gx100_*` files, committed) goes through
+  `save-compat/b116_save_v6.py` and `delivered_upgrade.py`.
+- **Local-only checks.** `tooling/release_bps.py` with `GX_BASE_ROM=<original Red>` and `delivered_upgrade.py` with the
+  full history (see "What CI does not run" below); the build must be free of unmapped characters (the Makefile makes
+  `-Wunmapped-char` an error) and `make check` at 0 too-wide lines.
+- **Pre-squash ref.** Before the history is squashed for the push, keep the old history: local ref
+  `refs/archive/pre-squash-<version>` and a bundle in `~/Pokemon-GX/history/` (the docs cite integration-branch hashes).
+- **Last.** The record commit, then `~/pokemon-gx.gbc` only after the patches are verified.
+
 ### What the script checks before writing
 
 - the base is the original Red (SHA1), and no two source ROMs (or a source and the target) are identical;

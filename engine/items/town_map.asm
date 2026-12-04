@@ -1,5 +1,15 @@
 DEF NOT_VISITED EQU $fe
 
+; a = the map whose place on Kanto's town map is the player's. Region 1 has no entry on it (the Johto town map is 12.5's:
+; its landmarks come from Region1MapAttributes): the player is shown at the Route 22 end, where the hub joins the two.
+MACRO ld_town_map_place
+IF DEF(_DEBUG)
+	call GetTownMapPlace
+ELSE
+	ld a, [wCurMap] ; region: aware, the release branch of the macro
+ENDC
+ENDM
+
 DEF BIRD_BASE_TILE EQU $04
 
 DisplayTownMap:
@@ -11,7 +21,7 @@ DisplayTownMap:
 	push hl
 	ld a, $1
 	ldh [hJoy7], a
-	ld a, [wCurMap]
+	ld_town_map_place ; region: aware, region 1 is shown at the Route 22 end of Kanto's map until 12.5
 	push af
 	ld b, $0
 	call DrawPlayerOrBirdSprite
@@ -159,7 +169,7 @@ LoadTownMap_Fly::
 	hlcoord 0, 0
 	ld de, ToText
 	call PlaceString
-	ld a, [wCurMap]
+	ld_town_map_place ; region: aware, region 1 is shown at the Route 22 end of Kanto's map until 12.5
 	ld b, $0
 	call DrawPlayerOrBirdSprite
 	ld hl, wFlyLocationsList
@@ -408,7 +418,7 @@ DisplayWildLocations:
 	call PlaceString
 	jr .done
 .drawPlayerSprite
-	ld a, [wCurMap]
+	ld_town_map_place ; region: aware, region 1 is shown at the Route 22 end of Kanto's map until 12.5
 	ld b, $0
 	call DrawPlayerOrBirdSprite
 .done
@@ -620,3 +630,13 @@ TownMapSpriteBlinkingAnimation::
 .done
 	ld [wAnimCounter], a
 	jp DelayFrame
+
+IF DEF(_DEBUG)
+GetTownMapPlace:
+	ld a, [wCurRegion]
+	dec a
+	ld a, [wCurMap] ; region: aware, region 1 is replaced by ROUTE_22
+	ret nz
+	ld a, ROUTE_22
+	ret
+ENDC

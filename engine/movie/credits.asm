@@ -61,6 +61,8 @@ DisplayCreditsMon:
 	ld a, [hl]
 	ld [wCurPartySpecies], a
 	ld [wCurSpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a ; (the credits' list is 8-bit)
 	hlcoord 8, 6
 	call GetMonHeader
 	call LoadFrontSpriteByMonIndex

@@ -16,6 +16,8 @@
 ; and 0, and the extension block (n = 4) the last item ID this build knows and the ability slots (bits 5-6 of the nature
 ; byte, which an 8.0 would reject, so they travel there). A partner without n >= 4 is older than 9.0: whatever it
 ; sends there is dropped, and a Pokémon of ours that holds an item is not traded to it (CheckLinkTradeMon).
+; Since 11.0 (Lot 11.6, docs/save-v6-plan.md "Link v6") entry byte 4 carries (the four high bits of the moves << 3) | the species' high
+; byte, the extension block (n = 7) the highest species and move id above $FF this build knows, and our own party comes back whole.
 ; The party is in Gen 1 format only between the two calls; nothing saves it there. Same bank as natures.asm
 ; (CeilSqrt16, DerivedNature); the Cable Club (bank 1) reaches the two entry points with callfar.
 
@@ -24,9 +26,11 @@ EncodeLinkParty::
 	xor a
 	ld [wLinkGXPartner], a ; no GX partner until DecodeLinkParties has seen its side channel (B8.6)
 	ld a, LINK_OLD_LAST_MOVE
-	ld [wLinkSharedLastMove], a ; until DecodeLinkParties has seen an extension block (8.0)
+	ld [wLinkSharedLastMove], a ; until DecodeLinkParties has seen an extension block (8.0) ; move-lo ok (payload byte 0 stays an 8-bit id: the moves above $FF have payload byte 6)
 	xor a
 	ld [wLinkSharedLastItem], a ; the same for the items (9.0)
+	ld [wLinkSharedLastSpeciesHi], a ; and for the species and the moves of 256 and above (11.0): none
+	ld [wLinkSharedLastMoveHi], a
 	ld hl, LinkExtBlock
 	ld de, wSerialPartyMonsPatchList + LINK_SIDE_OFFSET + LINK_SIDE_LENGTH
 	ld bc, LINK_EXT_LENGTH
@@ -58,8 +62,10 @@ EncodeLinkParty::
 	ld hl, wSerialPartyMonsPatchList + LINK_EXT_SLOTS_OFFSET
 	ld a, [hli]
 	add [hl]
+	inc hl ; the data level and the two high bounds: already in the sum of the template
 	inc hl
-	inc hl ; the data level: already in the sum of the template
+	inc hl
+	inc hl
 	add [hl] ; the sum of the block with empty slots
 	and $7f
 	ld [hl], a
@@ -77,13 +83,29 @@ EncodeLinkParty::
 	ld hl, wLinkOwnSideChannel
 	ld de, wSerialPartyMonsPatchList + LINK_SIDE_OFFSET
 	ld bc, LINK_SIDE_LENGTH
-	jp CopyData
+	call CopyData
+; (11.0: entry byte 4 goes on the wire as it is, EncodeLinkMon made it fit: at most $7F, never $fd-$ff)
+	ret
 
 LinkSideHeader:
 	db $47, $58, $34, LINK_SIDE_VERSION ; "GX4": none of $00, $fd, $fe, $ff
 
 ; The extension block (8.0: docs/natures.md "Extension block (8.0)"; 9.0 n = 4: docs/link-protocol.md), a template: none of its
 ; bytes is $fd-$ff, and the sum is that of the block with its two slot bytes at 0 (PackLinkSlot adds them).
+; 11.0: the species and moves above $FF this build has, as the payload advertises them (id - $FF, at most $7F so that the byte is never $fd-$ff:
+; $17E is the highest id a block can name). The release has none until Lot 13 (NUM_NEW_SPECIES, NUM_NEW_MOVES = 0); a build that gains
+; them advertises them by itself, so no release gate is needed (the review of 11.0, I2).
+IF NUM_NEW_SPECIES > 0
+DEF LINK_LAST_SPECIES_HI EQU FIRST_NEW_SPECIES + NUM_NEW_SPECIES - 1 - $FF
+ELSE
+DEF LINK_LAST_SPECIES_HI EQU 0
+ENDC
+IF NUM_NEW_MOVES > 0
+DEF LINK_LAST_MOVE_HI EQU LAST_NEW_MOVE - $FF
+ELSE
+DEF LINK_LAST_MOVE_HI EQU 0
+ENDC
+	ASSERT LINK_LAST_SPECIES_HI <= $7f && LINK_LAST_MOVE_HI <= $7f, "a high bound is a 7-bit byte"
 LinkExtBlock:
 	db $47, $58, $45 ; "GXE"
 	db LINK_EXT_PAYLOAD_LENGTH
@@ -92,8 +114,10 @@ LinkExtBlock:
 	db NUM_ITEMS ; the last item this build knows (9.0)
 	db 0, 0 ; the ability slots of the Pokémon 1-3 and 4-6
 	db LINK_DATA_LEVEL ; the data level (10.0): modern types and base stats
+	db LINK_LAST_SPECIES_HI ; the highest species id above $FF this build knows, minus $FF (0: none) (11.0)
+	db LINK_LAST_MOVE_HI ; the same for moves (11.0)
 .end
-	db (LINK_EXT_PAYLOAD_LENGTH + NUM_ATTACKS + NUM_ITEMS + LINK_DATA_LEVEL) & $7f
+	db (LINK_EXT_PAYLOAD_LENGTH + NUM_ATTACKS + NUM_ITEMS + LINK_DATA_LEVEL + LINK_LAST_SPECIES_HI + LINK_LAST_MOVE_HI) & $7f
 	ASSERT .end - LinkExtBlock == LINK_EXT_LENGTH - 1 && .end - .payload == LINK_EXT_PAYLOAD_LENGTH
 	ASSERT .payload + LINK_EXT_SLOTS - LinkExtBlock == LINK_EXT_HEADER + LINK_EXT_SLOTS
 	ASSERT LINK_OLD_LAST_MOVE == FRUSTRATION && LINK_OLD_LAST_MOVE < NUM_ATTACKS
@@ -197,10 +221,18 @@ EncodeLinkMon:
 	ld [de], a
 	inc de
 	ld a, [hl]
-	and BALL_MASK ; the high nibble of byte 25 is reserved (0)
+	ld b, a
+	and BALL_MASK ; the ball alone (the high nibble of byte 25 is the moves' high bits: entry byte 4)
 	ld [de], a
 	inc de
-	xor a ; byte 26: reserved
+	inc hl ; byte 26 (MON_BALL + 1): the species' high byte (11.4 b)
+	ld a, b
+	and MOVE_HI_MASK
+	srl a ; the four high bits of the moves, in bits 3-6 (11.0: the link carries them, docs/save-v6-plan.md "Link v6")
+	ld b, a
+	ld a, [hl]
+	and %111 ; the species' high byte: 3 bits (at most $7FF); the byte is at most $7F, never $fd-$ff
+	or b
 	ld [de], a
 	inc de
 	pop hl
@@ -288,7 +320,8 @@ DecodeLinkParties::
 ; hl = the first of b party structs just decoded, de = the 2 slot bytes of their sender's extension block, or 0 (a
 ; sender older than 9.0). The bytes 24-26 came from the side channel unchecked: each Pokémon of a 9.0 sender keeps its
 ; item when it can be held and the sender knows it (at most wLinkSharedLastItem), and its ball when it is a ball code;
-; byte 26 is 0; the slot joins the nature byte. From an older sender they are all 0. Our own party (wLinkSharedLastItem =
+; byte 26 was set by DecodeLinkMon and is cleared above the shared species bound by LinkBoundBigIds (a sender without the 11.0 block keeps 0); the slot
+; joins the nature byte. From an older sender they are all 0. Our own party (wLinkSharedLastItem =
 ; LINK_ITEMS_TRUSTED) gets its slots back and nothing else is checked: a held item that a later rule of the game
 ; refuses is not ours to take away here.
 FinishLinkParty:
@@ -341,13 +374,17 @@ FinishLinkMon:
 .ball
 	inc hl
 	ld a, [hl]
+	and BALL_MASK
 	cp NUM_BALL_CODES
 	jr c, .ballKept
 	xor a ; a code that no 9.0 gives
 .ballKept
-	ld [hli], a
-	xor a
+	ld b, a
+	ld a, [hl]
+	and MOVE_HI_MASK
+	or b
 	ld [hl], a
+	call LinkBoundBigIds ; hl = byte 25: the species' high byte and the moves' high bits that the partner's build does not advertise: 0
 .own
 	pop bc
 	pop de
@@ -373,6 +410,74 @@ FinishLinkMon:
 	ld bc, MON_NATURE
 	add hl, bc
 	or [hl]
+	ld [hl], a
+	ret
+
+; hl = byte 25 (MON_BALL) of a struct that the partner sent. Its species' high byte (byte 26) stays only if the species is at most what both builds
+; know (wLinkSharedLastSpeciesHi, the partner's advertisement clamped to ours: none for a partner older than 11.0, whose block has no such byte), and
+; each high bit of a move only if that move is (wLinkSharedLastMoveHi). A conforming partner never sends more, because it refuses its own party first
+; (CheckLinkTradeMon, CheckLinkBattleParty); this is the guard against one that does not. Clobbers a, bc, de, hl.
+LinkBoundBigIds:
+	ld de, MON_SPECIES - MON_BALL
+	add hl, de
+	ld d, h
+	ld e, l ; de = the struct
+	ld hl, MON_SPECIES_HI
+	add hl, de
+	ld a, [hl]
+	and a
+	jr z, .moves
+	dec a
+	jr nz, .noSpecies ; $0200 and above: no block names it
+	ld a, [de] ; the low byte of the species
+	and a
+	jr z, .noSpecies ; $0100 is no id (FIRST_NEW_SPECIES is $101): review M3
+	ld c, a
+	ld a, [wLinkSharedLastSpeciesHi]
+	cp c
+	jr c, .noSpecies
+	jr nz, .moves ; the bound is above the low byte: known
+.noSpecies
+	xor a
+	ld [hl], a
+.moves
+	ld hl, MON_BALL
+	add hl, de
+	ld a, [hl]
+	and MOVE_HI_MASK
+	ret z
+	push hl
+	ld hl, MON_MOVES
+	add hl, de
+	ld d, a ; the bits still to look at
+	ld e, a ; the bits that stay
+	ld b, 1 << MOVE_HI_SHIFT
+	ld c, NUM_MOVES
+.slot
+	ld a, d
+	and b
+	jr z, .next
+	ld a, [hl] ; move-lo ok (the low byte of a move of 256 and above)
+	and a
+	jr z, .clear ; $100 is no move (FIRST_NEW_MOVE is $101): review M3
+	ld a, [wLinkSharedLastMoveHi]
+	cp [hl]
+	jr c, .clear
+	jr nz, .next
+.clear
+	ld a, b
+	cpl
+	and e
+	ld e, a
+.next
+	inc hl
+	sla b
+	dec c
+	jr nz, .slot
+	pop hl
+	ld a, [hl]
+	and BALL_MASK
+	or e
 	ld [hl], a
 	ret
 
@@ -483,7 +588,8 @@ FindLinkSideChannel:
 ; wLinkSharedLastMove = min(its first byte, NUM_ATTACKS), if that is at least LINK_OLD_LAST_MOVE; otherwise it
 ; stays LINK_OLD_LAST_MOVE (a 7.0 partner sends zeros there). With n >= 4 (9.0) the second byte gives
 ; wLinkSharedLastItem = min(it, NUM_ITEMS), and hl = the slot bytes (payload bytes 2-3, more bytes are for later builds).
-; With n >= 5 (10.0) payload byte 4 is the partner's data level and a = min(ours, theirs) (LINK_DATA_LEVEL, else 0).
+; With n >= 5 (10.0) payload byte 4 is the partner's data level and a = min(ours, theirs) (LINK_DATA_LEVEL, else 0). With n >= 7 (11.0) bytes 5 and
+; 6 are the highest species and move above $FF it knows (minus $FF): wLinkSharedLastSpeciesHi and wLinkSharedLastMoveHi = min(ours, theirs), else 0.
 ; Out: hl = the slot bytes, or 0 (a partner older than 9.0, wLinkSharedLastItem stays 0), a = the shared data level. Keeps de.
 FindLinkExtension:
 	push de
@@ -528,11 +634,11 @@ FindLinkExtension:
 	ld a, [hl] ; payload byte 0
 	cp LINK_OLD_LAST_MOVE
 	jr c, .none
-	cp NUM_ATTACKS + 1
+	cp NUM_ATTACKS + 1 ; move-lo ok (the same)
 	jr c, .store
-	ld a, NUM_ATTACKS
+	ld a, NUM_ATTACKS ; move-lo ok (the same)
 .store
-	ld [wLinkSharedLastMove], a
+	ld [wLinkSharedLastMove], a ; move-lo ok (payload byte 0 stays an 8-bit id: the moves above $FF are advertised by payload byte 6, wLinkSharedLastMoveHi, since 11.6)
 	ld a, b
 	cp LINK_EXT_MIN_V9
 	jr c, .none ; 8.0: the last move only
@@ -549,8 +655,26 @@ FindLinkExtension:
 	push hl
 	inc hl
 	inc hl
-	ld a, [hl] ; payload byte 4: the data level of the partner
+	ld c, [hl] ; payload byte 4: the data level of the partner
+	ld a, b
+	cp LINK_EXT_MIN_V11
+	jr c, .levelRead ; 10.0: no high bounds, wLinkSharedLastSpeciesHi and wLinkSharedLastMoveHi stay 0
+	inc hl
+	ld a, [hli] ; payload byte 5: the highest species above $FF the partner knows, minus $FF
+	cp LINK_LAST_SPECIES_HI + 1
+	jr c, .speciesBound
+	ld a, LINK_LAST_SPECIES_HI ; min(ours, theirs)
+.speciesBound
+	ld [wLinkSharedLastSpeciesHi], a
+	ld a, [hl] ; payload byte 6: the same for moves
+	cp LINK_LAST_MOVE_HI + 1
+	jr c, .moveBound
+	ld a, LINK_LAST_MOVE_HI
+.moveBound
+	ld [wLinkSharedLastMoveHi], a
+.levelRead
 	pop hl
+	ld a, c
 	and a
 	jr z, .noLevel
 	ld a, LINK_DATA_LEVEL ; min(ours, theirs): the one level there is
@@ -586,7 +710,7 @@ LinkGen1MonTypes:
 	push hl
 	ld e, l
 	ld d, h
-	ld a, [de] ; MON_SPECIES
+	ld a, [de] ; MON_SPECIES ; species-lo ok (byte 0 is the low byte, which is harmless: a partner of 11.0 or later refreshes the types by species word, and for an older one a species of 256 and above never survives the bounds)
 	ld b, a
 	ld hl, LinkGen1Types
 .find
@@ -643,18 +767,22 @@ LinkBattleGen1Types::
 ; which names the move or the Pokémon. The Trade Center then goes back to the party menu without sending anything.
 CheckLinkTradeMon::
 	ld a, [wTradingWhichPlayerMon]
-	ld c, a
-	ld b, 0
-	ld hl, wPartySpecies
-	add hl, bc
-	ld a, [hl]
+	call GetPartyMonSpecies16 ; GX 11.4: de = the species word
+	ld a, d
+	and a
+	jr z, .eightBit
+	call LinkBigSpeciesUnknown ; a species of 256 and above: refused unless the partner advertises it (11.6)
+	jr .speciesRefused
+.eightBit
+	ld a, e
 	call LinkSpeciesUnknownGen1 ; a species a Gen 1 game does not have: refused, by name
+.speciesRefused
 	jr nc, .speciesKnown
 	ld hl, LinkTradeRefusedText
 	jp PrintLinkRefusal
 .speciesKnown
 	ld a, [wTradingWhichPlayerMon]
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the high bits are checked by LinkMovesUnknown)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	call LinkMovesUnknown
@@ -662,7 +790,7 @@ CheckLinkTradeMon::
 	ld hl, LinkTradeRefusedText
 	jr PrintLinkMoveRefusal
 .moves
-	ld bc, MON_ITEM - (MON_MOVES + NUM_MOVES) ; hl is after the 4 moves
+	ld bc, MON_ITEM - (MON_MOVES + NUM_MOVES) ; hl is after the 4 moves ; move-lo ok (the same)
 	add hl, bc
 	ld a, [hl]
 	and a
@@ -678,7 +806,7 @@ CheckLinkTradeMon::
 	ld hl, wPartyMonNicks
 	call GetPartyMonName ; wNameBuffer
 	ld hl, LinkItemRefusedText
-	jr PrintLinkRefusal
+	jp PrintLinkRefusal
 .kept
 	and a ; no carry
 	ret
@@ -687,26 +815,53 @@ CheckLinkTradeMon::
 PrintLinkMoveRefusal:
 	ld [wNamedObjectIndex], a
 	push hl
-	call GetMoveName
+	call GetMoveName ; move-lo ok (wMoveArgHi is set by LinkMovesUnknown for a move of 256 and above)
 	pop hl
-	jr PrintLinkRefusal
+	jp PrintLinkRefusal
 
 ; hl = the 4 moves of a party struct. Carry and a = the move if one is above wLinkSharedLastMove; else hl = after them.
 ; Keeps de.
 LinkMovesUnknown:
+	push de
+	push hl
+	ld de, MON_BALL - MON_MOVES ; GX 11.5: a move of 256 and above is exchanged only up to what the partner advertises (payload byte 6, 11.6)
+	add hl, de
+	ld a, [hl]
+	swap a
+	ld d, a ; the four high bits, in bits 0-3
+	pop hl
 	ld a, [wLinkSharedLastMove]
 	ld b, a
 	ld c, NUM_MOVES
 .move
+	bit 0, d
+	jr nz, .big
 	ld a, b
 	cp [hl]
 	jr c, .unknown
+.next
 	inc hl
+	srl d
 	dec c
 	jr nz, .move
+	pop de
+	and a ; no carry (srl d left bit 0 of the last slot in it)
 	ret
+.big
+	ld a, [hl]
+	and a
+	jr z, .unknownBig ; $100 is no move (FIRST_NEW_MOVE is $101): review M3
+	ld a, [wLinkSharedLastMoveHi] ; the move is $100 + its low byte: known when the shared bound (the highest id minus $FF) is above that byte
+	cp [hl]
+	jr c, .unknownBig
+	jr nz, .next
+.unknownBig
+	ld a, 1
+	ld [wMoveArgHi], a ; the refusal text names the move of 256 and above (GetMoveName consumes it)
+	scf
 .unknown
 	ld a, [hl]
+	pop de
 	ret
 
 ; CheckLinkBattleParty: carry if a Pokémon of the party knows a move the partner's build does not, after the
@@ -762,20 +917,55 @@ LinkSpeciesUnknownGen1:
 LinkPartySpeciesUnknownGen1:
 	ld a, [wPartyCount]
 	call LinkMonCount
-	ld hl, wPartySpecies
+	ld c, 0 ; the index
 .mon
 	ld a, b
 	and a
 	ret z ; no carry
-	ld a, [hli]
-	push hl
 	push bc
+	ld a, c
+	call GetPartyMonSpecies16 ; GX 11.4: de = the species word
+	ld a, d
+	and a
+	jr z, .eightBit
+	call LinkBigSpeciesUnknown ; 256 and above: refused unless the partner advertises it (carry)
+	jr .checked
+.eightBit
+	ld a, e
 	call LinkSpeciesUnknownGen1
+.checked
 	pop bc
-	pop hl
 	ret c
 	dec b
+	inc c
 	jr .mon
+
+; de = a species of 256 and above -> carry if the partner's build does not know it, wNameBuffer = its name (the refusal texts print it). GX 11.6: the
+; exchange carries the high byte to an 11.0 partner (entry byte 4) and advertises the highest id each side has (payload byte 5, clamped to ours
+; in wLinkSharedLastSpeciesHi): the id is known when it is $01xx with xx below that byte. Every older partner, a Gen 1 game included, has none:
+; the byte stays 0 and every such species is refused, so no build ever reads a low byte as another species (D4, docs/species16.md).
+; Clobbers a, bc, de, hl.
+LinkBigSpeciesUnknown:
+	ld a, d
+	dec a
+	jr nz, .unknown ; $0200 and above: no block names it
+	ld a, e
+	and a
+	jr z, .unknown ; $0100 is no id (FIRST_NEW_SPECIES is $101): review M3
+	ld a, [wLinkSharedLastSpeciesHi]
+	cp e
+	jr c, .unknown
+	jr z, .unknown
+	and a ; no carry
+	ret
+.unknown
+	ld a, d
+	ld [wNamedObjectIndexHi], a
+	ld a, e
+	ld [wNamedObjectIndex], a
+	call GetMonName
+	scf
+	ret
 
 ; hl = a text of this bank, printed in a Cable Club box at the bottom of the screen, after the "denied" sound.
 ; Returns with carry after its last button press.
@@ -825,7 +1015,7 @@ LinkItemRefusedText:
 LinkPartyMovesUnknown:
 	ld a, [wPartyCount]
 	call LinkMonCount
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the high bits are checked by LinkMovesUnknown)
 	ld de, PARTYMON_STRUCT_LENGTH
 .mon
 	ld a, b
@@ -846,8 +1036,8 @@ LinkPartyMovesUnknown:
 ; / Yellow Pokémon's) become EVs as the migration makes them: min(252, ceil(sqrt(x))); the Sp. Def EV
 ; and the nature byte come from the side channel, else are the Special's EV and DerivedNature (the DVs and the
 ; OT ID, which are the same in both formats). What the side channel says is range-checked: an EV is at most 252,
-; a nature byte $80 | 0-24 or the derived nature. Byte 26 is 0; the item and the ball are the side channel's, 0 without
-; one (FinishLinkParty checks them). The stored stats (bytes 34-43) are not touched, never recomputed.
+; a nature byte $80 | 0-24 or the derived nature. Byte 26 and the high nibble of byte 25 come from entry byte 4 (11.0; FinishLinkParty bounds
+; the partner's); the item and the ball are the side channel's, 0 without one (FinishLinkParty checks them). The stored stats (bytes 34-43) are not touched, never recomputed.
 DecodeLinkMon:
 	push de
 	push hl
@@ -919,10 +1109,20 @@ DecodeLinkMon:
 	ld [hli], a
 	ld a, [de]
 	inc de
-	ld [hli], a
-	inc de ; the payload of this Pokémon is 5 bytes: 4 were read; byte 26 is 0 on this side
-	xor a
-	ld [hl], a
+	and BALL_MASK
+	ld [hli], a ; byte 25: the ball (a hacked partner's ball above $0F is not one; FinishLinkMon checks the rest)
+	ld a, [de] ; entry byte 4 (11.0): (the moves' four high bits << 3) | the species' high byte
+	inc de
+	and $7f
+	push af
+	and %111
+	ld [hl], a ; byte 26: the species' high byte. Our own party gets back what EncodeLinkMon sent; the partner's is bounded by FinishLinkMon
+	pop af
+	and %01111000
+	add a ; bits 3-6 -> 4-7: the layout of byte 25 (MOVE_HI_SHIFT)
+	dec hl
+	or [hl]
+	ld [hl], a ; byte 25: ball | the moves' high bits
 	jr .done
 .noSideChannel
 	xor a

@@ -1,0 +1,42 @@
+{
+ "made_by": "10.0 release ROM (commit 6db668e9), CONTINUE of v5_gx901_types.sav (both Day Care slots in use, no held item), the Everstone bits of both slots set, START > SAUVER",
+ "version": 5,
+ "map": 0,
+ "x": 5,
+ "y": 6,
+ "badges": 7,
+ "pc_items": [
+  [
+   20,
+   1
+  ]
+ ],
+ "bag_items": [
+  [
+   20,
+   5
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   30,
+   2
+  ],
+  [
+   38,
+   3
+  ],
+  [
+   36,
+   1
+  ],
+  [
+   120,
+   1
+  ]
+ ],
+ "wBeatGymFlags": 0,
+ "breed_flags": 58
+}

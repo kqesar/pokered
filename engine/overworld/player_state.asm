@@ -40,7 +40,7 @@ CheckForceBikeOrSurf::
 	ld b, a
 	ld a, [wXCoord]
 	ld c, a
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (ForcedBikeOrSurfMaps)
 	ld d, a
 .loop
 	ld a, [hli]
@@ -54,12 +54,12 @@ CheckForceBikeOrSurf::
 	ld a, [hli]
 	cp c ; compare x-coord
 	jr nz, .loop ; incorrect x-coord, check next item
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SEAFOAM_ISLANDS_B3F)
 	cp SEAFOAM_ISLANDS_B3F
 	ld a, $2
 	ld [wSeafoamIslandsB3FCurScript], a
 	jr z, .forceSurfing
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SEAFOAM_ISLANDS_B4F)
 	cp SEAFOAM_ISLANDS_B4F
 	ld a, $2
 	ld [wSeafoamIslandsB4FCurScript], a
@@ -154,7 +154,7 @@ IsWarpTileInFrontOfPlayer::
 	push de
 	push bc
 	call _GetTileAndCoordsInFrontOfPlayer
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SS_ANNE_BOW)
 	cp SS_ANNE_BOW
 	jr z, IsSSAnneBowWarpTileInFrontOfPlayer
 	ld a, [wSpritePlayerStateData1FacingDirection]
@@ -234,7 +234,7 @@ ENDC
 INCLUDE "data/tilesets/warp_tile_ids.asm"
 
 PrintSafariZoneSteps::
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (the Safari Zone)
 	cp SAFARI_ZONE_EAST
 	ret c
 	cp CERULEAN_CAVE_2F

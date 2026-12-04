@@ -9,8 +9,7 @@ PrintStrengthText:
 UsedStrengthText:
 	text_far _UsedStrengthText
 	text_asm
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry ; (GX 11.4: the species is 16 bits)
 	call Delay3
 	jp TextScriptEnd
 
@@ -27,7 +26,7 @@ IsSurfingAllowed:
 	ld a, [wStatusFlags6]
 	bit BIT_ALWAYS_ON_BIKE, a
 	jr nz, .forcedToRideBike
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SEAFOAM_ISLANDS_B4F)
 	cp SEAFOAM_ISLANDS_B4F
 	ret nz
 	CheckBothEventsSet EVENT_SEAFOAM4_BOULDER1_DOWN_HOLE, EVENT_SEAFOAM4_BOULDER2_DOWN_HOLE

@@ -9,7 +9,9 @@ endian); a GX v4 sender puts the squares of its HP, Atk, Def, Spe and Sp. Atk EV
 Since 9.0 (B9.9, docs/link-protocol.md) the 3 reserved side channel bytes of a Pokemon are its held item, its ball and 0,
 and the extension block has n = 4: byte 1 the last item ID the sender knows, bytes 2-3 the ability slots of the Pokemon
 1-3 and 4-6 (2 bits each, from bit 0). Since 10.0 (I2 of the 10.0 review) n = 5: byte 4 is the data level (1 = modern types and
-base stats); the level both Game Boys share, min(ours, theirs), is wLinkGXPartner - 1 (1 = a GX side channel, 2 = also level 1)."""
+base stats); the level both Game Boys share, min(ours, theirs), is wLinkGXPartner - 1 (1 = a GX side channel, 2 = also level 1).
+Since 11.0 (Lot 11.6, docs/link-protocol.md "Link v6") n = 7: byte 5 is the highest species id above $FF the sender knows minus $FF, byte 6 the same for
+moves (0 = none), and entry byte 4 of each Pokemon is (the four high bits of its moves << 3) | its species' high byte."""
 import fcntl
 import hashlib
 import os
@@ -63,7 +65,20 @@ def ext10(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, level=DATA_L
 
 
 EXT_10 = ext10()  # 10.0 with no slot: 47 58 45 05 c5 a1 00 00 01 6c
-EXT_LEN = len(EXT_10)
+EXT_LEN = len(EXT_10)  # (10.0's; ours is EXT_11_LEN)
+
+
+def ext11(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, level=DATA_LEVEL_10, species_hi=0, move_hi=0, n=7):
+    """The extension block of 11.0 (n = 7: 10.0's five bytes, then the highest species and move id above $FF it knows, minus $FF; 0 = none).
+    The release has none until Lot 13 (0, 0); the debug ROM has the test species $0101-$0103 (4) and the moves up to $146 (71)."""
+    return ext_block((bytes([last_move, last_item]) + pack_slots(slots) + bytes([level, species_hi, move_hi]))[:n])
+
+
+EXT_11_LEN = 12  # 11.0: n = 7
+EXT_11 = ext11()  # an 11.0 release with no slot: 47 58 45 07 c5 a1 00 00 01 00 00 6e
+DEBUG_SPECIES_HI = 4  # TEST_MON_3 = $0103: $0103 - $FF
+DEBUG_MOVE_HI = 0x47  # LAST_NEW_MOVE = $146: $0146 - $FF
+EXT_11_DEBUG = ext11(species_hi=DEBUG_SPECIES_HI, move_hi=DEBUG_MOVE_HI)  # the debug ROM
 
 
 def encode_struct(raw):
@@ -77,10 +92,11 @@ def encode_struct(raw):
         nat = N.V4_MARK | N.derived_nature(r[27:29], r[12:14])
     item = r[24] if r[24] <= LAST_ITEM_90 else 0  # B9.9: never $FD-$FF in the wire
     ball = r[25] & 0x0F
+    high = ((r[25] >> 4) << 3) | (r[26] & 7)  # 11.0: the moves' four high bits and the species' high byte
     for k in range(5):
         sq = evs[k] * evs[k]
         r[17 + 2 * k], r[18 + 2 * k] = sq >> 8, sq & 255
-    return bytes(r), bytes([evs[5], nat, item, ball, 0])
+    return bytes(r), bytes([evs[5], nat, item, ball, high])
 
 
 def slot_of(raw):
@@ -182,6 +198,26 @@ def refresh_enemy_types(structs, base):
     return [bytes(r[:5]) + bytes(base.types(r[0])) + bytes(r[7:]) if base.valid(r[0]) else bytes(r) for r in structs]
 
 
+def ext_bounds(lst, own_species=0, own_move=0):
+    """The model of the 11.0 high bounds after FindLinkExtension: (wLinkSharedLastSpeciesHi, wLinkSharedLastMoveHi) = min(ours, the
+    partner's payload bytes 5 and 6) when its block has n >= 7, else (0, 0). `own_*` are this build's advertisement (the release: 0, 0;
+    the debug ROM: DEBUG_SPECIES_HI, DEBUG_MOVE_HI)."""
+    if ext_all(lst)[2] is None:
+        return (0, 0)
+    i, term = 0, 0
+    while term < 2:
+        term += lst[i] == TERMINATOR
+        i += 1
+    while lst[i] in (0, PREAMBLE, NO_DATA):
+        i += 1
+    j = i + SIDE_LEN
+    n = lst[j + 3]
+    if n < 7:
+        return (0, 0)
+    payload = lst[j + 4:j + 4 + n]
+    return (min(payload[5], own_species), min(payload[6], own_move))
+
+
 def gx_partner(lst):
     """The model of wLinkGXPartner after DecodeLinkParties: 0 without a valid side channel, 1 for a GX one, 2 when the
     shared data level is 1 (a 10.0 partner)."""
@@ -193,11 +229,15 @@ def shared_last_move(lst, own_last=LAST_MOVE_90):
     return ext_fields(lst, own_last)[0]
 
 
-def decode_struct(raw, chan=None, v9=None):
+def decode_struct(raw, chan=None, v9=None, own_hi=None, bounds=(0, 0)):
     """A party struct received in Gen 1 format as a v5 one. `chan` = its 5 side channel bytes or None
     (a Red / Blue / Yellow or older GX partner: the migration's rules). `v9` = None for a sender older than 9.0 (item, ball
     and slot 0), else (the slot 0-3 it sent, the last item both builds know or None for our own party): the item is kept when it is
-    holdable and at most that, the ball when it is below NUM_BALL_CODES (our own party: both as sent)."""
+    holdable and at most that, the ball when it is below NUM_BALL_CODES (our own party: both as sent).
+    11.0: entry byte 4 of the channel is (the moves' high nibble << 3) | the species' high byte. Our own party gets both back
+    (byte 26, and the nibble in the high bits of byte 25); the partner's are kept only within `bounds` = (the shared species bound,
+    the shared move bound) of the extension blocks (wLinkSharedLastSpeciesHi / MoveHi, 0 for a partner older than 11.0): a species
+    $01xx with xx from 1 to the first minus 1, a move whose low byte is from 1 to the second minus 1 ($0100 and $100 are no ids)."""
     r = bytearray(raw)
     evs = [min(N.MAX_EV, N.ceil_sqrt(r[17 + 2 * k] << 8 | r[18 + 2 * k])) for k in range(5)]
     spdef, nat = evs[4], None
@@ -208,16 +248,22 @@ def decode_struct(raw, chan=None, v9=None):
             nat = c
     if nat is None:
         nat = N.V4_MARK | N.derived_nature(r[27:29], r[12:14])
-    item = ball = 0
+    item = ball = hi_sp = hi_mv = 0
     if v9 is not None and chan is not None:
         slot, shared = v9
         nat |= slot << 5
+        e4 = chan[4] & 0x7F
+        sp, mv = e4 & 7, e4 >> 3 & 15
         if shared is None:  # our own party: what we sent comes back, whatever it is
-            item, ball = chan[2], chan[3]
+            item, ball, hi_sp, hi_mv = chan[2], chan[3] & 0x0F, sp, mv
         else:
             item = chan[2] if 1 <= chan[2] <= shared and holdable(chan[2]) else 0
-            ball = chan[3] if chan[3] < NUM_BALL_CODES else 0
-    r[17:27] = bytes(evs + [spdef, nat, item, ball, 0])
+            ball = chan[3] & 0x0F
+            ball = ball if ball < NUM_BALL_CODES else 0
+            if sp == 0 or (sp == 1 and 0 < r[0] < bounds[0]):  # (11.6 review M3: $0100 is no id)
+                hi_sp = sp
+            hi_mv = sum(1 << j for j in range(4) if mv >> j & 1 and 0 < r[8 + j] < bounds[1])
+    r[17:27] = bytes(evs + [spdef, nat, item, ball | hi_mv << 4, hi_sp])
     return bytes(r)
 
 
@@ -428,6 +474,30 @@ def ref90_dir():
             if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
                 return None
     if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF90_SHA1:
+        return None
+    return d
+
+
+REF100_SHA1 = "5fbb3a401869b2a416eb42c5002e69fabb5b455d"  # the 10.0 release ROM given to the players (releases/10.0/checksums.txt)
+
+
+def ref100_dir():
+    """A build of the gx-10.0 tag (the last release before Lot 11), outside the repo, as ref90_dir: $GX_REF100_DIR, else
+    the tag archived once in $GX_WORKDIR/old-gx-10.0. None when the tag cannot be had or the release ROM is not 10.0's (SHA1)."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REF100_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-10.0")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "gx-10.0^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "gx-10.0"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
+                return None
+    if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF100_SHA1:
         return None
     return d
 

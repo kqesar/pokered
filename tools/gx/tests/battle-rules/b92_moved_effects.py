@@ -66,12 +66,18 @@ if REF is None:
 VOLATILE = (
     "hRandomAdd", "hRandomSub", "hSPTemp", "hROMBankTemp", "wVBlankSavedROMBank",
     "wPredefHL", "wPredefDE", "wPredefBC", "wSoundOutput",
+    "wPredefBank",  # the ROM bank of the predef routine last called: 12.2 (T1 code, "Move Names" out of bank $2C) moved ~770 labels to another floating bank
     "wPredefParentBank",  # B9.10: the ROM bank of the caller of a predef; a floating section can land in another bank than in the 8.0 build
     "hDivideBuffer",    # scratch of the last division (a union with hFindPathXProgress)
     "wSubAnimSubEntryAddr",  # B9.12: the ROM address of the animation being played (the animation data moved with the five new moves)
     # frame timing: one build's few extra cycles (B9.8's cache and hooks at the battle start) can land the call a frame
     # earlier or later against the VBlank, which shows in the frame counter, the VBlank copy state and a sound effect
     "hFrameCounter", "hAutoBGTransferPortion", "wCurSFX",
+    # (11.4 c) wMonHIndex, the scratch of GetName / GetMonHeader: the exp bar's GetMonHeader runs in the frames of the wait, so whether the
+    # snapshot before the effect has seen it (the species) or the last GetName (a move) depends on the same few cycles
+    "wNameListIndex",
+    # (11.5) the frames the input is ignored for count down in the waits: a few cycles more in the effect (the 9-bit move code) land the snapshot a frame later
+    "wIgnoreInputCounter",
 )
 VOLATILE_PREFIX = ("wChannel", "wMusic", "wCurTrack", "wCurMusicByte", "wSfx", "wAudio", "wStack",
                    "wPlayTime")      # the play clock: frames of the waits
@@ -96,7 +102,10 @@ class Run:
             gx.set_bit("wStatusFlags4", gx.const("BIT_NO_BATTLES"), False)
             if kind == "trainer":
                 gx.w8("wTrainerNo", 1)
-                gx.w8("wCurOpponent", gx.const("OPP_BROCK"))
+                if self.rom_dir:  # the 8.0 build: a trainer is the class + OPP_ID_OFFSET (200) in wCurOpponent
+                    gx.w8("wCurOpponent", 200 + gx.const("BROCK"))
+                else:
+                    gx.set_opponent_trainer("BROCK")
             else:
                 gx.w8("wCurEnemyLevel", 50)
                 gx.w8("wCurOpponent", gx.const("SNORLAX"))

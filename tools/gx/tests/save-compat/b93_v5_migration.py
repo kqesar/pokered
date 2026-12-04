@@ -72,7 +72,7 @@ for name in ("v4_gx80", "v4_gx80_slot2"):
     EVERSTONE, ITEM = C("EVERSTONE"), C("MON_ITEM")
     flags_off = A("sGXBreedFlags") - A("sGXExtPlay")
     # ------------------------------------------------ A
-    check(f"A {name}: wGXSaveVersion 5, MigrateToV5 ran once, one migration save", gx.r8("wGXSaveVersion") & 0x7F == 5
+    check(f"A {name}: wGXSaveVersion 5, MigrateToV5 ran once, one migration save", gx.r8("wGXSaveVersion") & 0x7F == S.CURRENT
           and gx.hits["MigrateToV5"] == 1 and gx.hits["SaveMainData"] == 1, (gx.r8("wGXSaveVersion"), gx.hits["MigrateToV5"]))
     check(f"A {name}: the bag still holds the PIERRE STASE (D16: the bag is not touched)", gx.bag_index("EVERSTONE") is not None)
     regions = {r["name"]: (r["sym"], bytes(w)) for r, w in N.refreshed_regions(meta["regions"], N.rom_base_stats(gx))}  # B10.6c
@@ -80,8 +80,7 @@ for name in ("v4_gx80", "v4_gx80_slot2"):
         want = list(want)
         if rname == "day care slot 1" and slot == 1:
             want[A("wDayCareMon") - A("wDayCareInUse") + ITEM] = EVERSTONE
-        a = gx.addr(sym)
-        got = [gx.mem(a + i) for i in range(len(want))]
+        got = S.region_bytes(gx, {"sym": sym, "bytes": want})
         bad = [i for i in range(len(want)) if got[i] != want[i]]
         check(f"B {name}: {rname} is 8.0's" + (" but the held stone" if rname == "day care slot 1" and slot == 1 else ""), not bad, bad[:6])
     mint = gx.nature_byte(meta["mint_slot"])
@@ -90,7 +89,7 @@ for name in ("v4_gx80", "v4_gx80_slot2"):
           and hp == C("HIDDEN_POWER"), (hex(mint), hp))
     res = stop(gx, out)
     check(f"A {name}: the file: version 5, keyed checksum, extension block checksum right",
-          (S.version(res), S.main_sum_kind(res), S.ext_sum_ok(res)) == (5, "keyed", True), (S.version(res), S.main_sum_kind(res)))
+          (S.version(res), S.main_sum_kind(res), S.ext_sum_ok(res)) == (S.CURRENT, "keyed", True), (S.version(res), S.main_sum_kind(res)))
     check(f"A {name}: SRAM banks 0, 2 and 3 (Hall of Fame, PC boxes) not written", banks(res, 0, 2, 3) == banks(orig, 0, 2, 3))
     want = []
     for ext in ("saved", "play"):
@@ -116,7 +115,7 @@ for name in ("v4_gx80", "v4_gx80_slot2"):
     check(f"C {name}: loading the v5 file writes no byte", ram == bytes(res), [i for i in range(len(res)) if ram[i] != res[i]][:6])
     check(f"C {name}: START > SAUVER", gx.save_game())
     saved = stop(gx, out2)
-    check(f"C {name}: after a save: version 5, keyed, the same structs", S.version(saved) == 5 and S.main_sum_kind(saved) == "keyed"
+    check(f"C {name}: after a save: version 5, keyed, the same structs", S.version(saved) == S.CURRENT and S.main_sum_kind(saved) == "keyed"
           and [s for s in S.structs(saved)] == [s for s in S.structs(res)])
 
 # ------------------------------------------------ D: a legacy bit, an empty slot
@@ -130,7 +129,7 @@ dc = bytes(gx.mem(gx.addr("wDayCareMon") + i) for i in range(33))
 res = stop(gx, out)
 before = bytes(d[S.fpos(1, A("sMainData")) + A("wDayCareMon") - A("wMainDataStart"):][:33])
 check("D: bit SLOT1 set, Day Care slot 1 empty: its (stale) struct is not given the stone, version 5",
-      dc == before and dc[C("MON_ITEM")] == 0 and S.version(res) == 5, dc.hex())
+      dc == before and dc[C("MON_ITEM")] == 0 and S.version(res) == S.CURRENT, dc.hex())
 check("D: no struct of the file holds an item", not any(r[C("MON_ITEM")] for _, _, r in S.structs(res)))
 
 shutil.rmtree(TMP, ignore_errors=True)

@@ -4,11 +4,13 @@ Checks that run without an emulator, and the headless test harness. Everything i
 Python 3 with no dependency except the harness (PyBoy, Pillow, NumPy).
 
 ```sh
-make check        # builds the ROMs, then check_text.py, bank_space.py, johto_budget.py, unreferenced_labels.py
+make check        # builds the ROMs, then check_text.py, bank_space.py, list_pointer_audit.py, johto_budget.py, species_width.py, move_width.py, unreferenced_labels.py, region_audit.py
 ```
 
-Only two of them can fail the build: a text wider than its box (`check_text.py`) and a Johto projection that no
-longer fits in the free ROM (`johto_budget.py`). The others are reports.
+Four kinds can fail the build: a text wider than its box (`check_text.py`), a Johto projection that no
+longer fits in the free ROM (`johto_budget.py`), a file that gains a species or move id site that still reads 8 bits
+(`species_width.py`, `move_width.py`), and a `wListPointer` list placed in a ROMX bank (`list_pointer_audit.py`,
+docs/home-budget.md). The others are reports.
 
 ## Text width linter — `tools/gx/check_text.py`
 
@@ -117,6 +119,42 @@ flowchart LR
 `make check` prints three lines; `--full` adds the projection per item, the pinned banks under 1 KiB, the WRAM runs,
 each WRAMX bank's holes, SRAM, and the hook blocks. The ROM0 floor shown (300 B) is the one
 `natures/b72_calcstat_golden.py` enforces.
+
+## Id width checkers — `species_width.py`, `move_width.py` (Lot 11.0 skeletons, grown in 11.1)
+
+Species ids become 16 bits in 11.4 and move ids 9 bits in 11.5 ([save-v6-plan.md](save-v6-plan.md)). A site that still
+reads one byte is wrong for an id of 256 or more, silently. Each checker scans every `.asm` / `.inc` outside `ram/`,
+`constants/`, `docs/` and `tools/` (`width_sites.py`) and counts the lines that name a symbol carrying the id: every
+`w...Species...` and `MON_SPECIES`, `wPokedexNum`, `wNamedObjectIndex`, `wCurOpponent` (a species or the trainer marker since 11.2), `wMonHIndex` for species; the
+struct field `Moves`, the selected, used, disabled and charging moves, `MON_MOVES` for moves. A line with the marker
+`; species-lo ok` / `; move-lo ok` is an 8-bit access that is meant.
+
+**Grown in 11.1** (the 11.0 review's M10): two more kinds of site. A **constant used as an operand of an instruction** (`cp PIKACHU`,
+`ld a, MEW`, `cp NUM_POKEMON_INDEXES`; `cp TACKLE`, `ld a, SURF`): it compares only the low byte, so it would also match a Johto species
+or a new move whose low byte is the same. A `db` or `dw` of a data table is not counted (a format decision of 11.4 and 11.5, not an
+access). And **the routines that take an id** (`GetMonHeader`, `GetMonName`, `PlayCry`, `GetCryData`, `IndexToPokedex`,
+`PokedexToIndex`; `GetMoveName`), because a caller can reach them without naming a listed symbol on the same line.
+
+- Baselines `tools/gx/species_width_baseline.json` (976 sites in 168 files since 11.1, 701 in 133 before) and `move_width_baseline.json` (401 in 44, 272 in 38 before) hold
+  the sites per file. `make check` **fails when a file gains a site** and says when the count went down (`--write`
+  refreshes the baseline). They are name heuristics (they still miss reads relative to `hl` and a `wNamedObjectIndex` that is a move id outside a `GetMoveName` call): 0 sites is a gate, not a proof. The target is 0 at the end of 11.4 (species) and 11.5 (moves), when the rule becomes "any site".
+- `--list` prints every site, `--files` the count per file. `tests/tooling/b110_v6_freeze.py` tests the symbol lists, the
+  marker and the scan on synthetic sources, and checks the frozen save v6 addresses against `pokered.sym`.
+
+## Species colours — `convert_mon_colors.py`, `mon_colors_sheet.py` (Lot 11.3)
+
+`convert_mon_colors.py` built `data/pokemon/mon_colors.asm` once from the 10.0 tables (`--base-rev`), with Crystal's normal
+pairs where Crystal has the species; the file is edited by hand since. `mon_colors_sheet.py BEFORE AFTER OUT` draws the
+before / after contact sheets of all species (normal, shiny, the RED and YELLOW styles, which must not change) from two built ROMs.
+See [mon-colors.md](mon-colors.md).
+
+## The wCurMap audit — `tools/gx/region_audit.py` (Lot 12.1)
+
+A Johto map id aliases a Kanto one, so each read of `wCurMap` must know the region or say why it need not
+([regions.md](regions.md#the-wcurmap-audit-lot-121)). The checker scans the sources (not `ram/`, `docs/`, `tools/`) for
+code lines that name `wCurMap`, plus the uses of the `ld_kanto_map` macro, and fails (exit 1, `UNMARKED file:line`) on
+a reader with no `; region: aware|Kanto id|Kanto-only, <why>` tag in its line or in the comment right above. It runs in
+`make check`; `--list` prints every reader with its kind, `--root DIR` scans another tree (the test's scratch tree).
 
 ## Unreferenced labels — `tools/gx/unreferenced_labels.py` (Lot 10.0)
 
@@ -407,3 +445,7 @@ understands SHA pins with a version comment) with a `.github/dependabot.yml`.
 Not part of `make check` or the build: a developer tool that reads `~/wd/pokecrystal` and writes committed sources
 under `gfx/tilesets/johto/` and `maps/johto/`. Pipeline, format and collision mapping, limits and its two tests
 (`tests/johto/b105a_converter.py`, `b105a_johto_render.py`): [crystal-import.md](crystal-import.md).
+
+`python3 -m crystal_import.header_v2` (Lot 12.0, report only) measures the Johto maps against the map header v2 layout, writes
+a map out in it (`--emit`) and checks the limits (`--check`); `tests/johto/b120_header_v2.py` pins the numbers of
+[johto-map-header-v2.md](johto-map-header-v2.md).

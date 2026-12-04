@@ -83,9 +83,7 @@ gx.encounters = False
 C = gx.const
 MENU = "HandleMenuInput"
 gx.watch(MENU, "ShowPokedexDataInternal", "PokedexGXWaitForButton", "DisplayListMenuID", "DisplayBattleMenu")
-for i in range(25):
-    gx.w8("wPokedexOwned", 0xFF, i)
-    gx.w8("wPokedexSeen", 0xFF, i)
+gx.fill_dex_flags()  # (11.4 e: the flags of the debug ROM's second range too, or the list ends at 195 and the rows the test counts to are not there)
 
 
 def screen():

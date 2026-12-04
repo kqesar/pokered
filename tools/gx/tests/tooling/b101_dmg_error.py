@@ -87,7 +87,8 @@ out = subprocess.run([sys.executable, str(REPO / "tools/gx/bank_space.py")], cap
 free = int(re.search(r"Floating ROMX sections: (\d+) bytes free", out).group(1))
 # 10.1 measured exactly +16,384 (972,170 B); every later Lot 10 step (the 10.2 hub: -348 B) spends part of
 # it, so the figure to hold is the 9.0 one: the blob's 16 KiB paid for the content added since
-check("map: floating ROMX free is not below the 9.0 figure (955786); 10.1 alone gave +16384", free >= 955_786, free)
+# Yellow (docs/yellow.md) spends about 4.5 KB of it (sprite, picture, texts, code): the floor is lowered by 5,000
+check("map: floating ROMX free is not below the 9.0 figure less Yellow's 5,000 (950786); 10.1 alone gave +16384", free >= 950_786, free)
 shutil.rmtree(work, ignore_errors=True)
 
 print("PASS" if ok else "FAIL")

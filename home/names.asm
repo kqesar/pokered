@@ -5,12 +5,14 @@ GetMonName::
 	ld a, BANK(MonsterNames)
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a
+	ld hl, wNamedObjectIndexHi ; GX 11.4: the species is 16 bits, the high byte is consumed
+	ld d, [hl]
+	ld [hl], 0
 	ld a, [wNamedObjectIndex]
-	dec a
+	ld e, a
 	ld hl, MonsterNames
-	ld c, NAME_LENGTH - 1
-	ld b, 0
-	call AddNTimes
+	ld bc, NAME_LENGTH - 1
+	call GetSpeciesTableEntry
 	ld de, wNameBuffer
 	push de
 	ld bc, NAME_LENGTH - 1
@@ -125,16 +127,3 @@ IsMoveHM::
 
 HMMoves::
 INCLUDE "data/moves/hm_moves.asm"
-
-GetMoveName::
-	push hl
-	ld a, MOVE_NAME
-	ld [wNameListType], a
-	ld a, [wNamedObjectIndex]
-	ld [wNameListIndex], a
-	ld a, BANK(MoveNames)
-	ld [wPredefBank], a
-	call GetName
-	ld de, wNameBuffer
-	pop hl
-	ret

@@ -216,6 +216,28 @@ DEF NUM_TUTOR_ROWS EQU NUM_ATTACKS - FIRST_TUTOR_MOVE + 1 ; rows of TutorMovePri
 
 DEF CANNOT_MOVE EQU $ff
 
+; The Move Reminder lists moves through the list menu, whose entries are bytes: a move of 256 and above is listed as the entry
+; REMIND_NEW_FIRST + k, and wMoveRemap[k] is its low byte (RemindEntryToMove, in home/moves16.asm, turns an entry back into a move).
+; No animation id or move id is in $F0-$FD, and a species learns well under 14 of the new moves.
+DEF REMIND_NEW_FIRST EQU $f0
+DEF REMIND_NEW_MAX EQU $fe - REMIND_NEW_FIRST
+
+; 9-bit moves (11.5, docs/moves16.md): the 70 new moves are $101-$146 (the high bit of a move is bit 4+slot of struct byte
+; MON_BALL). Deviation from the frozen plan, which had $100-$145: a move whose low byte is $00 would read as an empty slot
+; (`and a` on the low byte ends every move list), so $100 is never a move, as $0100 is never a species.
+DEF FIRST_NEW_MOVE EQU $101
+DEF LAST_NEW_MOVE EQU $146
+DEF LAST_NEW_MOVE_LOW EQU LOW(LAST_NEW_MOVE) ; a Kanto id above this can never be the low byte of a new move: `cp STRUGGLE` is safe
+IF DEF(_DEBUG)
+DEF NUM_NEW_MOVES EQU LAST_NEW_MOVE - FIRST_NEW_MOVE + 1 ; the debug ROM has a test row for each id of the plan (clones of POUND..STRENGTH)
+; the three the learnset of TEST_MON_1 teaches at levels 98-100 (data/pokemon/evos_moves_test.asm): ESSAI01-03, clones of POUND, KARATE_CHOP, DOUBLESLAP
+DEF TEST_MOVE_1 EQU FIRST_NEW_MOVE + POUND - 1
+DEF TEST_MOVE_2 EQU FIRST_NEW_MOVE + KARATE_CHOP - 1
+DEF TEST_MOVE_3 EQU FIRST_NEW_MOVE + DOUBLESLAP - 1
+ELSE
+DEF NUM_NEW_MOVES EQU 0 ; Lot 13 writes the 70 rows
+ENDC
+
 	; Moves do double duty as animation identifiers.
 
 	const SHOWPIC_ANIM

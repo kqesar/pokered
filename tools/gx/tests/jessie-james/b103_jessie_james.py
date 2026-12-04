@@ -43,21 +43,18 @@ def read(path):
 
 
 # --------------------------------------------------------------------------------------------------- data
-PARTIES = read("data/trainers/parties.asm").split("JessieJamesData:")[1]
-PARTIES = [[s.strip() for s in l.split(";")[0].strip()[3:].split(",")] for l in PARTIES.split("\n")
-           if l.startswith("\tdb ")][:4]
-NATURES = {int(m.group(1)): [s.strip() for s in m.group(2).split(",")]
-           for m in re.finditer(r"boss_natures JESSIE_JAMES, (\d), ([A-Z, ]+?) ;", read("data/trainers/boss_natures.asm"))}
-ITEMS = {int(m.group(1)): [s.strip() for s in m.group(2).split(",")]
-         for m in re.finditer(r"boss_items JESSIE_JAMES, (\d), ([A-Z_, ]+?) ;", read("data/trainers/boss_items.asm"))}
-check("data: 4 parties of 3, species and levels", len(PARTIES) == 4 and all(len(p) == 5 for p in PARTIES)
+sys.path.insert(0, str(REPO / "tools/gx"))
+import trainer_tools as T
+JJ = [p for p in T.parse_parties(read("data/trainers/parties.asm")) if p["cls"] == "JESSIE_JAMES"]
+PARTIES = [[str(m["level"]) for m in p["mons"]][:1] + [m["species"] for m in p["mons"]] for p in JJ]
+NATURES = {p["no"]: [m["nature"] for m in p["mons"]] for p in JJ}
+ITEMS = {p["no"]: [m["item"] for m in p["mons"]] for p in JJ}
+check("data: 4 parties of 3, species and levels", len(PARTIES) == 4 and all(len(p) == 4 for p in PARTIES)
       and [int(p[0]) for p in PARTIES] == sorted(int(p[0]) for p in PARTIES), PARTIES)
-check("data: 4 nature and 4 item records of 3, same species as the parties",
+check("data: 4 parties of 3 with a nature and an item each (the party records)",
       sorted(NATURES) == [1, 2, 3, 4] and sorted(ITEMS) == [1, 2, 3, 4]
-      and all(len(NATURES[i]) == 3 and len(ITEMS[i]) == 3 for i in NATURES)
-      and all(re.search(rf"boss_(natures|items) JESSIE_JAMES, {i}, .*; {', '.join(PARTIES[i - 1][1:4])}$",
-                        read("data/trainers/boss_" + k + ".asm"), re.M)
-              for i in range(1, 5) for k in ("natures", "items")))
+      and all(len(NATURES[i]) == 3 and len(ITEMS[i]) == 3 and None not in NATURES[i] + ITEMS[i] for i in NATURES)
+      and all({"PARTY_NATURE", "PARTY_ITEM"} <= p["flags"] for p in JJ))
 
 # ------------------------------------------------------------------------------------------------ places
 # warp: the warp the player appears on; cells: (trigger cell, the cell it is entered from), the first is the main run;
@@ -88,7 +85,7 @@ PLACES = [
 DOOR_OPEN = {((24, 12), (24, 11)), ((25, 12), (25, 11))}  # a Hideout approach through the open door (an older save)
 PICS = ("SPRITE_JESSIE", "SPRITE_JAMES", "SPRITE_MEOWTH")
 DIRS = {(0, -1): "up", (0, 1): "down", (-1, 0): "left", (1, 0): "right"}
-OPP = C("OPP_JESSIE_JAMES")
+OPP = C("JESSIE_JAMES")
 MUSIC = C("MUSIC_MEET_JESSIE_JAMES")
 BIT_WARP = C("BIT_WARP_FROM_CUR_SCRIPT")
 
@@ -284,7 +281,8 @@ def run_scene(p, cell, tag, outcome="win", snaps=True):
     if p["key"] == "SILPH":  # Meowth beside the pair, on the row (y = 4) the text box does not hide
         want = (3 if pl[0] == 2 else 2, 4)
         check(f"{tag}: Meowth at {want}", c[2] is not None and (c[2][1], c[2][2]) == want, c[2])
-    check(f"{tag}: opponent class", gx.r8("wCurOpponent") == OPP, hex(gx.r8("wCurOpponent")))
+    check(f"{tag}: opponent class", gx.r8("wCurOpponent") == C("OPPONENT_TRAINER") and gx.r8("wTrainerClass") == OPP,
+          (hex(gx.r8("wCurOpponent")), hex(gx.r8("wTrainerClass"))))
     check(f"{tag}: trainer number {p['no']}", gx.r8("wTrainerNo") == p["no"], gx.r8("wTrainerNo"))
     gx.tick(120)
     want = [(s, int(PARTIES[p["no"] - 1][0])) for s in PARTIES[p["no"] - 1][1:4]]

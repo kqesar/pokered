@@ -30,16 +30,22 @@ GiveTMCaseIfMissing:
 	ld a, b
 	and a
 	ret nz
-	ld hl, wBoxItems
+	callfar SelectGXExtSRAM ; GX (11.1, W1): the PC list is in SRAM; this closes it again below, so a PC menu that
+	; called us (a machine withdrawn into the bag) opens it again before its next use
+	ld hl, sGXPCItems + 1
 .pcLoop
 	ld a, [hli]
 	cp $ff
-	jr z, .give
+	jr z, .notInPC
 	cp TM_CASE
-	ret z
+	jr z, .inPC
 	inc hl
 	jr .pcLoop
-.give
+.inPC
+	callfar CloseGXExtSRAM
+	ret
+.notInPC
+	callfar CloseGXExtSRAM
 	ld a, [wCurItem]
 	push af
 	ld a, [wItemQuantity]
@@ -68,6 +74,56 @@ TMCaseHasMachine::
 	and a
 	ret z
 	inc e
+	ret
+
+; TryLoadSaveFile (GX 11.5): the machines of an older save's bag AND PC box become bits of the case. The machine ids retire (docs/save-v6-plan.md,
+; "Items: I1, and the machine ids"), so no list may hold one by the time the id is reused. Idempotent and not gated by a version: it runs
+; at every load, finds nothing in a file that has none (every v6 file written since, the bag and the PC never take a machine again),
+; and a file loaded and not saved is migrated again at its next load. Collapsing to one bit loses the extra copies of a machine
+; (there is no sell value to keep). Keeps the three item variables of the caller.
+MigrateMachinesToBits::
+	ld a, [wCurItem]
+	push af
+	ld a, [wItemQuantity]
+	push af
+	ld a, [wWhichPokemon]
+	push af
+.pc
+	callfar SelectGXExtSRAM
+	ld hl, sGXPCItems + 1
+	ld c, 0
+.pcScan
+	ld a, [hli]
+	cp $ff
+	jr z, .pcDone
+	cp HM01
+	jr nc, .pcMachine
+	inc hl
+	inc c
+	jr .pcScan
+.pcMachine
+	ld [wCurItem], a
+	ld a, c
+	ld [wWhichPokemon], a
+	ld a, [hl] ; its quantity: all of them go
+	ld [wItemQuantity], a
+	ld hl, sGXPCItems
+	call RemoveItemFromInventory
+	ld a, [wCurItem]
+	call MachineFlagIndex
+	ld hl, wTMCaseFlags
+	ld b, FLAG_SET
+	predef FlagActionPredef
+	jr .pc ; the list moved: start again
+.pcDone
+	callfar CloseGXExtSRAM
+	call MigrateBagMachines ; the bag, then the TM CASE if any bit is set
+	pop af
+	ld [wWhichPokemon], a
+	pop af
+	ld [wItemQuantity], a
+	pop af
+	ld [wCurItem], a
 	ret
 
 ; StartMenu_Item: machines left in the bag by an older save go to the case.

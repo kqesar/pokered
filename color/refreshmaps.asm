@@ -6,6 +6,9 @@
 LoadMapVramAndColors::
 	ld a, $02
 	ldh [rWBK], a
+	ld a, [W2_T1Active]
+	and a
+	jp nz, LoadMapVramAndColorsT1
 
 	hlcoord 0, 0
 	ld de, vBGMap0
@@ -204,6 +207,13 @@ WindowTransferBgRowsAndColors::
 	ldh [rWBK], a
 	ld a, b
 	ld [W2_VBCOPYBGNUMROWS], a
+	ld a, [W2_T1Active]
+	and a
+	jr z, .notT1
+	ld a, [W2_TileBasedPalettes]
+	and a
+	jp nz, WindowTransferBgRowsAndColorsT1
+.notT1
 	xor a
 	ldh [rWBK], a
 
@@ -294,6 +304,23 @@ DrawMapRow::
 	; Start drawing palettes
 	ld a, 1
 	ldh [rVBK], a
+	ld a, [W2_T1Active]
+	and a
+	jr z, .notT1
+	ld hl, W2_T1AttrSrc
+	ldh a, [hRedrawRowOrColumnDest]
+	ld e, a
+	ldh a, [hRedrawRowOrColumnDest + 1]
+	ld d, a
+	push de
+	call .drawHalf ; a plain copy with the row wrap, as for the tile numbers
+	pop de
+	ld a, TILEMAP_WIDTH
+	add e
+	ld e, a
+	call .drawHalf
+	jr .palettesDone
+.notT1
 	ld hl, wRedrawRowOrColumnSrcTiles
 	ldh a, [hRedrawRowOrColumnDest]
 	ld e, a
@@ -308,6 +335,7 @@ DrawMapRow::
 	ld e, a
 	call .drawHalfPalette ; draw lower half
 
+.palettesDone
 	xor a
 	ldh [rWBK], a
 	ldh [rVBK], a
@@ -398,6 +426,35 @@ DrawMapColumn::
 	; Draw palettes
 	ld a, 1
 	ldh [rVBK], a
+	ld a, [W2_T1Active]
+	and a
+	jr z, .notT1
+	ld hl, W2_T1AttrSrc
+	ldh a, [hRedrawRowOrColumnDest]
+	ld e, a
+	ldh a, [hRedrawRowOrColumnDest + 1]
+	ld d, a
+	ld c, SCREEN_HEIGHT
+.t1Loop
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hli]
+	ld [de], a
+	ld a, TILEMAP_WIDTH - 1
+	add e
+	ld e, a
+	jr nc, .t1NoCarry
+	inc d
+.t1NoCarry
+	ld a, d
+	and HIGH(TILEMAP_AREA - 1)
+	or HIGH(vBGMap0)
+	ld d, a
+	dec c
+	jr nz, .t1Loop
+	jp .columnDone
+.notT1
 
 	ld hl, wRedrawRowOrColumnSrcTiles
 	ldh a, [hRedrawRowOrColumnDest]
@@ -428,8 +485,117 @@ REPT SCREEN_HEIGHT
 	ld d, a
 ENDR
 
+.columnDone
 	xor a
 	ldh [hRedrawRowOrColumnMode], a
 	ldh [rVBK], a
 	ldh [rWBK], a
 	ret
+
+
+; Lot 10.5e T1 spike (debug ROM only, never merged; docs/t1-spike.md). In a map in Crystal's
+; 192-tile format, wTileMap holds VRAM tile numbers ($00-$5f, the bank bit stripped) and
+; W2_T1AttrMap the CGB attribute of each map cell. A cell whose tile is $60 or more is a text
+; box or font tile drawn over the map: its attribute is the text palette, 7.
+
+; LoadMapVramAndColors for a T1 map (LCD off). WRAM bank 2 is mapped.
+LoadMapVramAndColorsT1:
+	hlcoord 0, 0
+	ld de, vBGMap0
+	ld bc, W2_T1AttrMap
+	ld a, SCREEN_HEIGHT
+	ld [W2_T1RowCount], a
+.row
+	ld a, SCREEN_WIDTH
+	ld [W2_T1Tmp], a
+.cell
+	ld a, 1
+	ldh [rVBK], a
+	ld a, [hl]
+	cp $60
+	ld a, [bc]
+	jr c, .map
+	ld a, 7
+.map
+	ld [de], a
+	inc bc
+	xor a
+	ldh [rVBK], a
+	ld a, [hli]
+	ld [de], a
+	inc e
+	ld a, [W2_T1Tmp]
+	dec a
+	ld [W2_T1Tmp], a
+	jr nz, .cell
+	ld a, TILEMAP_WIDTH - SCREEN_WIDTH
+	add e
+	ld e, a
+	jr nc, .noCarry
+	inc d
+.noCarry
+	ld a, [W2_T1RowCount]
+	dec a
+	ld [W2_T1RowCount], a
+	jr nz, .row
+	xor a
+	ldh [rWBK], a
+	ret
+
+; WindowTransferBgRowsAndColors for a T1 map (VBlank, sp = the rows of wTileMap, hl = the BG map).
+; Per row: the 20 tile numbers, then the 20 attributes JohtoT1ScreenAttr (HOOK_T1_SCREEN) computed
+; before the transfer at the same offset of W2_TilesetPaletteMap: a plain copy, as fast as T2.
+; WRAM bank 2 is mapped on entry.
+WindowTransferBgRowsAndColorsT1:
+	xor a
+	ldh [rWBK], a
+.nextRow
+	ld c, l
+REPT SCREEN_WIDTH / 2 - 1
+	pop de
+	ld [hl], e
+	inc l
+	ld [hl], d
+	inc l
+ENDR
+	pop de
+	ld [hl], e
+	inc l
+	ld [hl], d
+	ld e, c
+	ld d, h ; the row's attributes in VRAM bank 1
+	ld a, $01
+	ldh [rVBK], a
+	ld a, $02
+	ldh [rWBK], a
+	ld hl, sp - SCREEN_WIDTH
+	ld bc, W2_TilesetPaletteMap - wTileMap
+	add hl, bc
+REPT SCREEN_WIDTH
+	ld a, [hli]
+	ld [de], a
+	inc e
+ENDR
+	ld h, d
+	ld l, e
+	ld a, TILEMAP_WIDTH - SCREEN_WIDTH
+	add l
+	ld l, a
+	jr nc, .noCarry
+	inc h
+.noCarry
+	ld a, [W2_VBCOPYBGNUMROWS]
+	dec a
+	ld [W2_VBCOPYBGNUMROWS], a
+	ld a, $00 ; keeps the flags
+	ldh [rVBK], a
+	ldh [rWBK], a
+	jp nz, .nextRow
+
+	ldh a, [hSPTemp]
+	ld h, a
+	ldh a, [hSPTemp + 1]
+	ld l, a
+	ld sp, hl
+	ldh a, [hLoadedROMBank]
+	jp SetRomBank

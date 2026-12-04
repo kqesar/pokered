@@ -8,7 +8,7 @@ MACRO move
 	ASSERT \6 <= 40, "PP must be 40 or less"
 ENDM
 
-Moves:
+Moves::
 ; Characteristics of each move.
 	table_width MOVE_LENGTH
 	move POUND,        NO_ADDITIONAL_EFFECT,          40, NORMAL,      100, 35
@@ -209,3 +209,12 @@ Moves:
 	move SNOWSCAPE,    WEATHER_EFFECT,               0, ICE,         100, 10
 	move ATTRACT,      ATTRACT_EFFECT,               0, NORMAL,      100, 15
 	assert_table_length NUM_ATTACKS
+
+; The moves $101 and above (9-bit moves, 11.5): row (id - FIRST_NEW_MOVE). Same bank as Moves, so that MoveRowPointer
+; (home/moves16.asm) hands out a pointer into either table for the same BANK(Moves).
+NewMoves::
+	table_width MOVE_LENGTH
+IF DEF(_DEBUG)
+INCLUDE "data/moves/moves_test.asm"
+ENDC
+	assert_table_length NUM_NEW_MOVES

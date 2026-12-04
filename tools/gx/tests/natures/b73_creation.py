@@ -145,7 +145,7 @@ bad, first = [], {}
 for cls, no in CLASSES:
     runs = []
     for _ in range(2):  # a second read is a rematch: the same natures
-        gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_" + cls)), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
+        gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer(cls), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
                 on_return=lambda: gx.w8("wCurOpponent", 0))
         runs.append([(gx.r8("wEnemyPartySpecies", i), gx.nature_byte(i, "enemy"), gx.struct33(i, "enemy"))
                      for i in range(gx.r8("wEnemyPartyCount"))])
@@ -160,7 +160,7 @@ check("trainer: nature = TrainerNatureHash(class, no, species, slot) for 8 train
 check("trainer: the natures of these teams vary", len({n for v in first.values() for n in v}) >= 4, first)
 
 # a trainer's mon sent out: LoadEnemyMonData takes the stored nature
-gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_BROCK")), gx.w8("wTrainerNo", 1), gx.w8("wLinkState", 0)),
+gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("BROCK"), gx.w8("wTrainerNo", 1), gx.w8("wLinkState", 0)),
         on_return=lambda: gx.w8("wCurOpponent", 0))
 snap, r, _ = run("LoadEnemyMonData", [], [("wIsInBattle", 2, 0), ("wWhichPokemon", 1, 0), ("wEnemyMonSpecies2", gx.r8("wEnemyPartySpecies", 1), 0),
                                            ("wEnemyBattleStatus3", 0, 0), ("wCurEnemyLevel", gx.r8("wEnemyMon1Level", 44), 0)],
@@ -172,7 +172,7 @@ check("trainer battle mon: wEnemyMonNature = the nature stored in its party data
 for slot in range(6):
     gx.set_mem(gx.mon_addr(slot) + NAT, MARK | (slot * 4 + 3) % 25)
 gx.make_egg(2, cycles=20, species="PIKACHU")
-gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_RIVAL1")), gx.w8("wTrainerNo", C("MIRROR_TRAINER_NO")), gx.w8("wLinkState", 0)),
+gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("RIVAL1"), gx.w8("wTrainerNo", C("MIRROR_TRAINER_NO")), gx.w8("wLinkState", 0)),
         on_return=lambda: gx.w8("wCurOpponent", 0))
 want = [MARK | (s * 4 + 3) % 25 for s in range(6) if s != 2]
 got = [nat(gx.nature_byte(i, "enemy")) for i in range(gx.r8("wEnemyPartyCount"))]

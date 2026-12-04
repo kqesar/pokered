@@ -289,8 +289,8 @@ flowchart LR
     S["mon struct<br>Species = the real species<br>HP = 0<br>Happiness byte = hatch counter"] -->|"stats, moves, DVs,<br>hatching (B6.7)"| H["what the egg becomes"]
 ```
 
-- **`EGG = NUM_POKEMON_INDEXES + 1` (`$C5`)**, asserted below `OPP_ID_OFFSET` (species ids and `OPP_*`
-  trainer ids share `wCurOpponent`). It is not a Pokédex species: the tables indexed by species have an entry
+- **`EGG = NUM_POKEMON_INDEXES + 1` (`$C5`)**, asserted below `OPPONENT_TRAINER` (`$FF`, the `wCurOpponent` marker of a trainer battle; before 11.2
+  `OPP_ID_OFFSET`, [trainers.md](trainers.md)). It is not a Pokédex species: the tables indexed by species have an entry
   (`MonsterNames` "OEUF", `PokedexOrder` 0, `EvosMovesPointerTable` -> `EggEvosMoves`, no evolution and no
   move) so a forgotten path reads something sane; `PlayCry` returns first for it (3 bytes of ROM0). The
   Pokédex text and the cries are never indexed by it. The base stats are not either: `GetMonHeader(EGG)`
@@ -488,8 +488,10 @@ returns to the last saved state):
 
 ### Compatibility
 
-`CheckBreedmonCompatibility` (Crystal's) on a scratch copy of the two parents: species, DVs, trainer ID and moves of each
-(`wEnemyMon`, which nothing reads outside a battle and no routine here leaves a frame in the middle of).
+`CheckBreedmonCompatibility` (Crystal's) on a scratch copy of the two parents: species (a word since 11.4 b: `BM_SPECIES`, `BM_SPECIES_HI`), DVs,
+trainer ID and moves of each, 10 bytes (`wEnemyMon` and the battle's base stats after it, which nothing reads outside a battle and no routine here
+leaves a frame in the middle of). Two parents are the same species when both bytes are equal, a Ditto is `DITTO` with a high byte of 0
+(a species of 256 and above whose low byte is `DITTO` is not one).
 
 | Rule | Result |
 |------|--------|
@@ -597,7 +599,7 @@ unchanged. About 20 bytes of ROMX, twice (the macro is assembled for both).
 - `SetBreedMother` reads a genderless first parent as female (`GetGender` returns carry and zero together for it, as before
   B6.6); no pair makes it matter: a genderless mon only breeds with a Ditto, which is tested before.
 - Cost: about 2 KiB of ROMX (1.3 KiB of code, 0.7 KiB of texts) in the `"Breeding Data"` bank, which has about 190 bytes
-  left; the 29 bytes of `wEnemyMon` as scratch (asserted); nothing in ROM0 or WRAM0.
+  left; the 31 bytes of `wEnemyMon` and its base stats as scratch (asserted; 29 before the species became a word); nothing in ROM0 or WRAM0.
 
 ## Everstone, held (B9.6)
 
@@ -631,7 +633,7 @@ changed: "Fais-la tenir à un #MON: il n'évoluera plus. A la PENSION, l'OEUF au
 
 ### The egg (`InheritEggNature`, `InheritEggBall`)
 
-`CreateEgg` works on the 29-byte `wEnemyMon` copies of the parents, which have no room for the nature or the item, so both are read
+`CreateEgg` works on the `wEnemyMon` copies of the parents (10 bytes each since 11.4 b), which have no room for the nature or the item, so both are read
 **from the slots** (WRAM for slot 1, the SRAM play copy for slot 2). `InheritEggNature` runs after `AddPartyMon` (which drew a random
 nature) and before `CalcStats`:
 

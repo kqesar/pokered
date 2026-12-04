@@ -1,7 +1,18 @@
 """12 + B: modern battle rules, unit tests of each rule against the Gen 1 code
 path (ROM routines called from the harness, rates measured over many calls)."""
+import random
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
+
+# Random sums rDIV into hRandomAdd / hRandomSub, and every call starts at the same point of a frame, so the rate of a
+# ROM routine called 1000 times depended on how the boot happened to be timed (12.2 shifted it: SLASH 0.159 for 0.125).
+# The state is drawn from a seeded generator before each call: the rates are the routine's own, the run repeatable.
+rng = random.Random(0x7112)
+
+
+def reroll():
+    gx.w8("hRandomAdd", rng.randrange(256))
+    gx.w8("hRandomSub", rng.randrange(256))
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
 gx = GX("t12_battle_rules")
@@ -62,6 +73,7 @@ for move, focus, modern_rate in [("TACKLE", False, 1 / 24), ("SLASH", False, 1 /
         rules(modern)
         crits = 0
         for _ in range(N):
+            reroll()
             gx.call("CriticalHitTest")
             crits += gx.r8("wCriticalHitOrOHKO")
         rates.append(crits / N)
@@ -84,6 +96,7 @@ for modern in (True, False):
     for _ in range(N * 4):
         gx.w8("wPlayerMoveAccuracy", 255)
         gx.w8("wMoveMissed", 0)
+        reroll()
         gx.call("MoveHitTest")
         m += gx.r8("wMoveMissed")
     misses[modern] = m
@@ -108,6 +121,7 @@ for modern in (True, False):
     with gx.stub("PrintText"):  # "thawed out!" is checked in a real battle
         for _ in range(N):
             gx.w8("wEnemyMonStatus", FRZ)
+            reroll()
             gx.call("ModernThawCheck", {"HL": gx.addr("wEnemyMonStatus")})
             thaws += gx.r8("wEnemyMonStatus") & FRZ == 0
     rate = thaws / N

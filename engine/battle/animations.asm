@@ -143,7 +143,7 @@ DrawFrameBlock:
 	cp FRAMEBLOCKMODE_04
 	jr z, .done ; skip cleaning OAM buffer and don't advance the frame block destination address
 	ld a, [wAnimationID]
-	cp GROWL
+	cp GROWL ; move-lo ok (an animation id)
 	jr z, .resetFrameBlockDestAddr
 	call AnimationCleanOAM
 .resetFrameBlockDestAddr
@@ -1354,8 +1354,12 @@ AnimationBlinkMon:
 
 AnimationFlashMonPic:
 ; Flashes the mon's sprite on and off
+	ld a, [wBattleMonSpeciesHi] ; (GX 11.4 c: the species words)
+	ld [wChangeMonPicPlayerTurnSpeciesHi], a
 	ld a, [wBattleMonSpecies]
 	ld [wChangeMonPicPlayerTurnSpecies], a
+	ld a, [wEnemyMonSpeciesHi]
+	ld [wChangeMonPicEnemyTurnSpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld [wChangeMonPicEnemyTurnSpecies], a
 	jp ChangeMonPic
@@ -1999,8 +2003,12 @@ AnimationBoundUpAndDown:
 AnimationTransformMon:
 ; Redraws this mon's sprite as the back/front sprite of the opposing mon.
 ; Used in Transform.
+	ld a, [wEnemyMonSpeciesHi] ; (GX 11.4 c: the species words)
+	ld [wChangeMonPicPlayerTurnSpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld [wChangeMonPicPlayerTurnSpecies], a
+	ld a, [wBattleMonSpeciesHi]
+	ld [wChangeMonPicEnemyTurnSpeciesHi], a
 	ld a, [wBattleMonSpecies]
 	ld [wChangeMonPicEnemyTurnSpecies], a
 
@@ -2008,18 +2016,26 @@ ChangeMonPic:
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .playerTurn
+	ld a, [wChangeMonPicEnemyTurnSpeciesHi]
+	ld [wCurPartySpeciesHi], a
+	ld [wCurSpeciesHi], a
 	ld a, [wChangeMonPicEnemyTurnSpecies]
 	ld [wCurPartySpecies], a
 	ld [wCurSpecies], a
 	xor a
 	ld [wSpriteFlipped], a
-	call GetMonHeader
+	call GetMonHeader ; species-lo ok (wCurSpeciesHi is set from wChangeMonPicEnemyTurnSpeciesHi above)
 	hlcoord 12, 0
 	call LoadFrontSpriteByMonIndex
 	jr .done
 .playerTurn
 	ld a, [wBattleMonSpecies2]
 	push af
+	ld a, [wBattleMonSpecies2Hi]
+	push af
+	ld a, [wChangeMonPicPlayerTurnSpeciesHi]
+	ld [wBattleMonSpecies2Hi], a
+	ld [wCurSpeciesHi], a
 	ld a, [wChangeMonPicPlayerTurnSpecies]
 	ld [wBattleMonSpecies2], a
 	ld [wCurSpecies], a
@@ -2029,6 +2045,8 @@ ChangeMonPic:
 	call GetTileIDList
 	call GetMonSpriteTileMapPointerFromRowCount
 	call CopyPicTiles
+	pop af
+	ld [wBattleMonSpecies2Hi], a
 	pop af
 	ld [wBattleMonSpecies2], a
 .done
@@ -2187,17 +2205,17 @@ GetMoveSound:
 	ldh a, [hWhoseTurn]
 	and a
 	jr nz, .next
-	ld a, [wBattleMonSpecies] ; get number of current monster
+	call BattleMonToCurSpecies ; get number of current monster (a = its low byte, wCurSpeciesHi its high byte: GX 11.4 c)
 	jr .Continue
 .next
-	ld a, [wEnemyMonSpecies]
+	call EnemyMonToCurSpecies
 .Continue
 
 	push af
 	ld a, 1
 	ld [wSFXDontWait], a
 	pop af
-	call PlayCry
+	call PlayCry ; species-lo ok (wCurSpeciesHi is set by BattleMonToCurSpecies / EnemyMonToCurSpecies above)
 	xor a
 	ld [wSFXDontWait], a
 	ld a, b
@@ -2235,9 +2253,9 @@ GetMoveSound:
 IsCryMove:
 ; set carry if the move animation involves playing a monster cry
 	ld a, [wAnimationID]
-	cp GROWL
+	cp GROWL ; move-lo ok (an animation id)
 	jr z, .CryMove
-	cp ROAR
+	cp ROAR ; move-lo ok (an animation id)
 	jr z, .CryMove
 	and a ; clear carry
 	ret

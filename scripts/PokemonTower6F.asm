@@ -34,7 +34,7 @@ PokemonTower6FDefaultScript:
 	ldh [hTextID], a
 	call DisplayTextID
 	ld a, RESTLESS_SOUL
-	ld [wCurOpponent], a
+	ld [wCurOpponent], a ; species-lo ok (a Kanto static: wCurOpponentHi is 0 at rest)
 	ld a, 30
 	ld [wCurEnemyLevel], a
 	ld a, SCRIPT_POKEMONTOWER6F_MAROWAK_BATTLE

@@ -4,14 +4,19 @@ CheckIfMoveIsKnown:
 	ld hl, wPartyMon1Moves
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	ld a, [wMoveNum]
-	ld b, a
-	ld c, NUM_MOVES
+	ld c, 0 ; the slot (GX 11.5: a move is its low byte and the high bit of struct byte 25)
 .loop
-	ld a, [hli]
-	cp b
+	call GetStructMove9 ; de = the move of that slot
+	ld a, [wMoveNum]
+	cp e
+	jr nz, .next
+	ld a, [wMoveNumHi]
+	cp d
 	jr z, .alreadyKnown ; found a match
-	dec c
+.next
+	inc c
+	ld a, c
+	cp NUM_MOVES
 	jr nz, .loop
 	and a
 	ret

@@ -8,10 +8,7 @@ PushStartText::
 
 DisplayOakLabRightPoster:
 	call EnableAutoTextBoxDrawing
-	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
-	ld a, [wNumSetBits]
+	call CountDexOwnedSat ; GX 11.4 e: the owned count, 255 at most (flags 201-296 included)
 	cp 2
 	tx_pre_id SaveOptionText
 	jr c, .ownLessThanTwo

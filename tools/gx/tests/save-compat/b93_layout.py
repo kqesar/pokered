@@ -1,6 +1,6 @@
 """B9.3: the save version 5 layout and the item tables, read from the build (no emulator, both ROMs; docs/save-v5.md).
 
-  - the struct: the item at 24, the ball at 25, the spare byte at 26 (MON_ITEM, MON_BALL, MON_GX_RESERVED and the
+  - the struct: the item at 24, the ball at 25, the spare byte at 26 (MON_ITEM, MON_BALL, MON_SPECIES_HI and the
     *Item / *Ball / *Reserved labels), 33 / 44 bytes as before; the masks: nature bits 0-4, the ability slot bits 5-6
     (ABILITY_SLOT_MASK of constants/ability_constants.asm, defined once), the v4 marker bit 7, the ball bits 0-3;
     the 5 ball codes; GX_SAVE_VERSION 5 with the v4 key;
@@ -43,7 +43,7 @@ def read_sym(path):
     return syms
 
 
-NAMES = ["MON_ITEM", "MON_BALL", "MON_GX_RESERVED", "MON_NATURE", "MON_DVS", "BOXMON_STRUCT_LENGTH", "PARTYMON_STRUCT_LENGTH",
+NAMES = ["MON_ITEM", "MON_BALL", "MON_SPECIES_HI", "MON_NATURE", "MON_DVS", "BOXMON_STRUCT_LENGTH", "PARTYMON_STRUCT_LENGTH",
          "NATURE_MASK", "BIT_NATURE_V4", "ABILITY_SLOT_MASK", "ABILITY_SLOT_SHIFT", "BALL_MASK", "BALL_CODE_POKE", "BALL_CODE_GREAT",
          "BALL_CODE_ULTRA", "BALL_CODE_MASTER", "BALL_CODE_SAFARI", "NUM_BALL_CODES", "GX_SAVE_VERSION", "GX_V4_CHECKSUM_KEY",
          "GX_LAST_PLAIN_SAVE_VERSION", "NUM_ITEMS", "NUM_FLOORS", "FLOOR_B2F", "FLOOR_B4F", "HM01", "MINT_CAREFUL", "LEFTOVERS",
@@ -70,15 +70,15 @@ def consts(names):
 
 C = consts(NAMES + ITEMS)
 check("struct: item 24, ball 25, spare 26, after the nature byte 23 and before the DVs 27; 33 / 44 bytes",
-      (C["MON_NATURE"], C["MON_ITEM"], C["MON_BALL"], C["MON_GX_RESERVED"], C["MON_DVS"], C["BOXMON_STRUCT_LENGTH"], C["PARTYMON_STRUCT_LENGTH"])
+      (C["MON_NATURE"], C["MON_ITEM"], C["MON_BALL"], C["MON_SPECIES_HI"], C["MON_DVS"], C["BOXMON_STRUCT_LENGTH"], C["PARTYMON_STRUCT_LENGTH"])
       == (23, 24, 25, 26, 27, 33, 44), C)
 check("masks: nature $1F, marker bit 7, ability slot $60 (shift 5), ball $0F: disjoint, and the nature byte is all used",
       (C["NATURE_MASK"], C["BIT_NATURE_V4"], C["ABILITY_SLOT_MASK"], C["ABILITY_SLOT_SHIFT"], C["BALL_MASK"]) == (0x1F, 7, 0x60, 5, 0x0F)
       and C["NATURE_MASK"] | C["ABILITY_SLOT_MASK"] | 0x80 == 0xFF and not C["NATURE_MASK"] & C["ABILITY_SLOT_MASK"])
 check("ball codes: POKe 0, GREAT 1, ULTRA 2, MASTER 3, SAFARI 4 (5-15 kept for Johto)",
       [C[f"BALL_CODE_{b}"] for b in ("POKE", "GREAT", "ULTRA", "MASTER", "SAFARI")] == [0, 1, 2, 3, 4] and C["NUM_BALL_CODES"] == 5)
-check("GX_SAVE_VERSION 5, the v4 checksum key $a5 kept, the last plain version 3",
-      (C["GX_SAVE_VERSION"], C["GX_V4_CHECKSUM_KEY"], C["GX_LAST_PLAIN_SAVE_VERSION"]) == (5, 0xA5, 3), C["GX_SAVE_VERSION"])
+check("GX_SAVE_VERSION 6 (5 until Lot 11.1), the v4 checksum key $a5 kept, the last plain version 3",
+      (C["GX_SAVE_VERSION"], C["GX_V4_CHECKSUM_KEY"], C["GX_LAST_PLAIN_SAVE_VERSION"]) == (6, 0xA5, 3), C["GX_SAVE_VERSION"])
 mask_defs = [p for p in REPO.glob("constants/*.asm") if re.search(r"DEF ABILITY_SLOT_MASK\b", p.read_text())]
 check("ABILITY_SLOT_MASK is defined once (constants/ability_constants.asm)", [p.name for p in mask_defs] == ["ability_constants.asm"], mask_defs)
 check("items: LEFTOVERS $8E .. SOOTHE_BELL $A1 in the plan's order, NUM_ITEMS $A1, after MINT_CAREFUL $8D",
@@ -86,8 +86,8 @@ check("items: LEFTOVERS $8E .. SOOTHE_BELL $A1 in the plan's order, NUM_ITEMS $A
       and (C["FIRST_GX_HELD_ITEM"], C["LAST_GX_HELD_ITEM"]) == (0x8E, 0xA1))
 check("nature_tools: EVERSTONE, NUM_ITEMS, BALL_MASK and ABILITY_SLOT_MASK as the ROM's (the migration model, IsV5BoxMon)",
       (N.EVERSTONE, N.NUM_ITEMS, N.BALL_MASK, N.ABILITY_SLOT_MASK) == (C["EVERSTONE"], C["NUM_ITEMS"], C["BALL_MASK"], C["ABILITY_SLOT_MASK"]))
-check("floors $A2-$AF (14), 20 numbers free before HM01 $C4",
-      (C["FLOOR_B2F"], C["FLOOR_B4F"], C["NUM_FLOORS"], C["HM01"]) == (0xA2, 0xAF, 14, 0xC4) and C["HM01"] - (C["FLOOR_B4F"] + 1) == 20)
+check("floors: 14, their own numbers 1-14 since I1 (11.5), no item; 34 numbers ($A2-$C3) free before HM01 $C4",
+      (C["FLOOR_B2F"], C["FLOOR_B4F"], C["NUM_FLOORS"], C["HM01"]) == (1, 14, 14, 0xC4) and C["HM01"] - (C["NUM_ITEMS"] + 1) == 34)
 check("hooks of B9.3 in its block $10-$17", (C["HOOK_INIT_MON_GX_BYTES"], C["HOOK_NEW_MON_ABILITY_SLOT"], C["HOOK_MIGRATE_TO_V5"]) == (0x10, 0x11, 0x12))
 check("NEW_MON_* origins: the ability origins, then CAUGHT and LINK", (C["NEW_MON_CAUGHT"], C["NEW_MON_LINK"]) == (C["ABILITY_ORIGIN_TRADE"] + 1, C["ABILITY_ORIGIN_TRADE"] + 2))
 
@@ -113,7 +113,7 @@ for rom in ("pokered", "pokered_debug"):
     # names
     p = off("ItemNames")
     names = []
-    for _ in range(C["NUM_ITEMS"] + C["NUM_FLOORS"]):
+    for _ in range(C["NUM_ITEMS"]):
         s = ""
         while data[p] != 0x50:
             s += charmap.get(data[p], "?")
@@ -122,19 +122,19 @@ for rom in ("pokered", "pokered_debug"):
         names.append(s)
     check(f"{rom}: ItemNames: the 20 French names at $8E-$A1, 13 tiles at most", names[0x8D:0xA1] == FRENCH
           and all(len(n) <= 13 for n in names[:C["NUM_ITEMS"]]), names[0x8D:0xA1])
-    check(f"{rom}: ItemNames: PIERRE STASE at $78, the floors after the items (2EME SS at $A2, 4EME SS at $AF)",
-          names[0x77] == "PIERRE STASE" and names[0xA1] == "2EME SS" and names[0xAE] == "4EME SS", (names[0x77], names[0xA1], names[0xAE]))
+    check(f"{rom}: ItemNames: PIERRE STASE at $78, nothing after the items (the floors have FloorNames since I1)",
+          names[0x77] == "PIERRE STASE" and len(names) == C["NUM_ITEMS"], (names[0x77], len(names)))
     bcd = lambda k: int(data[off("ItemPrices", 3 * (k - 1)):off("ItemPrices", 3 * k)].hex())
-    check(f"{rom}: prices of the 20 (the plan's), EVERSTONE 3 000, the floors 0",
-          [bcd(k) for k in range(0x8E, 0xA2)] == PRICES and bcd(0x78) == 3000 and all(bcd(k) == 0 for k in range(0xA2, 0xB0)),
+    check(f"{rom}: prices of the 20 (the plan's), EVERSTONE 3 000",
+          [bcd(k) for k in range(0x8E, 0xA2)] == PRICES and bcd(0x78) == 3000,
           [bcd(k) for k in range(0x8E, 0xA2)])
-    flags = data[off("KeyItemFlags"):off("KeyItemFlags") + 22]
+    flags = data[off("KeyItemFlags"):off("KeyItemFlags") + 25]
     key = lambda k: flags[(k - 1) // 8] >> ((k - 1) % 8) & 1
     check(f"{rom}: key items: EVERSTONE and the 20 are not; the Mega stones, TM_CASE and KEY_STONE still are",
           not key(0x78) and not any(key(k) for k in range(0x8E, 0xA2)) and all(key(k) for k in range(0x62, 0x77)) and key(0x61),
           flags.hex())
-    check(f"{rom}: KeyItemFlags covers the floors (their bits 0; the 22 bytes are ASSERTed, B9.3 review N3)",
-          not any(key(k) for k in range(0xA2, 0xB0)), flags[20:].hex())
+    check(f"{rom}: KeyItemFlags covers every number below HM01 (the ids without an item since I1 have bits 0; the 25 bytes are ASSERTed, B9.3 review N3)",
+          not any(key(k) for k in range(0xA2, 0xC4)), flags[20:].hex())
     use = [data[off("ItemUsePtrTable", 2 * i)] | data[off("ItemUsePtrTable", 2 * i + 1)] << 8 for i in range(C["NUM_ITEMS"])]
     med, unusable, vit = A("ItemUseMedicine"), A("UnusableItem"), A("ItemUseVitamin")
     check(f"{rom}: ItemUsePtrTable: the berries ItemUseMedicine, the 17 others UnusableItem, the table ends at NUM_ITEMS",

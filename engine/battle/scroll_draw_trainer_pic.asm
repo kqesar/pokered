@@ -2,7 +2,8 @@ _ScrollTrainerPicAfterBattle:
 ; Load the enemy trainer's pic and scrolls it into
 ; the screen from the right.
 	xor a
-	ld [wEnemyMonSpecies2], a
+	ld [wEnemyMonSpecies2], a ; species-lo ok (0: a trainer has no species)
+	ld [wEnemyMonSpecies2Hi], a ; (the species word 0 is what DeterminePaletteID takes for a trainer)
 	ld b, SET_PAL_BATTLE
 	call RunPaletteCommand
 	callfar _LoadTrainerPic

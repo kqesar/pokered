@@ -4,17 +4,19 @@
 	const MOVESLISTMENU      ; $01 ; Move Tutor / Move Reminder
 	const PRICEDITEMLISTMENU ; $02 ; Pokemart buy menu / Pokemart buy/sell choose quantity menu
 	const ITEMLISTMENU       ; $03 ; Start menu Item menu / Pokemart sell menu
-	const SPECIALLISTMENU    ; $04 ; list of special "items" e.g. floor list in elevators / list of badges
+	const SPECIALLISTMENU    ; $04 ; list of special "items" e.g. list of badges
+	const ELEVATORLISTMENU   ; $05 ; the floors of an elevator (11.5, I1): FLOOR_* indexes, named by GetFloorName
 
 ; NamePointers indexes (see home/names2.asm)
 	const_def 1
 	const MONSTER_NAME  ; 1
 	const MOVE_NAME     ; 2
-	const UNUSED_NAME   ; 3
+	const NEW_MOVE_NAME ; 3 (11.5: the names of the moves $101 and above, NewMoveNames)
 	const ITEM_NAME     ; 4
 	const PLAYEROT_NAME ; 5
 	const ENEMYOT_NAME  ; 6
 	const TRAINER_NAME  ; 7
+	const FLOOR_NAME    ; 8 (11.5, I1: FloorNames)
 
 	const_def 1
 	const INIT_ENEMYOT_LIST    ; 1

@@ -3,7 +3,7 @@ GiveItem::
 ; and copy the item's name to wStringBuffer.
 ; Return carry on success.
 	ld a, b
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	ld [wCurItem], a
 	ld a, c
 	ld [wItemQuantity], a
@@ -16,9 +16,14 @@ GiveItem::
 	ret
 
 GivePokemon::
-; Give the player monster b at level c.
+; Give the player monster b at level c (a species below 256: GivePokemon16 for the others).
+	ld d, 0
+GivePokemon16::
+; Give the player the species word d:b at level c (GX 11.4).
 	ld a, b
 	ld [wCurPartySpecies], a
+	ld a, d
+	ld [wCurPartySpeciesHi], a
 	ld a, c
 	ld [wCurEnemyLevel], a
 	xor a ; PLAYER_PARTY_DATA

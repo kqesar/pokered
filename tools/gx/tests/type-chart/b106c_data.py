@@ -137,7 +137,7 @@ if api and (pathlib.Path(api) / "pokemon_types.csv").exists():
           "Magneton ELECTRIC / STEEL", all(now.types(names[k]) == v for k, v in expect.items()),
           {k: now.types(names[k]) for k in expect})
     # the Mega forms, from the asm that the ROM is built from
-    mega = re.findall(r"; MEGA_(\w+)\n\tdb (\w+), \w+\n\tdb\s+(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+) ;[^\n]*\n\tdb (\w+), (\w+)\n",
+    mega = re.findall(r"; MEGA_(\w+)\n\tdw (\w+)\n\tdb \w+\n\tdb\s+(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+) ;[^\n]*\n\tdb (\w+), (\w+)\n",
                       (REPO / "data/pokemon/mega_forms.asm").read_text())
     bad_m = []
     for name, _, a, de, s, spa, spd, t1, t2 in mega:

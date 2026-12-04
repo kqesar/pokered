@@ -98,10 +98,12 @@ CinnabarLabFossilRoomScientist1Text:
 	ld hl, .FossilIsBackToLifeText
 	call PrintText
 	SetEvent EVENT_LAB_HANDING_OVER_FOSSIL_MON
+	ld a, [wFossilMonHi]
+	ld d, a
 	ld a, [wFossilMon]
 	ld b, a
 	ld c, 30
-	call GivePokemon
+	call GivePokemon16
 	jr nc, .done
 	ResetEvents EVENT_GAVE_FOSSIL_TO_LAB, EVENT_LAB_STILL_REVIVING_FOSSIL, EVENT_LAB_HANDING_OVER_FOSSIL_MON
 	jr .done

@@ -45,3 +45,8 @@ DEF REDRAW_ROW EQU 2
 	const TILEMAP_GAME_BOY
 	const TILEMAP_LINK_CABLE
 DEF NUM_TILEMAPS EQU const_value
+
+; wSpriteLoadFlags bits, streamed from compressed sprite data
+	const_def
+	const BIT_USE_SPRITE_BUFFER_2 ; 0
+	const BIT_LAST_SPRITE_CHUNK   ; 1

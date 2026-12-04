@@ -61,7 +61,7 @@ OverworldLoopLessDelay::
 	ld a, [wStatusFlags6]
 	and (1 << BIT_FLY_WARP) | (1 << BIT_DUNGEON_WARP)
 	jp nz, HandleFlyWarpOrDungeonWarp
-	ld a, [wCurOpponent]
+	ld a, [wCurOpponent] ; species-lo ok (tests for 'a battle is requested': no species has a low byte of 0)
 	and a
 	jp nz, .newBattle
 	ld a, [wStatusFlags5]
@@ -97,6 +97,10 @@ OverworldLoopLessDelay::
 	and a
 	jp z, OverworldLoop ; jump if a hidden event or bookshelf was found, but not if a card key door was found
 	call IsSpriteOrSignInFrontOfPlayer
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_BGEVENT ; GX 12.3: region 1: an object found does not turn to the player; no object: the bg events of the map
+	jp c, OverworldLoop
+ENDC
 	ldh a, [hTextID]
 	and a
 	jr nz, .displayDialogue
@@ -122,17 +126,17 @@ OverworldLoopLessDelay::
 	jr z, .changeMap
 ; XXX can this code be reached?
 	predef TryLoadSaveFile
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, the id the save came with, read in its region
 	ld [wDestinationMap], a
 	call PrepareForSpecialWarp
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	ld hl, wCurMapTileset
 	set BIT_NO_PREVIOUS_MAP, [hl]
 .changeMap
 	jp EnterMap
 .checkForOpponent
-	ld a, [wCurOpponent]
+	ld a, [wCurOpponent] ; species-lo ok (idem)
 	and a
 	jp nz, .newBattle
 	jp OverworldLoop
@@ -331,14 +335,14 @@ OverworldLoopLessDelay::
 	set BIT_CUR_MAP_LOADED_2, [hl]
 	xor a
 	ldh [hJoyHeld], a
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (CINNABAR_GYM)
 	cp CINNABAR_GYM
 	jr nz, .notCinnabarGym
 	SetEvent EVENT_2A7
 .notCinnabarGym
 	ld hl, wStatusFlags4
 	set BIT_BATTLE_OVER_OR_BLACKOUT, [hl]
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (OAKS_LAB)
 	cp OAKS_LAB
 	jp z, .noFaintCheck ; no blacking out if the player lost to the rival in Oak's lab
 	callfar AnyPartyAlive
@@ -385,7 +389,7 @@ DoBikeSpeedup::
 	jr z, .walking
 	dec a
 	jr nz, .walking ; surfing: B doubles the speed too (GX)
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (ROUTE_17)
 	cp ROUTE_17 ; Cycling Road
 	jr nz, .goFaster
 	ldh a, [hJoyHeld]
@@ -504,17 +508,24 @@ ENDC
 	ld a, [wNumberOfWarps]
 	sub c
 	ld [wWarpedFromWhichWarp], a ; save ID of used warp
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	ld [wWarpedFromWhichMap], a
 	call CheckIfInOutsideMap
 	jr nz, .indoorMaps
 ; this is for handling "outside" maps that can't have the 0xFF destination map
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	ld [wLastMap], a
 	ld a, [wCurMapWidth]
 	ld [wUnusedLastMapWidth], a
 	ldh a, [hWarpDestinationMap]
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
+IF DEF(_DEBUG)
+	ld b, a ; GX 12.1: a Johto map with Rock Tunnel's id would get its dark palette and fade
+	ld a, [wCurRegion]
+	dec a
+	ld a, b
+	jr z, .notRockTunnel
+ENDC
 	cp ROCK_TUNNEL_1F
 	jr nz, .notRockTunnel
 	ld a, $06
@@ -531,7 +542,7 @@ ENDC
 	cp LAST_MAP
 	jr z, .goBackOutside
 ; if not going back to the previous map
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	farcall IsPlayerStandingOnWarpPadOrHole
 	ld a, [wStandingOnWarpPadOrHole]
 	dec a ; is the player on a warp pad?
@@ -550,7 +561,7 @@ ENDC
 	jr .done
 .goBackOutside
 	ld a, [wLastMap]
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	call PlayMapChangeSound
 	xor a
 	ld [wMapPalOffset], a
@@ -572,7 +583,7 @@ CheckMapConnections::
 	cp $ff
 	jr nz, .checkEastMap
 	ld a, [wWestConnectedMap]
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	ld a, [wWestConnectedMapXAlignment] ; new X coordinate upon entering west map
 	ld [wXCoord], a
 	ld a, [wYCoord]
@@ -609,7 +620,7 @@ CheckMapConnections::
 	cp b
 	jr nz, .checkNorthMap
 	ld a, [wEastConnectedMap]
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	ld a, [wEastConnectedMapXAlignment] ; new X coordinate upon entering east map
 	ld [wXCoord], a
 	ld a, [wYCoord]
@@ -645,7 +656,7 @@ CheckMapConnections::
 	cp $ff
 	jr nz, .checkSouthMap
 	ld a, [wNorthConnectedMap]
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	ld a, [wNorthConnectedMapYAlignment] ; new Y coordinate upon entering north map
 	ld [wYCoord], a
 	ld a, [wXCoord]
@@ -673,7 +684,7 @@ CheckMapConnections::
 	cp b
 	jr nz, .didNotEnterConnectedMap
 	ld a, [wSouthConnectedMap]
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
 	ld a, [wSouthConnectedMapYAlignment] ; new Y coordinate upon entering south map
 	ld [wYCoord], a
 	ld a, [wXCoord]
@@ -694,7 +705,12 @@ CheckMapConnections::
 	ld a, h
 	ld [wCurrentTileBlockMapViewPointer + 1], a
 .loadNewMap ; load the connected map that was entered
+	ld a, $ff ; GX 12.2: not a warp: LoadTilesetHeader must not place the player at the stale warp of the last map change
+	ld [wDestinationWarpID], a ; (region 1 always places the player: Johto's tilesets are shared by maps that are not connected)
 	call LoadMapHeader
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_CONNECTION ; GX 12.3: a coord event may fire on the first cell of the new map
+ENDC
 	call PlayDefaultMusicFadeOutCurrent
 	ld b, SET_PAL_OVERWORLD
 	call RunPaletteCommand
@@ -702,6 +718,7 @@ CheckMapConnections::
 ; x#SPRITESTATEDATA2_IMAGEBASEOFFSET without loading any tile patterns.
 	farcall InitMapSprites
 	call LoadTileBlockMap
+	gxhook HOOK_T1_RELOAD ; GX 12.2: a connection between two tilesets of Crystal's format reloads the tiles
 	jp OverworldLoopLessDelay
 
 .didNotEnterConnectedMap
@@ -725,6 +742,14 @@ PlayMapChangeSound::
 
 CheckIfInOutsideMap::
 ; If the player is in an outside map (a town or route), set the z flag
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 12.1: in region 1 the map's environment says it (Crystal's CheckOutdoorMap)
+	dec a
+	jr nz, .kanto
+	gxhook HOOK_REGION_OUTSIDE ; the body is in ROMX (engine/overworld/region.asm)
+	ret
+.kanto
+ENDC
 	ld a, [wCurMapTileset]
 	and a ; most towns/routes have tileset 0 (OVERWORLD)
 	ret z
@@ -743,7 +768,7 @@ IF DEF(_DEBUG)
 	dec a
 	jr z, .useFunction1
 ENDC
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SS_ANNE_3F and the Kanto dungeons, region 1 returned above)
 	cp SS_ANNE_3F
 	jr z, .useFunction1
 	cp ROCKET_HIDEOUT_B1F
@@ -869,7 +894,15 @@ IsBikeRidingAllowed::
 ; or maps with tilesets in BikeRidingTilesets.
 ; Return carry if biking is allowed.
 
-	ld a, [wCurMap]
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 12.1: region 1 follows Crystal: a town, a route, a cave or a gate (the map's environment)
+	dec a
+	jr nz, .kanto
+	gxhook HOOK_REGION_BIKE ; the body is in ROMX (engine/overworld/region.asm)
+	ret
+.kanto
+ENDC
+	ld_kanto_map
 	cp ROUTE_23
 	jr z, .allowed
 	cp INDIGO_PLATEAU
@@ -893,6 +926,55 @@ IsBikeRidingAllowed::
 
 INCLUDE "data/tilesets/bike_riding_tilesets.asm"
 
+IF DEF(_DEBUG)
+; GX 12.1 (docs/regions.md): the helpers of the region audit, debug ROM only until Johto ships (14.0).
+
+; The id of the current map as a KANTO map: wCurMap, or NO_KANTO_MAP in region 1, where the same number is another map
+; (ld_kanto_map, macros/code.asm). Keeps everything but a and the flags.
+GetKantoMap::
+	ld a, [wCurRegion]
+	dec a
+	ld a, [wCurMap] ; region: aware, this is GetKantoMap
+	ret nz
+	ld a, NO_KANTO_MAP
+	ret
+
+; In: c = a byte of Region1MapAttributes (0-3). Out: a = that byte of the current map (0 for an id the region does not
+; have). Region 1 only. Keeps bc, de, hl.
+GetR1MapAttr::
+	push hl
+	push bc
+	ld a, [wCurMap] ; region: aware, the region-1 id indexes Region1MapAttributes
+	cp NUM_R1_MAPS
+	jr nc, .none
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl ; 4 bytes a map
+	ld b, 0
+	add hl, bc
+	ld bc, Region1MapAttributes
+	add hl, bc
+	ld a, BANK(Region1MapAttributes)
+	call GetFarByte
+.done
+	pop bc
+	pop hl
+	ret
+.none
+	xor a
+	jr .done
+
+; Out: a = the environment of the current map (R1_ENV_*, 0 for an id the region does not have). Region 1 only. Keeps bc, de, hl.
+GetR1Environment::
+	push bc
+	ld c, 0
+	call GetR1MapAttr
+	and R1_ENV_MASK
+	pop bc
+	ret
+ENDC
+
 ; load the tile pattern data of the current tileset into VRAM
 LoadTilesetTilePatternData::
 	ld a, [wTilesetGfxPtr]
@@ -902,7 +984,9 @@ LoadTilesetTilePatternData::
 	ld de, vTileset
 	ld bc, MAP_TILESET_SIZE tiles
 	ld a, [wTilesetBank]
-	jp FarCopyData2
+	call FarCopyData2
+	gxhook HOOK_T1_TILES ; GX 12.2: a Johto tileset's roof and its VRAM bank 1 half (docs/t1-renderer.md)
+	ret
 
 ; this loads the current map's complete tile map (which references blocks, not individual tiles) to wOverworldMap
 ; it can also load partial tile maps of connected maps into a border of length 3 around the current map
@@ -1033,6 +1117,9 @@ LoadTileBlockMap::
 	ldh [hEastWestConnectedMapWidth], a
 	call LoadEastWestConnectionsTileMap
 .done
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_TILES ; GX 12.3: the TILES callback of a Johto map
+ENDC
 	ret
 
 LoadNorthSouthConnectionsTileMap::
@@ -1445,6 +1532,8 @@ LoadCurrentMapView::
 	ld bc, BLOCK_WIDTH / 2
 	add hl, bc
 .copyToVisibleAreaBuffer
+	gxhook HOOK_T1_MAPVIEW ; GX 12.2: a map in Crystal's tile format copies the view itself (carry)
+	jr c, .viewCopied
 	decoord 0, 0 ; base address for the tiles that are directly transferred to VRAM during V-blank
 	ld b, SCREEN_HEIGHT
 .rowLoop2
@@ -1463,6 +1552,7 @@ LoadCurrentMapView::
 .noCarry3
 	dec b
 	jr nz, .rowLoop2
+.viewCopied
 	pop af
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a
@@ -1735,6 +1825,7 @@ CopyToRedrawRowOrColumnSrcTiles::
 	inc de
 	dec c
 	jr nz, .loop
+	gxhook HOOK_T1_ROW ; GX 12.2: the row's attributes of a Crystal-format map
 	ret
 
 ScheduleSouthRowRedraw::
@@ -1792,6 +1883,7 @@ ScheduleColumnRedrawHelper::
 .noCarry
 	dec c
 	jr nz, .loop
+	gxhook HOOK_T1_COLUMN ; GX 12.2: the column's attributes of a Crystal-format map
 	ret
 
 ScheduleWestColumnRedraw::
@@ -1853,7 +1945,7 @@ JoypadOverworld::
 	ld a, [wStatusFlags7]
 	bit BIT_TRAINER_BATTLE, a
 	jr nz, .notForcedDownwards
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (ROUTE_17, Cycling Road)
 	cp ROUTE_17 ; Cycling Road
 	jr nz, .notForcedDownwards
 	ldh a, [hJoyHeld]
@@ -1997,7 +2089,7 @@ RunMapScript::
 IF DEF(_DEBUG)
 	gxhook HOOK_GX_SCRIPT_TICK ; the script VM spike (10.5c): not in the release ROM
 ENDC
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	ld hl, wCurMapScriptPtr
 	ld a, [hli]
@@ -2047,26 +2139,13 @@ LoadMapHeader::
 	; point, and keeps the saved size, header and NPCs aside (engine/overworld/saved_map.asm)
 	gxhook HOOK_SAVED_MAP_STASH
 	farcall MarkTownVisitedAndLoadToggleableObjects
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	ld a, [wCurMapTileset]
 	res BIT_NO_PREVIOUS_MAP, a
 	ld [wCurMapTileset], a
 	ldh [hPreviousTileset], a
-	ld hl, MapHeaderPointers
-	ld a, [wCurMap]
-	sla a
-	jr nc, .noCarry1
-	inc h
-.noCarry1
-	add l
-	ld l, a
-	jr nc, .noCarry2
-	inc h
-.noCarry2
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a ; hl = base of map header
+	farcall GetMapHeaderPointer ; hl = base of map header (the table is in ROMX, P1 / docs/home-budget.md)
 IF DEF(_DEBUG)
 	gxhook HOOK_REGION_HEADER ; GX 10.5b: the header of a map of region 1
 ENDC
@@ -2290,6 +2369,9 @@ ENDC
 	dec b
 	jp nz, .loadSpriteLoop
 .finishUp
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_MAP_LOADED ; GX 12.3: the events of a Johto map (engine/gx/johto_events.asm), region 1 only
+ENDC
 	gxhook HOOK_SAVED_MAP_PLACE ; GX: the saved cell is kept, or the player goes to warp 1 (hl = the def_warps_to table)
 	predef LoadTilesetHeader
 	callfar LoadWildData
@@ -2300,7 +2382,7 @@ ENDC
 	ld a, [wCurMapWidth] ; map width in 4x4 tile blocks
 	add a ; double it
 	ld [wCurrentMapWidth2], a ; map width in 2x2 tile blocks
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, Kanto's song table; HOOK_REGION_SONG replaces the song in region 1
 	ld c, a
 	ld b, $00
 	ldh a, [hLoadedROMBank]
@@ -2384,7 +2466,7 @@ LoadMapData::
 	ret
 
 ; HAX: Padding to prevent data shifting
-rept $17
+rept $12 ; GX 12.2: 5 bytes given to the connection fix of .loadNewMap
 	nop
 endr
 

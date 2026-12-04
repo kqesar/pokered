@@ -57,7 +57,9 @@ def to_menu(gx):
     for _ in range(60):
         if not gx.in_battle() or (gx.on_screen("ATTAQ") and gx.on_screen("FUITE")):
             break
-        gx.press("a", after=40)
+        # a short press: with the usual 4 frames the A that ends the last text is still down when the battle menu starts
+        # reading keys, and it selects FIGHT (B11.1: a build whose frames fall the other way ran two more Metronome turns here)
+        gx.press("a", hold=1, after=43)
     gx.tick(10)
 
 

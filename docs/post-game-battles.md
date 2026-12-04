@@ -15,7 +15,7 @@ Both can be repeated as often as wanted; prize money follows the levels as usual
 
 ```mermaid
 flowchart LR
-    npc[lobby NPC text_asm] -->|wCurOpponent = class,<br/>wTrainerNo = RANDOM / MIRROR| ow[overworld loop starts the battle]
+    npc[lobby NPC text_asm] -->|wTrainerClass = class + wCurOpponent = marker,<br/>wTrainerNo = RANDOM / MIRROR| ow[overworld loop starts the battle]
     ow --> rt[ReadTrainer]
     rt -->|wTrainerNo >= $f0| gen[ReadGeneratedTrainer<br/>engine/battle/generated_trainers.asm]
     gen -->|AddPartyMon x 6| fin[ReadTrainer.FinishUp: prize money]

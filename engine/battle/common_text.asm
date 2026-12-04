@@ -2,7 +2,7 @@ PrintBeginningBattleText:
 	ld a, [wIsInBattle]
 	dec a
 	jr nz, .trainerBattle
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (POKEMON_TOWER_3F-7F)
 	cp POKEMON_TOWER_3F
 	jr c, .notPokemonTower
 	cp POKEMON_TOWER_7F + 1
@@ -35,10 +35,15 @@ PrintBeginningBattleText:
 .pokemonTower
 	ld b, SILPH_SCOPE
 	call IsItemInBag
+	ld a, [wEnemyMonSpecies2Hi]
+	ld [wCurPartySpeciesHi], a
+	and a
 	ld a, [wEnemyMonSpecies2]
 	ld [wCurPartySpecies], a
+	jr nz, .notMarowak ; GX 11.4 c: a species of 256 and above is never the restless soul
 	cp RESTLESS_SOUL
 	jr z, .isMarowak
+.notMarowak
 	ld a, b
 	and a
 	jr z, .noSilphScope

@@ -49,6 +49,8 @@ StatusScreenPage3Hook::
 	ret
 
 StatusPage3Name:
+	ld a, [wMonHIndexHi] ; GX 11.4: the species word
+	ld [wNamedObjectIndexHi], a
 	ld a, [wMonHIndex]
 	ld [wNamedObjectIndex], a
 	call GetMonName
@@ -111,6 +113,8 @@ StatusPage3Ability:
 	and ABILITY_SLOT_MASK
 	cp ABILITY_SLOT_HIDDEN
 	jr nz, .label
+	ld a, [wLoadedMon + MON_SPECIES_HI] ; (11.4: AbilityRow takes the high byte from wCurSpeciesHi)
+	ld [wCurSpeciesHi], a
 	ld a, [wLoadedMonSpecies]
 	ld b, a
 	push bc

@@ -199,4 +199,10 @@ FollowerPalettes:
 	RGB 26, 11, 14, 18,  7, 10,  8, 19, 25,  5, 13, 17 ; $C2 PORYGON_Z
 	RGB 31, 15, 20, 21, 10, 14, 13, 25, 31,  9, 17, 22 ; $C3 SYLVEON
 	RGB 21, 21, 23, 15, 16, 17, 17, 19, 23, 13, 14, 16 ; $C4 ANNIHILAPE
-	assert_table_length NUM_POKEMON_INDEXES
+	RGB 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; EGG (never read: the new species follow its slot)
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	RGB 17, 27,  4, 13, 25, 15, 10, 19, 11, 19, 25,  7 ; TEST_MON_1 (clone of BULBASAUR)
+	RGB 27, 20,  6, 28, 13,  6, 19, 19, 19, 17, 17, 17 ; TEST_MON_2 (clone of CHARIZARD)
+	RGB 27, 26, 28,  9,  9,  9, 23, 28, 21, 13, 21,  7 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_SPECIES_SLOTS

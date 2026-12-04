@@ -131,6 +131,7 @@ check("build: floating ROMX free is the sum over banks $01-$7f", 0 < room["romx_
       room["romx_free"])
 named = sum(1 for line in open(REPO / "constants/event_constants.asm", encoding="utf-8")
             if line.strip().startswith("const EVENT_"))
+named += 8  # 12.3: Crystal's EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1-8, named in constants/johto_object_constants.asm
 check("build: free event flags = NUM_EVENTS - named flags", room["events"] == (0xA00 - named, 0xA00), room["events"])
 check("build: toggles = 256 bits of wToggleableObjectFlags - NUM_TOGGLEABLE_OBJECTS",
       room["toggles"][1] == 256 and room["toggles"][0] == 256 - consts["NUM_TOGGLEABLE_OBJECTS"], room["toggles"])

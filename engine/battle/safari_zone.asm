@@ -15,8 +15,7 @@ PrintSafariZoneBattleText:
 	ld hl, SafariZoneAngryText
 	jr nz, .done
 	push hl
-	ld a, [wEnemyMonSpecies]
-	ld [wCurSpecies], a
+	call EnemyMonToCurSpecies ; GX 11.4 c
 	call GetMonHeader
 	ld a, [wMonHCatchRate]
 	ld [wEnemyMonActualCatchRate], a

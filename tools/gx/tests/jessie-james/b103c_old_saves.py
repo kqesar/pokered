@@ -137,13 +137,15 @@ def compare(g, name, tog, ev, old_ids, started=()):
     check(f"{name}: the save holds the 9.0 toggles, no more", first == len(tog) == 228, (first, len(tog)))
     diff = [i for i in range(first) if now[i] != tog[i]]
     check(f"{name}: all {first} toggle bits of 9.0 are the save's", not diff, [hex(i) for i in diff][:10])
-    check(f"{name}: the appended toggles are hidden", all(v for i, v in enumerate(now[first:], first) if i not in started),
-          now[first:])
+    # (the 4 toggles of Yellow come after the 12 of this step: hidden too, but her uncle's in the old-rod house, which is shown)
+    house = g.const("TOGGLE_VERMILION_OLD_ROD_HOUSE_FISHING_GURU")
+    check(f"{name}: the appended toggles are hidden", all(v for i, v in enumerate(now[first:], first) if i not in started and i != house)
+          and now[house] == 0, now[first:])
     n_ev = g.const("NUM_EVENTS") // 8
     evn = bits(g, "wEventFlags", n_ev)
     marker = g.const("EVENT_APPENDED_TOGGLES_INIT")
     bad = [hex(i * 8 + b) for i in range(n_ev) for b in range(8)
-           if (evn[i] >> b & 1) != (ev[i] >> b & 1) and i * 8 + b != marker]
+           if (evn[i] >> b & 1) != (ev[i] >> b & 1) and i * 8 + b not in (marker, g.const("EVENT_YELLOW_TOGGLES_INIT"))]
     check(f"{name}: every event flag of 9.0 is the save's", not bad, bad[:10])
     check(f"{name}: the marker event is set", g.event("EVENT_APPENDED_TOGGLES_INIT"))
     for t, v in old_ids.items():
@@ -201,8 +203,8 @@ def scene(g, name, place, approach_trigger, map_name=None, warp=0):
     follower = (g.r8("wFollowerX"), g.r8("wFollowerY"))
     check(f"{name}: the three on map cells, none on the player, the follower or one another",
           all(xy) and len(set(xy)) == 3 and g.pos() not in xy and follower not in xy, f"{xy} player {g.pos()} follower {follower}")
-    check(f"{name}: the opponent is JESSIE_JAMES", g.r8("wCurOpponent") == g.const("OPP_JESSIE_JAMES"),
-          hex(g.r8("wCurOpponent")))
+    check(f"{name}: the opponent is JESSIE_JAMES", g.r8("wCurOpponent") == g.const("OPPONENT_TRAINER")
+          and g.r8("wTrainerClass") == g.const("JESSIE_JAMES"), (hex(g.r8("wCurOpponent")), hex(g.r8("wTrainerClass"))))
 
 
 def one(sc):

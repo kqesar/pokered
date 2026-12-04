@@ -3,7 +3,7 @@
 PrintMonType:
 	call GetPredefRegisters
 	push hl
-	call GetMonHeader
+	call GetMonHeader ; species-lo ok (its callers set wCurSpeciesHi)
 	pop hl
 	push hl
 	ld a, [wMonHType1]

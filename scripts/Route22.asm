@@ -132,8 +132,7 @@ Route22Rival1StartBattleScript:
 	ld hl, Route22Rival1DefeatedText
 	ld de, Route22Rival1VictoryText
 	call SaveEndBattleTextPointers
-	ld a, OPP_RIVAL1
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL1
 	ld hl, .StarterTable
 	call Route22GetRivalTrainerNoByStarterScript
 	ld a, SCRIPT_ROUTE22_RIVAL1_AFTER_BATTLE
@@ -288,8 +287,7 @@ Route22Rival2StartBattleScript:
 	ld hl, Route22Rival2DefeatedText
 	ld de, Route22Rival2VictoryText
 	call SaveEndBattleTextPointers
-	ld a, OPP_RIVAL2
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL2
 	ld hl, .StarterTable
 	call Route22GetRivalTrainerNoByStarterScript
 	ld a, SCRIPT_ROUTE22_RIVAL2_AFTER_BATTLE

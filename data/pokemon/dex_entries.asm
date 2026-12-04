@@ -196,7 +196,13 @@ PokedexEntryPointers:
 	dw PorygonZDexEntry
 	dw SylveonDexEntry
 	dw AnnihilapeDexEntry
-	assert_table_length NUM_POKEMON_INDEXES
+	dw MissingNoDexEntry ; EGG (never read: the new species follow its slot)
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	dw BulbasaurDexEntry ; TEST_MON_1 (clone of BULBASAUR)
+	dw CharizardDexEntry ; TEST_MON_2 (clone of CHARIZARD)
+	dw MewtwoDexEntry ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_SPECIES_SLOTS
 
 ; string: species name
 ; height in decimetres (1/10 of metre)

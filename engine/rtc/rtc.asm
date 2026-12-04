@@ -21,6 +21,7 @@
 ; the player sets the time (InitTime starts it), so a game turned off before that is
 ; still asked at the next boot (Crystal keeps an SRAM flag, sRTCStatusFlags, instead).
 StartClock::
+	call CheckSoftClock
 	call GetClock
 	ld a, b
 	and RTCREG_DH_CARRY | RTCREG_DH_HALT
@@ -123,6 +124,9 @@ CloseClock:
 GetClock:
 ; the raw RTC into hSeconds, hMinutes, hHours and wCurDay (day counter low byte);
 ; b = DH (the day counter high bit and the halt / overflow flags)
+	call SoftClockOn
+	jp nz, GetSoftClock
+.rtc ; (b56_rtc_timing walks the chip's accesses from here)
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 	call LatchClock
@@ -152,6 +156,9 @@ SetClock:
 ; write hSeconds, hMinutes, hHours, wCurDay and b (DH: halt and overflow bits as given)
 ; to the RTC. The clock is halted while the registers are written so no tick (or
 ; carry) lands in the middle of the update (Pan Docs: set the halt bit before writing).
+	call SoftClockOn
+	ret nz ; the soft clock has nothing to write: the start offset does the setting
+.rtc
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 	ld hl, rRAMB
@@ -304,4 +311,100 @@ InitTime::
 	ld [de], a
 	ld hl, wRTCFlags
 	set BIT_RTC_CLOCK_SET, [hl]
+	ret
+
+; ---------------------------------------------------------------------------------------------------------------------
+; The soft clock (docs/ezflash-goomba.md). The Goomba Color GBA emulator reads the GBA cartridge's clock chip for the
+; MBC3 registers and ignores every write; an EZ-Flash IV has no such chip, so the registers never move. When
+; InitGbcMode saw Goomba and the registers stay equal for two seconds, GetClock gives the play time (saved, counted by
+; the VBlank handler while the game runs, stopped while the console is off) in place of the raw RTC, and SetClock does
+; nothing. FixTime and InitTime need no change: the in-game time is still raw + the saved start offset.
+; Real clock chips are never affected: the flags are 0 unless Goomba's entry registers were seen.
+
+SoftClockOn:
+; nz = the soft clock is on. Keeps b, hl and e (GetClock and SetClock still need them), clobbers a, c, d.
+	ldh a, [rWBK]
+	ld c, a
+	ld a, 2
+	ldh [rWBK], a
+	ld a, [W2_EzFlags]
+	ld d, a
+	ld a, c
+	ldh [rWBK], a
+	bit BIT_EZ_SOFT_CLOCK, d
+	ret
+
+GetSoftClock:
+; the play time as the raw clock: seconds, minutes, hours mod 24, and the days in wCurDay (255 h is 10 days)
+	ld a, [wPlayTimeSeconds]
+	ldh [hSeconds], a
+	ld a, [wPlayTimeMinutes]
+	ldh [hMinutes], a
+	ld a, [wPlayTimeHours]
+	ld c, 0
+.days
+	cp 24
+	jr c, .done
+	sub 24
+	inc c
+	jr .days
+.done
+	ldh [hHours], a
+	ld a, c
+	ld [wCurDay], a
+	ld b, 0
+	ret
+
+CheckSoftClock:
+; At boot under Goomba (not at a soft reset after the first check): read the RTC twice, 130 frames (2.2 s) apart.
+; Equal readings: no clock chip ticks, so the soft clock goes on. Runs before the first GetClock of StartClock.
+	ld a, 2
+	ldh [rWBK], a
+	ld a, [W2_EzFlags]
+	ld e, a
+	xor a
+	ldh [rWBK], a
+	bit BIT_EZ_GOOMBA, e
+	ret z
+	bit BIT_EZ_CHECKED, e
+	ret nz
+	call GetClock
+	ldh a, [hSeconds]
+	ld b, a
+	ldh a, [hMinutes]
+	ld c, a
+	push bc
+	ldh a, [hHours]
+	ld b, a
+	ld a, [wCurDay]
+	ld c, a
+	push bc
+	ld c, 130
+	call DelayFrames
+	call GetClock
+	pop de ; hours, day
+	pop bc ; seconds, minutes
+	ldh a, [hSeconds]
+	cp b
+	jr nz, .live
+	ldh a, [hMinutes]
+	cp c
+	jr nz, .live
+	ldh a, [hHours]
+	cp d
+	jr nz, .live
+	ld a, [wCurDay]
+	cp e
+	jr nz, .live
+	ld e, 1 << BIT_EZ_GOOMBA | 1 << BIT_EZ_SOFT_CLOCK | 1 << BIT_EZ_CHECKED
+	jr .store
+.live
+	ld e, 1 << BIT_EZ_GOOMBA | 1 << BIT_EZ_CHECKED
+.store
+	ld a, 2
+	ldh [rWBK], a
+	ld a, e
+	ld [W2_EzFlags], a
+	xor a
+	ldh [rWBK], a
 	ret

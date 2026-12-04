@@ -22,7 +22,7 @@ HazeEffect_:
 	call ResetStats.loop
 ; cure non-volatile status, but only for the target
 	ld hl, wEnemyMonStatus
-	ld de, wEnemySelectedMove
+	ld de, wEnemySelectedMove ; move-lo ok (writes CANNOT_MOVE)
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .cureStatuses
@@ -45,6 +45,8 @@ HazeEffect_:
 	ld hl, wPlayerDisabledMoveNumber
 	ld [hli], a
 	ld [hl], a
+	ld [wPlayerDisabledMoveHi], a ; GX 11.5
+	ld [wEnemyDisabledMoveHi], a
 	ld hl, wPlayerBattleStatus1
 	call CureVolatileStatuses
 	ld hl, wEnemyBattleStatus1

@@ -52,7 +52,9 @@ IndigoPlateauLobbyBattleManiacText:
 	ld hl, .Classes
 	add hl, bc
 	ld a, [hl]
-	ld [wCurOpponent], a
+	ld [wTrainerClass], a
+	ld a, OPPONENT_TRAINER
+	ld [wCurOpponent], a ; species-lo ok (the marker OPPONENT_TRAINER, not a species)
 	ld a, RANDOM_TRAINER_NO
 	ld hl, .WinText
 	ld de, .LoseText
@@ -63,7 +65,7 @@ IndigoPlateauLobbyBattleManiacText:
 	jp TextScriptEnd
 
 .Classes:
-	db OPP_COOLTRAINER_M, OPP_COOLTRAINER_F, OPP_BLACKBELT, OPP_PSYCHIC_TR
+	db COOLTRAINER_M, COOLTRAINER_F, BLACKBELT, PSYCHIC_TR
 
 .NotYetText:
 	text "Je ne combats que"
@@ -126,8 +128,7 @@ IndigoPlateauLobbyOakText:
 	and a
 	ld hl, .MaybeLaterText
 	jr nz, .print
-	ld a, OPP_PROF_OAK
-	ld [wCurOpponent], a
+	set_opponent_trainer PROF_OAK
 	ld a, MIRROR_TRAINER_NO
 	ld hl, .WinText
 	ld de, .LoseText

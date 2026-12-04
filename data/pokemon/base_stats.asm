@@ -193,4 +193,9 @@ INCLUDE "data/pokemon/base_stats/glaceon.asm"
 INCLUDE "data/pokemon/base_stats/porygon_z.asm"
 INCLUDE "data/pokemon/base_stats/sylveon.asm"
 INCLUDE "data/pokemon/base_stats/annihilape.asm"
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+INCLUDE "data/pokemon/base_stats/bulbasaur.asm" ; TEST_MON_1 (clone of BULBASAUR)
+INCLUDE "data/pokemon/base_stats/charizard.asm" ; TEST_MON_2 (clone of CHARIZARD)
+INCLUDE "data/pokemon/base_stats/mewtwo.asm" ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS

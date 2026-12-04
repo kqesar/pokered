@@ -52,6 +52,10 @@ EndOfBattle:
 	ld [wBattleType], a
 	ld [wMoveMissed], a
 	ld [wCurOpponent], a
+	ld [wCurOpponentHi], a ; GX 11.4 c: the species words of the battle are 0 at rest (the opponent's, and the loaders' copy)
+	ld [wEnemyMonSpecies2Hi], a
+	ld [wEnemyMonSpeciesHi], a
+	ld [wBattleMonSpeciesHi], a
 	ld [wForcePlayerToChooseMon], a
 	ld [wNumRunAttempts], a
 	ld [wEscapedFromBattle], a

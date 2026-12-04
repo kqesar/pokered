@@ -68,7 +68,6 @@ def screen_rows():
 # ---------------------------------------------------------------- party: 3 mons, an egg of Eevee
 B.set_party_size(gx, 3)
 slot = H.add_egg(gx, "EEVEE", cycles=1)
-sp = gx.r8("wPartySpecies") and rom.byte("EggSpecies", rom.dex(C("EEVEE")) - 1)
 eevee = C("EEVEE")
 W.hop()                                # a step with no egg due: nothing happens
 gx.w8("wHappinessStepCount", 0x7F)

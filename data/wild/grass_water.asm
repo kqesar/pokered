@@ -1,3 +1,10 @@
+; Map $0B has no wild data in the release; the debug ROM gives it the 256+ test species (data/wild/debug_big.asm, b114f).
+IF DEF(_DEBUG)
+DEF UnusedMap0BWildMons EQUS "DebugBigWildMons"
+ELSE
+DEF UnusedMap0BWildMons EQUS "NothingWildMons"
+ENDC
+
 WildDataPointers:
 	table_width 2
 	dw NothingWildMons         ; PALLET_TOWN
@@ -11,7 +18,7 @@ WildDataPointers:
 	dw NothingWildMons         ; CINNABAR_ISLAND
 	dw NothingWildMons         ; INDIGO_PLATEAU
 	dw NothingWildMons         ; SAFFRON_CITY
-	dw NothingWildMons         ; unused
+	dw UnusedMap0BWildMons     ; unused
 	dw Route1WildMons          ; ROUTE_1
 	dw Route2WildMons          ; ROUTE_2
 	dw Route3WildMons          ; ROUTE_3

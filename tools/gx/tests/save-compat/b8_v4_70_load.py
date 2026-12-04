@@ -41,11 +41,10 @@ def load(label, sav, rtc):
     check(f"{label}: CONTINUE reaches the overworld", gx.continue_game())
     check(f"{label}: map and square of the save", (gx.cur_map(), gx.r8("wXCoord"), gx.r8("wYCoord")) == (EXP["map"], EXP["x"], EXP["y"]),
           (gx.cur_map(), gx.r8("wXCoord"), gx.r8("wYCoord")))
-    check(f"{label}: version byte 5, every struct passes the migration's test", gx.r8("wGXSaveVersion") & 0x7F == 5 and gx.assert_v4_structs(),
+    check(f"{label}: version byte 5, every struct passes the migration's test", gx.r8("wGXSaveVersion") & 0x7F == S.CURRENT and gx.assert_v4_structs(),
           gx.r8("wGXSaveVersion"))
     for r, want in N.refreshed_regions(EXP["regions"], N.rom_base_stats(gx)):  # B10.6c: the party gets the modern types and stats
-        a = gx.addr(r["sym"])
-        got = [gx.mem(a + i) for i in range(len(r["bytes"]))]
+        got = S.region_bytes(gx, r)
         bad = [i for i, (g, w) in enumerate(zip(got, want)) if g != w]
         check(f"{label}: {r['name']} identical to 7.0's ({len(got)} bytes)", not bad, f"diffs at {bad[:6]}" if bad else "")
     return gx
@@ -55,7 +54,7 @@ gx = load("1_head_loads_70_save", SAV, RTC)
 file = SAV.read_bytes()
 ram = bytes(gx.pb.memory[b, 0xA000 + i] for b in range(4) for i in range(0x2000))
 check("2: loading wrote the v5 file: version 5, keyed checksum, extension block checksum valid",
-      (S.version(ram), S.main_sum_kind(ram), S.ext_sum_ok(ram)) == (5, "keyed", True), (S.version(ram), S.main_sum_kind(ram)))
+      (S.version(ram), S.main_sum_kind(ram), S.ext_sum_ok(ram)) == (S.CURRENT, "keyed", True), (S.version(ram), S.main_sum_kind(ram)))
 for ext in ("saved", "play"):
     before, after = S.structs(file, ext), S.structs(ram, ext)
     check(f"2: every Pokémon struct of the file unchanged ({ext} copy of the extension block; {len(after)} structs)",

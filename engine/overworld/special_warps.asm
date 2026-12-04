@@ -1,10 +1,21 @@
 PrepareForSpecialWarp::
 IF DEF(_DEBUG)
-	xor a ; GX 10.5b: a special warp (blackout, Fly, Escape Rope, Teleport, new game) goes to a Kanto map, where
-	ld [wCurRegion], a ; wLastBlackoutMap and the fly list live: docs/regions.md "Blackout"
+	ld a, [wCurRegion] ; GX 12.1 (docs/regions.md, "Special warps"): the region the player leaves
+	push af
+	xor a ; Fly (Kanto's list), a new game and the cable club go to Kanto; an escape warp (blackout, Teleport, Dig,
+	ld [wCurRegion], a ; Escape Rope) takes the region of the heal point in LoadSpecialWarpData
 ENDC
 	call LoadSpecialWarpData
 	predef LoadTilesetHeader
+IF DEF(_DEBUG)
+	pop bc
+	ld a, [wCurRegion]
+	cp b
+	jr z, .sameRegion
+	ld a, $ff ; the same map id in the other region is not the same map: the follower snaps onto the player
+	ld [wFollowerMap], a
+.sameRegion
+ENDC
 	ld hl, wStatusFlags6
 	bit BIT_FLY_OR_DUNGEON_WARP, [hl]
 	res BIT_FLY_OR_DUNGEON_WARP, [hl]
@@ -60,7 +71,7 @@ LoadSpecialWarpData:
 	jr nz, .notNewGameWarp
 	ld hl, NewGameWarp
 .copyWarpData
-	ld de, wCurMap
+	ld de, wCurMap ; region: aware, the new game and cable club warps are Kanto's: PrepareForSpecialWarp set the region to 0
 	ld c, $7
 .copyWarpDataLoop
 	ld a, [hli]
@@ -71,7 +82,11 @@ LoadSpecialWarpData:
 	ld a, [hli]
 	ld [wCurMapTileset], a
 	xor a
+IF DEF(_DEBUG)
+	jp .done ; (12.1 made .done too far for a jr)
+ELSE
 	jr .done
+ENDC
 .notNewGameWarp
 	ld a, [wLastMap] ; this value is overwritten before it's ever read
 	ld hl, wStatusFlags6
@@ -80,14 +95,26 @@ LoadSpecialWarpData:
 	bit BIT_ESCAPE_WARP, [hl]
 	res BIT_ESCAPE_WARP, [hl]
 	jr z, .otherDestination
+IF DEF(_DEBUG)
+	ld a, [wLastBlackoutRegion] ; GX 12.1: the heal point is a (region, map) pair
+	cp REGION_JOHTO
+	ld a, REGION_KANTO
+	jr nz, .healRegion
+	ld a, REGION_JOHTO
+.healRegion
+	ld [wCurRegion], a
+	ld a, [wLastBlackoutMap]
+	jp .usedFlyWarp
+ELSE
 	ld a, [wLastBlackoutMap]
 	jr .usedFlyWarp
+ENDC
 .usedDungeonWarp
 	ld hl, wStatusFlags3
 	res BIT_ON_DUNGEON_WARP, [hl]
 	ld a, [wDungeonWarpDestinationMap]
 	ld b, a
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: Kanto-only, the dungeon warps are Seafoam, Victory Road and the Mansion (region 0, set above)
 	ld a, [wWhichDungeonWarp]
 	ld c, a
 	ld hl, DungeonWarpList
@@ -117,7 +144,21 @@ LoadSpecialWarpData:
 	ld a, [wDestinationMap]
 .usedFlyWarp
 	ld b, a
-	ld [wCurMap], a
+	ld [wCurMap], a ; region: aware, the region of the map was set above (heal point) or is Kanto (Fly)
+IF DEF(_DEBUG)
+	ld a, [wCurRegion]
+	dec a
+	jr nz, .kantoFlyWarp
+	ld d, b ; region 1: its own table of heal points and fly points
+	farcall RegionFlyWarpCopy
+	jr nc, .flyWarpCopied
+	xor a ; a point region 1 does not have (a corrupted save): Pallet Town, where a new game starts
+	ld [wCurRegion], a
+	ld a, PALLET_TOWN
+	ld [wCurMap], a ; region: aware, region 0 set just above
+	ld b, a
+.kantoFlyWarp
+ENDC
 	ld hl, FlyWarpDataPtr
 .flyWarpDataPtrLoop
 	ld a, [hli]
@@ -140,6 +181,7 @@ LoadSpecialWarpData:
 	inc de
 	dec c
 	jr nz, .copyWarpDataLoop2
+.flyWarpCopied
 	xor a ; OVERWORLD
 	ld [wCurMapTileset], a
 .done

@@ -64,12 +64,14 @@ OakSpeech:
 	call LoadTextBoxTilePatterns
 	call PrepareOakSpeech
 	predef InitPlayerData2
-	ld hl, wNumBoxItems
+	callfar SelectGXExtSRAM ; GX (11.1, W1): the PC list is in SRAM (and the New Game emptied it)
+	ld hl, sGXPCItems
 	ld a, POTION
 	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantity], a
 	call AddItemToInventory
+	callfar CloseGXExtSRAM
 	ld a, [wDefaultMap]
 	ld [wDestinationMap], a
 	call PrepareForSpecialWarp
@@ -100,6 +102,8 @@ ENDC
 	ld a, NIDORINO
 	ld [wCurSpecies], a
 	ld [wCurPartySpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a
 	call GetMonHeader
 	hlcoord 6, 4
 	call LoadFlippedFrontSpriteByMonIndex

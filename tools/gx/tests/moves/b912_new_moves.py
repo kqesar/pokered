@@ -45,7 +45,7 @@ flags = re.findall(r"^\tdb (.*?) ; (\w+)$", text("data/moves/flags.asm"), re.M)
 check("MoveFlags: ATTRACT reflectable and nothing else, the four weather moves 0",
       flags[-1] == ("MOVEFLAG_REFLECTABLE", "ATTRACT") and [f for f, _ in flags[-5:-1]] == ["0"] * 4, flags[-5:])
 check("29 reflectable moves", sum("MOVEFLAG_REFLECTABLE" in f for f, _ in flags) == 29, sum("MOVEFLAG_REFLECTABLE" in f for f, _ in flags))
-sp = re.search(r"SpecialMoveFlags:\n(.*?)\tassert", text("data/moves/special_moves.asm"), re.S)
+sp = re.search(r"SpecialMoveFlags::\n(.*?)\tassert", text("data/moves/special_moves.asm"), re.S)
 sp_bytes = [int(b[1:], 2) for b in re.findall(r"%[01]{8}", sp.group(1))] if sp else []
 check("SpecialMoveFlags: 25 bytes (197 bits), the five new moves (bits 0-4 of the last byte) are status moves",
       len(sp_bytes) == 25 and sp_bytes[-1] & 0x1F == 0, (len(sp_bytes), sp_bytes[-1:]))

@@ -87,11 +87,10 @@ GainExperience:
 	inc hl
 	push hl
 	ld a, [wWhichPokemon]
-	ld c, a
-	ld b, 0
-	ld hl, wPartySpecies
-	add hl, bc
-	ld a, [hl]
+	call GetPartyMonSpecies16 ; GX 11.4 c: the species word of the mon that gains experience
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	ld [wCurSpecies], a
 	call GetMonHeader
 	ld a, [wWhichPokemon]
@@ -159,11 +158,14 @@ ENDC
 	ld [hl], a
 	ld bc, MON_SPECIES - MON_LEVEL
 	add hl, bc
-	ld a, [hl]
+	call GetStructSpecies16 ; GX 11.4 c: the species word (keeps hl and bc)
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	ld [wCurSpecies], a
-	ld [wPokedexNum], a
+	ld [wPokedexNum], a ; species-lo ok (rewritten with its high byte before LearnMoveFromLevelUp)
 	call GetMonHeader
-	ld bc, (MON_MAXHP + 1) - MON_SPECIES
+	ld bc, (MON_MAXHP + 1) - MON_SPECIES ; species-lo ok (an offset)
 	add hl, bc
 	push hl
 	ld a, [hld]
@@ -251,9 +253,15 @@ ENDC
 	call LoadScreenTilesFromBuffer1
 	xor a ; PLAYER_PARTY_DATA
 	ld [wMonDataLocation], a
-	ld a, [wCurSpecies]
+	ld a, [wWhichPokemon] ; GX 11.4 c: the species word of the mon that levelled up
+	call GetPartyMonSpecies16
+	ld a, d
+	ld [wPokedexNumHi], a
+	ld a, e
 	ld [wPokedexNum], a
 	predef LearnMoveFromLevelUp
+	xor a
+	ld [wPokedexNumHi], a ; (the routine hands the word back)
 	ld hl, wCanEvolveFlags
 	ld a, [wWhichPokemon]
 	ld c, a

@@ -161,8 +161,9 @@ KeyItemFlags:
 	dbit FALSE ; AMULET_COIN
 	dbit FALSE ; SMOKE_BALL
 	dbit FALSE ; SOOTHE_BELL
-; GX: the elevator floors ($A2-$AF), never in the bag, so that IsKeyItem_ reads a defined bit for every number below HM01
-REPT NUM_FLOORS
+; GX: the ids from NUM_ITEMS + 1 to HM01 - 1 have no item (the elevator floors left them in 11.5, I1), so that IsKeyItem_ reads a
+; defined bit for every number below HM01 (a new item takes its bit from here)
+REPT HM01 - 1 - NUM_ITEMS
 	dbit FALSE
 ENDR
-	end_bit_array NUM_ITEMS + NUM_FLOORS
+	end_bit_array HM01 - 1

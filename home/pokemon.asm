@@ -91,25 +91,33 @@ LoadFrontSpriteByMonIndex::
 	push hl
 	ld a, [wPokedexNum]
 	push af
+	ld a, [wPokedexNumHi]
+	push af
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a
 	ld a, [wCurPartySpecies]
 	ld [wPokedexNum], a
 	predef IndexToPokedex
+	ld hl, wPokedexNumHi
+	ld d, [hl]
+	pop af
+	ld [hl], a
 	ld hl, wPokedexNum
-	ld a, [hl]
-	pop bc
-	ld [hl], b
-	and a
+	ld e, [hl]
+	pop af
+	ld [hl], a
+	call DexIsReal
 	pop hl
-	jr z, .invalidDexNumber ; dex #0 invalid
-	cp NUM_POKEMON + 1
-	jr c, .validDexNumber   ; dex >#151 invalid
+	jr c, .validDexNumber   ; dex 1..NUM_DEX_SLOTS (0 and above: invalid)
 .invalidDexNumber
 	; This is the so-called "Rhydon trap" or "Rhydon glitch"
 	; to fail-safe invalid dex numbers
 	; (see https://glitchcity.wiki/wiki/Rhydon_trap
 	; or https://bulbapedia.bulbagarden.net/wiki/Rhydon_glitch)
-	ld a, RHYDON
+	ld a, RHYDON ; species-lo ok (the Rhydon trap)
 	ld [wCurPartySpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a
 	ret
 .validDexNumber
 	push hl
@@ -341,7 +349,8 @@ PrintLevelCommon::
 
 ; copies the base stat data of a pokemon to wMonHeader
 ; INPUT:
-; [wCurSpecies] = pokemon ID
+; [wCurSpecies], [wCurSpeciesHi] = pokemon ID (16 bits, GX 11.4); the high byte is consumed (cleared)
+; OUTPUT: wMonHeader, [wMonHIndex], [wMonHIndexHi]; the Pokédex number of the species is not left behind
 GetMonHeader::
 	ldh a, [hLoadedROMBank]
 	push af
@@ -353,25 +362,34 @@ GetMonHeader::
 	push hl
 	ld a, [wPokedexNum]
 	push af
+	ld a, [wPokedexNumHi]
+	push af
+	ld a, [wCurSpeciesHi]
+	ld [wPokedexNumHi], a
+	and a ; nz: a species of 256 and above, never a fossil or the ghost
 	ld a, [wCurSpecies]
 	ld [wPokedexNum], a
+	jr nz, .notSpecial
 	ld de, FossilKabutopsPic
 	ld b, $66 ; size of Kabutops fossil and Ghost sprites
-	cp FOSSIL_KABUTOPS ; Kabutops fossil
+	cp FOSSIL_KABUTOPS ; Kabutops fossil ; species-lo ok (only below 256: the high byte is tested first)
 	jr z, .specialID
 	ld de, GhostPic
-	cp MON_GHOST ; Ghost
+	cp MON_GHOST ; Ghost ; species-lo ok (only below 256)
 	jr z, .specialID
 	ld de, FossilAerodactylPic
 	ld b, $77 ; size of Aerodactyl fossil sprite
-	cp FOSSIL_AERODACTYL ; Aerodactyl fossil
+	cp FOSSIL_AERODACTYL ; Aerodactyl fossil ; species-lo ok (only below 256)
 	jr z, .specialID
+.notSpecial
 	predef IndexToPokedex   ; convert pokemon ID in [wd11e] to pokedex number
 	ld a, [wPokedexNum]
-	dec a
+	ld e, a
+	ld a, [wPokedexNumHi]
+	ld d, a
 	ld bc, BASE_DATA_SIZE
 	ld hl, BaseStats
-	call AddNTimes
+	call GetTableEntry16 ; a Pokédex number is its own slot
 	ld de, wMonHeader
 	ld bc, BASE_DATA_SIZE
 	call CopyData
@@ -390,6 +408,12 @@ GetMonHeader::
 .done
 	ld a, [wCurSpecies]
 	ld [wMonHIndex], a
+	ld hl, wCurSpeciesHi
+	ld a, [hl]
+	ld [hl], 0 ; consumed
+	ld [wMonHIndexHi], a
+	pop af
+	ld [wPokedexNumHi], a
 	pop af
 	ld [wPokedexNum], a
 	pop hl

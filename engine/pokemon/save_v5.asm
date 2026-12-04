@@ -20,6 +20,14 @@ MigrateToV5::
 	ld [rRAMG], a
 	ld a, BANK(sGXBreedFlags)
 	ld [rRAMB], a
+; Lot 11.1: FinishMigration also runs for a v5 file (the v5 -> v6 step), and this routine is not meant for it: the bits are
+; never cleared, so a player who took the stone away from a Day Care Pokémon in 9.0 or 10.0 would get it back. Gated by the
+; file's own version byte (the commit has not run yet), as ConvertDayCare2Play is.
+	ld a, [sGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp 5
+	jr nc, .done
+	ASSERT BANK(sGXSaveVersion) == BANK(sGXBreedFlags)
 	ld a, [sGXBreedFlags]
 	ld b, a
 	bit BIT_BREED_EVERSTONE_SLOT1, b

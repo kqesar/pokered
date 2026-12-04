@@ -194,8 +194,8 @@ EndTrainerBattle::
 	ld b, FLAG_SET
 	call TrainerFlagAction ; flag trainer as fought
 	ld a, [wEnemyMonOrTrainerClass]
-	cp OPP_ID_OFFSET
-	jr nc, .skipRemoveSprite
+	and a ; a trainer (a class): the sprite stays; a Pokémon object (0): it goes
+	jr nz, .skipRemoveSprite
 	ld hl, wToggleableObjectList
 	ld de, $2
 	ld a, [wSpriteIndex]
@@ -224,15 +224,24 @@ TrainerWalkUpToPlayer_Bank0::
 
 ; sets opponent trainer class and party level based on the engaging trainer data
 InitBattleEnemyParameters::
-	ld a, [wEngagedTrainerClass]
-	ld [wCurOpponent], a
-	ld [wEnemyMonOrTrainerClass], a
-	cp OPP_ID_OFFSET
 	ld a, [wEngagedTrainerSet]
-	jr c, .noTrainer
+	ld b, a
+	ld a, [wEngagedTrainerClass]
+	bit BIT_OBJECT_MON, b
+	jr nz, .noTrainer
+	ld [wTrainerClass], a
+	ld [wEnemyMonOrTrainerClass], a
+	ld a, OPPONENT_TRAINER
+	ld [wCurOpponent], a ; species-lo ok: the marker, not a species
+	ld a, b
 	ld [wTrainerNo], a
 	jp EliteFourRematchTeam
-.noTrainer
+.noTrainer ; a Pokémon object: its species and its level (OBJECT_MON_FLAG masked)
+	ld [wCurOpponent], a ; species-lo ok (an object Pokemon is a Kanto species (object_event_mon holds one byte): wCurOpponentHi is 0)
+	xor a
+	ld [wEnemyMonOrTrainerClass], a
+	ld a, b
+	and OBJECT_MON_FLAG - 1
 	ld [wCurEnemyLevel], a
 	ret
 
@@ -378,13 +387,22 @@ TrainerEndBattleText::
 	call TextCommandProcessor
 	jp TextScriptEnd
 
-PlayTrainerMusic::
+; a = the class of the trainer who engaged the player; 0 (no class) for a Pokémon object, whose "class" byte is a species
+GetEngagedTrainerClass::
+	ld a, [wEngagedTrainerSet]
+	add a ; bit 7 (OBJECT_MON_FLAG) to the carry
 	ld a, [wEngagedTrainerClass]
-	cp OPP_RIVAL1
+	ret nc
+	xor a
+	ret
+
+PlayTrainerMusic::
+	call GetEngagedTrainerClass
+	cp RIVAL1
 	ret z
-	cp OPP_RIVAL2
+	cp RIVAL2
 	ret z
-	cp OPP_RIVAL3
+	cp RIVAL3
 	ret z
 	ld a, [wGymLeaderNo]
 	and a
@@ -396,7 +414,7 @@ PlayTrainerMusic::
 ;	ld a, 0 ; BANK(Music_MeetEvilTrainer)
 ;	ld [wAudioROMBank], a
 ;	ld [wAudioSavedROMBank], a
-	ld a, [wEngagedTrainerClass]
+	call GetEngagedTrainerClass
 	ld b, a
 	ld hl, EvilTrainerList
 .evilTrainerListLoop

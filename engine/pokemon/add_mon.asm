@@ -21,7 +21,7 @@ _AddPartyMon::
 	jr nc, .noCarry
 	inc d
 .noCarry
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (the list's low byte; the high byte is struct byte 26, written by the caller or kept by InitMonGXBytes)
 	ld [de], a ; write species of new mon in party list
 	inc de
 	ld a, $ff ; terminator
@@ -56,8 +56,7 @@ IF DEF(_DEBUG)
 	ld a, [wMonDataLocation]
 	and %01000000
 	jr z, .skipDebugNaming
-	ld a, [wCurPartySpecies]
-	ld [wPokedexNum], a
+	call CurPartyToNamedObject ; (GX 11.4: both bytes of the species)
 	call GetMonName ; puts pokemon name in wNameBuffer
 	ld hl, wPartyMonNicks
 	ldh a, [hNewPartyLength]
@@ -84,8 +83,7 @@ ENDC
 	ld e, l
 	ld d, h
 	push hl
-	ld a, [wCurPartySpecies]
-	ld [wCurSpecies], a
+	call CurPartyToCurSpecies
 	call GetMonHeader
 	ld hl, wMonHeader
 	ld a, [hli]
@@ -100,28 +98,21 @@ ENDC
 	jr nz, .next4
 
 ; If the mon is being added to the player's party, update the pokedex.
-	ld a, [wCurPartySpecies]
-	ld [wPokedexNum], a
+	call CurPartyToPokedexNum
 	push de
-	predef IndexToPokedex
+	predef IndexToPokedex ; the number, a word
 	pop de
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
 	ld b, FLAG_TEST
 	ld hl, wPokedexOwned
-	call FlagAction
+	call DexFlagActionNum
 	ld a, c ; whether the mon was already flagged as owned
 	ld [wUnusedAlreadyOwnedFlag], a
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
 	ld b, FLAG_SET
-	push bc
-	call FlagAction
-	pop bc
+	call DexFlagActionNum
 	ld hl, wPokedexSeen
-	call FlagAction
+	call DexFlagActionNum
+	xor a
+	ld [wPokedexNumHi], a ; the number's high byte (11.4 e: IndexToPokedex returns a word)
 
 	pop hl
 	push hl
@@ -190,7 +181,7 @@ ENDC
 	inc de
 	ld a, BASE_HAPPINESS ; GX: the catch rate byte is the happiness (batch 5)
 	ld [de], a
-	ld hl, wMonHMoves
+	ld hl, wMonHMoves ; move-lo ok (the base moves are below 256: wMovesHi is 0)
 	ld a, [hli]
 	inc de
 	push de
@@ -210,6 +201,7 @@ ENDC
 	dec de
 	xor a
 	ld [wLearningMovesFromDayCare], a
+	ld [wMovesHi], a ; GX 11.5: the base moves are below 256; WriteMonMoves adds the high bits of the learnset's, InitMonGXBytes stores them
 	predef WriteMonMoves
 	pop de
 	ld a, [wPlayerID]  ; set trainer ID to player ID
@@ -240,7 +232,7 @@ ENDC
 	dec b
 	jr nz, .writeEVsLoop
 	inc de
-	callfar WriteNewMonNature ; the nature byte (with the ability slot), item, ball and 0 (InitMonGXBytes, save v5; de is kept)
+	callfar WriteNewMonNature ; the nature byte (with the ability slot), item, ball and byte 26, the species' high byte (InitMonGXBytes, save v5; de is kept)
 	inc de
 	inc de
 	inc de ; the last reserved byte
@@ -274,25 +266,35 @@ LoadMovePPs:
 	call GetPredefRegisters
 	; fallthrough
 AddPartyMon_WriteMovePP:
+; hl = the four moves, de = the PP list - 1, wMovesHi = their high bits (GX 11.5: struct layout; the caller sets it)
 	ld b, NUM_MOVES
 .pploop
 	ld a, [hli]     ; read move ID
 	and a
 	jr z, .empty
-	dec a
 	push hl
 	push de
 	push bc
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	ld c, a
+	ld a, NUM_MOVES
+	sub b
+	call MoveHiMask
+	ld b, a
+	ld a, [wMovesHi]
+	and b
+	jr z, .noHighBit
+	ld a, 1
+.noHighBit
+	ld [wMoveArgHi], a
+	ld a, c
+	call MoveRowPointer
 	ld de, wMoveData
 	ld a, BANK(Moves)
 	call FarCopyData
 	pop bc
 	pop de
 	pop hl
-	ld a, [wMoveData + MOVE_PP]
+	ld a, [wMoveData + MOVE_PP] ; move-lo ok (the PP of the row MoveRowPointer found)
 .empty
 	inc de
 	ld [de], a
@@ -323,7 +325,7 @@ _AddEnemyMonToPlayerParty::
 	ld c, a
 	ld b, $0
 	add hl, bc
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (the list's low byte; the high byte is struct byte 26, written by the caller or kept by InitMonGXBytes)
 	ld [hli], a      ; add mon as last list entry
 	ld [hl], $ff     ; write new sentinel
 	ld hl, wPartyMons
@@ -372,23 +374,14 @@ _AddEnemyMonToPlayerParty::
 	call SkipFixedLengthTextEntries
 	ld bc, NAME_LENGTH
 	call CopyData    ; write new mon's nickname (from an enemy mon)
-	ld a, [wCurPartySpecies]
-	cp EGG + 1
-	jr nc, .noPokedexEntry ; GX: a glitch species past the egg would index past PokedexOrder
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	and a
-	jr z, .noPokedexEntry ; GX: an egg (B8.6) has no number: dec a would flag bit 255
-	dec a
-	ld c, a
-	ld b, FLAG_SET
+	call GetCurPartySpecies
+	call SpeciesToDex ; GX: carry only for a species with a number: not a glitch species past PokedexOrder, not an egg (B8.6: dec a would flag bit 255)
+	jr nc, .noPokedexEntry
+	ld b, FLAG_SET ; de = the number (11.4 e: 16 bits)
 	ld hl, wPokedexOwned
-	push bc
-	call FlagAction ; add to owned pokemon
-	pop bc
+	call DexFlagAction ; add to owned pokemon
 	ld hl, wPokedexSeen
-	call FlagAction ; add to seen pokemon
+	call DexFlagAction ; add to seen pokemon
 .noPokedexEntry
 	and a
 	ret                  ; return success
@@ -426,7 +419,7 @@ _MoveMon::
 	cp DAYCARE_TO_PARTY
 	ld a, [wDayCareMon]
 	jr z, .copySpecies
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (the list's low byte)
 .copySpecies
 	ld [hli], a          ; write new mon ID
 	ld [hl], $ff         ; write new sentinel
@@ -569,9 +562,8 @@ _MoveMon::
 	ld b, $1
 	call CalcStats
 	pop hl ; GX (B10.6c): the types of the species' header (loaded for CalcStats): a Pokémon stored by an older build
-	ld a, [wCurPartySpecies] ; comes back with the modern ones, as with the stats just computed (docs/types.md); an egg
-	dec a ; (the list says EGG) and a glitch species keep the types they have: the header is not theirs
-	cp NUM_POKEMON_INDEXES
+	call GetCurPartySpecies ; comes back with the modern ones, as with the stats just computed (docs/types.md); an egg
+	call SpeciesIsReal ; (the list says EGG) and a glitch species keep the types they have: the header is not theirs
 	jr nc, .done
 	ld bc, MON_TYPE1
 	add hl, bc

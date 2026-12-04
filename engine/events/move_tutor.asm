@@ -74,7 +74,9 @@ MoveTutorList:
 	; wCurItem = chosen move, hItemPrice = its price
 	ld a, [wCurItem]
 	ld [wMoveNum], a
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	xor a
+	ld [wMoveNumHi], a ; GX 11.5: the tutor teaches Kanto-id moves
 	call GetMoveName
 	call CopyToStringBuffer
 	ld hl, hItemPrice
@@ -190,8 +192,11 @@ MoveReminder::
 	pop af
 	jr c, .bye
 	ld a, [wCurItem]
+	call RemindEntryToMove ; GX 11.5: a = the low byte, wMoveArgHi = the high bit of the move the entry stands for
 	ld [wMoveNum], a
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, [wMoveArgHi]
+	ld [wMoveNumHi], a
 	call GetMoveName
 	call CopyToStringBuffer
 	predef LearnMove
@@ -210,7 +215,7 @@ MoveReminderBuildList:
 	ld [hli], a
 	ld [hl], $ff
 	ld a, [wWhichPokemon]
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the slots are addressed and the high bits read from byte 25 / wMovesHi)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	push hl
@@ -218,15 +223,27 @@ MoveReminderBuildList:
 	ld bc, NUM_MOVES
 	call CopyData
 	pop hl
+	push hl ; GX 11.5: wMovesHi = the high bits of the known moves; wMoveSpare = the high bit of the move that .addMove is handed;
+	        ; wMoveRemap + REMIND_NEW_MAX counts the entries of wMoveRemap (a move of 256 and above is listed as REMIND_NEW_FIRST + index)
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
+	xor a
+	ld [wMoveRemap + REMIND_NEW_MAX], a
+	ld [wMoveSpare], a
 	ld bc, MON_LEVEL - MON_MOVES
 	add hl, bc
 	ld a, [hl]
 	ld [wCurEnemyLevel], a ; free outside battles
 	; level-1 moves (base data)
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	call GetMonHeader
-	ld hl, wMonHMoves
+	ld hl, wMonHMoves ; move-lo ok (the base moves of a species are below 256 (wMoveSpare = 0))
 	ld b, NUM_MOVES
 .baseMoves
 	ld a, [hli]
@@ -236,12 +253,12 @@ MoveReminderBuildList:
 	jr nz, .baseMoves
 	; learnset: skip the evolutions, then (level, move) pairs sorted by level
 	ld a, [wCurPartySpecies]
-	dec a
-	ld c, a
-	ld b, 0
+	ld e, a
+	ld a, [wCurPartySpeciesHi]
+	ld d, a
 	ld hl, EvosMovesPointerTable
-	add hl, bc
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	ld e, a
@@ -263,6 +280,12 @@ MoveReminderBuildList:
 	and a
 	jr z, .done
 	ld b, a
+	rlca ; GX 11.5: bit 7 of the level byte is the high bit of the move
+	and 1
+	ld [wMoveSpare], a
+	ld a, b
+	and $7f
+	ld b, a
 	ld a, [wCurEnemyLevel]
 	cp b
 	jr c, .done
@@ -272,23 +295,32 @@ MoveReminderBuildList:
 	call .addMove
 	jr .learnset
 .done
+	xor a
+	ld [wMoveSpare], a
 	ld a, [wTutorMoveList]
 	and a
 	ret
 
-; adds move a to the list unless the mon knows it or it is already listed
+; adds move a (its high bit in wMoveSpare) to the list unless the mon knows it or it is already listed
 .addMove
 	push hl
 	push bc
 	ld c, a
-	ld hl, wMoves
+	ld hl, wMoves ; move-lo ok (wMovesHi is the list's high bits)
 	ld b, NUM_MOVES
 .knownLoop
 	ld a, [hli]
 	cp c
+	jr nz, .notKnown
+	call .knownHighBitMatches
 	jr z, .skip
+.notKnown
 	dec b
 	jr nz, .knownLoop
+	ld a, [wMoveSpare]
+	and a
+	call nz, .remapEntry ; a move of 256 and above is listed as an entry of wMoveRemap: c = the entry
+	jr c, .skip
 	ld hl, wTutorMoveList
 	ld a, [hli]
 	cp MAX_REMINDER_MOVES
@@ -313,22 +345,77 @@ MoveReminderBuildList:
 	pop hl
 	ret
 
+; z if the high bit of slot (NUM_MOVES - b) of wMovesHi is the one of wMoveSpare. Keeps bc.
+.knownHighBitMatches
+	push bc
+	ld a, NUM_MOVES
+	sub b
+	call MoveHiMask
+	ld b, a
+	ld a, [wMovesHi]
+	and b
+	jr z, .slotBitClear
+	ld a, 1
+.slotBitClear
+	ld b, a
+	ld a, [wMoveSpare]
+	cp b
+	pop bc
+	ret
+
+; c = the low byte of a move of 256 and above -> c = its entry REMIND_NEW_FIRST + index (the move is added to wMoveRemap if it
+; is not there yet); carry if the table is full (the move is not listed). Clobbers a, b, d, hl.
+.remapEntry
+	ld hl, wMoveRemap + REMIND_NEW_MAX
+	ld b, [hl] ; the count
+	ld hl, wMoveRemap
+	ld d, 0
+.findRemap
+	ld a, d
+	cp b
+	jr z, .addRemap
+	ld a, [hli]
+	cp c
+	jr z, .foundRemap
+	inc d
+	jr .findRemap
+.addRemap
+	ld a, b
+	cp REMIND_NEW_MAX
+	ccf
+	ret c
+	ld [hl], c
+	inc a
+	ld [wMoveRemap + REMIND_NEW_MAX], a
+.foundRemap
+	ld a, d
+	add REMIND_NEW_FIRST
+	ld c, a
+	and a
+	ret
+
 ; The deleter makes a mon forget any move, HMs included, as long as it keeps one.
 MoveDeleter::
 	call SaveScreenTilesToBuffer2
 	ld hl, MoveDeleterIntroText
 	call PrintText
 	call MoveTutorYesNo
-	jr nz, .bye
+	jp nz, .bye
 	ld hl, MoveTutorWhichMonText
 	call PrintText
 	ld a, NOEGG_PARTY_MENU ; GX: an egg learns nothing
 	call ChooseMonForMoveMenu
-	jr c, .bye
+	jp c, .bye
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMon1Moves
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
+	push hl ; GX 11.5: wMovesHi = the high bits of the four moves
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
 	ld de, wMoves
 	ld bc, NUM_MOVES
 	call CopyData
@@ -346,11 +433,14 @@ MoveDeleter::
 	jr c, .bye
 	push af ; slot
 	ld c, a
-	ld b, 0
 	ld hl, wMoves
-	add hl, bc
-	ld a, [hl]
-	ld [wNamedObjectIndex], a
+	ld a, [wMovesHi]
+	ld b, a
+	call GetMove9Bits ; GX 11.5: de = the move
+	ld a, e
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, d
+	ld [wMoveArgHi], a
 	call GetMoveName
 	call CopyToStringBuffer
 	call GetPartyMonName2
@@ -359,7 +449,7 @@ MoveDeleter::
 	call MoveTutorYesNo
 	jr nz, .cancel
 	ld a, [wWhichPokemon]
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the slots are addressed and the high bits read from byte 25 / wMovesHi)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	pop af
@@ -423,6 +513,41 @@ ChooseMoveFromMoveList:
 ; Removes move slot a (0-3) of the moves at hl, shifting the next moves and their
 ; PP (PP Ups included) up and clearing the last slot.
 DeleteMoveSlot:
+	push hl ; GX 11.5: the high bits (struct byte 25): the slots below a stay, the slots above shift down one, the last is cleared
+	push af
+	ld de, MON_BALL - MON_MOVES
+	add hl, de
+	ld b, a
+	ld a, 1 << MOVE_HI_SHIFT
+	inc b
+.maskLoop ; a = the bit of slot b - 1... built as ((1 << MOVE_HI_SHIFT) << slot) - (1 << MOVE_HI_SHIFT): the bits below the slot
+	dec b
+	jr z, .gotMask
+	add a
+	jr .maskLoop
+.gotMask
+	sub 1 << MOVE_HI_SHIFT
+	ld c, a ; c = the bits of the slots below
+	ld a, [hl]
+	and MOVE_HI_MASK
+	ld d, a
+	and c
+	ld b, a ; b = the kept bits
+	ld a, d
+	srl a
+	and MOVE_HI_MASK & $70 ; the upper bits one slot down (slot 3's bit leaves, a 0 comes in)
+	ld d, a
+	ld a, c
+	cpl
+	and d
+	or b
+	ld b, a
+	ld a, [hl]
+	and ~MOVE_HI_MASK
+	or b
+	ld [hl], a
+	pop af
+	pop hl
 	ld e, a
 	ld d, 0
 	add hl, de
@@ -435,7 +560,7 @@ DeleteMoveSlot:
 	ld a, [hld]
 	ld [hli], a
 	push hl
-	ld de, MON_PP - MON_MOVES
+	ld de, MON_PP - MON_MOVES ; move-lo ok (a PP offset)
 	add hl, de
 	ld a, [hld]
 	ld [hl], a
@@ -445,7 +570,7 @@ DeleteMoveSlot:
 .clearLast
 	xor a
 	ld [hl], a
-	ld de, MON_PP - MON_MOVES
+	ld de, MON_PP - MON_MOVES ; move-lo ok (a PP offset)
 	add hl, de
 	ld [hl], a
 	ret
@@ -493,17 +618,24 @@ CanLearnTutorMove:
 	ld bc, TUTOR_FLAGS_LENGTH
 	call AddNTimes
 	ld a, [wCurPartySpecies]
-	dec a
-	ld c, a
-	srl a
-	srl a
-	srl a
 	ld e, a
-	ld d, 0
+	ld a, [wCurPartySpeciesHi]
+	ld d, a
+	call SpeciesToSlot
+	dec de ; the bit: the slot - 1
+	ld a, e
+	and 7
+	ld c, a
+	srl d
+	rr e
+	srl d
+	rr e
+	srl d
+	rr e
 	add hl, de
 	ld b, [hl]
 	ld a, c
-	and 7
+	and a
 	jr z, .test
 .shift
 	srl b

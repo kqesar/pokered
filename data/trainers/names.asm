@@ -48,4 +48,5 @@ TrainerNames::
 	li "AGATHA"
 	li "PETER"
 	li "JESSIE JAMES"
+	li "JAUNE"
 	assert_list_length NUM_TRAINERS

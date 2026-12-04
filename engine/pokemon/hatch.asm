@@ -38,7 +38,7 @@ EggStep::
 	ret z
 	ld c, a
 	ld b, 0 ; 1 once an egg is due
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (EGG test of the list)
 	ld de, wPartyMon1Happiness
 .loop
 	ld a, [hli]
@@ -113,6 +113,8 @@ HatchEggs::
 	call HatchOne
 	jr .next
 .done
+	xor a
+	ld [wWholeScreenPaletteMonSpeciesHi], a ; (GX 11.4 g: 0 at rest, the Hall of Fame sets its own)
 	call GBPalWhiteOutWithDelay3
 	pop bc ; the walk / bike / surf state and the tile animations, back before the sprite reload that reads them
 	pop af
@@ -173,6 +175,8 @@ HatchOne:
 	predef AskName ; hl = the nickname slot; [wCurPartySpecies] = the species
 	pop af
 	ld [wWhichPokemon], a
+	ld a, [wCurPartySpeciesHi]
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	call HatchSetColors ; (the naming screen had its own colors)
 	ret
@@ -359,19 +363,19 @@ HatchReveal:
 	hlcoord 0, 0
 	lb bc, SCREEN_HEIGHT, SCREEN_WIDTH ; (the egg, and "Hein?" with its box)
 	call ClearScreenArea
-	ld a, [wCurPartySpecies]
-	ld [wCurSpecies], a
+	call CurPartyToCurSpecies ; GX 11.4: the species word
 	call GetMonHeader
 	hlcoord HATCH_MON_X, HATCH_MON_Y
 	call LoadFrontSpriteByMonIndex
+	ld a, [wCurPartySpeciesHi]
+	ld [wWholeScreenPaletteMonSpeciesHi], a ; (the colors of a species of 256 and above: 11.4 g)
 	ld a, [wCurPartySpecies]
 	call HatchSetColors
 	call NightFadeIn
 	call HatchFragments
 	call NightStopSparkles
 	call WaitForSoundToFinish
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry
 	jp WaitForSoundToFinish
 
 HatchHideCracks:
@@ -476,7 +480,7 @@ HatchFragmentSpeed:
 ; and a shiny hatchling's own colors. The egg's are on the night screen: its background is
 ; night blue, and the text box (rows 12-17) has the night palette in slot 1.
 HatchSetColors:
-	ld [wWholeScreenPaletteMonSpecies], a
+	ld [wWholeScreenPaletteMonSpecies], a ; species-lo ok (wWholeScreenPaletteMonSpeciesHi is set by the callers)
 	ld c, 0
 	ld b, SET_PAL_POKEMON_WHOLE_SCREEN
 	call RunPaletteCommand
@@ -490,7 +494,7 @@ HatchSetColors:
 	xor a
 	ldh [rWBK], a
 	call NightLoadSparklePalette
-	ld a, [wWholeScreenPaletteMonSpecies]
+	ld a, [wWholeScreenPaletteMonSpecies] ; species-lo ok (idem)
 	cp EGG
 	jr z, .night
 	callfar ApplyHatchShinyColors
@@ -527,24 +531,25 @@ HatchMakeMon:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	push hl ; the struct
-	ASSERT MON_SPECIES == 0
-	ld a, [hl]
-	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
-	ld [wNamedObjectIndex], a
-	ld [wPokedexNum], a
+	call GetStructSpecies16 ; GX 11.4: de = the species word, struct bytes 0 and 26
+	call SetCurPartySpecies
+	call CurPartyToNamedObject ; (the name and the Pokédex number, below: one byte pair)
 	ld a, [wWhichPokemon]
 	ld e, a
 	ld d, 0
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (the list entry (the struct holds the high byte))
 	add hl, de
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (the list's low byte (the struct holds the high one))
 	ld [hl], a
-	predef IndexToPokedex
+	predef IndexToPokedex ; the number, a word
+	ld b, FLAG_SET
 	ld hl, wPokedexOwned
-	call .setFlag
+	call DexFlagActionNum
 	ld hl, wPokedexSeen
-	call .setFlag
+	call DexFlagActionNum
+	xor a
+	ld [wPokedexNumHi], a ; (11.4 e: the number's high byte)
+	call CurPartyToCurSpecies
 	call GetMonHeader
 	pop hl
 	push hl
@@ -588,16 +593,9 @@ HatchMakeMon:
 	ld de, MON_HAPPINESS
 	add hl, de
 	ld [hl], EGG_HATCH_HAPPINESS
-	ld a, [wCurPartySpecies] ; (IndexToPokedex wrote the Pokédex number over wNamedObjectIndex)
-	ld [wNamedObjectIndex], a
+	call CurPartyToNamedObject ; (IndexToPokedex wrote the Pokédex number over wNamedObjectIndex)
 	call GetMonName ; (the default nickname, in wNameBuffer)
 	ret
-.setFlag
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
-	ld b, FLAG_SET
-	predef_jump FlagActionPredef
 
 HatchEggTiles:
 	INCBIN "gfx/hatch/egg_wobble.2bpp"

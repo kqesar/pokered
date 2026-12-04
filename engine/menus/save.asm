@@ -12,12 +12,35 @@ TryLoadSaveFile:
 	and GX_SAVE_VERSION_MASK
 	cp GX_SAVE_VERSION + 1
 	jr nc, .badsum ; GX: a file of a newer build (a future version) is refused like a damaged one (8.0 refuses a v5 file here)
+; GX (11.4): the PC items leave Main Data before anything else runs. They sit in W1's range, where the species high bytes
+; live now, and the routines below (RecalcPartyStats, UpgradeGXSave's conversions) look species up and write those bytes.
+; MigrateToV6 reads the file's own version byte, so it moves the items of a file older than v6 and nothing else.
+	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp GX_SAVE_VERSION
+	jr nc, .noPCMove ; (a v6 file has no PC items in Main Data)
+	call MigrateToV6
+	jr c, .badsum ; (the PC block could not be written: nothing was committed, the file stays as it was)
+.noPCMove
+; ... and the transient bytes are cleared before anything runs, not after: Main Data holds whatever they were when the file was saved
+; (a species high byte left by the menu that saved), and a lookup below would read it as a high byte (a migrated file has them all zeroed)
+	call ClearGXTransient
 	callfar UpgradeGXSave ; GX: an older save gets the current format (batch 5)
 	push af ; its carry: the save was migrated
 	callfar RecalcPartyStats ; GX (B10.6c): modern types and stats of the party, from the base data (docs/types.md)
 	call LoadGXExtData ; GX: the saved extension block becomes the play copy (batch 6)
 	pop af
-	call c, FinishMigration ; GX: the new version is written at once (docs/natures.md, docs/save-v5.md)
+	jr nc, .current
+	call FinishMigration ; GX: the new version is written at once (docs/natures.md, docs/save-v5.md, docs/save-v6-plan.md)
+	jr .loaded
+.current
+	call LoadGXPCItems ; GX (11.1): the saved PC list becomes the play copy, a bad block recovers from the play copy
+.loaded
+	call LoadGXJohto ; GX (11.6): the Johto block, for a v6 file and for one that was just migrated (idempotent: an absent or ill-formed block is built)
+	callfar MigrateMachinesToBits ; GX (11.5): the machines of the bag and the PC box become bits (idempotent, no version gate)
+; GX (11.1, review C2): the transient bytes of W1's range once more, after the migration (what its steps left; they were cleared
+; after MigrateToV6 had copied the PC items out of them, and before the first species lookup: 11.4)
+	call ClearGXTransient
 	ld a, $2 ; good checksum
 	jr .done
 .badsum
@@ -238,9 +261,9 @@ SaveMenu:
 	call SaveTheGame_YesOrNo
 	and a   ;|0 = Yes|1 = No|
 	ret nz
-	ld a, [wSaveFileStatus]
-	dec a
-	jr z, .save
+; GX (11.1, review M1): the file is always looked at, also when the load said "no file" (status 1): a v5 file that MigrateToV6 could not
+; convert is intact (status 1, "destroyed" text), and a NEW GAME must ask before it overwrites it like any other older file.
+; CheckPreviousSaveFile says "save" (z) for no file and for a damaged one, as the status did.
 	call CheckPreviousSaveFile
 	jr z, .save
 	ld hl, OlderFileWillBeErasedText
@@ -362,6 +385,9 @@ SavePartyAndDexData:
 ; Version 5 (docs/save-v5.md): MigrateToV5 gives the Day Care Pokémon their Everstone (slot 1 in WRAM, slot 2 in
 ; the play copy); the version byte, in the main data, is still written last: a cut before it leaves a v4 file
 ; that migrates again to the same bytes.
+; Version 6 (docs/save-v6-plan.md): the PC items moved earlier, MigrateToV6 runs in TryLoadSaveFile before UpgradeGXSave (11.4);
+; here the version byte, still in the main data, is written last as the commit. No carry: a block that cannot be written
+; was refused by MigrateToV6, before anything of the file was touched.
 FinishMigration:
 	callfar ConvertDayCare2Play
 	gxhook HOOK_MIGRATE_TO_V5 ; MigrateToV5 (save_v5.asm), after LoadGXExtData: the Everstone bits are in the block
@@ -369,15 +395,107 @@ FinishMigration:
 	ld [wSaveFileStatus], a
 	call SavePartyAndDexData
 	call SaveGXExtData
-	jp SaveMainData ; (it copies the current box too: SaveCurrentBoxData would write the same)
+	call SaveMainData ; (it copies the current box too: SaveCurrentBoxData would write the same) the commit
+	and a ; no carry
+	ret
+
+; Save version 6, W1 and W4 (Lot 11.1, docs/save-v6-plan.md "The migration rule"), the step of TryLoadSaveFile (since 11.4, before
+; UpgradeGXSave; it was the first step of FinishMigration) for a file of any
+; older version (the PC items are in WRAM, in Main Data, in every one of them). It is the only part of v5 -> v6 that is not
+; idempotent as such, so it is gated by the file's own version byte (sGXSaveVersion, the commit has not run yet) and it only
+; reads the old copy until the last instruction:
+; 1. the list at wGXV6Transient (the old wNumBoxItems and wBoxItems, intact because nothing before this step writes the range:
+;    the clear comes right after it) is checked; a list that is not well formed (no writer produces one) is migrated as an empty PC;
+; 2. the PC block: play copy, saved copy, checksum, then both read back and compared with the source, byte for byte;
+; 3. only then the 102 bytes of the range and wJohtoBadges (the Kanto badges that the 8 gym scripts used to keep there
+;    twice: wObtainedBadges holds them) are zeroed in WRAM. The caller writes the main data last, with the version byte 6.
+; 4. the two Johto format bytes (play and saved copy) are zeroed, so a stale block of the cartridge tail (see review M1) is not adopted by LoadGXJohto.
+; A cut before the commit leaves a v5 file (its PC items still in Main Data) and a block that the next load rebuilds.
+; Returns carry, nothing zeroed, if the read-back differs (cartridge RAM that does not hold a write): the file stays as it was.
+MigrateToV6:
+	call SelectGXExtSRAM
+	ld a, [sGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp 6
+	jr nc, .done ; (no carry) a file that is already v6: nothing to move
+	ld hl, wGXV6Transient
+	call IsPCItemsListOk
+	jr z, .write
+	ld hl, wGXV6Transient ; ill formed (no writer produces one): its leading valid entries are kept (review M2)
+	call SalvagePCItemsList
+.write
+	ld hl, wGXV6Transient
+	ld de, sGXPCItems
+	ld bc, GX_PC_ITEMS_SIZE
+	call CopyData
+	ld hl, wGXV6Transient
+	ld de, sGXPCItemsSaved
+	ld bc, GX_PC_ITEMS_SIZE
+	call CopyData
+	ld hl, sGXPCItemsSaved
+	ld bc, GX_PC_ITEMS_SIZE
+	call CalcCheckSum
+.sealSaved ; (a cut before this store: a saved copy whose checksum is not yet right, the file is still v5)
+	ld [sGXPCItemsChecksum], a
+	ld hl, wGXV6Transient
+	ld de, sGXPCItems
+	ld c, GX_PC_ITEMS_SIZE
+	call .compare
+	jr nz, .failed
+	ld hl, wGXV6Transient
+	ld de, sGXPCItemsSaved
+	ld c, GX_PC_ITEMS_SIZE
+	call .compare
+	jr nz, .failed
+	ld hl, sGXPCItemsSaved
+	ld bc, GX_PC_ITEMS_SIZE
+	call CalcCheckSum
+	ld hl, sGXPCItemsChecksum
+	cp [hl]
+	jr nz, .failed
+	ld hl, wGXV6Transient
+	ld bc, GX_PC_ITEMS_SIZE
+	xor a
+	call FillMemory
+	xor a
+	ld [wJohtoBadges], a ; W4: the Kanto badges are in wObtainedBadges, the byte is the Johto badges' from now on
+	ld [sGXJohtoSaved], a ; (11.6, review M1) a v5 file owns no Johto block: what the cartridge tail holds (the block of an older game that 10.0 left alone)
+	ld [sGXJohto], a ; is not this game's, so both format bytes are 0 and the LoadGXJohto that follows makes a new block. Still idempotent: a cut before the commit leaves a v5 file
+.done
+	call CloseGXExtSRAM ; (xor a, no carry)
+	and a
+	ret
+.failed
+	call CloseGXExtSRAM
+	scf
+	ret
+; c bytes at hl and de: z if equal
+.compare
+	ld a, [de]
+	inc de
+	cp [hl]
+	ret nz
+	inc hl
+	dec c
+	jr nz, .compare
+	ret ; z (the last cp matched)
 
 SaveGameData::
 	ld a, $2
 	ld [wSaveFileStatus], a
 	call SaveMainData
+; GX (11.1, review I2; 11.6, review M2): the two blocks that pair with the main data (the bag and the PC list, the event flags and the Johto scenes)
+; are invalidated right after it, so that the window in which a cut leaves the new main data with an old block is a few dozen cycles (about 25 us)
+; and not the copies of the current box, the party and the GX block (about 50 ms). The Johto block's saved copy goes first (one store: its format
+; byte 0, a cut after it recovers the play copy), the PC block's saved copy is invalidated by its own first store; the copies and the checksums
+; follow in SaveGXPCItems and SaveGXJohto (a cut anywhere in them recovers the play copy, a cut inside SaveGXPCItems no longer pairs the new flags with the old
+; scenes). docs/save-v6-plan.md "Save order".
+	call InvalidateGXJohtoSaved
+	call SaveGXPCItems
+	call SaveGXJohto
 	call SaveCurrentBoxData
 	call SavePartyAndDexData
-	; fallthrough: GX, the extension block last, after the party it trades Pokemon with (a
+	jp SaveGXExtData ; GX, the extension block after the party it trades Pokemon with (a
 	; power cut before it leaves the old party with the old block, docs/breeding.md "Limits")
 
 ; GX extension block (batch 6, docs/breeding.md "Save v3"). Each routine enables SRAM and
@@ -389,6 +507,18 @@ SaveGXExtData::
 	ld hl, sGXExtPlay
 	ld de, sGXExtSaved
 	ld bc, GX_EXT_SIZE
+	call CopyData
+	jr SealGXExtSaved
+
+; (GX 11.4 e) The Pokédex flags of the second range, play copy -> saved copy, then the block's checksum: the Cable Club's partial save after a
+; trade (SavePartyAndDexData saves the first range and the party) keeps them too, so a reset does not lose the entry of the Pokémon received
+; (or of its evolution). Called with farcall (clobbers a, b, c, hl).
+SaveGXDexExt::
+	call SelectGXExtSRAM
+	ASSERT sGXDexSeenExt == sGXDexOwnedExt + DEX_EXT_BYTES, "the two dex arrays are contiguous"
+	ld hl, sGXDexOwnedExt
+	ld de, sGXDexOwnedExt + (sGXExtSaved - sGXExtPlay)
+	ld bc, 2 * DEX_EXT_BYTES
 	call CopyData
 	jr SealGXExtSaved
 
@@ -434,6 +564,8 @@ ClearGXExtPlay::
 	ld bc, GX_EXT_SIZE
 	xor a
 	call FillMemory
+	call EmptyGXPCItemsPlay ; (11.1) and the PC list of a previous game: a New Game starts with an empty PC
+	call EmptyGXJohtoPlay ; (11.6) and its Johto block: a new one (format byte, zeros), as the plan says a new file holds
 	; fallthrough
 
 CloseGXExtSRAM:
@@ -447,6 +579,203 @@ SelectGXExtSRAM:
 	ld a, BANK(sGXExtPlay)
 	ld [rRAMB], a
 	ret
+	ASSERT BANK(sGXPCItems) == BANK(sGXExtPlay) && BANK(sGXJohto) == BANK(sGXExtPlay), "the PC and Johto blocks are in the GX block's SRAM bank (SelectGXExtSRAM opens all)"
+
+; PC items block (save v6, Lot 11.1; sram.asm, docs/save-v6-plan.md). Play copy -> saved copy, then its checksum.
+; The saved copy is ill formed (a count above PC_ITEM_CAPACITY) while it is written, and its real count goes in last: a cut inside
+; the copy leaves a block that LoadGXPCItems rejects, so the play copy (the newer list) is kept, instead of a half old, half new list.
+SaveGXPCItems::
+	call SelectGXExtSRAM
+	ld a, $ff
+	ld [sGXPCItemsSaved], a
+	ld hl, sGXPCItems + 1
+	ld de, sGXPCItemsSaved + 1
+	ld bc, GX_PC_ITEMS_SIZE - 1
+	call CopyData
+	ld a, [sGXPCItems]
+	ld [sGXPCItemsSaved], a
+	; fallthrough
+
+SealGXPCItemsSaved:
+	ld hl, sGXPCItemsSaved
+	ld bc, GX_PC_ITEMS_SIZE
+	call CalcCheckSum
+	ld [sGXPCItemsChecksum], a
+	jr CloseGXExtSRAM
+
+; After a load of a file that is already v6 (a migrated one writes both copies itself, MigrateToV6). The saved copy becomes
+; the play copy when it is sound (a well formed list and its checksum right), so a reset without saving brings back the last
+; saved list. Otherwise (review I4) a power cut may have interrupted the save of the saved copy: the play copy is the newer
+; list and is intact, so it is kept when it is well formed, copied to the saved copy and sealed. Only when both are ill formed
+; (cartridge RAM never written, $ff, or damaged) is the PC emptied. A bad checksum alone never empties it, and a good one
+; never makes an ill-formed list valid (256 bytes of $ff have a right checksum: the count and the $ff terminator decide).
+LoadGXPCItems::
+	call SelectGXExtSRAM
+	ld hl, sGXPCItemsSaved
+	call IsPCItemsListOk
+	jr nz, .keepPlay
+	ld hl, sGXPCItemsSaved
+	ld bc, GX_PC_ITEMS_SIZE
+	call CalcCheckSum
+	ld hl, sGXPCItemsChecksum
+	cp [hl]
+	jr nz, .keepPlay
+	ld hl, sGXPCItemsSaved
+	ld de, sGXPCItems
+	ld bc, GX_PC_ITEMS_SIZE
+	call CopyData
+	jr CloseGXExtSRAM
+.keepPlay
+	ld hl, sGXPCItems
+	call IsPCItemsListOk
+	jr z, SaveGXPCItems ; the play copy becomes the saved copy
+	ld hl, sGXPCItems ; ill formed too: its leading valid entries are kept, none at all gives the empty list (review M2)
+	call SalvagePCItemsList
+	jr SaveGXPCItems
+
+; hl = a PC list. Z if it is well formed: its count is at most PC_ITEM_CAPACITY and the byte at 1 + 2 * count is $ff.
+; Clobbers a, bc, hl.
+IsPCItemsListOk::
+	ld a, [hli]
+	cp PC_ITEM_CAPACITY + 1
+	jr nc, .bad
+	add a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	inc a ; $ff -> 0: z
+	ret
+.bad
+	or 1 ; nz
+	ret
+
+; hl = a PC list (GX_PC_ITEMS_SIZE bytes) that is not well formed: its leading valid entries are kept (an item id that is neither 0
+; nor $ff and a quantity from 1 to 99, at most PC_ITEM_CAPACITY of them), the count is set to them, the terminator follows and the
+; rest is zeroed. A list that starts with an invalid entry (cartridge RAM never written, $ff) becomes the empty list.
+; Clobbers a, bc, de, hl.
+SalvagePCItemsList::
+	ld d, h
+	ld e, l
+	inc hl
+	ld b, 0 ; entries kept
+.scan
+	ld a, b
+	cp PC_ITEM_CAPACITY
+	jr nc, .done
+	ld a, [hli] ; item
+	and a
+	jr z, .done
+	inc a ; $ff
+	jr z, .done
+	ld a, [hli] ; quantity
+	and a
+	jr z, .done
+	cp 100
+	jr nc, .done
+	inc b
+	jr .scan
+.done
+	ld h, d
+	ld l, e
+	ld [hl], b ; the count
+	ld a, b
+	add a
+	ld c, a ; 2 * entries
+	ld b, 0
+	inc hl
+	add hl, bc ; the terminator's place
+	ld [hl], $ff
+	inc hl
+	ld a, GX_PC_ITEMS_SIZE - 2
+	sub c ; bytes left after the terminator
+	ret z
+	ld c, a
+	xor a
+	jp FillMemory
+
+; The play copy emptied: count 0, terminator $ff, the rest 0. SRAM open with the save bank selected.
+EmptyGXPCItemsPlay::
+	ld hl, sGXPCItems
+	ld bc, GX_PC_ITEMS_SIZE
+	xor a
+	call FillMemory
+	ld a, $ff
+	ld [sGXPCItems + 1], a
+	ret
+
+; SaveGameData, right after the main data: the saved Johto copy is ill formed (format byte 0) until SaveGXJohto has copied and sealed it. SRAM is
+; opened and closed here (the save bank, clobbers a).
+InvalidateGXJohtoSaved::
+	call SelectGXExtSRAM
+	xor a
+	ld [sGXJohtoSaved], a
+	jp CloseGXExtSRAM
+
+; The Johto block (save v6, Lot 11.6, docs/save-v6-plan.md). Play copy -> saved copy, then its checksum. The saved copy's format byte is 0 (ill formed)
+; while the other 255 are copied and goes in last, so a cut inside the copy leaves a block that LoadGXJohto rejects and the play copy (the newer
+; one) is recovered, instead of a half old, half new block. A cut between the format byte and the checksum leaves a good block with a stale sum: the
+; play copy is the same bytes, so the recovery gives the same block.
+SaveGXJohto::
+	call SelectGXExtSRAM
+	xor a
+	ld [sGXJohtoSaved], a
+	ld hl, sGXJohto + 1
+	ld de, sGXJohtoSaved + 1
+	ld bc, GX_JOHTO_SIZE - 1
+	call CopyData
+	ld a, [sGXJohto]
+	ld [sGXJohtoSaved], a
+	ld hl, sGXJohtoSaved
+	ld bc, GX_JOHTO_SIZE
+	call CalcCheckSum
+	ld [sGXJohtoChecksum], a
+	jp CloseGXExtSRAM
+
+; After a load, whatever the version (idempotent, no version gate: a v5 file just migrated has no block, a v6 file of an 11.x build before this step
+; has none either). The saved copy becomes the play copy when it is sound (format byte and checksum), so a reset without saving brings back the last
+; saved block. Otherwise (review I4) a power cut may have interrupted the save of the saved copy, the play copy is the newer block: it is kept when its
+; format byte is right, copied to the saved copy and sealed. Only when both are ill formed (cartridge RAM never written: $00 or $ff, or damaged) a
+; new block is made: format byte, zeros. A bad checksum alone never empties the block, and 256 x $ff, whose checksum is right, is not a block.
+LoadGXJohto::
+	call SelectGXExtSRAM
+	ld a, [sGXJohtoSaved]
+	cp GX_JOHTO_FORMAT
+	jr nz, .keepPlay
+	ld hl, sGXJohtoSaved
+	ld bc, GX_JOHTO_SIZE
+	call CalcCheckSum
+	ld hl, sGXJohtoChecksum
+	cp [hl]
+	jr nz, .keepPlay
+	ld hl, sGXJohtoSaved
+	ld de, sGXJohto
+	ld bc, GX_JOHTO_SIZE
+	call CopyData
+	jp CloseGXExtSRAM
+.keepPlay
+	ld a, [sGXJohto]
+	cp GX_JOHTO_FORMAT
+	jr z, SaveGXJohto ; the play copy becomes the saved copy
+	call EmptyGXJohtoPlay
+	jr SaveGXJohto
+
+; The play copy of a new block: the format byte, zeros after it. SRAM open with the save bank selected.
+EmptyGXJohtoPlay::
+	ld hl, sGXJohto
+	ld bc, GX_JOHTO_SIZE
+	xor a
+	call FillMemory
+	ld a, GX_JOHTO_FORMAT
+	ld [sGXJohto], a
+	ret
+
+; WRAM, after a load and after the migration: the bytes of W1's range that no save is meant to carry.
+ClearGXTransient::
+	ld hl, wGXV6Transient
+	ld bc, GX_PC_TRANSIENT_SIZE
+	xor a
+	jp FillMemory
 
 CalcCheckSum:
 ;Check Sum (result[1 byte] is complemented)

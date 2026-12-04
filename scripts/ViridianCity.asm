@@ -76,8 +76,8 @@ ViridianCityOldManStartCatchTrainingScript:
 	ld [wBattleType], a
 	ld a, 5
 	ld [wCurEnemyLevel], a
-	ld a, WEEDLE
-	ld [wCurOpponent], a
+	ld a, WEEDLE ; species-lo ok (a Kanto static: wCurOpponentHi is 0 at rest)
+	ld [wCurOpponent], a ; species-lo ok (a Kanto static: wCurOpponentHi is 0 at rest)
 	ld a, SCRIPT_VIRIDIANCITY_OLD_MAN_END_CATCH_TRAINING
 	ld [wViridianCityCurScript], a
 	ret
@@ -206,6 +206,13 @@ ViridianCityGirlText:
 	jr .text_script_end
 .got_pokedex
 	ld hl, .WhenIGoShopText
+; GX 11.x: after the League, until Yellow has told her secret, the rumour of the boy in the forest (docs/yellow.md)
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr z, .print
+	CheckEvent EVENT_YELLOW_REVEALED
+	jr nz, .print
+	ld hl, .YellowRumourText
+.print
 	call PrintText
 .text_script_end
 	jp TextScriptEnd
@@ -216,6 +223,10 @@ ViridianCityGirlText:
 
 .WhenIGoShopText:
 	text_far _ViridianCityGirlWhenIGoShopText
+	text_end
+
+.YellowRumourText:
+	text_far _YellowRumourCityText
 	text_end
 
 ViridianCityOldManSleepyText:

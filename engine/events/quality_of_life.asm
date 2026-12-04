@@ -13,7 +13,7 @@ RepelWoreOffPrompt::
 	jr z, .woreOff
 	ld a, [wLastRepelUsed]
 	ld [wCurItem], a
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	call GetItemName
 	call CopyToStringBuffer
 	ld hl, .UseAnotherText
@@ -90,13 +90,10 @@ DaycareLearnAndEvolve::
 	ld a, [hl]
 	ld [wCurEnemyLevel], a ; new level
 ; learnset: skip the evolutions, then (level, move) pairs sorted by level
-	ld a, [wCurPartySpecies]
-	dec a
-	ld c, a
-	ld b, 0
+	call GetCurPartySpecies ; GX 11.4: the species word
 	ld hl, EvosMovesPointerTable
-	add hl, bc
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	ld e, a
@@ -149,21 +146,20 @@ DaycareLearnAndEvolve::
 ; c = move: LearnMove unless the mon knows it already
 .learnIfNew
 	ld a, [wWhichPokemon]
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (StructKnowsMove9 reads the high bits)
 	push bc
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	pop bc
-	ld b, NUM_MOVES
-.knownLoop
-	ld a, [hli]
-	cp c
-	ret z
-	dec b
-	jr nz, .knownLoop
+	ld e, c ; GX 11.5: the move c is below 256
+	ld d, 0
+	call StructKnowsMove9
+	ret c
 	ld a, c
 	ld [wMoveNum], a
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	xor a
+	ld [wMoveNumHi], a
 	call GetMoveName
 	call CopyToStringBuffer
 	predef_jump LearnMove

@@ -4,10 +4,12 @@
 ; HOOK_GX_SCRIPT_TALK (DisplayTextID): hl = the address of the text of the object the player talks to. A script entry
 ; for (map, hTextID) runs it and gives back an empty text; anything else leaves hl alone.
 GXScriptTalkHook:
-	ld a, [wCurRegion]
+	call GXRegion
+	cp REGION_JOHTO
+	jp z, GXTalkRegion1
 	and a
-	ret nz ; the debug tables are Kanto map ids: region 1 reuses them (NEW_BARK_TOWN is $00 like PALLET_TOWN)
-	ld a, [wCurMap]
+	ret nz ; the debug tables are Kanto map ids: another region reuses them (NEW_BARK_TOWN is $00 like PALLET_TOWN)
+	ld a, [wCurMap] ; region: aware, wCurRegion is tested above
 	ld b, a
 	ld a, [wSpriteIndex]
 	ld c, a
@@ -30,6 +32,21 @@ GXScriptTalkHook:
 	ld h, d
 	ld l, e
 	pop de ; the text address is not needed: the object's script replaces it
+	jr GXTalkRun
+.skip
+	inc hl
+.skip2
+	inc hl
+	inc hl
+	inc hl
+	jr .loop
+.none
+	pop hl
+	ret
+
+; a = bank, hl = script, c = the object: runs the first slice inside DisplayTextID, which has drawn the box already and closes
+; it when this returns an empty text
+GXTalkRun:
 	call GXScriptBegin ; clears the talked-to sprite: set after it
 	ld a, c
 	ld [wGXScriptTalked], a
@@ -41,20 +58,58 @@ GXScriptTalkHook:
 	res GXS_TEXT, [hl] ; a script that goes on after the talk (a walk, a battle) is no longer in it
 	res GXS_TALK, [hl]
 	res GXS_CLOSE, [hl]
+GXTalkEmpty:
 	ld a, 1
 	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
 	ld hl, TextScriptEndingText
 	ret
-.skip
-	inc hl
-.skip2
-	inc hl
-	inc hl
-	inc hl
-	jr .loop
-.none
-	pop hl
-	ret
+
+; Region 1: the object the player talks to (wSpriteIndex = its number, 1-15) is in the events block: a script object runs its
+; script, an item ball the standard item-ball script, a trainer the standard trainer talk. An object with no script says nothing.
+GXTalkRegion1:
+	ld a, [wCurMapTextPtr + 1]
+	cp $40
+	ret c ; a predef text (PrintPredefTextID swapped the field for its table, in ROM0): not an object
+	ld a, [wSpriteIndex]
+	ldh [hLoadSpriteTemp1], a
+	call GXExtCopy
+	ldh a, [hLoadSpriteTemp1]
+	ld c, a
+	ld a, [wNameBuffer + 4]
+	and $0f
+	cp OBJECTTYPE_TRAINER
+	jr z, .trainer
+	cp OBJECTTYPE_ITEMBALL
+	jr z, .item
+	call GXMapBank
+	ld d, a
+	ldh a, [hLoadSpriteTemp1] ; (GXMapBank clobbered bc)
+	ld c, a
+	ld a, [wNameBuffer]
+	ld l, a
+	ld a, [wNameBuffer + 1]
+	ld h, a
+	or l
+	jr z, GXTalkEmpty
+	ld a, d
+	jr GXTalkRun
+.item
+	ld hl, GXStdItemBall
+	ld a, BANK(GXStdItemBall)
+	jr .data
+.trainer
+	ld hl, wGXScriptFlags2
+	res GXS2_BATTLED, [hl] ; Crystal's LoadTrainer_continue: this talk has not just fought
+	ld hl, GXStdTalkToTrainer
+	ld a, BANK(GXStdTalkToTrainer)
+.data ; the script reads the data (the trainer header, the item and quantity) at the extension's pointer
+	ld d, a
+	ld a, [wNameBuffer]
+	ld [wGXScriptTrainerHdr], a
+	ld a, [wNameBuffer + 1]
+	ld [wGXScriptTrainerHdr + 1], a
+	ld a, d
+	jr GXTalkRun
 
 ; map, text id (the sprite index of an NPC, or the id of a sign), script
 MACRO debug_object
@@ -80,10 +135,12 @@ GXScriptCoordEvents:
 	ld a, [wWalkCounter]
 	and a
 	ret nz ; mid-step
-	ld a, [wCurRegion]
+	call GXRegion
+	cp REGION_JOHTO
+	jp z, GXR1Events
 	and a
 	ret nz ; the debug table is Kanto's
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, wCurRegion is tested above
 	ld b, a
 	ld a, [wYCoord]
 	ld d, a
@@ -157,3 +214,5 @@ GXDebugCoordEvents:
 	debug_coord_event PALLET_TOWN, SCENE_ELMSLAB_MEET_ELM,       12,  9, ElmsLabWalkUpToElmScript
 	db -1
 
+
+INCLUDE "engine/gx/johto_events_tick.asm"

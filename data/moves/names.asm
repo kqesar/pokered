@@ -200,3 +200,4 @@ MoveNames::
 	li "CHUTE NEIGE"
 	li "ATTRACTION"
 	assert_list_length NUM_ATTACKS
+

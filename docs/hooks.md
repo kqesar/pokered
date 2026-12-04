@@ -19,7 +19,9 @@ never touches ROM0.
 | `GXHookDispatch` | `home/gx_hook.asm`, section `"GX Hook Dispatch"` (floating ROM0) | 66 bytes |
 | `GXHookTable`, 3 bytes per id (bank, address), `GXHookNone` | `engine/gx/hooks.asm`, section `"GX Hooks"` (floating ROMX) | 3 x (last id + 1) + 1 |
 | Hook ids and the step blocks | `constants/gx_hook_constants.asm` | - |
+| P1 block `$48-$4f`: three stubs of HOME code moved to ROMX (`UnpackSprite`, `DisplayChooseQuantityMenu`, `PrintListMenuEntries`) | `home/uncompress.asm`, `home/list_menu.asm`, [home-budget.md](home-budget.md) | 3 bytes per stub |
 | `gxhook` (site) and `hook_target` (table) macros | `macros/gx_hook.asm` | 2 bytes per site |
+| Johto events hooks (12.3, debug only): `HOOK_GX_MAP_LOADED`, `_TILES`, `_CONNECTION`, `_HIDDEN`, `_BGEVENT` (ids after `HOOK_GX_SCRIPT_TALK` in the `$f8` block) | `engine/gx/johto_events.asm`, [script-vm.md](script-vm.md#lot-123-the-full-vm-and-the-events-of-a-johto-map-as-built) | 2 bytes per site |
 | Debug-only test hooks | `engine/gx/hook_tests.asm` (banks `$7c`-`$7e`), `GXHookTestSite0` (ROM0) | debug build only |
 
 ## How it works
@@ -156,7 +158,7 @@ merge without a conflict:
 | `$b8`-`$bf` | B9.12 (no hook site, ids reserved) |
 | `$c0`-`$cf` | B9.13 weather (`HOOK_WEATHER_*`, `$c0`-`$ca`) |
 | `$d0`-`$df` | B9.14 abilities IV |
-| `$e0`-`$ef` | B10 Johto (`HOOK_SAVED_MAP_STASH`, `HOOK_SAVED_MAP_PLACE`: CONTINUE, see below) |
+| `$e0`-`$ef` | B10 Johto (`HOOK_SAVED_MAP_STASH`, `HOOK_SAVED_MAP_PLACE`: CONTINUE, see below; `$e2`-`$e6` the debug region hooks of 10.5b; `$e9`-`$ee` the T1 renderer of 12.2, [t1-renderer.md](t1-renderer.md)) |
 | `$f0`-`$ff` | debug-build tests |
 
 A block that overflows into the next one does not assemble, because `const_next` cannot go backwards. Move the next
@@ -205,6 +207,9 @@ without error, and the two sections moved to banks `$3a` and `$21`. The real lim
 Every bank that Batch 9 hooks has 16 or more bytes of room, except the Battle Core, which B9.2 handles. The
 dispatcher's ROM0 cost is the only fixed cost. ROM0 goes from 376 free bytes to 307 in the release build: 69 bytes,
 the vector and the dispatcher.
+
+**Lot 11.2:** `BossNatures` and `boss_items.asm` no longer exist; `FindBossNature` (still `HOOK_FIND_BOSS_NATURE`) returns the nature that
+`ReadTrainer` staged in `wTrainerMonNature` ([trainers.md](trainers.md)). The paragraph below is the B9.1 history.
 
 What moved anyway:
 - **`FindBossNature` and `BossNatures`** left `"Natures"` for a new floating section, `"Boss Data"`
@@ -282,6 +287,12 @@ One line per hook id. Each step adds its own lines.
 | `$db` | `HOOK_SPECIES_WEIGHT` | `GetSpeciesWeight` (bank `$10`) | thunk for `"Abilities IV"` | `b` = species, `c` = Mega form: `hl` = weight in 0.1 kg; keeps `bc` |
 | `$dc` | `HOOK_STATUS_TYPE_IMMUNE` | `ModernStatusTypeImmune` (Battle Core) | `ParalyzeEffect_` (`paralyze.asm`, another bank) | `a` = `1 << PSN` or `1 << PAR`: carry = MODERN rules and the target (the side that is not `hWhoseTurn`) is Steel / Electric; keeps all but `a` |
 | `$e0` | `HOOK_SAVED_MAP_STASH` | `SavedMapStash` (`"Saved Map"`) | `LoadMapHeader`, where a map loaded from a save used to return | `b` = the tileset byte (bit 7: from a save): an unknown map, or a map without warps whose size changed or whose saved cell is outside it, goes to warp 1 of the last blackout town; keeps the saved size, header and NPCs aside; clobbers all |
+| `$e9` | `HOOK_T1_MAPVIEW` | `JohtoT1MapView` (`"Johto T1"`) | `LoadCurrentMapView`, `.copyToVisibleAreaBuffer` | `hl` = the view: a Crystal-format map copies it itself (bank bit stripped, attributes to WRAM bank 2), carry; else no carry; clobbers all |
+| `$ea` | `HOOK_T1_ROW` | `JohtoT1RowAttr` | `CopyToRedrawRowOrColumnSrcTiles`, end | the exposed row's attributes; keeps all |
+| `$eb` | `HOOK_T1_COLUMN` | `JohtoT1ColumnAttr` | `ScheduleColumnRedrawHelper`, end | the exposed column's attributes; keeps all |
+| `$ec` | `HOOK_T1_TILES` | `JohtoT1Tiles` | `LoadTilesetTilePatternData`, end (LCD off) | the VRAM bank 1 half and the roof of a Crystal-format tileset; keeps all |
+| `$ed` | `HOOK_T1_SCREEN` | `JohtoT1ScreenAttr` | `CopyScreenTileBufferToVRAM`, start | the screen's attributes (text cells included) precomputed outside VBlank; keeps all |
+| `$ee` | `HOOK_T1_RELOAD` | `JohtoT1Reload` | `CheckMapConnections` `.loadNewMap`, after `LoadTileBlockMap` | a connection of a Crystal-format map reloads the tiles (new tileset) or redraws the view; clobbers all |
 | `$e1` | `HOOK_SAVED_MAP_PLACE` | `SavedMapPlace` (`"Saved Map"`) | `LoadMapHeader`, `.finishUp`, before `LoadTilesetHeader` | `hl` = the `def_warps_to` table (kept): the saved cell stays (always when the header is the saved one), or the player goes to warp 1; keeps `hl`, clobbers the rest |
 
 **B9.2, the Battle Core room.** The four effects left the Battle Core for the floating section

@@ -37,8 +37,9 @@ def source_evos():
     out = {}
     for label, body in zip(parts[::2], parts[1::2]):
         evo_part, _, learn_part = body.partition("; Learnset")
-        evos = [tuple(a.strip() for a in m.group(1).split(","))
-                for m in re.finditer(r"^\tdb (EVOLVE_\w+, .*)$", evo_part, re.M)]
+        # an entry is "db EVOLVE_X, args" then "evo_species SPECIES" (11.4 d: the species is a word); the tuple keeps the old shape
+        evos = [tuple(a.strip() for a in m.group(1).split(",")) + (m.group(2),)
+                for m in re.finditer(r"^\tdb (EVOLVE_\w+, .*)\n\tevo_species (\w+)$", evo_part, re.M)]
         learn = [(int(m.group(1)), m.group(2)) for m in re.finditer(r"^\tdb (\d+), (\w+)$", learn_part, re.M)]
         out[names.get(label, label.upper())] = (evos, learn)
     return out

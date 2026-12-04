@@ -197,4 +197,9 @@ MonsterNames::
 	dname "NYMPHALI"
 	dname "COURROUSIN"
 	dname "OEUF" ; EGG
-	assert_table_length NUM_POKEMON_INDEXES + 1
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	dname "ESSAI1" ; TEST_MON_1
+	dname "ESSAI2" ; TEST_MON_2
+	dname "ESSAI3" ; TEST_MON_3
+ENDC
+	assert_table_length NUM_SPECIES_SLOTS

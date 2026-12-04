@@ -41,6 +41,8 @@ for rom in ("pokered", "pokered_debug"):
           bank != ptr_bank and bank not in (0, 3), f"${bank:02x}:{base:04x}")
     bad = []
     for i, const in enumerate(names):
+        if const == "UNUSED_MAP_0B" and "debug" in rom:
+            continue  # the debug ROM's 256+ test map (11.4 f, data/wild/debug_big.asm, b114f_wild_fishing.py)
         p = byte(ptr_bank, ptr_addr + 2 * i) | byte(ptr_bank, ptr_addr + 2 * i + 1) << 8
         rec = maps[const]
         rates = [byte(bank, p + k) for k in range(3)]

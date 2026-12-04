@@ -119,6 +119,7 @@ gx.watch(MENU, YESNO, "ChoosePlayerName", "ChooseRivalName", "ChooseGameSettings
 gx.tick(400)
 assert gx.until_called(MENU, "start", blind=True, max_frames=3000), "no main menu"
 gx.w8("wCurRegion", 7)
+gx.w8("wLastBlackoutRegion", 7)  # 12.1: the heal point's region byte (the unnamed byte until then)
 gx.press("a")  # NEW GAME (no save file)
 assert gx.new_game_clock(), "clock not set"
 assert gx.until_called("ChoosePlayerName", max_frames=6000), "no player name"
@@ -141,6 +142,8 @@ assert gx.until_called("OverworldLoop", max_frames=4000), "the speech does not e
 gx.settle()
 check("W3: New Game: wCurRegion was 7 at the menu and is 0 once the speech is over", gx.r8("wCurRegion") == 0,
       gx.r8("wCurRegion"))
+check("W3 (12.1): New Game: wLastBlackoutRegion was 7 at the menu and is 0 once the speech is over", gx.r8("wLastBlackoutRegion") == 0,
+      gx.r8("wLastBlackoutRegion"))
 gx.close()
 shutil.rmtree(tmp, ignore_errors=True)
 

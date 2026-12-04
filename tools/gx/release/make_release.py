@@ -76,16 +76,17 @@ OLD_BACK_FR = ("Retour en arrière : ne reviens jamais à la 5.11 (ni à une ver
 CREDITS_FR = [
     "Pokémon est une marque de Nintendo, Game Freak et Creatures Inc. Pokémon GX est un projet de fan, non officiel et sans lien avec eux ; la ROM n'est pas fournie, seuls des patchs le sont.",
     "Base du jeu : [pret/pokered](https://github.com/pret/pokered), désassemblage de Pokémon Rouge / Bleu.",
-    "Sprites, palettes (dont les couleurs du matin et de la nuit des cartes extérieures, fenêtres allumées et paires de couleurs des toits comprises), cris et animation des chromatiques de 2e génération ; bonheur, horloge, rencontres selon l'heure et écrans de réglage de l'horloge, portés de [pret/pokecrystal](https://github.com/pret/pokecrystal) ; plan du carrefour de la route 22, d'après un bâtiment de Cristal.",
+    "Sprites, palettes (dont les couleurs de chaque espèce, normale et chromatique, et celles du matin et de la nuit des cartes extérieures, fenêtres allumées et paires de couleurs des toits comprises), cris et animation des chromatiques de 2e génération ; bonheur, horloge, rencontres selon l'heure et écrans de réglage de l'horloge, portés de [pret/pokecrystal](https://github.com/pret/pokecrystal), dont le format des équipes de dresseurs (un octet de drapeaux par équipe, puis niveau et espèce par Pokémon et champs facultatifs) et la classe de dresseur séparée des numéros d'espèce ; plan du carrefour de la route 22, d'après un bâtiment de Cristal.",
     "Sprites de 4e génération et suivantes, icônes de l'équipe : [Polished Crystal](https://github.com/Rangi42/polishedcrystal) et ses artistes.",
     "Sprites de 3e génération : [pret/pokeemerald](https://github.com/pret/pokeemerald), convertis en 4 teintes.",
     "Pokémon suiveur (vues de face, de dos et de profil) : réduit des sprites de déplacement de [rh-hideout/pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion) (RHH, Rom Hacking Hideout) et de leurs artistes.",
     "Icônes de l'équipe : icônes de boîte de 8e génération de [PokeAPI/sprites](https://github.com/PokeAPI/sprites), réduites à la main en 16x16.",
     "Données des Pokémon (types et statistiques de base modernes compris), des talents et des objets tenus : [PokeAPI](https://github.com/PokeAPI/pokeapi) (commit `2829e849`).",
-    "Textes des objets tenus, des talents et de la météo : [gb-mobile/pokecrystal-mobile-fra](https://github.com/gb-mobile/pokecrystal-mobile-fra) (Cristal FR).",
+    "Textes des objets tenus, des talents, de la météo et des scripts standards (infirmière, bibliothèques, panneaux, arbres à baies) : [gb-mobile/pokecrystal-mobile-fra](https://github.com/gb-mobile/pokecrystal-mobile-fra) (Cristal FR).",
     "Moteur de couleurs : pokered-gbc.",
     "Textes et mise en page en français : [einstein95/pokered-fr](https://github.com/einstein95/pokered-fr).",
     "Sprites, scènes et musique de personnages de Pokémon Jaune : [pret/pokeyellow](https://github.com/pret/pokeyellow) ; leurs répliques : [Narishma-gb/pokeyellow-fr](https://github.com/Narishma-gb/pokeyellow-fr).",
+    "JAUNE, la guérisseuse au chapeau de paille, est un personnage du manga Pokémon : La Grande Aventure (Pocket Monsters Special) de Hidenori Kusaka et Mato (Shogakukan) ; son équipe, ses pouvoirs et les grandes lignes de son histoire viennent du manga, les scènes sont celles du jeu. Aucun sprite officiel n'existe : son portrait de combat est une retouche à la main d'une image déjà dans le jeu (portrait du Scout de 2e génération, [pret/pokered](https://github.com/pret/pokered)) et son sprite de la carte est dessiné à la main d'après le design du sprite de [Skeizerr](https://www.deviantart.com/skeizerr/art/Pokemon-Trainer-Yellow-Sprite-Overworld-777945174) (grand chapeau de paille à ruban vert, tunique ; « libre d'utilisation »).",
 ]
 
 

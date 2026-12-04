@@ -38,7 +38,7 @@ LoadOverworldSpritePalettes:
 	ld hl, SpritePalettesPokecenter
 	cp POKECENTER
 	jr z, .gotPaletteList
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (INDIGO_PLATEAU_LOBBY)
 	cp INDIGO_PLATEAU_LOBBY
 	jr z, .gotPaletteList
 	; If not, load the normal Object Pals, Crystal's night ones in the GBC colour style at night
@@ -55,7 +55,7 @@ LoadOverworldSpritePalettes:
 	ldh [rWBK], a
 	call LoadSpritePaletteData
 ; GX: object palette 6 = the follower Pokémon's colors (engine/overworld/follower.asm)
-	ld a, [wFollowerTilesSpecies]
+	ld a, [wFollowerTilesSpecies] ; species-lo ok (the follower is the lead mon: a 256+ species is a nonzero byte too)
 	and a
 	ret z
 	; fallthrough
@@ -69,9 +69,19 @@ LoadFollowerPalette::
 	ld d, a
 	ld e, FOLLOWER_PALETTE
 	call LoadSGBPalette_Sprite
+	ldh a, [rWBK]
+	ld b, a
+	ld a, 1
+	ldh [rWBK], a
+	ld a, [wFollowerTilesSpeciesHi] ; GX 11.4 g: the species word (the high byte is in the W1 range)
+	ld c, a
+	ld a, b
+	ldh [rWBK], a
 	ld a, [wFollowerTilesSpecies]
 	ld d, a
 	ld e, FOLLOWER_PALETTE
+	ld a, c
+	or_species_hi_into_e
 	ld hl, wFollowerFlags
 	bit BIT_FOLLOWER_SHINY, [hl]
 	jr nz, .shiny
@@ -95,17 +105,16 @@ LoadFollowerPalette::
 	ldh [rWBK], a
 	ret
 
-; Colors 1-2 of object palette e: the colors of the icon's light and dark shades for
-; species d (internal index), from FollowerPalettes. Nothing for an egg or a species
-; without an entry, nor in the RED / YELLOW color styles (the classic palettes). Whatever
+; Colors 1-2 of object palette e (bits 0-2): the colors of the icon's light and dark shades for the species
+; d (low byte of its internal id) with the high byte in e bits 5-7 (MON_COLORS_HI_SHIFT, as LoadMonColors takes it), from
+; FollowerPalettes (a row per species slot: the new species follow the egg's row). Nothing for an egg or a species
+; without an entry. In the RED / YELLOW color styles the icon colors are not used: a species
+; keeps its picture colors (MonColors, as the PAL_* it had before 11.3 did) in the GBC sprite
+; style, and the classic palette of the RED / YELLOW sprite styles stays. Whatever
 ; wram bank is mapped; nothing is pushed while bank 2 is. Clobbers a, bc, hl.
-LoadIconColors::
-	ld c, 0
-	jr LoadIconColorsAt
-
 LoadIconColorsShiny::
-	ld c, 4 ; the shiny pair follows the normal one
-LoadIconColorsAt:
+	set BIT_MON_COLORS_SHINY, e ; the shiny pair follows the normal one
+LoadIconColors::
 	ldh a, [rWBK]
 	ld b, a
 	ld a, 1
@@ -116,27 +125,48 @@ LoadIconColorsAt:
 	ldh [rWBK], a
 	ld a, h
 	and PALETTE_STYLE_MASK
+	jr z, .iconColors
+	ld a, h
+	and SPRITE_STYLE_MASK
 	ret nz
+	res BIT_MON_COLORS_SHINY, e
+	set BIT_MON_COLORS_OBJECT, e ; MonColors, the normal pair
+	jp LoadMonColors
+.iconColors
 	ld a, d
 	and a
 	ret z
-	cp NUM_POKEMON_INDEXES + 1
-	ret nc
 	dec a
 	ld l, a
-	ld h, 0
+	ld h, 0 ; hl = low byte - 1
+	ld a, e
+	and %11100000 ; MON_COLORS_HI_SHIFT
+	jr z, .kanto
+	cp 1 << MON_COLORS_HI_SHIFT
+	ret nz ; a high byte above 1: no colors
+	ld a, l
+	cp NUM_NEW_SPECIES ; species-lo ok (the index of a new species)
+	ret nc ; past the last new species
+	ld bc, EGG ; the new species follow the egg's row
+	add hl, bc
+	jr .gotIndex
+.kanto
+	ld a, l
+	cp NUM_POKEMON_INDEXES ; species-lo ok (the high byte is 0 here)
+	ret nc ; the egg and the gaps: nothing
+.gotIndex
 	add hl, hl
 	add hl, hl
-	add hl, hl ; (index - 1) * 8
-	ld a, c
+	add hl, hl ; * 8
 	ld bc, FollowerPalettes
 	add hl, bc
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a ; hl = FollowerPalettes + (index - 1) * 8 + c
+	bit BIT_MON_COLORS_SHINY, e
+	jr z, .gotPair
+	ld bc, 4
+	add hl, bc
+.gotPair
 	ld a, e
+	and %111
 	add a
 	add a
 	add a
@@ -216,7 +246,7 @@ ColorOverworldSprite::
 	jr nz, .norandomColor
 
 	; Bill is always brown
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (BILLS_HOUSE)
 	cp BILLS_HOUSE
 	ld a, SPR_PAL_BROWN
 	jr z, .norandomColor
@@ -661,6 +691,9 @@ SpritePaletteAssignments: ; Characters on the overworld
 
 	; $51: SPRITE_MEOWTH
 	db SPR_PAL_BROWN
+
+	; $52: SPRITE_YELLOW (green: the band of her straw hat and her tunic; the orange light shade is the straw, and she stands out on grass and on the quay planks)
+	db SPR_PAL_GREEN
 
 	assert_table_length NUM_SPRITES
 

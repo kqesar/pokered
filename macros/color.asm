@@ -16,3 +16,12 @@ REPT _NARG +- 1
 	SHIFT
 ENDR
 ENDM
+
+; GX 11.4 g: e |= the high byte of a species ([a], 0-7) << MON_COLORS_HI_SHIFT, the way LoadMonColors takes it (a far call keeps
+; only d and e): e already holds the palette and the flags, the high byte is OR-ed in, never moved over them. Clobbers a.
+MACRO or_species_hi_into_e
+	swap a
+	rlca
+	or e
+	ld e, a
+ENDM

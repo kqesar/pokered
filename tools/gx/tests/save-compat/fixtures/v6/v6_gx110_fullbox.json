@@ -1,0 +1,5 @@
+{
+ "made_by": "this tree: the release ROM's own v5 -> v6 migration of v5_gx100_base, then the Pokemon of the party, the current box, the 12 boxes and the Day Care slot 2 written by make_v6_fixtures.py (266 Pokemon, every 4th a test species of 256+, every 3rd with a move of 256+, dex flags 201-296 in both copies of the GX block). For the DEBUG ROM.",
+ "version": 6,
+ "pokemon": 266
+}

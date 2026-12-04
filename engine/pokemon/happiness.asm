@@ -93,21 +93,24 @@ SetHappinessMovePower::
 	ret
 
 SetHappinessMovePower_:
-	ld hl, wPlayerMoveNum
+	ld hl, wPlayerMoveNum ; move-lo ok (a pointer)
 	ld a, [wBattleMonHappiness]
 	ld b, a
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .gotMon
-	ld hl, wEnemyMoveNum
+	ld hl, wEnemyMoveNum ; move-lo ok (a pointer)
 	ld a, [wEnemyMonHappiness]
 	ld b, a
 .gotMon
+	call GetTurnMoveNumHi
+	and a
+	ret nz ; GX 11.5: a move of 256 and above has no happiness power (LOW_KICK, RETURN... are Kanto moves)
 	ld a, [hli] ; move number
 	inc hl ; hl = the power byte
 	cp HIDDEN_POWER
 	jr z, .hiddenPower
-	cp LOW_KICK ; B9.14: its power comes from the weight of the target (MODERN rules, abilities_iv.asm)
+	cp LOW_KICK ; B9.14: its power comes from the weight of the target (MODERN rules, abilities_iv.asm) ; move-lo ok (a move of 256 and above has returned above (GetTurnMoveNumHi))
 	jr z, .lowKick
 	sub RETURN
 	ret c
@@ -195,7 +198,7 @@ HiddenPowerTypes:
 ; type, e = the slot in wBattleMonMoves. d becomes Hidden Power's type if that is the move.
 ; Called with callfar; keeps de.
 HiddenPowerMarkType::
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (compared with HIDDEN_POWER (above the new moves' low bytes))
 	ld c, e
 	ld b, 0
 	add hl, bc
@@ -210,7 +213,7 @@ HiddenPowerMarkType::
 ; The trainer AI (ReadMove) copied a move into wEnemyMoveNum from the table: Hidden Power gets
 ; the type of the enemy mon's DVs. Called with callfar.
 HiddenPowerEnemyMove::
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 	cp HIDDEN_POWER
 	ret nz
 	ld hl, wEnemyMonDVs
@@ -276,7 +279,7 @@ HappinessGymBattle::
 	ld a, [wTrainerClass]
 	cp GIOVANNI
 	jr nz, .notGiovanni
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (VIRIDIAN_GYM)
 	cp VIRIDIAN_GYM
 	ret nz
 	jr .gymLeader
@@ -369,7 +372,8 @@ HappinessStep::
 ; struct here, its one step (the Day Care Everstones, MigrateToV5) needs the extension block
 ; and runs in FinishMigration. Each step runs only for the versions below it: a nickname
 ; the player typed in version 2 must not be renamed again. A file of version 3 or older
-; becomes a version 5 one in the same load.
+; becomes a version 5 one in the same load
+; (a version 6 one since Lot 11.1: MigrateToV6, in TryLoadSaveFile before this step since 11.4).
 ; Returns carry if the save was upgraded (TryLoadSaveFile then saves it at once, FinishMigration).
 UpgradeGXSave::
 	ld a, [wGXSaveVersion]

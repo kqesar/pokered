@@ -160,6 +160,7 @@ CopyScreenTileBufferToVRAM::
 ; Copy wTileMap to the BG Map starting at b * $100.
 ; This is done in thirds of 6 rows, so it takes 3 frames.
 
+	gxhook HOOK_T1_SCREEN ; Lot 10.5e T1 spike: precompute the attributes outside VBlank
 	ld c, SCREEN_HEIGHT / 3
 
 	lb hl, 0, 0

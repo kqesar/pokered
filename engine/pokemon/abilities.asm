@@ -7,25 +7,23 @@
 ; Every routine here is in the bank of the tables: the other banks reach them with callfar (or the `rst $30`
 ; hook of B9.1), which clobbers a, b, c and hl and keeps de.
 
-; hl = the MonAbilities row of species b: 3 bytes, ability 1, ability 2 (0 = none), hidden (0 = none).
+; hl = the MonAbilities row of species b ([wCurSpeciesHi] = its high byte, consumed): 3 bytes, ability 1, ability 2
+; (0 = none), hidden (0 = none).
 ; Species 0, the egg and any larger value have no ability (the row of the egg, which is all 0). Clobbers a.
 ; Keeps bc and de.
 AbilityRow:
 	push de
-	ld a, b
-	dec a
-	cp NUM_POKEMON_INDEXES + 1
+	push bc
+	ld e, b
+	call TakeSpeciesHi
+	call SpeciesIsReal
 	jr c, .valid
-	ld a, NUM_POKEMON_INDEXES ; the egg's row
+	ld de, EGG ; the egg's row
 .valid
-	ld e, a
-	ld d, 0
-	ld h, d
-	ld l, e
-	add hl, hl
-	add hl, de ; 3 * (species - 1)
-	ld de, MonAbilities
-	add hl, de
+	ld hl, MonAbilities
+	ld bc, 3
+	call GetSpeciesTableEntry
+	pop bc
 	pop de
 	ret
 
@@ -71,6 +69,10 @@ GetMonAbility::
 	ld e, l ; de = the struct
 	ld a, [de] ; MON_SPECIES
 	ld b, a
+	ld hl, MON_SPECIES_HI ; GX 11.4: the species' high byte, for AbilityRow (consumed)
+	add hl, de
+	ld a, [hl]
+	ld [wCurSpeciesHi], a
 	ld hl, MON_NATURE
 	add hl, de
 	ld a, [hl]
@@ -239,6 +241,8 @@ CacheBattleAbility::
 	swap a
 	srl a
 	ld c, a
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4 c: the species word (AbilityRow consumes the high byte)
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld b, a
 	call GetSpeciesAbility

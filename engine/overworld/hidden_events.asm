@@ -34,7 +34,7 @@ ENDC
 	ld b, a
 	cp $ff
 	jr z, .noMatch
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, region 1 returned above
 	cp b
 	jr z, .foundMatchingMap
 	inc de

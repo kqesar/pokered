@@ -71,6 +71,9 @@ battle and `LearnMove` does not touch it.
   of its exact level, as in Gen 1).
 - Trade and item evolutions are never triggered here; happiness evolutions are (the happiness is kept in the Day Care, see [happiness.md](happiness.md#evolutions-b59)).
 - The HM restriction stays: a mon that knows an HM move is refused at deposit.
+- **Species of 256 and above (11.4 b).** The slot is a box struct, so byte 26 (the high byte) is kept in both slots; the exp, the level and the missed moves
+  come from the header of the whole word, the cry is played with it, and a slot whose word names no species is emptied by `EnterGrannySlot`. A Pokémon of
+  that range does not evolve here until 11.4 (d): `TryEvolvingMon` skips it ([species16.md](species16.md#114-b-the-party-the-pc-the-day-care-the-eggs)).
 
 ## Tests
 

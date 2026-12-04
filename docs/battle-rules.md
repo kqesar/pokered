@@ -193,6 +193,7 @@ mon disobeys, the name is already on its own line and nothing changes. Battle Co
 |--------|------------------|
 | `tools/gx/tests/battle-rules/t12_battle_rules.py [N]` | unit tests: the stats chosen for physical / special moves, critical hit rates per stage, misses at 255 accuracy, paralysis speed, thaw rate, capture rates for six ball / HP / status cases (ROM routines called N times from the harness) |
 | `tools/gx/tests/battle-rules/b81_used_move_text.py` | B8.1: the used-move box for every move, both sides, and the disobedience variant (text and `wPlayerUsedMove` / `wEnemyUsedMove`); real turns, Metronome and Mirror Move. With `GX_REF70_DIR` (a build of the `gx-7.0` tag) every tile map is compared with 7.0: identical for 2 x 191 moves (since B8.2: except the four 13-letter names, whose layout is new) |
+| `tools/gx/tests/battle-rules/b111_p2_core_diet.py` | B11.1 (P2): the move menu and the experience bar moved out of the Battle Core; runs 56 menu, 23 experience bar and 5 real-turn scenarios on this build and on a build of the commit before the move (`REF_SHA`, made from `git archive`, or `$GX_REF_P2_DIR`): same tile maps, WRAM / HRAM deltas, flags, texts and stack depth |
 | `tools/gx/tests/battle-rules/t12_battle_scenarios.py` | real battles, video `t12_battle_scenarios.mp4`: option screen, the enemy moves on its wake-up turn (modern) or not (Gen 1), poison 40 / 20 HP of 324, thawing out, a capture |
 
 Measured (N = 1000): crits 0.048 / 0.138 / 0.505 / 1.000 (expected 0.042 / 0.125 /

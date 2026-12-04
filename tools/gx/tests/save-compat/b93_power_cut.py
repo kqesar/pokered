@@ -48,7 +48,7 @@ chan = [v[1] for n, v in S.SYM.items() if n.startswith("wChannel") and A("wMainD
 ALLOWED = {S.fpos(1, A("sMainData")) + a - A("wMainDataStart")
            for a in list(range(min(chan), max(chan) + 0x30)) + list(range(A("wPlayTimeHours"), A("wPlayTimeFrames") + 1))}
 ALLOWED |= {S.fpos(1, A("sMainData")) + A("wCurMapTileset") - A("wMainDataStart"), S.fpos(1, A("sMainDataCheckSum"))}
-BLOCK = range(S.fpos(1, A("sGXExtPlay")), S.fpos(1, A("sGXExtChecksum")) + 1)
+BLOCK = range(S.fpos(1, A("sGXExtPlay")), S.fpos(1, A("sGXPCItemsChecksum")) + 1)
 NEED_ALL = ["MigrateToV5#1", "SavePartyAndDexData#1", "SaveGXExtData#1", "SaveMainData#1", "SealMainChecksum#2", "SealGXExtSaved#1"]
 
 for name, slot in (("v4_gx80", 1), ("v4_gx80_slot2", 2)):
@@ -92,7 +92,7 @@ for name, slot in (("v4_gx80", 1), ("v4_gx80_slot2", 2)):
                 raw[ITEM] = EVERSTONE
             want_structs.append((loc, i, bytes(raw)))
     check(f"{name}: the uninterrupted load: version 5, the model's structs",
-          S.version(FINAL) == 5 and [s for e in ("saved", "play") for s in S.structs(FINAL, e)] == want_structs)
+          S.version(FINAL) == S.CURRENT and [s for e in ("saved", "play") for s in S.structs(FINAL, e)] == want_structs)
 
     # what each capture holds
     dc2_item = S.fpos(1, A("sGXExtSaved")) + A("sGXDayCare2Mon") - A("sGXExtPlay") + ITEM
@@ -153,7 +153,7 @@ for name, slot in (("v4_gx80", 1), ("v4_gx80_slot2", 2)):
         g.settle(stable=20)
         check(f"{name} {key}: version 5, migrated again at this load, every WRAM struct well formed, no struct converted "
               f"(slot 2 of a v4 file is not converted)",
-              g.r8("wGXSaveVersion") & 0x7F == 5 and g.hits["MigrateToV5"] == 1 and g.hits["ConvertBoxMon"] == 0 and g.assert_v4_structs(),
+              g.r8("wGXSaveVersion") & 0x7F == S.CURRENT and g.hits["MigrateToV5"] == 1 and g.hits["ConvertBoxMon"] == 0 and g.assert_v4_structs(),
               (g.hits["MigrateToV5"], g.hits["ConvertBoxMon"]))
         out = TMP / f"{name}_{key.replace('#', '_')}_out.sav"
         g.stop_save(out, TMP / "o.rtc")
@@ -167,7 +167,7 @@ for name, slot in (("v4_gx80", 1), ("v4_gx80_slot2", 2)):
         elif key == "MigrateToV5.sealSaved#1":
             rest = [o for o in diff if o not in BLOCK]
             check(f"{name} {key}: the block is cleared (slot 2 lost: the one-instruction window), the rest is the final file",
-                  not rest and not S.ext_saved(res)[0] and S.ext_sum_ok(res) and S.version(res) == 5, (len(diff), len(rest)))
+                  not rest and not S.ext_saved(res)[0] and S.ext_sum_ok(res) and S.version(res) == S.CURRENT, (len(diff), len(rest)))
         else:
             check(f"{name} {key}: the file written by this load equals the uninterrupted one, byte for byte (one stone, no conversion)",
                   not diff, diff[:8])

@@ -53,7 +53,7 @@ NewBarkTownSign:
 	jumptext VmTestSignText
 
 NewBarkTownElmsLabSign:
-	jumptext NewBarkTownElmsLabSignText
+	jumptext VmTestElmsLabSignText
 
 Text_GearIsImpressive:
 	text "Oh! Ton #MATOS"
@@ -103,7 +103,7 @@ VmTestSignText:
 	cont "d'une nouvelle vie"
 	done
 
-NewBarkTownElmsLabSignText:
+VmTestElmsLabSignText:
 	text "LABO #MON du"
 	line "PROF.ORME"
 	done
@@ -384,6 +384,13 @@ GXTestFarScript:
 ; A trainer battle from a script in ROM (a script in WRAM would be wiped by the map reload after the battle).
 GXTestBattleScript:
 	loadtrainer YOUNGSTER, 1
+	startbattle
+	setevent EVENT_GXVM_6
+	end
+
+; A wild battle (12.3: loadwildmon, then startbattle waits for it like a trainer's)
+GXTestWildScript:
+	loadwildmon RATTATA, 5
 	startbattle
 	setevent EVENT_GXVM_6
 	end

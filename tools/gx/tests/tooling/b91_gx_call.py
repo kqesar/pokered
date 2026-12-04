@@ -24,7 +24,7 @@ def check(name, cond, detail=""):
 
 
 def read_party(gx, cls, no):
-    gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", gx.const("OPP_ID_OFFSET") + cls),
+    gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer(cls),
                                              gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
             on_return=lambda: gx.w8("wCurOpponent", 0), max_frames=300)
     return gx.r8("wEnemyPartyCount")
@@ -73,7 +73,7 @@ gx2.stack_paint()
 floor = gx2.stack_low()
 check("stack: right after the paint, the low-water mark is the stack in use", 0xDF80 <= floor <= 0xE000, hex(floor))
 used = gx2.stack_depth()
-gx2.call("ReadTrainer", on_start=lambda: (gx2.w8("wCurOpponent", gx2.const("OPP_ID_OFFSET") + 1),
+gx2.call("ReadTrainer", on_start=lambda: (gx2.set_opponent_trainer(1),
                                           gx2.w8("wTrainerNo", 1), gx2.w8("wLinkState", 0)),
          on_return=lambda: gx2.w8("wCurOpponent", 0))
 grown = gx2.stack_depth()

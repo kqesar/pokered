@@ -1,5 +1,6 @@
 VermilionCity_Script:
 	call EnableAutoTextBoxDrawing
+	callfar YellowSyncVermilion ; GX 11.x: she and her uncle fish on the quay in the morning (docs/yellow.md)
 	ld hl, wCurrentMapScriptFlags
 	bit BIT_CUR_MAP_LOADED_2, [hl]
 	res BIT_CUR_MAP_LOADED_2, [hl]
@@ -122,6 +123,8 @@ VermilionCity_TextPointers:
 	dw_const VermilionCityGambler2Text,           TEXT_VERMILIONCITY_GAMBLER2
 	dw_const VermilionCityMachopText,             TEXT_VERMILIONCITY_MACHOP
 	dw_const VermilionCitySailor2Text,            TEXT_VERMILIONCITY_SAILOR2
+	dw_const VermilionCityYellowText,             TEXT_VERMILIONCITY_YELLOW ; GX 11.x: the texts of the objects come before the signs' (docs/yellow.md)
+	dw_const VermilionCityFishingGuruText,        TEXT_VERMILIONCITY_FISHING_GURU
 	dw_const VermilionCitySignText,               TEXT_VERMILIONCITY_SIGN
 	dw_const VermilionCityNoticeSignText,         TEXT_VERMILIONCITY_NOTICE_SIGN
 	dw_const MartSignText,                        TEXT_VERMILIONCITY_MART_SIGN
@@ -129,6 +132,16 @@ VermilionCity_TextPointers:
 	dw_const VermilionCityPokemonFanClubSignText, TEXT_VERMILIONCITY_POKEMON_FAN_CLUB_SIGN
 	dw_const VermilionCityGymSignText,            TEXT_VERMILIONCITY_GYM_SIGN
 	dw_const VermilionCityHarborSignText,         TEXT_VERMILIONCITY_HARBOR_SIGN
+
+VermilionCityYellowText:
+	text_asm
+	callfar YellowQuayTalk
+	jp TextScriptEnd
+
+VermilionCityFishingGuruText:
+	text_asm
+	callfar YellowUncleQuayTalk
+	jp TextScriptEnd
 
 VermilionCityBeautyText:
 	text_far _VermilionCityBeautyText

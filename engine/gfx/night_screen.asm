@@ -21,11 +21,13 @@ DEF NIGHT_TILE_SMALL EQU 6
 DEF NIGHT_OAM EQU 12 ; the sparkles are OAM entries 12-23 (0-11: the scene's own sprites)
 DEF NIGHT_BOTTOM EQU 104 ; OAM y below which a sparkle is hidden: the text box of the egg scene
 
-; a = species: its real colors on the whole screen (slot 0), shiny ones for the party mon
+; a = species, [wWholeScreenPaletteMonSpeciesHi] its high byte: its real colors on the whole screen (slot 0), shiny ones for the party mon
 ; [wWhichPokemon]
 NightSetSpeciesPalette:
 	ld [wWholeScreenPaletteMonSpecies], a
 	ld [wCurPartySpecies], a
+	ld a, [wWholeScreenPaletteMonSpeciesHi] ; GX 11.4: set by the caller with the species
+	ld [wCurPartySpeciesHi], a
 	ld c, 0
 	ld b, SET_PAL_POKEMON_WHOLE_SCREEN
 	call RunPaletteCommand

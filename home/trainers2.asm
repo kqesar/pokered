@@ -35,18 +35,18 @@ GetTrainerName::
 	farjp GetTrainerName_
 
 ; The Elite Four use their rematch party (the next one in their list) once the
-; player has entered the Hall of Fame. Called with wCurOpponent and wTrainerNo set.
+; player has entered the Hall of Fame. Called with wTrainerClass and wTrainerNo set.
 EliteFourRematchTeam::
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	ret z
-	ld a, [wCurOpponent]
-	cp OPP_LORELEI
+	ld a, [wTrainerClass]
+	cp LORELEI
 	jr z, RematchTeam
-	cp OPP_BRUNO
+	cp BRUNO
 	jr z, RematchTeam
-	cp OPP_AGATHA
+	cp AGATHA
 	jr z, RematchTeam
-	cp OPP_LANCE
+	cp LANCE
 	ret nz
 	; fallthrough
 

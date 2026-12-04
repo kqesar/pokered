@@ -33,7 +33,7 @@ StartMenu_Pokemon::
 	ld a, FIELD_MOVE_MON_MENU
 	ld [wTextBoxID], a
 	call DisplayTextBoxID ; display pokemon menu options
-	ld hl, wFieldMoves
+	ld hl, wFieldMoves ; move-lo ok (the field moves are Kanto's)
 	lb bc, 2, 12 ; max menu item ID, top menu item Y
 	ld a, [wWhichPokemon]
 	call IsPartyMonEgg
@@ -95,7 +95,7 @@ StartMenu_Pokemon::
 	cp b
 	jp z, .choseStats
 	ld b, 0
-	ld hl, wFieldMoves
+	ld hl, wFieldMoves ; move-lo ok (the field moves are Kanto's)
 	add hl, bc
 	jp .choseOutOfBattleMove
 .choseObject
@@ -742,7 +742,7 @@ SwitchPartyMon_InitVarOrSwapData:
 	ld [wMenuItemToSwap], a
 	push hl
 	push de
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (the swap moves list bytes and their structs, byte 26 included)
 	ld d, h
 	ld e, l
 	ld a, [wCurrentMenuItem]

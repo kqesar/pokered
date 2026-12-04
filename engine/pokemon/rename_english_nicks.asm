@@ -9,15 +9,15 @@ RenameEnglishNicknames::
 	call .renameHallOfFame
 	ld a, [wPartyCount]
 	ld c, PARTY_LENGTH + 1
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (a v2 file: every Pokemon is below 256)
 	ld de, wPartyMonNicks
 	call .renameList
 	ld a, [wBoxCount]
 	ld c, MONS_PER_BOX + 1
-	ld hl, wBoxSpecies
+	ld hl, wBoxSpecies ; species-lo ok (a v2 file: every Pokemon is below 256)
 	ld de, wBoxMonNicks
 	call .renameList
-	ld a, [wDayCareMonSpecies]
+	ld a, [wDayCareMonSpecies] ; species-lo ok (a v2 file: every Pokemon is below 256)
 	ld hl, wDayCareMonName
 	call .renameOne
 	ld a, [wCurrentBoxNum]
@@ -132,7 +132,7 @@ RenameEnglishNicknames::
 ; (10 letters padded with "@", then the terminator), writes the French name instead
 .renameOne
 	dec a
-	cp NUM_POKEMON_INDEXES
+	cp NUM_POKEMON_INDEXES ; species-lo ok (a v2 file: every Pokemon is below 256)
 	ret nc ; no species, or not a valid one
 	ld c, a
 	ld b, 0

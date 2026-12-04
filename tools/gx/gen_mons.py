@@ -135,13 +135,14 @@ def rep(path, old, new, count=1):
 
 
 def evo_line(e):
+    # 11.4 d: the species of an entry is a word (macros/data.asm: evo_species), on a line of its own
     if e[0] == L:
-        return f"\tdb EVOLVE_LEVEL, {e[1]}, {e[2]}\n"
+        return f"\tdb EVOLVE_LEVEL, {e[1]}\n\tevo_species {e[2]}\n"
     if e[0] == I:
-        return f"\tdb EVOLVE_ITEM, {e[1]}, 1, {e[2]}\n"
+        return f"\tdb EVOLVE_ITEM, {e[1]}, 1\n\tevo_species {e[2]}\n"
     if e[0] == H:
-        return f"\tdb EVOLVE_HAPPINESS, {e[1]}, {e[2]}\n"
-    return f"\tdb EVOLVE_STAT, {e[1]}, {e[2]}, {e[3]}\n"
+        return f"\tdb EVOLVE_HAPPINESS, {e[1]}\n\tevo_species {e[2]}\n"
+    return f"\tdb EVOLVE_STAT, {e[1]}, {e[2]}\n\tevo_species {e[3]}\n"
 
 
 # ------------------------------------------------------------------ text
@@ -243,7 +244,10 @@ def main():
     assert len(new_consts) == len(SPECIES)
     last = int(re.findall(r"^\tconst \w+\s*; \$([0-9A-F]{2})$", pc, re.M)[-1], 16)
     slots = skips + list(range(last + 1, last + 1 + len(new_consts) - len(skips)))
-    assert max(slots) < 200, "Pokémon indexes must stay below OPP_ID_OFFSET"
+    assert max(slots) < 255, "Pokémon indexes must stay below OPPONENT_TRAINER ($ff, the wCurOpponent marker of a trainer)"
+    # EGG (NUM_POKEMON_INDEXES + 1, $C5) is an id the saves hold: no new species may take it (nor $00 or $FF)
+    egg = last + 1  # DEF EGG EQU NUM_POKEMON_INDEXES + 1
+    assert egg not in slots and 0 not in slots, f"a slot would take the EGG id ${egg:02X}: species past it go above $100 (Lot 11.4)"
     index_of = dict(zip(new_consts, slots))
     for c, i in index_of.items():
         if i <= last:

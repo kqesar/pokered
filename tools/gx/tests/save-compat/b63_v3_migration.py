@@ -38,7 +38,7 @@ V2_RTC = FIX / "v2_205ed4d4.rtc"
 EXP = json.loads((FIX / "v2_205ed4d4.json").read_text())
 HAPPY = EXP["summary"]["party happiness"]
 EXT_START = S.fpos(1, S.A("sGXExtPlay"))
-EXT_END = S.fpos(1, S.A("sGXExtChecksum")) + 1
+EXT_END = S.fpos(1, S.A("sGXJohtoChecksum")) + 1
 BANK1_END = S.fpos(1, 0xC000)
 ok = True
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="b63_", dir=os.environ.get("GX_WORKDIR")))
@@ -75,7 +75,7 @@ def compare_regions(gx, tag, skip=()):
     for r, want in N.converted_regions(EXP["regions"], N.rom_base_stats(gx)):
         if r["name"] in skip:
             continue
-        got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
+        got = S.region_bytes(gx, r)
         bad = [i for i, (g, w) in enumerate(zip(got, want)) if g != w]
         check(f"{tag}: {r['name']}", not bad, f"{len(got)} bytes" + (f", diffs at {bad[:5]}" if bad else ""))
 
@@ -91,7 +91,7 @@ def variant(label, base, version, noisy, rtc=None, tag_no=1):
     check(f"{label}: CONTINUE reaches the overworld", gx.continue_game())
     gx.settle(stable=20)
     gx.snap("1_loaded")
-    check(f"{label}: wGXSaveVersion is GX_SAVE_VERSION (5 since B9.3)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 5,
+    check(f"{label}: wGXSaveVersion is GX_SAVE_VERSION (5 since B9.3)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == S.CURRENT,
           gx.r8("wGXSaveVersion"))
     play, saved, csum = ram_ext(gx)
     check(f"{label}: both copies are zero, the saved one has the checksum of zeros ($ff)",
@@ -131,7 +131,7 @@ def variant(label, base, version, noisy, rtc=None, tag_no=1):
     gx.settle(stable=20)
     play, saved, csum = ram_ext(gx)
     check(f"{label}: reload: the play copy is the saved block", play == blk and saved == blk and csum == S.checksum(blk))
-    check(f"{label}: reload: version 5 (B9.3)", gx.r8("wGXSaveVersion") & 0x7F == 5)
+    check(f"{label}: reload: version 5 (B9.3)", gx.r8("wGXSaveVersion") & 0x7F == S.CURRENT)
     gx.set_sram(1, S.A("sGXExtPlay"), S.block(9))  # a Pokemon put in the slot, game reset before saving
     gx.reboot()
     check(f"{label}: CONTINUE after the reset", gx.continue_game())

@@ -32,7 +32,11 @@ def walk_steps(n):
         for d in (free, "left", "right", "up", "down"):
             if d is None:
                 continue
-            if gx.step(d):
+            start = gx.pos()
+            # step() gives up after 40 frames and reports False; a walk that started later than that still moved the
+            # player (and counted a step): the position, not the return value, tells (found in the 11.0 RC: one step
+            # of 1023 was counted twice, the 1023-step check failed)
+            if gx.step(d) or gx.pos() != start:
                 moved += 1
                 free = {"left": "right", "right": "left", "up": "down", "down": "up"}[d]
                 break
@@ -129,6 +133,7 @@ check("into a house: the counter kept counting (not reset by the map)", c1 > 100
 gx.step("up")
 check("and one more step inside", gx.r8("wHappinessStepCount") == c1 + 1, gx.r8("wHappinessStepCount"))
 gx.fly_to("PALLET_TOWN")
+gx.wait_ready(extra=30)  # the arrival's last step may still be counted: the counter is written below only once it is done
 
 gx.caption = "steps: 512 real steps"
 H.set_all_happy(gx, 40)

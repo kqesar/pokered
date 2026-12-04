@@ -44,7 +44,7 @@ def check(name, cond, detail=""):
 
 def compare_regions(gx, tag):
     for r, want in N.converted_regions(EXP["regions"], N.rom_base_stats(gx)):
-        got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
+        got = S.region_bytes(gx, r)
         bad = [i for i, (g, w) in enumerate(zip(got, want)) if g != w]
         check(f"{tag}: {r['name']}", not bad, f"{len(got)} bytes" + (f", diffs at {bad[:5]}" if bad else ""))
     happy = [gx.r8("wPartyMon1Happiness", i * 44) for i in range(4)]

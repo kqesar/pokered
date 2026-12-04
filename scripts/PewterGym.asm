@@ -63,8 +63,6 @@ PewterGymScriptReceiveTM34:
 .gymVictory
 	ld hl, wObtainedBadges
 	set BIT_BOULDERBADGE, [hl]
-	ld hl, wBeatGymFlags
-	set BIT_BOULDERBADGE, [hl]
 
 	ld a, TOGGLE_GYM_GUY
 	ld [wToggleableObjectIndex], a
@@ -190,7 +188,7 @@ PewterGymCooltrainerMAfterBattleText:
 
 PewterGymGuideText:
 	text_asm
-	ld a, [wBeatGymFlags]
+	ld a, [wObtainedBadges] ; GX (11.1, W4): the second badge byte is gone, the Kanto badges are here
 	bit BIT_BOULDERBADGE, a
 	jr nz, .afterBeat
 	ld hl, PewterGymGuidePreAdviceText

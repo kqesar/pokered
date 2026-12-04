@@ -35,7 +35,7 @@ def const(path, name):
             return int(m[1].lstrip("$"), 16) if m[1].startswith("$") else int(m[1])
 
 
-check("GX_SAVE_VERSION is 5 (4 until B9.3)", const("constants/ram_constants.asm", "GX_SAVE_VERSION") == 5)
+check("GX_SAVE_VERSION is 6 (5 until Lot 11.1, 4 until B9.3)", const("constants/ram_constants.asm", "GX_SAVE_VERSION") == 6)
 key = const("constants/ram_constants.asm", "GX_V4_CHECKSUM_KEY")
 check("GX_V4_CHECKSUM_KEY is nonzero (an old build then reads a wrong checksum)", key not in (None, 0), key)
 

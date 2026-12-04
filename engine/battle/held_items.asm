@@ -76,29 +76,42 @@ HeldTurnFlip:
 	ldh [hWhoseTurn], a
 	ret
 
-; a = a side. Returns a = its species, keeps de, bc.
+; a = a side. Returns a = its species, keeps de, bc. GX 11.4 c: every caller compares it with a species of the first 255
+; (METAL POWDER: DITTO, LIGHT BALL: PIKACHU, THICK CLUB: CUBONE and MAROWAK, LUCKY PUNCH: CHANSEY, STICK: FARFETCH'D), so a
+; species of 256 and above returns 0, which none of them is.
 HeldSpeciesOfSide:
-	ld hl, wBattleMonSpecies
 	and a
-	jr z, .read
+	jr nz, .enemy
+	ld a, [wBattleMonSpeciesHi]
+	ld hl, wBattleMonSpecies
+	jr .read
+.enemy
+	ld a, [wEnemyMonSpeciesHi]
 	ld hl, wEnemyMonSpecies
 .read
+	and a
 	ld a, [hl]
+	ret z
+	xor a
 	ret
 
 ; Carry = the move being used (hWhoseTurn's) is special (the rule of the current rule set). Clobbers a, bc, hl.
 HeldMoveIsSpecial:
 	ldh a, [hWhoseTurn]
 	and a
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (GetTurnMoveNumHi follows)
 	ld hl, wPlayerMoveType
 	jr z, .go
 	ld a, [wEnemyMoveNum]
 	ld hl, wEnemyMoveType
 .go
 	ld b, a
+	call GetTurnMoveNumHi ; GX 11.5: SpecialMoveFlagsPointer (below) consumes it
+	ld [wMoveArgHi], a
 	call ModernRulesActive
 	jr nz, .byMove
+	xor a
+	ld [wMoveArgHi], a
 	ld a, [hl] ; GEN 1 rules: by type
 	cp SPECIAL
 	ccf
@@ -117,7 +130,7 @@ HeldMoveIsSpecial:
 	srl a
 	ld e, a
 	ld d, 0
-	ld hl, SpecialMoveFlags
+	call SpecialMoveFlagsPointer
 	add hl, de
 	ld a, BANK(SpecialMoveFlags)
 	call GetFarByte
@@ -131,7 +144,7 @@ HeldMoveIsSpecial:
 ; a = the item, hl = a text (it may use wNameBuffer, the item's name). Prints it for the side of hWhoseTurn.
 HeldPrint:
 	push hl
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	call GetItemName
 	pop hl
 	jp PrintText
@@ -327,14 +340,14 @@ HeldLoadEnemy_:
 ; B9.10: OEIL COMPOSE on the lead raises the two rates to 60 % / 20 % under MODERN rules (153 and 51).
 HeldWildRoll:
 	ld a, [wEnemyMonSpecies2]
-	dec a
-	cp NUM_POKEMON_INDEXES
+	ld e, a
+	ld a, [wEnemyMonSpecies2Hi]
+	ld d, a
+	call SpeciesIsReal
 	jr nc, HeldLoadEnemy_.none
-	ld l, a
-	ld h, 0
-	add hl, hl
-	ld de, WildHeldItems
-	add hl, de
+	ld hl, WildHeldItems
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld a, [hli]
 	ld b, a ; b = the common item
 	ld c, [hl] ; c = the rare one
@@ -561,7 +574,7 @@ HeldDamage_:
 	ldh a, [hWhoseTurn]
 	xor 1
 	call HeldSpeciesOfSide
-	cp DITTO
+	cp DITTO ; species-lo ok (HeldSpeciesOfSide returns 0 for a species of 256 and above)
 	ret nz
 	push de
 	call HeldMoveIsSpecial
@@ -593,15 +606,15 @@ HeldDamage_:
 .lightBall
 	ldh a, [hWhoseTurn]
 	call HeldSpeciesOfSide
-	cp PIKACHU
+	cp PIKACHU ; species-lo ok (HeldSpeciesOfSide returns 0 for a species of 256 and above)
 	jr nz, .defender
 	jr .doubled
 .thickClub
 	ldh a, [hWhoseTurn]
 	call HeldSpeciesOfSide
-	cp CUBONE
+	cp CUBONE ; species-lo ok (HeldSpeciesOfSide returns 0 for a species of 256 and above)
 	jr z, .club
-	cp MAROWAK
+	cp MAROWAK ; species-lo ok (HeldSpeciesOfSide returns 0 for a species of 256 and above)
 	jr nz, .defender
 .club
 	push de
@@ -913,10 +926,10 @@ HeldCritBonus::
 	cp SCOPE_LENS
 	ld b, 1
 	jr z, .got
-	ld b, CHANSEY
+	ld b, CHANSEY ; species-lo ok (HeldSpeciesOfSide returns 0 for a species of 256 and above)
 	cp LUCKY_PUNCH
 	jr z, .species
-	ld b, FARFETCHD
+	ld b, FARFETCHD ; species-lo ok (HeldSpeciesOfSide returns 0 for a species of 256 and above)
 	cp STICK
 	jr nz, .zero
 .species
@@ -1037,14 +1050,14 @@ HeldWillMove:
 	ld b, a
 	ld a, [wBattleMonStatus]
 	ld c, a
-	ld a, [wPlayerSelectedMove]
+	ld a, [wPlayerSelectedMove] ; move-lo ok (compared with CANNOT_MOVE and effects)
 	jr .check
 .enemy
 	ld a, [wEnemyBattleStatus2]
 	ld b, a
 	ld a, [wEnemyMonStatus]
 	ld c, a
-	ld a, [wEnemySelectedMove]
+	ld a, [wEnemySelectedMove] ; move-lo ok (the same)
 .check
 	cp CANNOT_MOVE
 	jr z, .no

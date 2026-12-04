@@ -135,8 +135,8 @@ skipped while the game simulates button presses); walking, biking and surfing al
 
 ## Evolutions (B5.9)
 
-`EVOLVE_HAPPINESS` is the fifth evolution type: `db EVOLVE_HAPPINESS, TR_x, species`, 3
-bytes (the entry format table is in [new-pokemon.md](new-pokemon.md#constraints-met-on-the-way)).
+`EVOLVE_HAPPINESS` is the fifth evolution type: `db EVOLVE_HAPPINESS, TR_x` + `evo_species`, 4
+bytes (3 before 11.4 d, when the species became a word) (the entry format table is in [new-pokemon.md](new-pokemon.md#constraints-met-on-the-way)).
 `TR_ANYTIME` / `TR_MORNDAY` / `TR_NITE` are 1 / 2 / 3, as in Crystal (never 0: the learnset
 code skips evolutions up to the first 0 byte). The rule is Crystal's `EvolveAfterBattle`:
 
@@ -178,8 +178,8 @@ the last overworld frame, which is also what Crystal does.
 
 | Where | What |
 |-------|------|
-| `engine/pokemon/evos_moves.asm`, `.checkHappinessEvo` | the rule above. An entry that does not apply (stone used, link trade) is **skipped by size** (`.skipEntry`: 3 or 4 bytes), not the whole mon: Eevee's stones come after Espeon and Umbreon. Found by the tests: the first version left the mon at the first entry that did not apply and Leaf, Ice and Shiny Stones stopped working on Eevee |
-| `engine/menus/party_menu.asm` | "APTE" / "PAS APTE" next to each mon when a stone is used: 3-byte entries now include happiness; entries are read one at a time (`wEvoDataBuffer` holds 3 entries, Eevee has 8). A happiness entry never makes a stone usable |
+| `engine/pokemon/evos_moves.asm`, `.checkHappinessEvo` | the rule above. An entry that does not apply (stone used, link trade) is **skipped by size** (`.skipEntry`: 4 or 5 bytes since 11.4 d), not the whole mon: Eevee's stones come after Espeon and Umbreon. Found by the tests: the first version left the mon at the first entry that did not apply and Leaf, Ice and Shiny Stones stopped working on Eevee |
+| `engine/menus/party_menu.asm` | "APTE" / "PAS APTE" next to each mon when a stone is used: the 4-byte entries (5 for item and stat) include happiness; entries are read one at a time (`wEvoDataBuffer` holds 3 entries, Eevee has 8). A happiness entry never makes a stone usable |
 | `engine/menus/pokedex_gx_pages.asm` | the evolution page prints `BONHEUR`, `BONHEUR JOUR` or `BONHEUR NUIT` in the "how" row (two entries per page, so Eevee still takes 4 pages) |
 | `engine/events/gx_guide.asm` | the guide's items topic mentions the happiness evolutions of Espeon and Umbreon |
 | learnset readers (`LearnMoveFromLevelUp`, `WriteMonMoves`, Day Care, Move Tutor) | skip to the first 0 byte: unchanged, they need the no-zero rule |

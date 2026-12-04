@@ -12,7 +12,7 @@ CeladonMansionRoofHouseHikerText:
 
 CeladonMansionRoofHouseEeveePokeballText:
 	text_asm
-	lb bc, EEVEE, 25
+	lb bc, EEVEE, 25 ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	call GivePokemon
 	jr nc, .party_full
 	ld a, TOGGLE_CELADON_MANSION_EEVEE_GIFT

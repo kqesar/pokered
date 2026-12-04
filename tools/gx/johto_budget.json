@@ -3,8 +3,12 @@
     "Rates of tools/gx/johto_budget.py, from docs/johto-engine-plan.md section 4 (KiB, low / central / high).",
     "An item with built = true, or whose built_if probe holds in the release build, is already inside the measured room",
     "and leaves the projection. A 'per' item costs (count - built) units. Each step that lands Johto content sets its",
-    "item to built (or raises 'built'); 10.6 re-bases the per-map and per-species rates on the trials' real bytes.",
-    "Forgetting to mark a cost as built makes the margin smaller (safe); a gain (a negative item) needs a probe."
+    "item to built (or raises 'built'); a gain (a negative item) needs a probe.",
+    "Re-based on T1 at step 11.0 (2026-12-03): Johto's tilesets are Crystal's 192-tile format (10.5e spike, study",
+    "engine-strategy-10.6.md 4.5: 79.9 KiB of tiles + 33.4 of metatiles + 7.5 of attribute tables + about 4 of collision",
+    "duplicates = 125 KiB for the 31 tilesets). The plan's T2 share (100 KiB, Lots 14-16: 60 + 30 + 10) left the per-map",
+    "rate and became its own item, so the central margin falls by 25 KiB (235 to about 210). 'lz_option_kib': Crystal's LZ",
+    "on Johto's tiles (R5, 45.4 KiB compressed against 79.9) would give back 34 KiB; it is not in the projection."
   ],
   "reserve_kib": 96,
   "items": [
@@ -48,7 +52,7 @@
     },
     {
       "lot": 12,
-      "name": "regions, full VM + std scripts, tileset pipeline, header v2, badges, town map",
+      "name": "regions, full VM + std scripts, T1 renderer (production), header v2, badges, town map",
       "low": 18,
       "central": 22,
       "high": 28
@@ -73,13 +77,24 @@
     },
     {
       "lot": "14-16",
-      "name": "maps: data, French text, tilesets (T2), trainers, sprites, wild",
+      "name": "maps: data, French text, trainers, sprites, wild (tilesets: own item, T1)",
       "per": {
         "count": 223,
         "built": 0,
-        "low": 1.463,
-        "central": 1.826,
-        "high": 2.179
+        "low": 1.0146,
+        "central": 1.3776,
+        "high": 1.7306
+      }
+    },
+    {
+      "lot": "14-16",
+      "name": "tilesets T1: Crystal's 192-tile format, 31 tilesets (tiles, metatiles, attributes, collision duplicates)",
+      "per": {
+        "count": 31,
+        "built": 0,
+        "low": 4.0323,
+        "central": 4.0323,
+        "high": 4.0323
       }
     },
     {
@@ -111,5 +126,6 @@
     "tileset_gfx": 82944,
     "metatiles": 34432,
     "collision": 8704
-  }
+  },
+  "lz_option_kib": 34
 }

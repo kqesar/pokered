@@ -6,14 +6,15 @@ outside the repo, its release SHA1 checked, $GX_REF901_DIR or $GX_WORKDIR/old-gx
 CONTINUEd by the 9.0.1 ROM, flown to Celadon City and to Pallet Town, the clock set to night / morning, START > SAVE. The release ROM of
 this build CONTINUEs each file on the saved map and cell, the period of the clock is the one shown (Crystal's rows of Celadon at night:
 yellow windows lit, the roof's night pair; Pallet's morning), and a change to the day fades to the day's colours."""
-import hashlib, os, shutil, sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+import os, shutil, sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
 from tint import *
 
 ok = True
 FIX = REPO / "tools/gx/tests/save-compat/fixtures"
-REF901_SHA1 = "61aedce9e01cc85b094685b207c36553e067d459"  # releases/9.0.1/release.json
-ref = pathlib.Path(os.environ.get("GX_REF901_DIR", pathlib.Path(os.environ.get("GX_WORKDIR", "/var/tmp")) / "old-gx-9.0.1"))
+sys.path.insert(0, str(REPO / "tools/gx"))
+import link_tools as L
+ref = L.ref901_dir()  # the gx-9.0.1 tag built once outside the repo, SHA1 checked (None without it: skipped)
 
 
 def check(name, cond, detail=""):
@@ -44,8 +45,8 @@ def syms(path):
     return out
 
 
-if not (ref / "pokered.gbc").exists() or hashlib.sha1((ref / "pokered.gbc").read_bytes()).hexdigest() != REF901_SHA1:
-    print("SKIP: no 9.0.1 release build (git archive gx-9.0.1, make) in", ref)
+if ref is None:
+    print("SKIP: no 9.0.1 release build (git archive gx-9.0.1, make) in $GX_REF901_DIR or $GX_WORKDIR/old-gx-9.0.1")
     print("ALL OK")
     sys.exit(0)
 
@@ -59,9 +60,15 @@ def saved(table):
 
 s_new, s_old = saved(new), saved(old)
 moved = [n for n in sorted(set(s_new) & set(s_old)) if s_new[n] != s_old[n]]
-check("saved-region layout: every label inside the 3 saved WRAM blocks is at the 9.0.1 address (a spare byte may have been named, none moved)",
-      len(s_new) > 300 and not moved and not set(s_old) - set(s_new),
-      f"{len(s_new)} labels, moved: {moved[:5]}, named since: {sorted(set(s_new) - set(s_old))[:5]}, gone: {sorted(set(s_old) - set(s_new))[:5]}")
+# Lot 11.1 renamed three labels at the SAME addresses (docs/save-v6-plan.md): the PC list became W1's range (wNumBoxItems =
+# wGXV6Transient, wBoxItems one byte on) and wBeatGymFlags became wJohtoBadges: "gone" is checked by address, not by name
+RENAMED = {"wNumBoxItems": ("wGXV6Transient", 0), "wBoxItems": ("wGXV6Transient", 1), "wBeatGymFlags": ("wJohtoBadges", 0)}
+gone = sorted(n for n in set(s_old) - set(s_new)
+              if n not in RENAMED or s_old[n] != s_new.get(RENAMED[n][0], -1) + RENAMED[n][1])
+check("saved-region layout: every label inside the 3 saved WRAM blocks is at the 9.0.1 address (a spare byte may have been named, none moved; "
+      "three renames at the same addresses are allowed)",
+      len(s_new) > 300 and not moved and not gone,
+      f"{len(s_new)} labels, moved: {moved[:5]}, named since: {sorted(set(s_new) - set(s_old))[:5]}, gone: {gone[:5]}")
 check("the saved WRAM blocks end where they ended", all(new[n][1] == old[n][1] for n in ("wMainDataStart", "wMainDataEnd", "wSpriteDataStart",
                                                                                    "wSpriteDataEnd", "wBoxDataStart", "wBoxDataEnd", "wTimeOfDay", "wCurTimeOfDay")))
 

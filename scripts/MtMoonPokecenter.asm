@@ -44,7 +44,7 @@ MtMoonPokecenterMagikarpSalesmanText:
 	ld hl, .NoMoneyText
 	jr .printText
 .enoughMoney
-	lb bc, MAGIKARP, 5
+	lb bc, MAGIKARP, 5 ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	call GivePokemon
 	jr nc, .done
 	xor a

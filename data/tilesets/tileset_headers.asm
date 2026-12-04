@@ -6,6 +6,16 @@ MACRO tileset
 	db \6         ; animations (TILEANIM_* value)
 ENDM
 
+; A Johto tileset (T1, docs/t1-renderer.md): the row of `tileset`, but its collision pointer is a window on the identity list
+; JohtoPassableIdentity (ROM0): passable numbers are the suffix starting at \2, so no list per tileset.
+MACRO johto_tileset
+	db BANK(\1_GFX)
+	dw \1_Block, \1_GFX, JohtoPassableIdentity + (\2) - JOHTO_PASSABLE_BASE
+	db \3, \4, \5 ; counter tiles
+	db \6         ; grass tile
+	db \7         ; animations (TILEANIM_* value)
+ENDM
+
 Tilesets:
 	table_width 12
 	; name, 3 counter tiles, grass tile, animations
@@ -34,6 +44,9 @@ Tilesets:
 	tileset Facility,    $12, -1, -1,  -1, TILEANIM_WATER
 	tileset Plateau,      -1, -1, -1, $45, TILEANIM_WATER
 	assert_table_length NUM_TILESETS
+IF DEF(_DEBUG) ; Lot 12.2: the Johto tilesets, ids FIRST_JOHTO_TILESET and up (Lot 14 ships them)
+INCLUDE "data/tilesets/johto_t1_rows.asm"
+ENDC
 
 IF DEF(_DEBUG)
 ; Region 1's rows (10.5b, docs/regions.md), in the bank of LoadTilesetHeader: the copy of a row reads them after the

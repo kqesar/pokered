@@ -94,7 +94,7 @@ else:
         check(f"{label}: map and position", (gx.cur_map(), gx.r8("wXCoord"), gx.r8("wYCoord")) == (EXP["map"], EXP["x"], EXP["y"]))
         check(f"{label}: wGXSaveVersion is 3", gx.r8("wGXSaveVersion") & 0x7F == 3)
         for r in EXP["regions"]:
-            got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
+            got = S.region_bytes(gx, r)
             bad = [i for i, (g, w) in enumerate(zip(got, r["bytes"])) if g != w]
             check(f"{label}: {r['name']}", not bad, f"{len(got)} bytes" + (f", diffs at {bad[:5]}" if bad else ""))
         return gx

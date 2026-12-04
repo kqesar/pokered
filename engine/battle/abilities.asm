@@ -102,19 +102,23 @@ AbilityOfFoe:
 
 ; hl = the move of hWhoseTurn's Pokemon: number, effect, power, type.
 AbilityMoveOfTurn:
-	ld hl, wPlayerMoveNum
+	ld hl, wPlayerMoveNum ; move-lo ok (a pointer: the id with its high bit is AbilityMoveId, or AbilityMoveOfTurn + GetTurnMoveNumHi)
 	ldh a, [hWhoseTurn]
 	and a
 	ret z
-	ld hl, wEnemyMoveNum
+	ld hl, wEnemyMoveNum ; move-lo ok
 	ret
-	ASSERT wPlayerMoveEffect == wPlayerMoveNum + 1 && wPlayerMovePower == wPlayerMoveNum + 2 && wPlayerMoveType == wPlayerMoveNum + 3
-	ASSERT wEnemyMoveEffect == wEnemyMoveNum + 1 && wEnemyMovePower == wEnemyMoveNum + 2 && wEnemyMoveType == wEnemyMoveNum + 3
+	ASSERT wPlayerMoveEffect == wPlayerMoveNum + 1 && wPlayerMovePower == wPlayerMoveNum + 2 && wPlayerMoveType == wPlayerMoveNum + 3 ; move-lo ok
+	ASSERT wEnemyMoveEffect == wEnemyMoveNum + 1 && wEnemyMovePower == wEnemyMoveNum + 2 && wEnemyMoveType == wEnemyMoveNum + 3 ; move-lo ok
 
-; Keep bc, de.
+; The Kanto id of the move in use: 0 (no move) for a move of 256 and above, whose low byte would match another move's constant. Keep bc, de.
 AbilityMoveId:
 	call AbilityMoveOfTurn
+	call GetTurnMoveNumHi
+	and a
 	ld a, [hl]
+	ret z
+	xor a
 	ret
 AbilityMoveEffect:
 	call AbilityMoveOfTurn
@@ -280,7 +284,7 @@ AbilityLoad:
 	res BATTLE_BERRY_SHIFT_ENEMY, [hl]
 	res BATTLE_BERRY_SHIFT_ENEMY + 1, [hl]
 	ld hl, wBattleGXFlags
-	ld a, [wBattleMonSpecies]
+	ld a, [wBattleMonSpecies] ; species-lo ok (0 = not loaded yet: no species has a low byte of 0)
 	and a
 	ret nz
 	set BIT_BATTLE_ENEMY_ENTRY, [hl]
@@ -1810,11 +1814,11 @@ AbilityAfterDamage:
 .others
 	ld a, d
 	cp ABILITY_CURSED_BODY
-	jr z, .cursed
+	jp z, .cursed
 	cp ABILITY_JUSTIFIED
-	jr z, .justified
+	jp z, .justified
 	cp ABILITY_ANGER_POINT
-	jr z, .angerPoint
+	jp z, .angerPoint
 	cp ABILITY_WEAK_ARMOR
 	jp z, .weakArmor
 	cp ABILITY_RATTLED
@@ -1859,16 +1863,26 @@ AbilityAfterDamage:
 	swap a
 	or ABILITY_DISABLE_TURNS
 	ld [hl], a
-	ld hl, wPlayerDisabledMoveNumber
+	ld hl, wPlayerDisabledMoveNumber ; move-lo ok (the disabled number's high bit is written below from GetTurnMoveNumHi)
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .gotNumber
 	inc hl ; wEnemyDisabledMoveNumber
 .gotNumber
 	push hl
-	call AbilityMoveId
+	call AbilityMoveOfTurn
+	ld e, [hl]
+	call GetTurnMoveNumHi ; GX 11.5: the disabled move is the low byte and the high bit of the move in use
+	ld d, a
 	pop hl
-	ld [hl], a
+	ld [hl], e
+	ldh a, [hWhoseTurn]
+	and a
+	ld hl, wPlayerDisabledMoveHi
+	jr z, .gotDisabledHi
+	ld hl, wEnemyDisabledMoveHi
+.gotDisabledHi
+	ld [hl], d
 	ld a, ABILITY_CURSED_BODY
 	call AbilityAnnounceFor_Defender
 	ldh a, [hWhoseTurn]
@@ -2479,7 +2493,7 @@ AbilityPressure_:
 	call AbilityOfSide
 	cp ABILITY_PRESSURE
 	ret nz
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (compared with STRUGGLE)
 	cp STRUGGLE
 	ret z
 	ld hl, wPlayerBattleStatus1

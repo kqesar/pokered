@@ -43,7 +43,7 @@ C = gx.const
 EGG, HAP = C("EGG"), C("MON_HAPPINESS")
 hatch = H.Hatch(gx)
 W = H.Walker(gx)
-check("version 5 (B9.3), Pallet Town, no egg in the party", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 5 and gx.cur_map() == 0
+check("version 6 (Lot 11.1), Pallet Town, no egg in the party", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 6 and gx.cur_map() == 0
       and all(gx.r8("wPartySpecies", i) != EGG for i in range(gx.r8("wPartyCount"))), gx.r8("wGXSaveVersion"))
 party0 = [H.struct(gx, i) for i in range(gx.r8("wPartyCount"))]
 gx.w8("wHappinessStepCount", 0x70)

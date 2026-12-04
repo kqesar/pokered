@@ -14,10 +14,14 @@ UsedMoveText:
 
 	ldh a, [hWhoseTurn]
 	and a
+	ld a, [wPlayerMoveNumHi] ; GX 11.5: the used move is the low byte and the high bit (Mirror Move reads both)
+	ld [wPlayerUsedMoveHi], a
 	ld a, [wPlayerMoveNum]
 	ld hl, wPlayerUsedMove
 	jr z, .playerTurn
 
+	ld a, [wEnemyMoveNumHi]
+	ld [wEnemyUsedMoveHi], a
 	ld a, [wEnemyMoveNum]
 	ld hl, wEnemyUsedMove
 

@@ -3,10 +3,13 @@ InGameTrade_CheckForTradeEvo:
 ; evolve on receipt. The check was on the received Pokemon's name initials
 ; (English / Japanese); it compares the species now, so that it does not
 ; depend on the language of the names.
+	ld a, [wTradedEnemyMonSpeciesHi] ; GX 11.4 f: the received species is a word; GRAVELER and HAUNTER are below 256
+	and a
+	ret nz
 	ld a, [wInGameTradeReceiveMonSpecies]
-	cp GRAVELER
+	cp GRAVELER ; species-lo ok (the high byte was tested above)
 	jr z, .nameMatched
-	cp HAUNTER
+	cp HAUNTER ; species-lo ok (idem)
 	ret nz
 .nameMatched
 	ld a, [wPartyCount]

@@ -1,6 +1,8 @@
 ; calculates the level a mon should be based on its current exp
 CalcLevelFromExperience::
-	ld a, [wLoadedMonSpecies]
+	ld a, [wLoadedMon + MON_SPECIES_HI] ; GX 11.4: the species word of the struct (an egg's too: its real species)
+	ld [wCurSpeciesHi], a
+	ld a, [wLoadedMonSpecies] ; species-lo ok (the high byte is read above)
 	ld [wCurSpecies], a
 	call GetMonHeader
 	ld d, $1 ; init level to 1

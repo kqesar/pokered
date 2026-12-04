@@ -1,7 +1,7 @@
 PrintBenchGuyText:
 	call EnableAutoTextBoxDrawing
 	ld hl, BenchGuyTextPointers
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (BenchGuyTextPointers)
 	ld b, a
 .loop
 	ld a, [hli]

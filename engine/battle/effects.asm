@@ -499,13 +499,13 @@ UpdateStatDone:
 	inc b
 	call PrintStatText
 	ld hl, wPlayerBattleStatus2
-	ld de, wPlayerMoveNum
+	ld de, wPlayerMoveNum ; move-lo ok (a pointer: MINIMIZE and DIG are above the new moves' low bytes)
 	ld bc, wPlayerMonMinimized
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .playerTurn
 	ld hl, wEnemyBattleStatus2
-	ld de, wEnemyMoveNum
+	ld de, wEnemyMoveNum ; move-lo ok (the same)
 	ld bc, wEnemyMonMinimized
 .playerTurn
 	ld a, [de]
@@ -974,13 +974,15 @@ ChargeEffect:
 	call PlayBattleAnimation
 	ld a, [de]
 	ld [wChargeMoveNum], a
+	call GetTurnMoveNumHi ; GX 11.5
+	ld [wChargeMoveHi], a
 	ld hl, ChargeMoveEffectText
 	jp PrintText
 
 ChargeMoveEffectText:
 	text_far _ChargeMoveEffectText
 	text_asm
-	ld a, [wChargeMoveNum]
+	ld_move_for_cp wChargeMoveNum, wChargeMoveHi ; (a move of 256 and above matches none)
 	cp RAZOR_WIND
 	ld hl, MadeWhirlwindText
 	jr z, .gotText
@@ -993,7 +995,7 @@ ChargeMoveEffectText:
 	cp SKY_ATTACK
 	ld hl, SkyAttackGlowingText
 	jr z, .gotText
-	cp FLY
+	cp FLY ; move-lo ok (the same)
 	ld hl, FlewUpHighText
 	jr z, .gotText
 	cp DIG
@@ -1247,12 +1249,13 @@ PlayCurrentMoveAnimation2:
 ; plays wAnimationType 3 or 6
 	ldh a, [hWhoseTurn]
 	and a
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (a move that is 0 plays no animation; TurnMoveAnimation follows)
 	jr z, .notEnemyTurn
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 .notEnemyTurn
 	and a
 	ret z
+	call TurnMoveAnimation ; GX 11.5: the animation of a move of 256 and above is the one its row names
 ; fallthrough
 
 PlayBattleAnimation2:
@@ -1275,12 +1278,13 @@ PlayCurrentMoveAnimation:
 	ld [wAnimationType], a
 	ldh a, [hWhoseTurn]
 	and a
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (a move that is 0 plays no animation; TurnMoveAnimation follows)
 	jr z, .notEnemyTurn
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 .notEnemyTurn
 	and a
 	ret z
+	call TurnMoveAnimation
 ; fallthrough
 
 PlayBattleAnimation:

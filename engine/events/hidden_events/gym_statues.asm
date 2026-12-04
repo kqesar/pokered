@@ -7,7 +7,7 @@ GymStatues:
 	cp SPRITE_FACING_UP
 	ret nz
 	ld hl, MapBadgeFlags
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (MapBadgeFlags)
 	ld b, a
 .loop
 	ld a, [hli]
@@ -19,7 +19,7 @@ GymStatues:
 	jr .loop
 .match
 	ld b, [hl]
-	ld a, [wBeatGymFlags]
+	ld a, [wObtainedBadges] ; GX (11.1, W4): the second badge byte is gone, the same bits
 	and b
 	cp b
 	tx_pre_id GymStatueText2

@@ -183,7 +183,7 @@ corruption into a valid, wrong nature instead of a broken struct.
 ## Boss natures (B8.5)
 
 The hash gave the bosses random natures: a Brock whose Onix is Naughty, a Champion whose Alakazam is Adamant. The 15 boss
-classes (and, since B10.3, Jessie and James: [jessie-james.md](jessie-james.md)) now have a hand-picked table, `BossNatures` (`data/trainers/boss_natures.asm`; since B9.1 in the `Boss Data` section
+classes (and, since B10.3, Jessie and James: [jessie-james.md](jessie-james.md)) now have hand-picked natures (**Lot 11.2: a field of their party records in `data/trainers/parties.asm`, [trainers.md](trainers.md); the `BossNatures` table of this section is gone**; formerly `data/trainers/boss_natures.asm`; since B9.1 in the `Boss Data` section
 with `FindBossNature`, reached through the `rst $30` hook `HOOK_FIND_BOSS_NATURE`, [hooks.md](hooks.md)).
 `WriteNewMonNature` calls `FindBossNature` first and falls back to `TrainerNatureHash` when it finds no record, so every
 other trainer, the generated trainers (`RANDOM_TRAINER_NO`) and the mirror match are unchanged.

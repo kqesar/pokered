@@ -291,7 +291,7 @@ CheckSpriteCanSeePlayer:
 
 ; tests if the player is in front of the sprite (rather than behind it)
 CheckPlayerIsInFrontOfSprite:
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (POWER_PLANT)
 	cp POWER_PLANT
 	jp z, .engage       ; bypass this for power plant to get voltorb fake items to work
 	ld a, [wTrainerSpriteOffset]

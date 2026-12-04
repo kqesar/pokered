@@ -1,4 +1,5 @@
-"""B8.5: the hand-picked natures of the bosses (data/trainers/boss_natures.asm, docs/natures.md "Boss natures").
+"""B8.5: the hand-picked natures of the bosses (Lot 11.2: the nature field of their party records in
+data/trainers/parties.asm, docs/trainers.md; docs/natures.md "Boss natures").
 
   table     every party of the 8 gym leaders, the Elite Four, the rival (3 classes), Giovanni and Jessie and James (B10.3) in
             data/trainers/parties.asm has a record (class, trainer number); the species noted at the end of a
@@ -19,6 +20,7 @@ import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
 import nature_tools as N
+import trainer_tools as T
 
 gx = GX("b85_boss_natures", video=False)
 gx.boot_debug()
@@ -35,51 +37,19 @@ def check(name, cond, detail=""):
 
 MARK = 0x80
 NAT_ONLY = 0x9F  # the marker and the nature, without the ability slot (bits 5-6)
-BOSS_FILE = (REPO / "data/trainers/boss_natures.asm").read_text()
-RECORDS = []  # (class name, trainer no, [nature names], [species names])
-for m in re.finditer(r"^\tboss_natures (\w+), (\d+), ([A-Z, ]+?) ; ([A-Z_, ]+)$", BOSS_FILE, re.M):
-    RECORDS.append((m.group(1), int(m.group(2)), [s.strip() for s in m.group(3).split(",")],
-                    [s.strip() for s in m.group(4).split(",")]))
+PARTIES = T.parse_parties((REPO / "data/trainers/parties.asm").read_text())
+RECORDS = [(p["cls"], p["no"], [m["nature"] for m in p["mons"]], [m["species"] for m in p["mons"]])
+           for p in PARTIES if "PARTY_NATURE" in p["flags"]]  # (class name, trainer no, [nature names], [species names])
 check("table: records parsed", len(RECORDS) >= 50, len(RECORDS))
 check("table: every nature is one of the 25", all(C(n) < 25 for r in RECORDS for n in r[2]))
 
-
-def party_species(data_label):
-    """The parties of data/trainers/parties.asm under a label: a list of species-name lists."""
-    text = (REPO / "data/trainers/parties.asm").read_text().split(data_label + ":")[1]
-    parties = []
-    for line in text.split("\n"):
-        line = line.strip()
-        if re.match(r"^[A-Za-z0-9]+Data:", line):
-            break
-        if not line.startswith("db "):
-            continue
-        parts = [p.strip() for p in line[3:].split(";")[0].split(",")]
-        if parts[0] == "$FF":
-            parties.append(parts[2:-1:2])
-        else:
-            parties.append(parts[1:-1])
-    return parties
-
-
-BOSSES = [("Rival1", "RIVAL1"), ("Rival2", "RIVAL2"), ("Rival3", "RIVAL3"), ("Brock", "BROCK"), ("Misty", "MISTY"),
-          ("LtSurge", "LT_SURGE"), ("Erika", "ERIKA"), ("Koga", "KOGA"), ("Sabrina", "SABRINA"), ("Blaine", "BLAINE"),
-          ("Giovanni", "GIOVANNI"), ("Lorelei", "LORELEI"), ("Bruno", "BRUNO"), ("Agatha", "AGATHA"), ("Lance", "LANCE"),
-          ("JessieJames", "JESSIE_JAMES")]  # B10.3: 4 parties, trainer numbers 1-4
+BOSSES = {"RIVAL1", "RIVAL2", "RIVAL3", "BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "SABRINA", "BLAINE", "GIOVANNI",
+          "LORELEI", "BRUNO", "AGATHA", "LANCE", "JESSIE_JAMES", "YELLOW"}  # B10.3: 4 parties, trainer numbers 1-4; Yellow (docs/yellow.md): 1 party
 by_key = {(r[0], r[1]): r for r in RECORDS}
-missing, wrong = [], []
-total = 0
-for label, cls in BOSSES:
-    for no, species in enumerate(party_species(label + "Data"), 1):
-        total += 1
-        rec = by_key.get((cls, no))
-        if not rec:
-            missing.append((cls, no))
-        elif rec[3] != species or len(rec[2]) != len(species):
-            wrong.append((cls, no, rec[3], species))
-check("table: every party of the 16 boss classes (Jessie and James too) has a record", not missing, missing)
-check("table: the species noted in each record are the party's, one nature each", not wrong, wrong[:3])
-check("table: no record for another class or a missing party", len(RECORDS) == total, (len(RECORDS), total))
+boss_parties = [p for p in PARTIES if p["cls"] in BOSSES]
+check("table: every party of the 16 boss classes (Jessie and James too) has a nature record, and the others none",
+      all(("PARTY_NATURE" in p["flags"]) == (p["cls"] in BOSSES) for p in PARTIES), len(boss_parties))
+check("table: one nature per Pokémon", all(len(r[2]) == len(r[3]) for r in RECORDS))
 
 # ---------------------------------------------------------------- the ROM reads the table
 NAT = C("MON_NATURE")
@@ -87,7 +57,7 @@ bad = []
 for cls, no, natures, species in RECORDS:
     runs = []
     for _ in range(2):  # a second read is a rematch: the same natures
-        gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_" + cls)), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
+        gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer(cls), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
                 on_return=lambda: gx.w8("wCurOpponent", 0))
         runs.append([(gx.r8("wEnemyPartySpecies", i), gx.struct33(i, "enemy"))
                      for i in range(gx.r8("wEnemyPartyCount"))])
@@ -104,37 +74,35 @@ for cls, no, natures, species in RECORDS:
 check(f"rom: ReadTrainer of the {len(RECORDS)} boss parties gives the table's natures (marker, 0 EVs, fixed DVs), twice", not bad, bad[:3])
 
 # ---------------------------------------------------------------- FindBossNature
+# Since 11.2 the nature is a field of the party record: ReadTrainer stages it in wTrainerMonNature (bit 7 set = present)
+# and FindBossNature hands it to WriteNewMonNature; ReadTrainer clears it when the party is done.
 CARRY = 0x10
 
 
-def probe(cls, no, slot):
-    """FindBossNature for (class, trainer no, party slot): (a, carry)."""
-    def start():
-        gx.w8("wCurOpponent", C("OPP_" + cls))
-        gx.w8("wTrainerNo", no)
-        gx.w8("hNewPartyLength", slot + 1)
-    regs = gx.call("FindBossNature", on_start=start, on_return=lambda: gx.w8("wCurOpponent", 0))
+def probe(staged):
+    regs = gx.call("FindBossNature", on_start=lambda: gx.w8("wTrainerMonNature", staged),
+                   on_return=lambda: gx.w8("wTrainerMonNature", 0))
     return regs["A"], bool(regs["F"] & CARRY)
 
 
-b2 = by_key[("BROCK", 2)]
-check("lookup: BROCK 2, slot 4 -> the record's byte, carry set",
-      probe("BROCK", 2, 4) == (C(b2[2][4]), True), probe("BROCK", 2, 4))
-check("lookup: BROCK 2, slot 0 (the first record byte)", probe("BROCK", 2, 0) == (C(b2[2][0]), True))
-check("lookup: LANCE 2, slot 5 (the last of a gym-style table)", probe("LANCE", 2, 5) == (C(by_key[("LANCE", 2)][2][5]), True))
-last = RECORDS[-1]  # the last record of the table: the end marker must not hide it
-check(f"lookup: the last record of the table ({last[0]} {last[1]}, its last slot)",
-      probe(last[0], last[1], len(last[2]) - 1) == (C(last[2][-1]), True), (last[0], last[1], probe(last[0], last[1], len(last[2]) - 1)))
-check("lookup: BROCK 3 (the class has records, this number none) -> carry clear", probe("BROCK", 3, 0)[1] is False)
-check("lookup: a class without a record (YOUNGSTER 1) -> carry clear", probe("YOUNGSTER", 1, 0)[1] is False)
-check("lookup: trainer number 0xF0 (the generated trainers) -> carry clear", probe("RIVAL3", 0xF0, 0)[1] is False)
+check("lookup: a staged nature 0x80 | 13 -> 13, carry set", probe(0x80 | 13) == (13, True), probe(0x80 | 13))
+check("lookup: a staged nature with an ability slot (0x80 | 0x20 | 5) -> the byte without the flag",
+      probe(0x80 | 0x20 | 5) == (0x20 | 5, True), probe(0x80 | 0x20 | 5))
+check("lookup: nothing staged -> carry clear (the hash applies)", probe(0)[1] is False)
+gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("BROCK"), gx.w8("wTrainerNo", 2), gx.w8("wLinkState", 0)),
+        on_return=lambda: gx.w8("wCurOpponent", 0))
+check("lookup: nothing is left staged after ReadTrainer", gx.r8("wTrainerMonNature") == 0 and gx.r8("wTrainerMonItem") == 0,
+      (gx.r8("wTrainerMonNature"), gx.r8("wTrainerMonItem")))
+gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("RIVAL3"), gx.w8("wTrainerNo", C("MIRROR_TRAINER_NO")), gx.w8("wLinkState", 0)),
+        on_return=lambda: gx.w8("wCurOpponent", 0))
+check("generated trainers: no nature record (the hash)", gx.r8("wTrainerMonNature") == 0)
 
 # ---------------------------------------------------------------- non-boss trainers keep the hash
 OTHERS = [("YOUNGSTER", 1), ("YOUNGSTER", 3), ("BUG_CATCHER", 2), ("LASS", 3), ("HIKER", 2), ("ROCKET", 1), ("SCIENTIST", 1),
           ("JR_TRAINER_M", 2), ("COOLTRAINER_M", 1), ("PSYCHIC_TR", 1), ("CHANNELER", 3)]
 bad = []
 for cls, no in OTHERS:
-    gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_" + cls)), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
+    gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer(cls), gx.w8("wTrainerNo", no), gx.w8("wLinkState", 0)),
             on_return=lambda: gx.w8("wCurOpponent", 0))
     for slot in range(gx.r8("wEnemyPartyCount")):
         want = N.trainer_nature(C(cls), no, gx.r8("wEnemyPartySpecies", slot), slot)
@@ -143,7 +111,7 @@ for cls, no in OTHERS:
 check("others: non-boss trainers keep TrainerNatureHash", not bad, bad[:3])
 
 # ---------------------------------------------------------------- a boss mon in battle
-gx.call("ReadTrainer", on_start=lambda: (gx.w8("wCurOpponent", C("OPP_LANCE")), gx.w8("wTrainerNo", 2), gx.w8("wLinkState", 0)),
+gx.call("ReadTrainer", on_start=lambda: (gx.set_opponent_trainer("LANCE"), gx.w8("wTrainerNo", 2), gx.w8("wLinkState", 0)),
         on_return=lambda: gx.w8("wCurOpponent", 0))
 lance2 = by_key[("LANCE", 2)]
 want = MARK | C(lance2[2][5])  # DRAGONITE

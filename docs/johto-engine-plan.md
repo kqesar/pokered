@@ -2,7 +2,8 @@
 
 Design for the engine path to Johto in Pokémon GX: what room is left, what can be reclaimed, how species become
 16-bit, how Johto maps, tilesets and scripts get in, what each lot costs, and the detailed plan of Lots 10 to 12.
-Status: **Lot 10 in progress; the go/no-go (10.6) is decided: GO for complete Johto on option E**, see
+Status: **Lot 10 in progress; step 11.0 (freeze) done; step 12.0 (the Johto map header v2, [spec](johto-map-header-v2.md)) done;
+the go/no-go (10.6) is decided: GO for complete Johto on option E**, see
 [the decision record](#106-gono-go-decided-2026-12-03). Written on 2026-12-02 at `a2b2e6f0` (release 8.0). **Step 10.0 is done**
 (2026-12-03, at `bae161fa`, release 9.0): the room is re-measured in [§1.0](#10-as-measured-after-90), Lot 10 is
 re-planned in [§5.1](#51-lot-10-jessie-and-james-the-route-22-hub-giovanni-leaves-technical-trials), and
@@ -382,11 +383,13 @@ WRAM, ROM0 and pinned banks:
 
 | # | What | Gain | Risk | When |
 |---|---|---:|---|---|
-| W1 | PC item box (`wNumBoxItems` + `wBoxItems`, 101 B of saved WRAM0; 14 references in 7 files) moves to a play copy in SRAM, the pattern of `sGXExtPlay` | 101 B WRAM0 | medium: SRAM stays open during the PC item menus, and the RTC register select must not be left on | Lot 11.1 |
+| W1 | PC item box (`wNumBoxItems` + `wBoxItems`, 102 B of saved WRAM0 (11.0 measured 1 + 101); 14 references in 7 files) moves to a play copy in SRAM, the pattern of `sGXExtPlay` | 102 B WRAM0 | medium: SRAM stays open during the PC item menus, and the RTC register select must not be left on | **Done in 11.1** ([as built](#111-as-built)) |
 | W2 | Current box (1,133 B) accessed in SRAM directly, as in Crystal | 1,133 B WRAM0 | medium-high (82 references in 18 files) | plan B if W1 + W3 fall short |
 | W3 | Spare saved bytes and the three `wUnused*` saved bytes. **10.1b named one: `wCurRegion`** | single bytes | low | as needed |
-| W4 | `wBeatGymFlags` becomes the Johto badge byte, once its 9 references (7 Kanto gym scripts) read `wObtainedBadges` instead | 1 B, no layout change | low | Lot 12.5 |
-| P1 | Move at least 1 KiB of non-time-critical HOME code to ROMX (call-graph audit) | ≥ 1 KiB ROM0 | medium | Lot 11.1 |
+| W4 | `wBeatGymFlags` becomes the Johto badge byte, once its 9 references (7 Kanto gym scripts) read `wObtainedBadges` instead | 1 B, no layout change | low | **11.1** (review C1: the byte is set by the 8 Kanto gym scripts, so the v5 to v6 step zeroes it and the conversion lands with the stamp); the Johto badges are written from 12.5 |
+
+| W4 | `wBeatGymFlags` becomes the Johto badge byte, once its 9 references (7 Kanto gym scripts) read `wObtainedBadges` instead | 1 B, no layout change | low | **11.1** (review C1: the byte is set by the 8 Kanto gym scripts, so the v5 to v6 step zeroes it and the conversion lands with the stamp); the Johto badges are written from 12.5. **Done in 11.1**: `wJohtoBadges`, no gym script writes it |
+| P1 | Move at least 1 KiB of non-time-critical HOME code to ROMX (call-graph audit). **Done** ([home-budget.md](home-budget.md)): 1,460 B | ≥ 1 KiB ROM0 | medium | Lot 11.1 |
 | P2 | Battle Core diet: move at least 1 KiB out of bank `$0F`, as B8.1 did | ≥ 1 KiB in `$0F` | medium | Lot 11.1 |
 
 **Checked after 9.0 (Lot 10.0).** Every item above still exists. `unreferenced_labels.py` now measures the ones
@@ -524,7 +527,7 @@ the cable (§2.7). The conversion-table model is rejected for three reasons:
 | Follower views (front, back, side, 2 frames each) | `Follower Views 1-5`, `tools/gx/follower_views.py` | RHH | 384 B |
 | Party icon | `data/pokemon/mon_icon_pointers.asm` | PokeAPI | about 130 B |
 | Cry | crysaudio cry header (base cries already include every Gen 2 cry) | header only. Later-gen relatives reuse base cries, kept recognizable (memory rule) | 6 B (+ about 200 B if a new base cry is needed) |
-| Palettes | `PAL_*` ids: **256 of 256 used** (`PAL_EGG` = `$FF`) | per-species RGB, normal + shiny (Lot 11.3) | 8 B |
+| Palettes | `PAL_*` ids were 256 of 256 used; **11.3 done**: `MonColors`, [mon-colors.md](mon-colors.md) | per-species RGB, normal + shiny: `MonColorsJohto`, one 8-byte entry per id (the staging `JohtoPalettes` has them) | 8 B |
 | Data | base stats, SpDef, EV yield, breeding, tutor bits, names, dex order, French dex entry, evolutions and learnset | pokecrystal-mobile-fra (names, dex text), pokecrystal (data) | about 215 B |
 | **Total** | | | **about 1.37 KiB** |
 
@@ -579,16 +582,16 @@ the same magic/version/sum pattern.
 | Party (bank 1) | 404 B | 417 B |
 | Current box (bank 1) | 1,122 B | 1,163 B |
 | Pokédex flags | 2 × 25 B | 2 × 36 B |
-| PC items | in Main Data (101 B) | moved to the Johto block (W1); this frees the WRAM0 room for the growth above |
+| PC items | in Main Data (102 B) | moved to their own SRAM block (W1, [save-v6-plan.md](save-v6-plan.md)); this frees the WRAM0 room for the growth above |
 | Boxes (banks 2-3) | 6 × 1,122 + 7 | 6 × 1,163 + 7 = 6,985 B (1,207 B left per bank) |
 | Hall of Fame (bank 0) | 16 B per record | species high byte in a spare byte; same size |
 | **Johto block** (bank 1 tail, 2,511 B free) | — | **2 × 256 B + checksum**, play copy + saved copy as in `sGXExtPlay`. Reserved now so that Lots 12-16 never need v7 |
 
 The Johto block reserves:
-- PC items (101 B);
+- PC items: no longer here, W1 has its own block (11.0);
 - the region of the current map, plus the blackout region;
 - Johto Fly flags (2 B);
-- the scene bytes of the 52 Johto maps that have scene scripts (52 B);
+- the scene bytes of the 53 Johto maps that have scene scripts (56 B reserved);
 - 3 roamers (24 B);
 - rematch and tournament records;
 - spare room.
@@ -834,7 +837,7 @@ WRAMX, because of the stack rule. The bytes come from the 14 reserved bytes plus
 - **Object visibility:** Johto objects use their event flag. The 28 free toggles stay for Kanto; Lot 10 uses 8 of
   them for Jessie and James.
 - **Hidden items and trainers:** event flags, as in Crystal. pokered's trainer flags are event bits too.
-- **Scenes:** one byte per map with scene scripts (52 B) in the Johto block. They are read at map load and by
+- **Scenes:** one byte per map with scene scripts (56 B reserved for 53 maps) in the Johto block. They are read at map load and by
   `setscene`/`checkscene`, so the SRAM access cost does not matter.
 
 ### 3.8 Badges, trainer classes, sprites, town map
@@ -916,8 +919,9 @@ in `tools/gx/johto_budget.json`.
 
 **Re-based at 10.6.** T1 costs about 125 KiB of tilesets per the study, against the 100 KiB that the T2 plan assumed, so
 the central margin is **about 210 KiB** (235.0 after 10.3) and the worst case about 90 KiB. With Crystal's LZ
-decompressor on Johto's tiles (R5) about 245 / 125 KiB. `johto_budget.json` still carries the T2 rates until 11.0
-re-bases it; the 96 KiB reserve rule is unchanged.
+decompressor on Johto's tiles (R5) about 245 / 125 KiB. **Done at 11.0:** `johto_budget.json` carries the T1 rates (the
+100 KiB of T2 tilesets leave the per-map rate, a 125 KiB item for the 31 Crystal tilesets replaces them), and `make check`
+prints a margin of **209.0 KiB central, 90.4 KiB worst case**; the 96 KiB reserve rule is unchanged.
 
 **If a lot goes over its budget, cut in this order** (least loss first):
 1. Zero-loss reclaim: R1 (16 KiB, already in Lot 10), R2 (about 10 KiB), R4 (2-3 KiB).
@@ -1474,6 +1478,30 @@ Metronome picks RAGE, THRASH or PETAL_DANCE, whose lock repeats the lines.
 ranges, the three kept layouts, `wCurRegion` place, size of Main Data and values in every fixture and after a New Game,
 the dead labels gone from both builds, ROM0 at least 390 B.
 
+#### P1 as built (HOME to ROMX; done)
+
+**Result (measured, release ROM).** ROM0 free went from 400 to **1,856 B** (+1,456 net of the Old Man's list; the goal was +1,024, to 1,424).
+`make check` 0 too wide, `johto_budget` prints `ROM0 1856`. The audit table, the routines that must stay and the rules
+for the next pass are in [home-budget.md](home-budget.md); the test is `tools/gx/tests/tooling/p1_home_budget.py`.
+
+**What moved.** The sprite decompressor's unpack modes (472 B), `DisplayChooseQuantityMenu` (210 B),
+`PrintListMenuEntries` (280 B) and the table `MapHeaderPointers` (496 B). The first three keep their names as 3-byte
+`rst $30` stubs on hook ids `$48-$4a` (a new block P1, `$48-$4f`, taken from B9.6's unused range, not from the Johto
+block); the table is read through `GetMapHeaderPointer` behind a `farcall`. Reused: the existing hook dispatcher
+(the same idea as pret's `predef` table, and it already keeps every register; pokecrystal, pokered-template and pureRGB
+only offer `farcall` / `predef` wrappers of the same kind, so no new trampoline was written).
+
+**Deviation from the plan's text.** `MapHeaderBanks` was already in ROMX (bank `$03`); only `MapHeaderPointers` (496 B)
+was in ROM0, not 678 B. `docs/regions.md` is corrected. For Lot 12 this means the region table of pointers can sit in
+ROMX like the banks table.
+
+**Checks.** Same decoded sprite buffers for the 190 front pictures, flipped and not (hashes recorded on `3b63783a`, all
+three unpack modes occur); `GetMapHeaderPointer` equals the table for every map id with `de` kept; the stack depth is
+unchanged on a Mega turn (111 B) and in the battle bag (89 B); the suite and the save-compat fixtures were green, but it had
+no check of the Old Man's bag list, which the first build broke (review C1: `OldManItemList` sat in the Battle Core's bank,
+read by the moved printer). Fixed: the list moved to ROM0 (4 B, ROM0 1,856 B free), `tools/gx/list_pointer_audit.py`
+(in `make check`) rejects any `wListPointer` list outside WRAM and ROM0, and `p1b_old_man_list.py` checks the screen on both ROMs.
+
 ### 5.2 Lot 11: Engine I, invisible (release 11.0, save v6)
 
 > **Rewritten at 10.6** (2026-12-03). The earlier table assumed T2 and a shifted 16-bit struct. The steps below follow
@@ -1484,8 +1512,8 @@ the dead labels gone from both builds, ROM0 at least 390 B.
 
 | # | What | Why it must come first | Size |
 |---|---|---|---|
-| **P1** | Move at least 1 KiB of non-time-critical HOME code to ROMX, after a call-graph audit. A step of its own, merged after release 10.0 and before 11.0 | ROM0 has 400 B free and a 300 B floor (`b72_calcstat_golden.py`). The 16-bit helpers and wider lookups cost 156 B in the spike (to 244 B), the region hooks 15 B, the VM 4 B, the T1 hooks 13-21 B. Without P1 the floor breaks inside 11.4 | 0.5-1 step, Sonnet, Opus review |
-| **W1** | The PC item box (`wNumBoxItems` + `wBoxItems`, 101 B of saved WRAM0, 17 references in 9 files) moves to a play copy in SRAM, the pattern of `sGXExtPlay`. First step of 11.1 | frees 101 B of saved Main Data. This is what resolves the transient shortage below, and it needs the v6 migration to carry the items (101 B copied once) | inside 11.1 |
+| **P1** (**done**, [as built](#p1-as-built-home-to-romx-done)) | Move at least 1 KiB of non-time-critical HOME code to ROMX, after a call-graph audit. A step of its own, merged after release 10.0 and before 11.0 | ROM0 has 400 B free and a 300 B floor (`b72_calcstat_golden.py`). The 16-bit helpers and wider lookups cost 156 B in the spike (to 244 B), the region hooks 15 B, the VM 4 B, the T1 hooks 13-21 B. Without P1 the floor breaks inside 11.4 | 0.5-1 step, Sonnet, Opus review |
+| **W1** | The PC item box (`wNumBoxItems` + `wBoxItems`, 102 B of saved WRAM0 (11.0 measured 1 + 101), 17 references in 9 files) moves to a play copy in SRAM, the pattern of `sGXExtPlay`. First step of 11.1 | frees 102 B of saved Main Data. This is what resolves the transient shortage below, and it needs the v6 migration to carry the items (102 B copied once) | inside 11.1 |
 
 **The 10.5c / 10.5d conflict over `wGXScriptState`.** 10.1b compacted 39 transient bytes into `wGXScriptState`. Both spikes
 claimed it, and together they do not fit:
@@ -1498,10 +1526,11 @@ claimed it, and together they do not fit:
 | **Need** | **53-59** |
 | Available in the block | 39 |
 
-Resolution, in order:
+Resolution, in order (**settled at 11.0** with the VM as built at 22 B: see [11.0 as built](#110-as-built) and the exact
+bytes in [save-v6-plan.md](save-v6-plan.md#transient-allocation)):
 1. **10.5c merges first, as built** (26 B of the 39, 13 B spare). It runs only in the debug ROM until 12.3.
 2. **10.5d is never merged.** Lot 11 re-implements model H from its numbers, and allocates its bytes in 11.0 on paper.
-3. **After W1** the 101 B it frees are the overflow area for the 14-20 B that do not fit. They are plain WRAM0 bytes: a
+3. **After W1** the 102 B it frees are the overflow area for the 14-20 B that do not fit. They are plain WRAM0 bytes: a
    byte placed there that is transient must be cleared at load, since Main Data is saved with the file. 11.0 chooses
    which fields go where and freezes the map in `ram/wram.asm`; nobody edits that file in parallel afterwards.
 4. Fallbacks, only if 11.0 finds the numbers worse: the 16 B in 10 small gaps that 10.1b left (each needs its
@@ -1509,30 +1538,480 @@ Resolution, in order:
 
 | # | Step | Tests | Review | Lane |
 |---|---|---|---|---|
-| 11.0 | Read Batch 9 and the spikes as built. **Freeze** the v6 layout ([save-v6-plan.md](save-v6-plan.md)), the v6 link block, the transient allocation above, and the id plans (9-bit moves: count the move sites; I1 and the TM bit list). Re-base `johto_budget.json` from T2 to T1 rates (about +25 KiB of tilesets) | `make check` | Opus xhigh | none |
-| 11.1 | **W1**, **P2** (at least 1 KiB out of Battle Core `$0F`), the R4 audit (SGB code), the static checkers (`species_width.py`, and its twin for move ids) | PC item tests, `bank_space.py` thresholds, full suite | Opus high | A |
+| 11.0 (**done**, [as built](#110-as-built)) | Read Batch 9 and the spikes as built. **Freeze** the v6 layout ([save-v6-plan.md](save-v6-plan.md)), the v6 link block, the transient allocation above, and the id plans (9-bit moves: count the move sites; I1 and the TM bit list). Re-base `johto_budget.json` from T2 to T1 rates (about +25 KiB of tilesets) | `make check` | Opus xhigh | none |
+| 11.1 (**done**, [as built](#111-as-built)) | **W1 + W4 + the v6 stamp, together** (review C2: the PC copy is the only version-gated part of the migration, so it lands with `GX_SAVE_VERSION` = 6; the v6 step also zeroes `$d546-$d5ab` and `$d736`; the 5 fixtures of [save-v6-plan.md](save-v6-plan.md#tests-and-fixtures) first: 10.0, a real gym win, 50 PC items, machines in bag and PC, Day Care 2), **P2** (at least 1 KiB out of Battle Core `$0F`), the R4 audit (SGB code), the static checkers (extend the symbol lists as sites are found) | PC item tests on every path, a gym win then `$d736` = 0 and Kanto badges intact, power cut in the v6 step, `bank_space.py` thresholds, full suite | Opus high | A |
 | 11.2 | **Trainers decoupled**: `wCurOpponentSpecies` (word) + `wEngagedTrainerClass`; `OPP_ID_OFFSET` removed; classes up to 254; new party format and conversion tool | parity: every Kanto trainer's enemy party unchanged; generated trainers; statics; Giovanni and boss natures | Opus xhigh | A |
+| 11.3 (**done**, [as built](#113-as-built)) | **Per-species RGB colours** (normal + shiny, 8 B), indexed by 16-bit species from the start. The `PAL_*` species entries are retired; the classic styles are kept for the 151 | shiny and palette tests, contact sheets in every style | Opus high + sheets | B |
+
+| 11.2 (**done**, [as built](#112-as-built)) | **Trainers decoupled** (as built: `wCurOpponent` stays a byte, a species or the marker `$FF`, the class in `wTrainerClass`; the plan's word and `wEngagedTrainerClass` were dropped, see the notes): `OPP_ID_OFFSET` removed; classes up to 254; new party format and conversion tool | parity: every Kanto trainer's enemy party unchanged; generated trainers; statics; Giovanni and boss natures | Opus xhigh | A |
 | 11.3 | **Per-species RGB colours** (normal + shiny, 8 B), indexed by 16-bit species from the start. The `PAL_*` species entries are retired; the classic styles are kept for the 151 | shiny and palette tests, contact sheets in every style | Opus high + sheets | B |
-| 11.4 | **16-bit species, model H**, sub-steps (a)-(g) of §2.9, each with test species of 256 and above in the debug ROM | checker at 0, full suite, Kanto parity replays | Opus xhigh per sub-step | sequential |
-| 11.5 | **9-bit moves, I1, TM bits**: move high bits in struct byte 25, bits 4-7; about 300 sites; `$100-$145` for the 70 new moves; the elevator floors get their own list; TMs and HMs become bits | move checker at 0, battle, tutor, TM case and link suites, Kanto parity | Opus xhigh | sequential |
-| 11.6 | **Save v6 + link v6 + fixtures**: the migration (in-game, power-cut safe), the Johto block, the downgrade rule, the species and move guards for older partners (D4), the v6 block | `save-compat/` fixtures from every release (see the plan), power cut, downgrade, link fixtures (Gen 1, 8.0, 9.0, 11.0) | Opus xhigh | sequential |
+| 11.4 (**done**: storage and (a)-(g), as built: [storage and (a)](#114-as-built-storage-and-a), [(b)](#114-as-built-b), [(c)](#114-as-built-c), [(d)](#114-as-built-d), [(e)](#114-as-built-e), [(f)](#114-as-built-f), [(g)](#114-as-built-g)) | **16-bit species, model H**, sub-steps (a)-(g) of §2.9, each with test species of 256 and above in the debug ROM | checker at 0, full suite, Kanto parity replays | Opus xhigh per sub-step | sequential |
+| 11.5 (**done except the retirement of the 55 machine item ids**, [as built](#115-as-built)) | **9-bit moves, I1, machine ids**: move high bits in struct byte 25, bits 4-7; 272 sites in 38 files; `$100-$145` for the 70 new moves; the elevator floors get their own list; the 55 machine ids retire and the machines of a v5 bag or PC box move into the existing bits (idempotent, no version gate; the TM bits themselves exist since the TM case). **Link:** payload byte 5 advertises no move above `$FF` until the effects of the 70 are final (review I2); the 70 effects are scheduled before the first release that advertises them | move checker at 0, battle, tutor, TM case and link suites, Kanto parity | Opus xhigh | sequential |
+| 11.6 (**done**, [as built](#116-as-built)) | **Rest of save v6 + link v6 + fixtures**: the Johto block and the dex extension (idempotent), recovery from the play copy on a bad block checksum and New Game clearing both play copies (review I4, I6), the downgrade rule, the species and move guards for older partners (D4), the v6 block (`n = 7`, bytes 5 and 6), our own party restored from entry byte 4 (review I3) | `save-compat/` fixtures from every release (see the plan), power cut, downgrade, link fixtures (Gen 1, 8.0, 9.0, 11.0) | Opus xhigh | sequential |
 | 11.7 | Docs, full suite, emulator matrix, **release 11.0** | full suite | Opus xhigh | none |
+
+#### 11.0 as built
+
+Docs and tooling only: no ROM change (release SHA-1 `374862714a0603f72ff67822a12f7f94103405c3` before and after). What was
+frozen, and where:
+
+| Freeze | Where | Checked by |
+|---|---|---|
+| Save v6 byte layout: struct bytes 25 and 26, Main Data fields with WRAM and SRAM addresses, the blackout region byte (`$d722`), the GX block (dex flags 201-296 at `$b56b`), W1's PC block and the Johto block (SRAM bank 1 from `$b631`), the Hall of Fame spare byte, the version stamp | [save-v6-plan.md](save-v6-plan.md) (status: frozen) | `tools/gx/tests/tooling/b110_v6_freeze.py`, from `pokered.sym` |
+| v6 link block: entry byte 4 carries the species high byte and the move high nibble, extension block `n = 6` (11 B, 196 of 200) | save-v6-plan.md, "Link v6" | the same test (fit) |
+| Transient allocation | save-v6-plan.md, "Transient allocation" | the same test |
+| Id plans: 272 move sites in 38 files, 701 species sites in 133 files, the 70 moves `$100-$145`, I1 (36 lines in 9 files), the machine ids | save-v6-plan.md, "The id plans" | `move_width.py`, `species_width.py`, the same test |
+| `johto_budget.json` on T1 | the margin line of `make check` | `b100_johto_budget.py` |
+
+**Deviations from the plan, all from reading the code:**
+1. **W1 frees 102 B, not 101** (`wNumBoxItems` is the extra byte).
+2. **The TM bits already exist** (`wTMCaseFlags`, [tm-case.md](tm-case.md)): v6 has no TM field. The 89 free item ids still
+   need the 55 machine **ids** retired, which touches about 130 lines in 70 files and the `cp HM01` tests. D6 stands, but this
+   is bigger than "I1 + TM bits" suggested; the fallback (34 ids, about 29 Johto items cut) is in save-v6-plan.md.
+3. **The transient shortage is settled differently from the table above.** The VM keeps its whole 39-B block (it merged as
+   built: 22 B of state + 9 aux + 8 spare). The species (23 B) and move (16 B) high bytes go to W1's freed range, which is
+   saved, so they are cleared at load and by the migration. The plan's "6-10 B" for moves became 16 B, unpacked on purpose.
+4. **The link v6 block is 2 bytes, not a growth of 6**: the high bytes ride in the side channel's always-zero entry byte 4, and the extension block gains the two bound bytes (species and move, `n = 6`).
+5. **Amended after the Opus review the same day** (commit after `09fc27bc`): **C1** `wBeatGymFlags` holds the Kanto badges in played files (the 8 gym scripts set it), so W4 moves into 11.1 and the migration zeroes it; **C2** the transient clear moves after the migration and the W1 copy lands with the v6 stamp in 11.1 (the clear in `LoadMainData` would have wiped the PC items); **I1** the fossil, starter and wild-slot high bytes sit in the persistent part of W1's range; **I2** the link block grows to `n = 6` (payload byte 5: highest move above `$FF`), 196 of 200 bytes; **I3** our own party is restored from entry byte 4; **I4** a bad block checksum recovers from the play copy; **I5** five fixtures added to the plan; **I6** New Game clears both play copies and a block is valid only with its format byte or terminator, never by checksum alone; the minor facts (Main Data 1,941 B, species low bytes `$00`/`$C5`/`$FF` excluded for good, HM06 and HM07 are field moves, the checkers are heuristics).
+6. **Static checkers exist already** (`species_width.py`, `move_width.py`, with `width_sites.py` and per-file baselines): a
+   file may not gain a site; 11.1 extends the symbol lists, 11.4 and 11.5 drive the counts to 0. 11.1 keeps the R4 audit and
+   the P2 diet.
+
+#### 11.3 as built
+
+Per-species colours in the GBC sprite style, by 16-bit species id; the full mechanism, sites and numbers are in
+[mon-colors.md](mon-colors.md). What matters for the lanes that follow:
+
+- **Table**: `data/pokemon/mon_colors.asm`, `MonColors` (196 internal ids x 8 B: normal light / dark, shiny light / dark),
+  `MonColorsJohto` empty with `NUM_MON_COLORS_JOHTO` = 0. `LoadMonColors` (bank `$2C`) takes the species low byte in `d` and the
+  palette, the object / shiny flags and the **species high byte (e bits 5-7)** in `e`: a far call only keeps `d` and `e`. **11.4 adds the high
+  byte at 8 sites** (all marked `e bits 5-7 (11.4)`), and fills `MonColorsJohto` from the staging palettes.
+- **`PAL_*` retired**: 170 species-only ids removed from `palette_constants.asm` and `sgb_palettes.asm` (256 ids used to 87, `PAL_MON`
+  added after the classic ones; **169 ids are free** for Johto trainer classes, `TrainerPalettes` has 49 entries). `PAL_EGG`, the
+  trainers and the utility palettes stay (`PAL_EGG` is no longer `$FF`; no code reads its value). `MonsterPalettes` is gone,
+  `MonsterPalettesGen1` and `SuperPalettesRed` / `Yellow` are byte for byte 10.0's (checked by hash).
+- **Visual parity**: the normal pair is Crystal's wherever Crystal has the species: **48 of 193 changed** (37 of the 151), the shiny
+  pairs and the 20 later species not at all. RED / YELLOW sprite styles pixel for pixel identical on the battle screens.
+- **Deviations**: (1) the lookup is by internal id, not Pokédex number, so there is no `IndexToPokedex` call (Johto dex numbers
+  overflow a byte); (2) the follower / party icons use `MonColors` in the RED / YELLOW *palette* styles where they used the species `PAL_*`;
+  (3) `shiny_palettes.asm` and `gen_shiny.py` are deleted (the shiny pairs live in `mon_colors.asm`); (4) `species_width_baseline.json`
+  re-baselined: five files had drifted from the 11.0 baseline before this step (not 11.3's), and `color/color.asm` gained 2 sites (the Pokédex and whole-screen
+  re-reads, which 11.4 converts).
+- **After the review** (cecf70e1): the three megas whose base species changed (Venusaur, Aerodactyl, Scizor) follow it (`gen_megas.py --colors-only`); a transformed shiny mon keeps its shiny colours on every refresh (a 10.0 bug); the intro Nidorino in the classic sprite styles is `PAL_PURPLEMON` (a documented, invisible deviation); the 11.4 hand-off is to OR the high byte into `e`.
+- **WRAM**: `W2_EnemyMonPalette`, `W2_BattleMonColors` (5 bytes in the bank 2 holes). ROM: floating ROMX +440 B free, banks `$01-$3f` -572 B.
+
+#### 11.2 as built
+
+Full description: [trainers.md](trainers.md). Parity is proven by `tests/trainers/b112_parity.py` (964 byte-for-byte dumps of
+`ReadTrainer` in the base build and this one: every party, HARD, every gym lone move, the Champion's starter, the mirror match).
+
+**Deviations from the row above, all from reading the code:**
+1. **`wCurOpponent` stays a byte.** It holds a species low byte (wild or static) or the marker `OPPONENT_TRAINER` (`$FF`, a value no
+   species can have); `wCurOpponentHi` is 11.4's, in the W1 range that 11.1 frees (it does not exist yet, so 11.2 could not place it).
+   The class is not in `wEngagedTrainerClass` (the sighted trainer's class, in a union with battle data and set long before the battle
+   may start) but in the existing `wTrainerClass`, written before the marker. No WRAM byte was added.
+2. The rule "never `$C8-$FE`" for new species low bytes ends here; `$00`, `$C5` and `$FF` stay out for good (57 free ids).
+3. **Map objects** need a trainer-or-Pokémon flag now that both are plain ids: `object_event_mon` sets bit 7 of the second byte.
+4. **Boss natures and items** (B8.5, B9.5) became party-record fields and their tables, `FindBossItem` and `gen_boss_items.py` were
+   deleted; `FindBossNature` and `GetNewMonItem` read two staged bytes (the former `wUnusedNamePointer`, three dead writes removed).
+5. The Elite Four's and the Champion's moves moved from code into `PARTY_MOVES` records; the gym lone move stays in code
+   (`PARTY_LONE`), since a script picks it.
+6. ROM: the parties need about 4.9 KiB (2.2 before), so `ReadTrainer`, the generated parties and the data moved to a floating
+   section "Trainer Parties" (5.6 KiB); ROM0 lost 18 B.
+7. **Checker baselines.** The merge of 11.0 and P1 left `species_width.py` red (moved and merged files: `color/time_of_day.asm`,
+   `engine/menus/list_menu_entries.asm`, `add_mon.asm`, `natures.asm`, `core.asm` over their baseline); `--write` refreshed it (690
+   sites) together with `move_width_baseline.json` (270, the Champion's move code left). Two tests were made independent of NPC timing
+   (`b105c_script_vm`: the cell next to the girl is searched, not assumed).
 
 **Conflicts.**
 - 11.2 and 11.4 both touch the battle core and `wCurOpponent`: 11.2 merges first.
 - 11.3 builds its table with a 16-bit index from the start, so that 11.4 does not redo it.
 - 11.4 and 11.5 both widen Battle Core. Species (about -350 to -450 B) and moves (about +300-500 B) against the 587 B of
   room is why P2 is mandatory in 11.1; the two steps run one after the other.
-- Lane C work (`species_width.py`, its move twin, the v6 fixture builders, the link fixtures) touches only `tools/gx/`.
+- Lane C work (`species_width.py` and `move_width.py` skeletons exist since 11.0; the v6 fixture builders, the link fixtures) touches only `tools/gx/`.
+
+#### 11.1 as built
+
+**Built: W1 (the PC items in SRAM), W4 (the Johto badge byte) and the v6 stamp, together; the static checkers.** P2 (1,265 B out of Battle Core)
+and R4 (1,167 B of SGB code) are in [11.1 as built: P2 and R4](#111-as-built-p2-and-r4) at the end of the plan. ROM0 is unchanged (1,856 B free, floor 300): the save code is in bank `$1C` ("Engine Save", about 270 B)
+and the PC menu helpers in bank 1 (21 B). Release 10.0 stays v5; every build from here writes **v6**.
+
+| What | Where | Checked by |
+|---|---|---|
+| `GX_SAVE_VERSION` = 6; the 102 B of `$d546-$d5ab` are `wGXV6Transient` (67, cleared after every load and by a New Game) and `wGXV6Persistent` (35, saved, never cleared); `wBeatGymFlags` is `wJohtoBadges` | `constants/ram_constants.asm`, `ram/wram.asm` | `tooling/b110_v6_freeze.py` (addresses, no `wNumBoxItems` / `wBoxItems` / `wBeatGymFlags` symbol left) |
+| The PC block: `sGXPCItems` (play, `$b631`), `sGXPCItemsSaved` (`$b697`), `sGXPCItemsChecksum` (`$b6fd`); `GX_PC_ITEMS_SIZE` = 102 | `ram/sram.asm` | `b110_v6_freeze.py` (the tail of bank 1: only these three symbols, the Johto block of 11.6 starts at `$b6fe`) |
+| `SaveGXPCItems` (play to saved, then the checksum) is the last write of `SaveGameData`; `LoadGXPCItems` runs after a load of a file that is already v6 | `engine/menus/save.asm` | `b111_pc_paths.py`, `b111_v6_migration.py` (second load) |
+| `MigrateToV6` in `FinishMigration`: validates the old list, writes both copies and the checksum, reads both back and compares byte for byte, **then** zeroes the 102 B and `wJohtoBadges` in WRAM; the caller's `SaveMainData` (version byte 6) is the commit | `engine/menus/save.asm` | `b111_v6_migration.py`, `b111_v6_power_cut.py` |
+| `ClearGXTransient` after `FinishMigration` / after the version check of a v6 file; a New Game empties the PC play copy (`ClearGXExtPlay`) and adds the starting POTION through SRAM; the PC menus open SRAM before every use and close it on return to the PC menu; `GiveTMCaseIfMissing` reads the PC list in SRAM | `save.asm`, `init_player_data.asm`, `oak_speech.asm`, `players_pc.asm`, `tm_case.asm` | `b111_pc_paths.py`, `b63_new_game.py` |
+| W4: the 8 Kanto gym scripts no longer write the second badge byte, the guides and the statues read `wObtainedBadges` | `scripts/*Gym.asm`, `gym_statues.asm` | `b111_gym_w4.py`, `b110_v6_freeze.py` |
+| Fixtures: `v5_gx100_base` (a 10.0 file), `v5_gx100_gym` (Brock beaten by play: the byte holds `$01`), `v5_gx100_pc50` (50 stacks), `v5_gx90_machines` (machines x2-5 in the bag and the PC, made by the 8.0 then the 9.0 ROM, the bag never opened), `v5_gx100_daycare2` (both Day Care slots, stale Everstone bits), and **`v3_gx68`** (a real 6.8 file: the v3 layout as 6.9, planned for 11.6 and done here) | `tools/gx/tests/save-compat/make_v5_fixtures.py`, `fixtures/` | every fixture goes through `b111_v6_migration.py` |
+| Checkers extended (`species_width.py`, `move_width.py`): constants used as an operand of an instruction (`cp PIKACHU`, `ld a, SURF`) and the routines that take an id (`GetMonHeader`, `GetMonName`, `PlayCry`, `GetCryData`, `IndexToPokedex`, `PokedexToIndex`, `GetMoveName`) are sites; baselines **701 to 976 sites in 168 files** (species) and **272 to 401 in 44 files** (moves); `data` tables (`db`) stay out, they are format decisions of 11.4 and 11.5 | `tools/gx/width_sites.py` | `b110_v6_freeze.py` (synthetic sources) |
+| `list_pointer_audit.py` accepts a list in SRAM (the PC items); `johto_budget.py` reports W1's 102 B | `tools/gx/` | `make check` |
+
+**What the tests prove.** `b111_v6_migration.py` loads each of the 29 files of `fixtures/` (5.11, 6.8, 6.9, 7.0, 8.0, 9.0, 9.0.1 and
+10.0 files, the moved-map saves, the five new ones) with the 10.0 release ROM (built outside the repo, `save_tools.ref100_dir`, SHA1
+pinned) and with this build, and requires the cartridge RAM of this build to equal, byte for byte, a Python model written from the plan
+(`v6_tools.v6_model`): the PC block from the old list, `$d546-$d5ab` and `$d736` zero, version 6, keyed checksum. `b111_v6_power_cut.py`
+cuts at every step and inside both block copies; `b111_pc_paths.py` drives the real PC menus; `b111_v6_downgrade.py` shows 10.0, 9.0.1,
+9.0, 8.0 and 7.0 refusing a v6 file untouched.
+
+**Deviations and findings.**
+1. **`MigrateToV5` is now gated by the file's version.** `FinishMigration` runs for any migrated file, so it would also have run for a v5
+   file, and the Everstone bits of the Day Care are never cleared: a player who took the stone off a Day Care Pokemon in 9.0 or 10.0 would
+   have got it back. `v5_gx100_daycare2` (both bits set, both hands empty) is the test.
+2. **`MigrateToV6` is gated "older than v6", not "v5 only"**: a v2 to v4 file goes through the whole chain in one load and holds its PC
+   items in Main Data too. The gate is the file's own version byte (`sGXSaveVersion`), still the old one until the commit.
+3. **Two behaviours the page leaves open.** A PC list in Main Data that is not well formed (no writer produces one) keeps its leading
+   valid entries (an item id other than 0 and `$ff`, a quantity of 1 to 99, at most 50), none at all giving an empty PC (review M2;
+   `SalvagePCItemsList`, also used by the loader for a play copy that is ill formed too). A read-back that differs (cartridge RAM that
+   does not hold a write) returns carry before anything is zeroed, `TryLoadSaveFile` takes the "file destroyed" path (status 1) and the
+   cartridge RAM is as it was: exactly for a v5 file; for a v2 to v4 file the older steps' idempotent pre-commit writes (`MigrateToV5`'s
+   Everstone byte and the GX block checksum, `ResetGXExtData`) have already happened. `SaveMenu` now always looks at the file, so a
+   NEW GAME asks "older file" before it overwrites that intact file (review M1).
+4. **Names.** `wBeatGymFlags` is `wJohtoBadges` and the 102 B are `wGXV6Transient` / `wGXV6Persistent` (the page named neither); 11.4 and
+   11.5 carve their fields out of these two. The page's tables keep the old names, their status line says so.
+5. **The save order is not the page's (review I2).** The page wrote Main Data, the party and boxes, the GX block, then the PC block: a cut
+   between the first and the last (about 53 ms, as long as the vanilla window that destroys a file) left the new bag with the old PC list
+   (deposits lost, withdrawals doubled), which v5 never did. `SaveGameData` now writes the PC block **right after Main Data**, and
+   `SaveGXPCItems` stores `$ff` as the saved copy's count while it copies and the real count last, so a cut inside the copy is an ill
+   formed saved block and the loader keeps the play copy (the new list). What is left is the few cycles (about 12 us) between the main
+   checksum and that first store. `b111_v6_power_cut.py` cuts a deposit and a withdraw at every point.
+6. **A harness trap, for whoever writes the next gym test:** after a trainer battle `wEnemyMonSpecies` still holds the last Pokemon of that
+   trainer, so `win_battle` of the next fight KOs the party before the first send-out and the battle never ends (garbage name, HP
+   37,511). Clear `wEnemyMonSpecies` before talking to the leader (`b111_gym_w4.py`, `make_v5_fixtures.py`).
+7. **Old tests, updated with the format:** every save-compat test that said "version 5 after a load" says `save_tools.CURRENT` (6); the
+   ones that compared the tail of bank 1 compare after the PC block (`$b6fe`); the JSON regions of the PC items (`wNumBoxItems`) are read
+   from the SRAM list (`save_tools.region_bytes`); `b63_new_game.py` and `b63_corruption.py` build their v6 inputs with a PC block
+   (`save_tools.set_pc_block`); three feature tests (`q7_pc_box`, `b42_tm_case`, `b82_long_names`) use `gx.pc_items()` / `gx.set_pc_items()`.
+8. **Which 10.0.** The five v5 fixtures were made on 2026-12-04 by commit `6db668e9` (ROM SHA1 `feb25450...`), the day before the tag
+   `gx-10.0` (`023da799`, ROM SHA1 `5fbb3a40...`, which also holds the Gen 1 link move-data fix); the save code is the same. The tests
+   start from the tag (`save_tools.ref100_dir`, SHA1 pinned) and fail loudly if it differs, and their JSON says which build made each file.
+9. **Not done, on purpose:** the Johto dex bits of the "Day Care 2" fixture (a 10.0 file cannot hold dex 194-200; 11.6 adds them), and
+   `wCopyingSGBTileData` (R4 left it unread, `ram/wram.asm` unchanged to keep every address).
+
+#### 11.4 as built: storage and (a)
+
+Storage and sub-step (a) of §2.9 (tables and HOME helpers). The convention every later sub-step follows is in
+[species16.md](species16.md); the numbers and what was left are here. Tests: `tools/gx/tests/species16/b114a_species16_tables.py`.
+
+**Storage (step 1).** No behaviour change below 256:
+- `MON_GX_RESERVED` is `MON_SPECIES_HI` (struct byte 26), `HOF_MON_SPECIES_HI` = 13 (constants only; no writer yet).
+- `wGXV6Transient` is carved as the frozen plan says: the 23 species high bytes (`wCurSpeciesHi` at `$d546`, 12 single bytes, `wSpecies16Tmp`, the
+  evolution and trade pairs, 5 spare), then 44 B reserved for 11.5 (move high bytes and the battle state of the 70 moves). `wGXV6Persistent`
+  holds `wFossilMonHi`, `wPlayerStarterHi`, `wRivalStarterHi` (`$d589`), `wGrassMonsHi` and `wWaterMonsHi` (10 B each), 12 B reserve. Addresses of
+  everything else are unchanged (`b110_v6_freeze.py` passes; its checker call follows the new rule below).
+- Lists and variables keep their low byte only; their `*Hi` is read where a converted site reads the variable.
+
+**Sub-step (a).**
+- **Constants:** `FIRST_NEW_SPECIES` = `$0101` (not `$0100`: its low byte is 0), new species in Pokédex order (`NEW_SPECIES_DEX_SHIFT` = `$3F`), so the id to
+  number step is arithmetic and no `PokedexOrder` row exists for them; `NUM_NEW_SPECIES` is 3 in the debug ROM (test species `$0101-$0103`, clones of
+  BULBASAUR, CHARIZARD, MEWTWO) and 0 in the release; `NUM_SPECIES_SLOTS` (ids, `EGG`, then the new ones) and `NUM_DEX_SLOTS`.
+- **Helpers** (`home/species16.asm`, ROM0, **222 B**: 1,838 to 1,616 B free, floor 300): `SpeciesToSlot`, `GetSpeciesTableEntry`, `GetTableEntry16`,
+  `SpeciesIsReal`, `DexIsReal`, `SpeciesToDex`, `TakeSpeciesHi`, `GetStructSpecies16`. Lifted from the 10.5d spike (`9c1c57c0`, `home/species16.asm`,
+  `GetMonHeader`, `GetMonName`, `PlayCry`): the consume-and-clear argument bytes and the dense slots. Changed from the spike: `GetTableEntry16` is
+  shift-and-add (the spike's loop cost 11 cycles per slot), the dex number of a new species is arithmetic (the spike had a table slot), `IndexToPokedex`
+  and `PokedexToIndex` take and return the pair `wPokedexNum` / `wPokedexNumHi`, and the 8 duplicated "guard, IndexToPokedex, save wPokedexNum" blocks
+  of the engine became `SpeciesToDex`.
+- **Converted entry points:** `GetMonHeader` (fossils and ghost only below 256), `LoadFrontSpriteByMonIndex`, `UncompressMonSprite`, `GetMonName`, `PlayCry`,
+  `IndexToPokedex`, `PokedexToIndex`, `LoadGen1MonPicPointers`, `GetGenderRatio`, `AbilityRow`, `GetSpeciesWeight`, `CalcSpDef`, `GetMonPointer` (icons,
+  views), `GetPartyMonSpriteID`, the palette id routines (a number past `NUM_POKEMON` is `PAL_MON`), the breeding lookups (`BreedDexNum`,
+  `BreedTableEntry`, `GetEggMove`, the egg species word), `PlayWildMonIntroCry`, `HeldWildRoll`, the EV yield, `IsRealSpecies`, the four
+  `EvosMovesPointerTable` readers, `CanLearnTutorMove` (bit slot - 1), the Pokédex entry pointer of `ShowPokedexData`.
+- **Tables:** 19 tables got `NUM_NEW_SPECIES` rows (`IF DEF(_DEBUG)` blocks), the species-indexed ones also an `EGG` row where they lacked it
+  (`WildHeldItems`, `FollowerPalettes`, `PokedexEntryPointers`); `EggSpecies` is a `dw` table; `MonColorsJohto` has its 3 rows; `TUTOR_FLAGS_LENGTH` follows
+  `NUM_SPECIES_SLOTS` (25 B still) and the three universal rows carry `| TUTOR_TEST_BITS` (`gen_tutor.py` emits it). The generators that write the other
+  tables (`gen_breeding.py`, `gen_ev_yields.py`, `gen_abilities.py`, `gen_wild_items.py`, `gen_spdef.py`, `gen_follower_palettes.py`, `evolution_tools.py`)
+  were **not** changed: re-running one drops the debug rows and the length assert fails loudly; Lot 13 rewrites them with the real species.
+
+**Checker.** `species_width.py` ignores the `*Hi` names and counts a low-byte line as converted when a high byte of its own (or an argument byte) is named
+within 8 lines in the same routine; `b110_v6_freeze.py` and the baseline follow. Baseline **967 to 844** sites in 163 files. A heuristic: it also clears
+a few neighbours that are not converted (the `PrintNumber` of a number in `ShowPokedexData`).
+
+**Tests.** `b114a_species16_tables.py` (about 3 min): every helper over its whole domain, every table row of a test species against its clone (found by
+independent arithmetic) and different from the row of the species its low byte names, 20 routines called through `gx.call` with the test species (and
+with ids that are not species), and 3,935 lookups of the 196 ids and `EGG` byte for byte equal to the lot11-int build (the ids without a Pokédex number
+excluded for the lookups that read before a table). Updated: `b113_mon_colors_*` (the Johto block is no longer empty in the debug ROM).
+
+**Deviations and what is left.**
+0. **Load order of a save (found by the old save tests, fixed here).** The species routines write W1's transient range, and a file is
+   loaded long before the game clears it: a v5 file holds its PC items there until `MigrateToV6` has copied them, and any file holds the
+   stale bytes the game had when it saved. `RecalcPartyStats` (types and stats at CONTINUE) ran first and read them as high bytes (the
+   PC items of 6 fixtures were destroyed, and a party was left unrefreshed). `TryLoadSaveFile` now calls `MigrateToV6` (only for a file whose
+   version byte is below 6, so a v6 load is unchanged) and then `ClearGXTransient` **before `UpgradeGXSave` and `RecalcPartyStats`**;
+   `FinishMigration` no longer calls `MigrateToV6`; the clear after the load stays. A cut or a failed read-back still leaves the file as it was
+   (the block write is before every other step now). Tests: `b111_*`, `b63_corruption` (a file whose range holds junk), `b5_old_save`.
+1. **A consumed argument byte, not a register, for every routine that took a species in `a`/`b`/`d`:** it keeps all Kanto callers untouched and the 8-bit
+   paths byte for byte. The price is the rule that a converted caller must set the byte right before the call (docs/species16.md).
+2. **Test species at `$0101-$0103`, not `$0110`:** tables are dense, so `$0110` would need 15 filler rows in every table of the debug ROM.
+3. **Not done, on purpose** (callers and subsystems of the later sub-steps): `MegaForms` (c), the evolution entry species and `wEvoOldSpeciesHi` writers (d),
+   the Pokédex list, flags, pages and `pokedex_gx_pages.asm` (e), the follower and icon palette routines in `color/` that take the species in `d`, the 8
+   `LoadMonColors` call sites (OR the high byte into `e` bits 5-7) and `StoreFollowerPaletteID` (g), the wild data, trainer parties and `AddPartyMon` writing
+   byte 26 (f, b). `InitMonGXBytes` still writes 0 there.
+4. **Stack:** `GetMonHeader` +2 B, every `GetTableEntry16` user +2 B (`CalcSpDef` +4 with `SpeciesToDex`); the battle margin was not re-measured here.
+5. **Risk for the reviewer:** `wPokedexNumHi` is both the argument of `IndexToPokedex` and its result (dex number above 255): the callers that read only
+   `wPokedexNum` afterwards leave a stale high byte for a number of 256 and above. Nothing has such a number until Lot 13; sub-step (e) clears it where it
+   prints one (`ShowPokedexData` already does).
+
+**After the Opus review (the commit that follows e91678cc).** I1: the Pokédex page of a new species printed the name of its low byte (the palette
+command consumed `wPokedexNumHi` before `GetMonName`): restored from `wCurPartySpeciesHi`, and the page clears both bytes at its exit. I2: `PlayCry`, both
+palette id routines and `GetMonPointer` consume `wCurSpeciesHi` before their `EGG` return. I3: the three routines that return a word are listed in
+[species16.md](species16.md), and a debug guard (`GX.guard_species_hi`, `GX_HI_GUARD=1`) plus `b114b_species16_rest.py` (overworld, party, status screen,
+Pokédex page, battle, PC move, evolution) assert that the scratch bytes are 0 whenever the game is idle. I4: `DexIsReal` is `scf` for any number
+of 1-255 once `NUM_DEX_SLOTS` reaches 255, and `SpeciesIsReal` asserts its 8-bit counts. I5: the checker pairs a name with its own high byte
+(`wCurSpecies` with `wCurSpeciesHi`, `wPokedexNum` with `wPokedexNumHi`...) within 4 lines, not any high byte within 8; the lines that are converted
+with the high byte further away carry an explicit `; species-lo ok (why)`; baseline 844 to 838 after the honest recount. **I6 for (b):** `wCurPartySpeciesHi` is
+persistent, read by nine converted routines, and 53 lines write `wCurPartySpecies` without it: (b) converts all 53 writers in the same step.
+Minors: the dead `jr c` after `FinishMigration` and the stale `MigrateToV6` comments are gone.
+
+#### 11.4 as built: (b)
+
+Sub-step (b) of §2.9: party, PC, Day Care, breeding, eggs. The rules every path follows are in [species16.md](species16.md#114-b-the-party-the-pc-the-day-care-the-eggs);
+here are the numbers and the deviations. Tests: `tools/gx/tests/species16/b114c_party_pc.py`, `b114d_daycare_eggs.py`, `b114e_kanto_parity_pc_daycare.py`.
+
+**What was converted.**
+- **The species word of a member** is the list's low byte and struct byte 26 (an egg: `EGG`, high byte 0, the real species stays in its struct).
+  `home/species16.asm` grew by 12 routines (ROM0 1,610 to 1,450 B free (160 B; (a)'s review fixes had taken 6 of the 1,616), floor 300): `GetPartyMonSpecies16` / `Enemy` / `Box`, `SetCurPartySpecies`,
+  `GetCurPartySpecies`, `CurPartyToCurSpecies` / `NamedObject` / `PokedexNum`, `PlayCurPartyCry`, `SetListMenuMonSpecies`; `GivePokemon16` in `home/give.asm`.
+- **Every writer of `wCurPartySpecies`** (all 53, plus `GetMonSpecies` and the aliases): from a list and a struct (`GetPartyMonSpecies16`), from a companion byte
+  (`wEnemyMonSpeciesHi`, `wEnemyMonSpecies2Hi`, `wEvoOldSpeciesHi`, `wCurOpponentHi`, `wBattleMonSpecies2Hi`, `wRivalStarterHi`), or cleared (a constant, a table of 8-bit
+  species, the credits, the title, the Hall of Fame, the wild data, the random trainer pool). `LoadMonData`, `PartyMenuChosen` and the list menu set both bytes for every
+  reader downstream; the save-and-restore sites push the high byte too (`GiveCatchExperience`, `EvolveMon`, field moves, the ghost sprite).
+- **Storage.** `InitMonGXBytes` writes byte 26 from `wCurPartySpeciesHi` (0 for a cable Pokémon) and passes the high byte to the ability-slot lookup; `_AddPartyMon`,
+  `_AddEnemyMonToPlayerParty` (`SpeciesToDex`), `_MoveMon` (types by `SpeciesIsReal`), `SendNewMonToBox` and `_GivePokemon` (`wEnemyMonSpecies2Hi` for `LoadEnemyMonData`, cleared after)
+  carry the word; `RemovePokemon`, the swap, the Day Care slots, a box switch copy structs whole. `RefreshMonTypes`, `CalcLevelFromExperience`, `GetMonAbility`,
+  `CanLearnTM`, `CalcLoadedMonSpDef`, the exp bar of the status screen, `PrintMonType`, the evolution-stone party menu and the Day Care learnset read the header of the struct's word.
+- **Menus.** The party menu icons (`WriteMonPartySpriteOAMByPartyIndex`: the high byte in `wCurSpeciesHi`, consumed by `GetMonIconPointer`), names, the status screen (number, page 2 and 3
+  names, gender, star, cry, picture), the naming screen (name and icon), the cries of Bill's PC, the Day Care and the field-move messages, the debug naming.
+- **Breeding.** `BM_SPECIES_HI` (parent scratch 10 B; `wEnemyMon` plus the battle's base stats, asserted), `BreedSpeciesArg`, `BreedIsDitto`, same species by both bytes, the
+  egg species word and its fallback "itself" with the mother's high byte, `EnterGrannySlot` by `SpeciesIsReal`.
+- **Link and trade (refusal rule until 11.6).** `CheckLinkTradeMon` and `CheckLinkBattleParty` refuse a word of 256 and above for every partner, by name; the NPC trade never matches it;
+  `_AddEnemyMonToPlayerParty` / `InitMonGXBytes` write byte 26 = 0 for a received Pokémon.
+
+**Checker.** `species_width.py` knows the helpers (a line next to `SetCurPartySpecies`, `CurPartyToCurSpecies`... is converted). Baseline **838 to 578** sites in 140 files (the lines
+that are 8-bit on purpose, EGG tests of the list and the like, carry `; species-lo ok (why)`).
+
+**Tests.** `b114c` (the test species through AddPartyMon, `GivePokemon16` to the party and the box, the party menu with its icons, the status screen, the swap, Bill's PC for real,
+a box switch, the refusals, SAUVER and CONTINUE), `b114d` (the real Day Care, the old woman's slot, compatibility on words, eggs of a 256+ mother in a copy of the ROM whose `EggSpecies`
+rows name the test species, the hatch, an egg in the PC, SAUVER and CONTINUE), `b114e` (Kanto parity: one seeded session of the PC, both keepers, `BreedingUpdate`, `CreateEgg` and a hatch on
+the lot11-int build and on this one: party, box, slots, breeding state, Pokédex, money and texts equal). The full suite runs with `GX_HI_GUARD=1`.
+Updated: `b64_reader_audit` (the readers of the lists: `GetListSpecies16` replaces three), `b66_compat_unit` (the parent scratch is 10 bytes, `BM_SIZE`), `b73_struct_audit` (the new
+readers of byte 26), `b67_hatch_review` (the count of sprites ignores the two edge columns: a wandering NPC's place depends on every `Random` since the boot, which moved when
+the debug boot's code did; the test passed on both builds after the change, and failed on this one before it only through that NPC).
+
+**Deviations and what is left.**
+1. **No evolution of a 256+ species until (d):** `TryEvolvingMon` sets `wEvoOldSpeciesHi` from the struct and skips such a Pokémon (without it the test species, clones of Kanto lines, evolved
+   into a Kanto species with a stale high byte). One `jp nz` to remove in (d).
+2. **The link refuses instead of encoding.** 11.6 sends the high byte; until then the refusal is the rule.
+3. **Colours, follower and Hall of Fame stay 8-bit (g), (g), (f):** `wWholeScreenPaletteMonSpeciesHi` is set where the hatch and evolution scenes know the word.
+4. **A cross-checked trap:** `PrintMonType`, `CalcEXPBarPixelLength` and `CalcLoadedMonSpDef` all called `GetMonHeader` / `CalcSpDef` with a bare low byte on the status screen
+   and overwrote `wMonHIndexHi`, which showed as number 112 (RHYDON) for `$0101`; they now take the high byte from `wLoadedMon`.
+5. **Battle Core (bank $0F):** +66 B for the writers that read a companion byte and the `LoadEnemyMonData` / exp bar / ghost sprite lines. Two figures, measuring different things:
+   the pinned bank has 130 B of slack by the map (was 196), but it also holds "Moved from Home" (1,473 B, floating: only `rst $30` stubs and `farcall` reach it), which rgblink
+   moves to another bank when the core outgrows the slack. `johto_budget.py`'s **1,603 B** (was 1,669) is the real room for (c), more than the plan's -350 to -450 B estimate asks for.
+6. **Review C1: the link exchange wiped our own byte 26.** `EncodeLinkMon` squares the EVs over struct bytes 17-26 and `DecodeLinkMon` wrote byte 26 = 0 for our party too, before
+   `CheckLinkTradeMon` / `CheckLinkBattleParty` ran: the refusal never fired and a 256+ Pokémon became the Kanto species of its low byte for good. Two fixes: (a) the Pokémon Center
+   attendant (`CableClubNPC`, `PartyHasBigSpecies`) refuses a party that holds one, by name, before the connection, the save and the handshake ("... ne peut pas aller au Club Link.
+   Dépose-le au PC d'abord."); (b) a link session never alters our party: `EncodeLinkMon` keeps the real byte 26 in **our** side channel (`wLinkOwnSideChannel`, entry byte 4),
+   `EncodeLinkParty` zeroes it in the copy that goes on the wire (and its sum), and `DecodeLinkMon` puts it back for our party only (`wLinkSharedLastItem` =
+   `LINK_ITEMS_TRUSTED`), the partner's staying 0. `DecodeLinkParties` runs on every path that leaves the exchange (a cable pulled in the middle hangs, as in the stock game). 11.6 sends
+   the kept byte instead of 0. Test: `b114f_link_big_species.py` (the real `CableClub_DoBattleOrTrade` against a scripted partner: trade refused / cancelled / completed, Colosseum
+   refused, our party byte for byte unchanged; a mutant that zeroes the byte again fails it).
+7. **Review M2:** `ItemUseBall`'s transformed-enemy path (`DITTO`) clears `wEnemyMonSpecies2Hi`. **M3, for (g):** `SET_PAL_POKEMON_WHOLE_SCREEN` must read
+   `wWholeScreenPaletteMonSpeciesHi`, and every writer of `wWholeScreenPaletteMonSpecies` must then set it: the hatch egg (`HatchSetColors` with `EGG`), `HoFShowMonOrPlayer`,
+   `LeaguePCShowMon` and `Trade_LoadMonSprite` (today only `NightSetSpeciesPalette` reads it).
+8. **The terminator has no high byte (found by `b512_gym_rematch`).** The harness' `ko_enemy_party` makes the game send out enemy mon number 6, past the party: the list entry is
+   the `$FF` terminator and its "struct" is whatever follows `wEnemyMons`. Reading byte 26 there gave a high byte of `$84`, `GetMonHeader` read a row far past the table and a copy
+   wiped Main Data. `GetListSpecies16` returns a high byte of 0 for `EGG` and for `$FF`.
+
+#### 11.4 as built: (c)
+
+Sub-step (c) of §2.9: the battle (core, AI, Transform, Mega, catch, exp, link). The rules are in [species16.md](species16.md#114-c-the-battle);
+tests: `tools/gx/tests/species16/b114g_battle.py`, `b114g2_battle_special.py`, `b114h_kanto_parity_battle.py` (helpers: `tools/gx/battle16_tools.py`).
+
+**What was converted.**
+- **The battle's four words.** `wBattleMonSpecies` + `wBattleMonSpeciesHi` and `wEnemyMonSpecies` + `wEnemyMonSpeciesHi` are the species on the field (Transform
+  changes them), `wBattleMonSpecies2` / `wEnemyMonSpecies2` + `Hi` its own species. Writers: `LoadBattleMonFromParty` and `LoadEnemyMonFromParty` (struct byte 26, so 0 for a
+  cable partner), `LoadEnemyMonData` (from `wEnemyMonSpecies2Hi`, set by `InitOpponent`, `EnemySendOut`, `TryDoWildEncounter`), Transform (both ways, the name too),
+  `InitBattleVariables` (clears the two, as it clears `wBattleMonSpecies`). `EndOfBattle` clears `wBattleMonSpeciesHi`, `wEnemyMonSpeciesHi`, `wEnemyMonSpecies2Hi` and `wCurOpponentHi` (they are 0 at rest); `wBattleMonSpecies2Hi` is persistent, like `wCurPartySpeciesHi` (the party menu and the egg check write it outside a battle).
+- **Readers.** Seven small ROM0 routines (`BattleMonToCurSpecies` and its three siblings, `PlayBattleMonCry` / `PlayEnemyMonCry` / `PlayEnemyMon2Cry`, 88 B) hand a pair to
+  `GetMonHeader` / `PlayCry`; the 28 header, cry, name and Pokédex sites of the core, the faint and send-out cries, the critical hit roll, `GetEnemyMonStat`, the Safari
+  catch rate, `ChangeMonPic` (two new transient bytes carved from the spare, `wChangeMonPic{Enemy,Player}TurnSpeciesHi`), `IsCryMove`, the Sp. Def of both sides
+  (`LoadBattleMonSpDef` reads struct byte 26, `LoadEnemyMonSpDef` the word), the enemy's ability (`CacheBattleAbility`), the gender of both sides in the HUD, the alpha roll,
+  the infatuation check and the weight (`IvSpecies`), the held items (`HeldSpeciesOfSide` returns 0 for a species of 256 and above: every caller compares it with a Kanto
+  species), the ghost tests (`InitWildBattle`, `PrintBeginningBattleText`, `ItemUseBall`: a 256+ species is never the restless soul), the battle colours' palette ids.
+- **Experience.** `GainExperience` takes the word of the mon that gains (`GetPartyMonSpecies16`, `GetStructSpecies16`) for the level cap, the header at a level-up
+  and `LearnMoveFromLevelUp` (which hands `wPokedexNum` / `wPokedexNumHi` back: the caller clears the high byte); `GiveCatchExperience` keeps `wPokedexNumHi` too.
+  The EV yield and the exp bar were already words (`wEnemyMonSpecies2Hi`, `wBattleMonSpeciesHi`).
+- **Mega.** `MegaForms` entries hold the species as a `dw` (so `MEGA_FORM_SIZE` and every offset after it moved by one: the constants and `gen_megas.py` were
+  updated, the five tests that read `mega_forms.asm` follow), `MegaTrainers` rows are class, `dw` species, form, `NextMegaFormInBag` compares `d:b`. `ComputeMegaStats`
+  takes the high byte in `wCurSpeciesHi` and no longer reloads the species' own header at its end (a second `GetMonHeader` would find the byte consumed): its two callers
+  do it with the pair. The Mega of a Kanto species is unchanged; TEST_MON_2 (low byte KANGASKHAN) is not offered KANGASKHAN's form.
+- **Catch.** `ItemUseBall` sets `wCurPartySpeciesHi` and `wPokedexNumHi` from the battle's word (the DITTO path was M2 of the (b) review), and sets
+  `wCurPartySpeciesHi` again after the Pokédex page, which clears it (found by `b114g2`: without it the caught mon was added with the species of its low byte). The
+  Pokédex flags are still the 8-bit code, marked for (e).
+- **Debug data.** `data/trainers/parties.asm` has, in the debug ROM only, a YOUNGSTER party after the last one with two test species (30 each).
+- **Harness guard.** `GX.guard_species_hi` also checks `wCurOpponentHi` and `wEnemyMonSpecies2Hi` at the overworld loop when no battle is requested or running (the (b) review's M4).
+
+**Not converted, on purpose.** The colour sites that pass the species high byte to `LoadMonColors` (`engine/gfx/shiny.asm`, `color/*`: (g), they are marked, a 256+ species
+gets its low byte's colours); the Pokédex seen / owned flags and the page (e); `TryDoWildEncounter` still stores 0 (the wild slots' high bytes `wGrassMonsHi` /
+`wWaterMonsHi` are read by (f), which fills them); Rare Candy, stones and the evolution skip (d); the link carries 8 bits (11.6).
+
+**Cost.** ROM0 1,450 to 1,362 B free (floor 300). Battle Core 1,603 to 1,575 B (johto_budget); the pinned bank has 102 B of slack (was 130), the floating
+"Moved from Home" absorbs the rest. WRAM: no growth (2 of the 5 spare transient bytes). The battle stack: the deepest path is still 195 B (61 free; `stack_merged.py`).
+`species_width.py` baseline 578 to **420** (the checker learned the battle pairs and the struct fields; 50 sites that are 8-bit on purpose carry `; species-lo ok (why)`).
+
+**Tests.** The full suite with `GX_HI_GUARD=1`: 305/305. Updated for the new numbers: `b64_reader_audit`, `b73_struct_audit`, `p1_home_budget` (ROM0 floor 1,300), `b112_parity` and `b912_learnsets` (the debug party lives in `data/trainers/debug_parties.asm`, which they do not parse), `b114a` (the fossil and ghost pictures are shorter than the 64 bytes it compares), `b92_moved_effects` (`wNameListIndex` = `wMonHIndex` is volatile: the exp bar's `GetMonHeader` runs in the frames of the wait). `b114g_battle` (wild, trainer with two 256+ species, player lead / switch / faint / forced switch, level-up that teaches the move of the word's learnset,
+exp and EVs of a 256+ species), `b114g2_battle_special` (Transform both ways with animations off so that `ChangeMonPic` draws, a catch into the party, into the box and of a
+transformed one, Mega, `MegaTrainers`, held items, link loaders), `b114h_kanto_parity_battle` (the lot11-int release ROM and this one, in parallel, from the same v5 fixture:
+337 log entries equal: 180 damage values, 133 battle menus, the level-up and evolution of a Magnemite, 12 wild species including a DITTO, a Mega PIDGEOT, a catch to the box,
+3 trainers; the same 1,535 RNG draws). Four mutants (the high byte of `LoadBattleMonFromParty`, of Transform, of the level-up move, the Mega table read by byte) each
+fail the tests. Updated: `b46_mega`, `b72_calcstat_golden`, `b74_battle`, `b106c_data`, `b113_mon_colors_data` (they parse `mega_forms.asm`).
+
+**Deviations and what is left.**
+1. **No ghost test with a real species:** the test species' low bytes are 1-3, so "a 256+ species whose low byte is MAROWAK" cannot be built in the debug ROM; the three ghost tests
+   compare the high byte first and are read, not run.
+2. **Stack:** `ChangeMonPic` pushes 2 more bytes (the saved `wBattleMonSpecies2Hi`); the measured deepest path does not go through it.
+3. **For (g):** the colour sites of `ApplyBattleMonColors`, `ApplyStatusScreenColors`, `LoadShinyColors` and `ApplyBattleMegaColors` (a form's colours need no species).
+   `SetPal_Battle_Common` sets `wCurSpeciesHi` for the two palette id routines already.
+
+#### 11.4 as built: (d)
+
+Sub-step (d) of §2.9: evolution, learnsets, tutor, relearner. Rules and the three base bugs fixed on the way: [species16.md](species16.md#114-d-evolution-learnsets-tutor-relearner).
+
+- **Format.** Evolution entries lead to a species word (`evo_species`: low byte, high byte + 1, so that no byte of an entry is 0 and the six learnset readers that skip to the first 0 byte stay unchanged); entry sizes 4/5/4/5/4. +112 B of data in the release.
+- **Engine.** `TryEvolvingMon` without the 256+ skip; level, item, trade, happiness, stat evolutions to and from 256+; the evolution screen's header, cries, names and the palette high byte; the struct's byte 26 follows; learnset at the evolution and at a level-up (the word, cleared after); Pokédex bits below 256 (the rest is (e)); Everstone and Day Care use the same code. Colours of 256+ stay (g).
+- **Fixed bugs (base build):** default nicknames never followed an evolution (since 8.0); a Rare Candy taught the move of the last party member's species; vitamins read the low byte's header of a 256+ struct.
+- **Debug chain** `data/pokemon/evos_moves_test.asm` (FARFETCHD, `$0101-$0103`), every method both ways. The Kanto release is untouched.
+- **Tests:** `b114i`, `b114j`, `b114k` (release parity: the logs are equal but for the two documented differences); `species_width` 420 to 377; ROM0 1,362 B free, no WRAM.
+- **Left:** colours (g), Pokédex flags and pages of 256+ (e: `pokedex_gx_pages.asm` reads `wCurPartySpeciesHi` for the evolution page only), wild/trainer data (f), the link (11.6).
+
+#### 11.4 as built: (f)
+
+Sub-step (f) of §2.9: gifts, trades, statics, wild data, generated trainers, the Hall of Fame. Rules and the format of each: [species16.md](species16.md#114-f-gifts-trades-statics-wild-data-generated-trainers-hall-of-fame).
+
+- **Wild format.** Bit 7 of the level byte is the species' high byte (`wild_mon` macro), so the 1,899 Kanto rows are byte for byte what they were; RAM keeps the Gen 1 rows and the high bytes go to `wGrassMonsHi` / `wWaterMonsHi` (persistent, W1). `LoadWildData`, `TryDoWildEncounter`, `RodResponse` and the Pokédex area's reader take the word. Deviation from "a third byte per row": measured cost (+1,899 B, every stride changes) for nothing a Kanto row uses.
+- **Statics.** `wCurOpponent` + `wCurOpponentHi` (since (c)); the Kanto statics are marked 8-bit, a 256+ static is a script that sets the pair. `object_event_mon` stays one byte (no spare bit: level and the Pokémon flag fill it).
+- **Gifts.** `GivePokemon16` (since (b)), the VM's `givepoke16` (command `$30`), the fossil pair, the starters' `wPlayerStarterHi`; the Game Corner prize list stays Kanto (three bytes).
+- **Trades.** 16-byte entries of words; the high bytes live in `wTradedPlayerMonSpeciesHi` / `wTradedEnemyMonSpeciesHi` for the dialogue and are cleared by a wrapper. The code moved out of the full bank `$1C` (as did the healing machine). Pictures, cries, colours (g) and the Pokédex marking (e) are theirs.
+- **Generated trainers.** The pool is words, the duplicate test compares words; the random draws are unchanged, so the seeded Kanto parties are identical.
+- **Hall of Fame.** Record offset 13 (`HOF_MON_SPECIES_HI`) holds the high byte, `wHoFMonSpeciesHi` is the first spare transient byte; the induction and the League PC pass the word to the picture, types, cry and palette byte. Old records (spare 0) are Kanto species; no migration.
+- **Found, left to (e):** `DexRatingsTable` ends at `NUM_POKEMON + 1`: owning a number above it makes the induction crash into data.
+- **Tests:** `b114f_wild_fishing`, `b114f_gifts_trades`, `b114f_trainers`, `b114f_hall_of_fame`, `b114f_kanto_parity` (including the base build's save opened by this one); `species_width` 377 to 282; ROM0 1,362 B free (unchanged), no WRAM.
+
+#### 11.4 as built: (g)
+
+Sub-step (g) of §2.9: follower, icons, cries, pictures and colours of a species of 256 and above. Rules and the bug found on the way: [species16.md](species16.md#114-g-follower-icons-cries-pictures-colours).
+
+- **Colours.** The 8 sites of `LoadMonColors` OR the species high byte into `e` bits 5-7 (macro `or_species_hi_into_e`); `LoadShinyColors` takes the high byte in `b`; `SetPal_StatusScreen`, `SetPal_Pokedex`, the party menu and `SetPal_PokemonWholeScreen` hand the word to `DeterminePaletteID`; `LoadIconColors` / `LoadFollowerPalette` look the icon colours up by species slot (the new species follow the egg's row of `FollowerPalettes`). `MonColorsJohto` is generated from the staging palettes (`tools/gx/gen_mon_colors_johto.py` to `data/pokemon/mon_colors_johto.asm`, 94 rows) and included when `NUM_NEW_SPECIES` is 94 (Lot 13 flips it).
+- **Follower.** `wFollowerTilesSpeciesHi` is set with the species, the lead is compared as a word every frame, the views come from `GetFollowerViewPointer` with the high byte, the talk script plays the word's cry.
+- **Trade animation.** Both clocks: the names, numbers (a word, printed through `wSpecies16Tmp`), pictures, cries and the moving icon of each side take the traded pair's high bytes; the last spare transient byte became `wTradeAnimExternalClock` (which gameboy shows which mon).
+- **Pictures, cries.** The lookups were already word-aware after (a)-(d); (g) closed the callers that remained: the trade animation, the Pokédex side menu's cry, the follower's.
+- **Bug fixed on the way.** The whole-screen palette command (`SetPal_PokemonWholeScreen`) overwrites and consumes `wCurSpeciesHi`: a caller sets it **after** the command, before `GetMonHeader` (`Trade_LoadMonSprite` did it before: the picture of a 256+ species was its low byte's; found by `b114g_scenes`).
+- **Tests:** `species16/b114g_follower_icons`, `b114g_screens`, `b114g_scenes`, `b114g_kanto_parity` (67 log entries equal to the build before), `b114g_johto_colors`; `species_width` 377 to 298, ROM0 1,362 B free (unchanged), Battle Core 1,572 B, one transient byte used.
+- **Left:** the Hall of Fame and league PC (f) must set `wWholeScreenPaletteMonSpeciesHi` with the species and `wCurSpeciesHi` after the palette command; Pokédex numbers printed as words (e); `FollowerPalettes` and the other Johto tables are Lot 13's.
+
+#### 11.5 as built
+
+Step 11.5: 9-bit moves, I1 and the machines of a v5 file. The convention, the register rules and the flows are in [moves16.md](moves16.md); the as-built
+numbers and decisions are here. Tests: `tools/gx/tests/moves16/` (`b115a` to `b115f`).
+
+- **Move ids.** Low byte + high bit in struct byte 25 bits 4-7; the single variables got `*Hi` companions in W1's range (16 B: `wGXMoveReserve`, + `wMoveArgHi`
+  and `wMoveSpare`, the 28 B behind them keep the battle state of the 70 moves for Lot 13; the Reminder's list of new moves overlays their first 15 bytes outside
+  a battle). The checker `move_width.py` went **395 to 0** (the rule of the new ids is in it: a constant above `LAST_NEW_MOVE_LOW` is not a site; a site that is
+  8 bits on purpose carries `; move-lo ok (why)`, about 130 of them), and the baseline is 0.
+- **Deviation 1: the new moves are `$101-$146`, not `$100-$145`.** A move whose low byte is 0 would read as an empty slot in every move list (`and a` on the low byte
+  ends them: the FIGHT menu's marks, the enemy's pick, `WriteMonMoves`, the learn code); `$100` stays "never a move" as `$0100` is never a species. Nothing named the
+  range yet; `save-v6-plan.md` and the freeze test were updated.
+- **Deviation 2: the packed high bits are in the layout of byte 25 (bits 4-7)**, not bits 0-3 as the plan said: a struct copies in and out with one byte and a mask.
+- **Data.** `Moves` is followed by `NewMoves` (same bank: the ROM0 helpers read both with `BANK(Moves)`), `MoveNames` by `NewMoveNames` (name list type 3, in a bank of its
+  own because bank `$2C` is full), `SpecialMoveFlags` by `NewSpecialMoveFlags`. A new move's row holds an **existing animation** in byte 0 (`GetMoveAnimation`); the
+  loaded row's first byte becomes the move's low byte, so `wPlayerMoveNum` is always the id. The release has none of the 70 (Lot 13); the debug ROM has a clone row of the
+  Kanto moves 1-70 for each (`ESSAI01-70`) and TEST_MON_1's learnset teaches three at levels 98-100.
+- **Engine.** All sites of the 395 are converted or marked: the battle (selection, AI, execution, Mirror Move, Mimic, Transform, Disable, Struggle, Metronome, PP,
+  Counter / priority / fixed-damage compares, the abilities through `AbilityMoveId` / `IvMoveId`), learning (`LearnMove`, the forget menu, `WriteMonMoves` with bit 7 of the
+  level byte, `LearnMoveFromLevelUp`), the Move Reminder (entries `$F0+k`), the Deleter, PP Up / Ether / the Pokémon Center, the status screen, the field moves (a new move
+  is never CUT) and the HM tests, breeding (new moves are not passed on) and the Day Care's repair, the generated and record trainers. **Not converted on purpose:** the
+  tutor, the machines and the field moves are Kanto-id only; Metronome draws below `$100`; the abilities do not rate a move of 256+; `MoveFlags` has no row for one.
+- **Link: every move of 256+ is refused for every partner** (`LinkMovesUnknown`, with the name in the text) until 11.6 writes payload byte 5; the shared maximum stays `$C5`.
+- **I1 done.** The floors are an own list (`FLOOR_*` 1-14, `FloorNames`, `ELEVATORLISTMENU`, `GetFloorName`); 34 item ids (`$A2-$C3`) are free; `KeyItemFlags` covers every id below `HM01`.
+- **Machines.** `MigrateMachinesToBits` moves the machines of an old bag and PC box into the bits at every load (idempotent, no version gate; real 9.0 saves in
+  `b115d`).
+- **Deviation 3: the 55 machine item ids are NOT retired.** A data site that names a machine is one byte, so a machine-typed form needs a second byte or a mode: the
+  gift scripts (`lb bc, ITEM_MACHINE, tmnum` would do), the 30 ground balls (a map table), the mart and the prizes (a machine list mode), `GetItemName` / price /
+  `AddItemToInventory` and the TM case list (a mode flag in the list menu). Measured at 157 lines in 70 files and 12 code areas, with no way to test the
+  lists mode cheaply; the migration above is what makes it safe to do later in one step, and the plan's fallback (34 ids for Johto's items) holds until then.
+- **Room.** ROM0 1,362 to 864 B free (floor 300): the helpers (`home/moves16.asm`, a floating ROM0 section because the Home window below `$1665` is full); Battle Core 1,572 to
+  1,236 B; WRAM: none (the 44 B were reserved); HRAM: none. The release ROM grew by the code only.
+- **Risky spots for the review.** `WriteMonMoves` (stack discipline at `.writeMoveToSlot2`: the destination is the stack top on both paths), `SwapMoveHiBits` /
+  `DeleteMoveSlot` / `CompactHiBits` (bit juggling, model-tested), `ReadMove` (the slot is derived from the caller's loop counter `b`), the Reminder remap (14 entries,
+  `GetMoveName` remaps any id `>= $F0`), `GetMaxPP` (the source is read by `wMonDataLocation`), the stack depth of the battle (`ReadMove`, Mimic: not re-measured).
+
+#### 11.6 as built
+
+Step 11.6: the rest of save v6, link v6 and the fixtures. The reasoning and the deviations are in [save-v6-plan.md](save-v6-plan.md#as-built-in-116) and [link-protocol.md](link-protocol.md#link-v6-110);
+this is the summary. Tests: `save-compat/b116_save_v6.py`, `natures/b116_link_unit.py`, `link-v6/b116_link_pair.py`, with the older save and link tests following the new layout.
+
+- **Save.** The Johto block (`sGXJohto` `$b6fe`, `GX_JOHTO_SIZE` 256, kept twice with a checksum, valid by its format byte): built by every load that does not find one (idempotent, a v5 file just
+  migrated, a v6 file of lot11-int, a file tailed with `$FF`), recovered from the play copy when the saved one is bad (a cut inside the copy, a bad checksum), emptied only when both copies are ill formed,
+  made new by New Game, saved right after the PC block. 12.3's `GXJOHTO_PLAY` is now asserted equal to `sGXJohto`. The dex extension needs no write (zero in every older file). The downgrade rule is the
+  version check that exists (a future stamp is refused untouched).
+- **Link.** Entry byte 4 = (move bits << 3) | species high byte; extension block `n = 7` (bytes 5 and 6: the highest species and move above `$FF`, minus `$FF`; the release says 0 and 0 until Lot 13,
+  the debug ROM 4 and `$47`); shared bounds in `wLinkSharedLastSpeciesHi` / `wLinkSharedLastMoveHi` (min of both builds, 0 without an `n >= 7` partner); the guards (`LinkBigSpeciesUnknown`,
+  `LinkMovesUnknown`) in the trade and the Colosseum; received structs bounded (`LinkBoundBigIds`); our own party restored whole for every partner; `InitMonGXBytes` keeps byte 26 and the move bits for a cable
+  Pokémon; the attendant's refusal removed (`PartyHasBigSpecies`, its text).
+- **Review fixes (2026-12-04), details in [save-v6-plan.md](save-v6-plan.md#as-built-in-116).** I1 the link trade animation of a 256+ species (`TradeCenter_Trade` sets both `wTraded*SpeciesHi`; pair test asserts picture, cry and
+  name on both Game Boys); I2 the stamp rule (the first release that writes anything 11.0 cannot read stamps v7 by an identity migration; a line in every release checklist, 11.7 included); M1 `MigrateToV6` zeroes both Johto
+  format bytes; M2 `InvalidateGXJohtoSaved` right after `SaveMainData` (the old comment's window was wrong, the real one was about 2.4 ms); M3 low byte 0 is no id in the three link guards; M5 documented.
+- **Deviation 1: `n = 7`, not 6.** 10.0 sent the data level at payload byte 4, so the plan's bytes 4 and 5 would have been read by a 10.0 as a data level (0 in the release: Gen 1 data, another battle).
+- **Deviation 2: the Johto block is built by the load (`LoadGXJohto`), not inside `MigrateToV6`**, and saved right after the PC block (not last): see the save plan.
+- **Not done: the Ghost id before the exchange.** `EncodeLinkParty` runs before any byte is exchanged and the stock random list tells Red from 9.0.1 and older GX no better than before (analysis in the link page).
+  The known limit stays.
+- **Fixtures.** `fixtures/v6/v6_lot11int_pc50` (a real lot11-int v6 file, no Johto block) and `v6_gx110_fullbox` (267 Pokémon, debug ROM); the v3 (6.8, 6.9), v4 (7.0, 8.0), v5 (9.0, 9.0.1, 10.0) ones go
+  through the same model byte for byte (`b111_v6_migration`), power cut and downgrade tests unchanged but for the new block. Two emulated Game Boys: 11.0 with 11.0 (a trade and a battle with a 256+ species
+  and moves), and 11.0 against the real 10.0, 9.0.1, 8.0 and pret's Red (refusals).
+- **Room.** ROM0 572 B free (was 559); WRAM: 1 B of the W1 species range (the spare) named; HRAM none; the link bank grew by about 190 B (the guards, `LinkBoundBigIds`) and lost the 28-byte zeroing loop and the
+  attendant's check; SRAM bank 1: 513 B from `$b6fe`, 1,793 B free from `$b8ff`.
+- **Risky spots for the review.** (1) `SaveGXJohto` / `LoadGXJohto`: the order of the three stores (format byte 0, 255 bytes, format byte, checksum), `jp CloseGXExtSRAM` (SRAM left open would break the RTC),
+  `LoadGXJohto` running on every load including a migrated one (after the commit). (2) `DecodeLinkMon`'s byte 25 / 26 composition (a nibble shifted by `add a`, the ball masked before the nibble is ORed in) and `FinishLinkMon`'s
+  ball check (the whole byte 25 used to be compared with `NUM_BALL_CODES`: now only its low nibble). (3) `LinkBoundBigIds` (the trusted path skips it; a move bit is kept only if `bound > low`), `LinkMovesUnknown`'s
+  carry (fixed: the `srl d` left a carry on the known-big path) and `LinkBigSpeciesUnknown`. (4) `FindLinkExtension`: `c` holds the data level across the bounds read, `n >= 7` only. (5) `InitMonGXBytes` for
+  `NEW_MON_LINK` no longer writes byte 26. (6) The `Hi` bytes shared with W1's transient range are cleared by `EncodeLinkParty`, not by a load only. (7) The wire still carries our party's low bytes to an older
+  partner (its trade list shows another species for a 256+ one; it cannot pick it, and our side refuses the pick, but the old partner never learns).
+
+#### 11.4 as built: (e)
+
+Sub-step (e) of §2.9: the Pokédex. Rules, routines and tests: [species16.md](species16.md#114-e-the-pokédex). Reused: the consume-and-clear
+convention, `GetTableEntry16` and the dense dex-number arithmetic of (a). pokered-template (`SeekToSpeciesByte`, `AddToPokedex`, a 16-bit
+`wMonDexNumber`) solves the same problem with flat bit arrays grown in WRAM; here the Main Data arrays are frozen by the v5 layout, so the
+second range lives in the GX block's SRAM (nothing lifted: the shape of the code differs).
+
+- **Flags.** Numbers 1-200 stay in `wPokedexOwned` / `wPokedexSeen`; 201-296 are the 12 + 12 bytes `sGXDexOwnedExt` / `sGXDexSeenExt` of the GX block
+  (`$b56b` / `$b577`, [save-v6-plan.md](save-v6-plan.md)). `DexFlagAction` / `DexFlagActionNum` (ROM0 section "Dex Flags ROM0": the Home section is full)
+  are the only path: wild battle, `AddPartyMon`, box, gift, hatch, evolution, capture, `DisplayPokedex`, the enemy HUD ball, the egg's flag restore.
+- **Debug boundary.** `DEX_WRAM_FLAGS` is 195 in the debug ROM so that TEST_MON_3 (#196) is a flag of the SRAM range and the flows test both ranges; the
+  release has 200. The harness reads flags through `GX.dex_flag`.
+- **List.** 16-bit offset and highest-seen number (two bytes added inside the 1-byte union of `wDexMaxSeenMon`, no WRAM), 16-bit scroll arithmetic, the
+  number printed through `wSpecies16Tmp`, the species word kept in `wCurPartySpecies` / `Hi` while the side menu waits (so `wPokedexNumHi` is 0 under
+  every menu), INFO / CRY / AREA from it. The entry and the GX pages take the word (the base stats header and the Sp. Def lookup had not).
+- **Counts.** `CountDexFlags` (16 bits), `CountDexOwnedSat` for the thresholds, the rating's counts are words in the WRAM union of the Hall of Fame
+  (the text prints 2 bytes), the table is capped (owned count at 254, last row `$ff`), the CONTINUE box loads the saved copy of the GX block first.
+- **Deviations.** (1) The brief's "flags 201-296: find where save-v6-plan.md puts them": there, SRAM bank 1, not WRAM; every access opens and closes SRAM
+  (the rule of the GX accessors). (2) A glitch species whose number is above 200 no longer writes flags past the WRAM arrays (the old 8-bit code wrote
+  bits into the bytes after them): a documented difference of the Kanto parity test, never reached by a real species. (3) `SavePartyAndDexData`
+  (the trade's partial save) does not carry the second range, so the Cable Club calls the new `SaveGXDexExt` after it (one more power-cut window, species16.md). (4) The area screen of a 256+ species lists the
+  maps of its low byte until (f).
+- **Tests.** `b114e_dex_flags`, `b114e_dex_flows`, `b114e_dex_saves`, `b114e_kanto_parity_dex`; `species_width` 377 to 353; ROM0 1,128 B free
+  (1,362 before), no WRAM, no HRAM.
+- **Left.** The area list of 256+ species (f), the colours of the pages' pictures (g), the link trade of a number above 255 (11.6).
 
 ### 5.3 Lot 12: Engine II, invisible (no release; feeds 14.0)
 
 | # | Step | Tests | Review | Lane |
 |---|---|---|---|---|
-| 12.0 | **Johto map header v2 spec**: object flags and scripts, coord and bg events, scenes, callbacks, region tables, the gateway table, per-map sprite lists | none | Opus xhigh | none |
-| 12.1 | **Regions, complete**: every map-indexed table, Fly, Teleport, Dig, Escape Rope; **blackout with the saved region byte** (the nurse sets map and region together); the audit of the 82 `wCurMap` readers in 36 files; the CONTINUE guard of 10.2 routed through the region tables | region test folder; Kanto full suite unchanged | Opus xhigh | A |
-| 12.2 | **T1 in production**: the renderer of spike 10.5e as real code (attribute map in WRAM bank 2, bank-1 tiles at VRAM1 `$9000`, text-box precompute), **tileset reload at a connection** (`johto` to `johto_modern`: Routes 33 and 34, Azalea, Goldenrod), animated tiles per tileset, the **passable range check behind one hook** (the renumbering makes the passable ids contiguous, so 31 Johto lists do not cost 150-400 B of ROM0), the collision classes of §3.4 (ice, whirlpool, waterfall, pits, ledges, headbutt, Rock Smash) | VRAM read-back tests on every screen that touches the BG map, at 30 and 60 fps; frame-by-frame captures across each connection; `vblank_meter.py` | Opus xhigh | B |
-| 12.3 | **Full VM** (about 110 commands; the ladder of 10.5c reaches 88 % of scripts with about 25 more), std scripts (nurse, mart, PC, bookshelves), object visibility by event, coord and bg events, scenes, callbacks, movement conversion | one test per command; nurse, mart and PC in Johto | Opus xhigh | C |
+| 12.0 (**done**, [as built](#120-as-built)) | **Johto map header v2 spec**: object flags and scripts, coord and bg events, scenes, callbacks, region tables, the gateway table, per-map sprite lists. The spec: [johto-map-header-v2.md](johto-map-header-v2.md) | `johto/b120_header_v2.py` (the spec's numbers and listings against pokecrystal) | Opus xhigh | none |
+| 12.1 (**done**, [as built](#121-as-built)) | **Regions, complete**: every map-indexed table, Fly, Teleport, Dig, Escape Rope; **blackout with the saved region byte** (the nurse sets map and region together); the audit of the 82 `wCurMap` readers in 36 files; the CONTINUE guard of 10.2 routed through the region tables | region test folder; Kanto full suite unchanged | Opus xhigh | A |
+| 12.2 (**done**, [as built](#122-as-built)) | **T1 in production**: the renderer of spike 10.5e as real code (attribute map in WRAM bank 2, bank-1 tiles at VRAM1 `$9000`, text-box precompute), **tileset reload at a connection** (`johto` to `johto_modern`: Routes 33 and 34, Azalea, Goldenrod), animated tiles per tileset, the **passable range check behind one hook** (the renumbering makes the passable ids contiguous, so 31 Johto lists do not cost 150-400 B of ROM0), the collision classes of §3.4 (ice, whirlpool, waterfall, pits, ledges, headbutt, Rock Smash) | VRAM read-back tests on every screen that touches the BG map, at 30 and 60 fps; frame-by-frame captures across each connection; `vblank_meter.py` | Opus xhigh | B |
+| 12.3 (**done**, [as built](#123-as-built)) | **Full VM** (about 110 commands; the ladder of 10.5c reaches 88 % of scripts with about 25 more), std scripts (nurse, mart, PC, bookshelves), object visibility by event, coord and bg events, scenes, callbacks, movement conversion | one test per command; nurse, mart and PC in Johto | Opus xhigh | C |
 | 12.4 | **Converter T1-R complete**: all maps, the tile **renumbering for per-tile collision** built for all 35 tilesets (pins, roofs, joint numbering across connections), events, scripts, French text (charmap mapping, `check_text.py`), wild data by time of day, trainers, items, event allocation. Everything assembles into the debug ROM, and nothing is reachable in the release ROM. **Fallback**: B's quadrant collision (about 8-10 hook sites, 0.3-0.5 KiB) for any tileset where the renumbering fails | assemble-all; `check_text` 0 lines too wide; the 10.5b scripted walk (game collision against Crystal's class, every cell) on all maps; random-walk smoke test (no crash, no warp into void) | Opus high | C |
 | 12.5 | **Johto badge byte** (W4), trainer card page 2, badge gating, Johto town map, Fly and landmarks | badge and Fly tests, trainer card sheet | Opus high | A |
 | 12.6 | **Johto palettes**: Crystal's rows by environment and period for Johto, **Crystal's indoor colour 0** for Johto interiors (Kanto unchanged), roofs by map group | contact sheets by period | Opus high | B |
@@ -1543,6 +2022,118 @@ Resolution, in order:
 - B now owns `color/` changes for T1 (12.2, 12.6); every later colour feature is tested in both regions.
 - Lot 13 (species data) runs in parallel once 11.0 has shipped. It touches `data/pokemon/` and `gfx/pokemon/`, so it
   does not conflict with Lot 12.
+
+#### 12.2 as built
+
+Full page: [t1-renderer.md](t1-renderer.md). The renderer of spike 10.5e as production code (attribute map in WRAM bank 2,
+bank-1 tiles, text-box precompute), 32 renumbered tilesets from `tools/gx/crystal_import/t1.py`, the reload at a connection,
+animated tiles, the passable window, class bands and Johto ledges. Six Crystal maps (Routes 32-35, Azalea, Goldenrod) are in the
+debug ROM for the tests; the tilesets and rows are debug-only until Lot 14, the code is in every build.
+
+- **Deviations.** (1) No "one hook" for passability: the renumbering puts passable numbers last, so `wTilesetCollisionPtr` is a
+  window on a 17-byte identity list in ROM0 and the seven readers need no change. (2) Ice sliding, pits, waterfall and whirlpool
+  movement, headbutt and Rock Smash are **not wired**: their classes are in the band tables and `JohtoT1TileClass` answers them
+  (tested on every cell of the six maps), but no debug map holds them and the field-move scripts are Lot 15's; ledges are wired
+  and tested. (3) 32 tilesets, not 35 (the ones region-1 maps use). (4) `Move Names` left pinned bank `$2C`: the colour bank
+  overflowed by 477 B.
+- **Fixed on the way.** The debug ROM did not link at the base (`NewBarkTownElmsLabSignText` defined twice: the VM test's copy
+  renamed); a connection is not a warp (`wDestinationWarpID = $ff`); `hPreviousTileset` is a scratch byte outside `LoadMapHeader`.
+- **Left for 12.4 / 12.6.** Roofs by map attribute (a sparse list now), all 224 maps, Crystal's periods and roof nights for
+  Johto, the water-palette cycle. Lane A: the debug region tables take one macro line each (`data/maps/johto/t1_maps.inc`).
+
+#### 12.0 as built
+
+Docs and a report-only tool; no ROM change. The spec is [johto-map-header-v2.md](johto-map-header-v2.md); its §17 says what
+12.1-12.6 build from it. `tools/gx/crystal_import/header_v2.py` measures every Crystal construct of the region-1 maps against
+the v2 layout, writes any map out in it (`--emit`) and proves the limits (`--check`); `tools/gx/tests/johto/b120_header_v2.py`
+pins the spec's numbers and checks that its three listings (New Bark, Azalea, Ecruteak) are the tool's output.
+
+**The format in one paragraph.** A Johto map keeps pokered's header (10 B + 11 B a connection) and pokered's object data
+(warps, arrival table, 6-byte objects), so `LoadMapHeader`, the WRAM tables and the CONTINUE refresh of 10.2 work unchanged:
+0 B of WRAM0, 0 B of ROM0 for parsing. The header's text-pointer field points to an events block with Crystal's layouts:
+8 B per object (script, event flag, palette and type, radius, sight or time, movement kind), scene scripts, callbacks, coord and
+bg events, read from ROM. Per-object runtime state lives in the 5 spare bytes of the saved sprite state. Region tables (bank,
+header, song, 4 bytes of attributes) are indexed by the region-1 id.
+
+**Measured, for Lot 12** (224 maps, pokecrystal `96e5274`): at most 15 objects and 32 warps (after one dead warp), 31 bg events,
+30 coord events; 52 maps with scenes for 56 slots; 926 event flags referenced for 2,003 free bits; 92 engine flags (39 parked with
+the phone); 89 pictures, 14 walking and 5 still VRAM slots needed region-wide for 17 and 6 available with VRAM bank 1; map
+structures 31,025 B (Crystal's 28,094 B), about +3.9 KiB with the sprite lists: the central margin goes from 209.0 to about
+205 KiB.
+
+**Deviations from the plan's text and findings** (each argued in the spec):
+1. **224 region-1 maps, not 218 or 223**: Crystal's Victory Road Gate is GX's Route 22 hub (a Kanto map since 10.2), and the
+   Route 40 gate and Battle Tower Outside join (the 10.6 decision draws them).
+2. **Johto tileset ids are appended to GX's** (from 24), not aliased like map ids: the 43 `wCurMapTileset` readers then need no
+   region check, and 10.5b's bit-7 trick in `LoadTilesetPalette` retires.
+3. **Visibility is read at load, after the `OBJECTS` callback**, then changed only by `appear` / `disappear`, not tested live:
+   44 Johto scripts write a visible object's flag without hiding it and rely on Crystal's timing.
+4. **Bg and coord events stay in ROM**, not in pokered's sign table: the Game Corner has 31 bg events for 16 slots.
+5. **Ecruteak Gym has 33 warps** for 32 saved slots: its warp 8 stands on a floor cell, never fires in Crystal and is named by
+   nothing, so the converter drops it. 17 warps lead to places GX does not have (Pokémon Center 2F, Magnet Train, S.S. Aqua,
+   Battle Tower inside, the mobile room); 5 are gateways (Routes 26 and 28 to the hub, the Indigo lobby, the Hall of Fame).
+6. **Coord events fire when a step ends on the cell**, never on arrival by a warp or on CONTINUE (Crystal's `EnterMap`): 10.5c's
+   cell memory is set to the arrival cell at every map setup.
+7. **Sprite lists include the neighbours' pictures** (pokered and Crystal never load sprite tiles at a connection): up to 12
+   walking and 5 still pictures, so VRAM bank 1's free `$8180-$8fff` becomes 8 more walking and 4 more still slots, with one slot
+   per picture region-wide. Sprite ids past `$80` need a wider index in `LoadMapSpriteTilePatterns` (12.3).
+8. **The follower's object palette 6 is Crystal's fruit-tree palette**: on the 17 maps that need it, the follower takes palette 7
+   (recommended, Q5). Other open questions (Pokémon Center 2F, the train and the ship, decorations, parked phone flags, Johto
+   item-ball TMs) are listed in the spec's §18.
+9. `EVENT_BEAT_ELITE_FOUR`, `EVENT_GOT_BICYCLE`, `EVENT_GOT_ITEMFINDER` and `EVENT_MET_BILL` exist in GX with another meaning:
+   Johto's become `EVENT_JOHTO_*`. Crystal's new-game initializer sets 104 Johto flags; GX runs it once behind
+   `EVENT_JOHTO_EVENTS_INIT`, at the first map setup in Johto, so 9.0-era saves get it too.
+
+#### 12.1 as built
+
+Debug ROM only (the release ROM is byte-identical, ROM0 1,362 B free; debug ROM0 103 B, WRAM 0 B). Design, tables, audit and
+tests: [regions.md](regions.md#121-regions-complete-as-built). In one paragraph: the heal point is a (region, map) pair
+(`wLastBlackoutRegion`, the unnamed byte at `$d722`, set with the map by `SetLastBlackoutMap`); blackout, Teleport, Dig and
+Escape Rope go to its region through `Region1FlyWarpDataPtr` (a point region 1 lacks goes to Pallet Town); Fly, Teleport,
+Dig, Escape Rope, the bike, the dungeon transition and the encounter test read the map's environment in
+`Region1MapAttributes` (Crystal's rules); the 92 readers of `wCurMap` are each `ld_kanto_map` (40, `NO_KANTO_MAP` in region 1),
+region-aware (44) or Kanto-only with a reason (8), enforced by `tools/gx/region_audit.py` in `make check`; the CONTINUE guard
+sends a lost map to the heal point through its region's tables (then Red's house) and resets `wLastMap`.
+
+**Deviations and findings.**
+1. **The audit found 92 readers in 40 files**, not 82 in 36 (10.2 to 11.4 added some); they are all converted or tagged.
+2. **A readers-only audit is not enough**: `WarpFound2` compares the destination id (`hWarpDestinationMap`) with
+   `ROCK_TUNNEL_1F`, which no `wCurMap` read shows; the sweep looked for every Kanto-id compare after a map-id load.
+3. **`ld_kanto_map` is a `call` in the debug ROM** (3 B, the size of the load it replaces) instead of a hook (2 B but
+   a trampoline through a bank switch, and wrong where the WRAM bank is not 1): `GetKantoMap` is 10 B of ROM0, the sites cost 0.
+4. **No Johto connection is crossed** in 12.1's tests: none of the four debug maps has one that can be walked; 12.4's real
+   routes do. A connection never writes `wCurRegion` (a test pins the writers).
+5. **Fly into Johto** and Johto fly points stay 12.5's; Fly from Johto lands on Kanto's list, and the town map shows the
+   player at the Route 22 end of Kanto's map.
+6. **`wLastMap` is reset by the CONTINUE fallback in the debug ROM only**, so the release bytes stay unchanged; 14.0 removes
+   the conditional (the latent Kanto case: a lost map that falls back to Red's house read a stale `wLastMap`).
+7. The tests rewrite the environment byte of a map in the ROM image (PyBoy allows it) to cover CAVE, GATE and DUNGEON: the
+   debug maps are a town and three buildings.
+8. **Risky spots for the review**: the order in `PrepareForSpecialWarp` (the region is set inside `LoadSpecialWarpData`, before
+   `LoadTilesetHeader` reads the tileset row, and the follower reset compares the region before and after); `RegionFlyWarpCopy`
+   is a farcall (`d` carries the map id); the colour sites read `wCurRegion` in the WRAM bank-1 window beside `wCurMap`;
+   `jp` instead of `jr` in `LoadSpecialWarpData` (the new code pushed two targets out of range).
+
+#### 12.3 as built
+
+The full script VM and the events of a Johto map, in the debug ROM (the release is byte-identical). The page is [script-vm.md](script-vm.md#lot-123-the-full-vm-and-the-events-of-a-johto-map-as-built);
+in short: **112 opcodes** (the plan said about 110), std scripts (nurse, shelves, signs, PC, item ball, trainers, fruit trees; the phone, radio and
+story ones are parked), `pokemart`, object visibility by event flag (the hidden bit in the sprite state's spare bytes, read at load after the OBJECTS
+callback), coord events at the end of a step, bg events (READ, directional, hidden item, IFSET / IFNOTSET), scenes (slots in the Johto block's SRAM
+play copy, a cache in WRAM), the four callbacks of the spec at the points of its §2, trainer talk and sight, Crystal's movement bytes, the engine flag
+table (162 flags, generated from pokecrystal), `EVENT_JOHTO_EVENTS_INIT` and the four `EVENT_JOHTO_*` renames. Cost: 5 hook sites in HOME (about 20 B of
+ROM0, debug only), 6.2 KB of the VM section and 1.3 KB of std scripts in floating banks, 0 B of WRAM.
+
+**Deviations.** (1) The sprite lists and bank-1 VRAM slots of 12.0 §10 are not built (they belong with the renderer and 12.4's lists). (2) The Johto
+block is 11.6's, which has not landed at this base: the accessors use its planned play-copy address and the tests initialise it. (3) 13 event bits
+named (the spec's dry run says 1,990 free). (4) `setmapscene` takes a scene slot, `jumpstd` a byte, species arguments words. (5) `follow` /
+`stopfollow`, `catchtutorial`, the menu headers, `trade`, `giveegg`, `elevator`, `pokepic` are not in the VM (the converter reports them). (6) Can-lose
+battles and `warp MAP, x, y` keep 10.5c's behaviour. (7) The nurse leaves the Kanto heal point alone in region 1 until 12.1's region byte.
+
+**For 12.4 and the review.** The converter writes `johto_map_header`, `johto_object_event`, `coord_event`, `johto_bg_event`, `johto_trainer` lines
+(`macros/scripts/johto_maps.asm`), the `EVENT_*` allocation (the 8 temporary ones and 5 more are already named), `data/johto/initial_events.asm`,
+`marts.asm` and `fruit_trees.asm`. Risky spots: `GXMapBank` clobbers `bc`; a text after `text_ram` needs `text_start`; the tick of a region-1 map must wait
+for the loaded header (`wCurMap` changes at the start of a warp); callbacks save and restore the 22 VM bytes on the stack.
 
 ### 5.4 Lots 11-16 roadmap (revised at 10.6)
 
@@ -1564,7 +2155,7 @@ flowchart LR
 | Lot | Steps | Content (lane, model) | Mainly lifted from |
 |---|---:|---|---|
 | 10 rest | 3-3.5 | 10.5c merge and finish; **10.6b Kanto night palettes** (Sonnet, Opus review); 10.6 (this record); 10.7 release 10.0 | pokecrystal palettes |
-| P1 | (in 11) | HOME to ROMX, before 11.0 | none |
+| P1 | (in 11) | HOME to ROMX, before 11.0 (**done**: ROM0 400 to 1,856 B free) | none |
 | 11 | **13-15** | 11.0 freeze 0.5 · 11.1 **W1, P2**, R4 audit, checkers 1.5-2 · 11.2 trainers 1 · 11.3 RGB palettes 1 · 11.4 species, sub-steps a-g 4-5 · 11.5 moves, I1, TM bits 2-3 · 11.6 save v6 + link v6 + fixtures 1.5 · 11.7 release 1 · P1 0.5-1 | spike `9c1c57c0`, pokered-template |
 | 12 | **13** | 12.0 header v2 0.5 · 12.1 regions, blackout 2 · 12.2 **T1 production**, reload at connections, animated tiles, passable hook 2.5 · 12.3 full VM + std scripts 3 · 12.4 converter T1-R, all maps 3 · 12.5 badges, card, town map, Fly 1.5 · 12.6 Johto palettes 0.5 | spikes `f6370595` and 10.5c; pokecrystal |
 | 13 | 4-5 | about 94 species: data, pics, follower views, icons, cries, French names and Pokédex text; contact sheets | pokecrystal, pokecrystal16 (DanielOlivaw), RHH, mobile-fra |
@@ -1618,7 +2209,7 @@ Other open decisions, closed at 10.6:
 |---|---|
 | W1 (PC items to SRAM) | **In v6**, in 11.1, as a prerequisite of the species conversion |
 | W2 (current box in SRAM) | **Not needed** |
-| P1 (at least 1 KiB of HOME to ROMX) | **Before Lot 11**, as its own step |
+| P1 (at least 1 KiB of HOME to ROMX) | **Before Lot 11**, as its own step (**done**, 1,460 B) |
 | Johto interiors' colour 0 (10.5a) | **Crystal's exact colours in Johto**; Kanto interiors unchanged (12.6) |
 | Nights (10.5e, study §6.3) | **Crystal-style on Kanto and Johto**, Kanto in 10.0 (10.6b). Crystal's morning. RED/YELLOW styles and the follower keep GX's computed darkening |
 | Blackout (10.5b, study §6.6) | **The last Johto Pokémon Center where the nurse healed**; a saved region byte names the point (v6, 12.1) |
@@ -1641,3 +2232,119 @@ notes, and they are never built or run. See `~/wd/REFERENCE-REPOS.md`.
 - **Polished Crystal (Rangi42):** reference only, if a map or tileset fix is needed. Measured at 10.6 as a rebase
   candidate and rejected: 13,288 B of ROMX free in a real build of 3.2.3, no licence, English only. Nothing is lifted
   from it without asking its author.
+
+#### 11.1 as built: P2 and R4
+
+Measured on `eb8d6773` (before) and this branch (after) with `make -j16` and `python3 tools/gx/bank_space.py --all`.
+
+| Pool | Before | After | Change |
+|---|---:|---:|---:|
+| Battle Core, bank `$0f` (pinned) | 408 B room | **1,673 B room** | **+1,265 B** (target 1,024) |
+| Bank `$1c` (pinned: sections of `palettes.asm`) | 3,202 B room | **4,369 B room** | **+1,167 B** |
+| Floating ROMX pool | 963,216 B | 964,354 B | +1,138 B (P2 alone costs 29 B: 1,294 B moved in, 1,265 B out) |
+| ROM0, WRAM0, HRAM, SRAM | | | unchanged |
+
+### P2: the move menu and the experience bar leave Battle Core
+
+- **What moved.** `engine/battle/move_menu.asm` (about 1,016 B): `MoveSelectionMenu` with the Mimic and the move
+  reminder menus, `SelectMenuItem` and its cursor routines, `AnyMoveToSelect`, `SwapMovesInMenu`, `PrintMenuItem`,
+  `PrintMoveCategory`, `PrintMovePower`, `PrintMoveAccuracy` and their strings. `engine/battle/exp_bar.asm` (276 B):
+  `PrintEXPBar`, `CalcEXPBarPixelLength`, `SubThreeByteNum`, `BattleMonPartyAttr` (still inside `IF GEN_2_GRAPHICS`).
+  Both files sit in one floating section `"Move Menu"` (`main.asm`, 1,294 B; bank `$22` in this build). Nothing in
+  them is time-critical: the menu waits for buttons and the bar is drawn once per HUD redraw.
+- **Why these.** They are closed sets. A call-graph pass over `core.asm` and the files it includes (`effects.asm`,
+  `battle_rules.asm`) listed every routine with its callers, its callees and the bank of each. These two groups only
+  call HOME, text banks (`text_far`), predefs and routines that are already `callfar` targets. Their entry points were
+  already reached with `callfar` from other banks (`effects_gx.asm` for Mimic, `item_effects.asm` for the reminder,
+  `color/status_screen.asm` and `color/exp_bar.asm` for the bar), so only two call sites in the Battle Core changed.
+  After the move, a token audit of the two new files (every symbol that lives in a ROMX bank, checked against the
+  `.sym`) finds only `callfar`, `predef` and `text_far` targets.
+- **Calls that stay far.** Three Battle Core routines are reached with `callfar` from the moved code:
+  `PrintMoveEffectivenessMarks` (109 B: it needs `TypeEffects`' bank), `GetCurrentMove`, and the new
+  `IsSpecialAttackFar` (`battle_rules.asm`, 6 B, falls through into `IsSpecialAttack`: callfar overwrites `hl` and
+  `a`, which `IsSpecialAttack` takes as input, so the wrapper loads the player's move type and number itself; the
+  carry comes back, callfar keeps flags). `MainInBattleLoop` calls `callfar MoveSelectionMenu`: it reads only Z after
+  the call (`push af` / `pop af`, `a` is not used) and `Bankswitch` returns with `pop bc` / `ld` only, so the flags
+  survive. That site became `jp nz` (the `jr` no longer reached). `PrintEXPBarAt1711` stays as `coord de, 17, 11` +
+  `jpfar PrintEXPBar` (keeps `de`).
+- **The stubs cost 29 B in the Battle Core** (the move frees 1,294 B, the net is the measured +1,265 B).
+- **Audited and left in place** (so 11.4 and 11.5 know): `GiveExpForEnemyMon` (the end of `FaintEnemyPokemon` falls
+  into it), `CalculateModifiedStat` (reads `StatModifierRatios`, which lives in the bank), `TypeEffects` (361 B, read
+  by pointer from the hot `AdjustDamageForMoveType`), `LoadPlayerBackPic` (shares `CopyUncompressedPicToTilemap` with
+  `InitWildBattle`), `LinkBattleExchangeData`. Next candidates if more room is needed: the `DisplayBattleMenu` cluster
+  (`BagWasSelected`, `UseBagItem`, `PartyMenuOrRockOrRun`, about 830 B, but with six outward calls) and
+  `TrainerBattleVictory` / `HandlePlayerBlackOut` (about 160 B with their texts).
+- **Width baselines.** `species_width_baseline.json`: `core.asm` 67 to 65, new `exp_bar.asm` 3.
+  `move_width_baseline.json`: `core.asm` 94 to 81, `move_menu.asm` 12, `battle_rules.asm` 1 (same total, 272). Four
+  other files make `species_width.py` fail (`color/time_of_day.asm`, `engine/menus/list_menu_entries.asm`,
+  `engine/pokemon/add_mon.asm`, `engine/pokemon/natures.asm`): they already failed at `eb8d6773` and are not part of
+  this step. `make check` stops there; the checks after it were run one by one (`move_width`, `unreferenced_labels`).
+- **Tests.** `battle-rules/b111_p2_core_diet.py` runs the same scenarios on this build and on a debug build of
+  `eb8d6773` (made once from `git archive` in `$GX_WORKDIR/p2-before`, or `$GX_REF_P2_DIR`; skipped when the commit is
+  missing, as in CI) and drives the routines on a live battle menu:
+  1. 56 menu runs: the regular menu on both rule sets (5 foe types, 5 move sets, every key, swaps with a disabled
+     move, no-PP and disabled texts, Struggle, transformed, low PP), the Mimic menu, the reminder menu,
+     `AnyMoveToSelect` patterns. Compared: the whole tile map at each wait for a key (109 screens and texts), the WRAM
+     and HRAM delta of the call, Z, C and `a`.
+  2. 23 experience bar runs (3 levels, experience values read from `CalcExperience`, transformed, keep-full flag, the
+     status-screen branch, `DrawPlayerHUDAndHPBar` for the `PrintEXPBarAt1711` stub): tile map, delta, bar length.
+  3. 5 real turns from the same RNG state (back out of FIGHT, a move without PP, Struggle, a swap, three turns with
+     HUD redraws): texts and battle state.
+  4. The stack: the menu routine 93 B deep in both builds, the experience bar 75 B, the deepest real turn 105 B (151 B
+     free; B9.8 asks for 32). The two new far calls sit on shallow paths.
+
+### R4: SGB code on a CGB-only cartridge
+
+**The call-graph proof.** Roots: `LoadSGB` (`predef` in `home/init.asm`, every boot), `_RunPaletteCommand` (the palette
+hijack: `SetPalFunctions`), `InitPartyMenuBlkPacket` (`farcall` in `engine/menus/party_menu.asm`) and every name that
+a `.asm`, `.inc` or `.py` file of the repository writes (macros and tests included). Reachability follows "X names Y",
+the relation `tools/gx/unreferenced_labels.py` uses, checked again by a token search over the whole tree.
+
+- **`wOnSGB` is set, always.** `LoadSGB` is HAXed: it writes 0, calls `CheckSGB`, ignores the result and writes 1.
+  Nothing else writes `wOnSGB` (searched in sources and tests). So the "SGB" branches of the animations
+  (`SetAnimationPalette`, `AnimationFlashScreenLong`, `SetAnimationBGPalette`) and of `GetAnimationSpeed` are the live
+  ones, and the monochrome branches are the dead ones (`FlashScreenLongMonochrome` 49 B, the `.notSGB` tail of
+  `SetAnimationPalette`, a few `jr z`). **Not removed**: about 90 B, and the proof is an invariant on one RAM byte
+  rather than a missing reference. A follow-up can take them together with a test that pins `wOnSGB`.
+- **Live and kept.** `LoadSGB`, `CheckSGB`, `SendMltReq1Packet`, `Wait7000`, `SendSGBPacket`, `MltReq1Packet`,
+  `MltReq2Packet`: `CheckSGB` really writes `rJOYP` and waits about 13 x 63,000 cycles at every boot (about 0.2 s, with
+  interrupts on). Dropping it shortens the boot and moves the frame at which every test starts: a behaviour change,
+  not dead code. `BlkPacket_PartyMenu` (48 B, copied to `wPartyMenuBlkPacket`, which `color/color.asm` reads),
+  `InitPartyMenuBlkPacket`, `UpdatePartyMenuBlkPacket`, `SuperPalettes` and the `SetPal_*` commands are the colour path.
+- **Removed, nothing reaches it.**
+  - `PrepareSuperNintendoVRAMTransfer` and its nine packet pointers (no caller anywhere);
+  - `CopyGfxToSuperNintendoVRAM` (no caller), `CopySGBBorderTiles` (only that one calls it);
+  - `SendSGBPackets` (no caller), `InitCGBPalettes` and `EmptyFunc3` (only `SendSGBPackets` calls them);
+  - `WaitForVBlank` (8 B, only its own loop names it);
+  - in `data/sgb/sgb_packets.asm`: the nine other `BlkPacket_*` tables and the "unused" raw tails after each, the
+    eleven `PalPacket_*`, `PalTrnPacket`, `ChrTrnPacket`, `PctTrnPacket`, `MaskEnFreezePacket`, `MaskEnCancelPacket`,
+    the eight `DataSndPacket*` SNES-code packets and the macros only they used. What is left: `ATTR_BLK`,
+    `ATTR_BLK_DATA`, `MLT_REQ`, `BlkPacket_PartyMenu`, `MltReq1Packet`, `MltReq2Packet`.
+- **Bytes.** Section `PrepareSuperNintendoVRAMTransfer` `$0708` to `$0281` B (-1,159 B), section
+  `BattleTransition_BlackScreen` -8 B (`WaitForVBlank`): **bank `$1c` +1,167 B of room**. The plan's "1,799 B" was the
+  whole section, which also holds live code and `data/pokemon/palettes.asm`, and its "2,000-3,000 B" estimate for R4
+  does not exist on this build: 1,167 B is everything that is provably dead. `unreferenced_labels.py`: 155 never
+  referenced ROM labels (3,049 B) became 129 (2,181 B); no allowlist change, no stale line.
+- **Follow-ups left by this audit.** `wCopyingSGBTileData` (`ram/wram.asm`) is now never read: one WRAM byte to take
+  (`tests/tooling/b101b_room.py` names it: update that assert with it). The `wOnSGB` monochrome branches (about 90 B).
+  `CheckSGB` (about 130 B) if a shorter boot is ever accepted.
+- **Check.** The parity test above also ran on the R4 build (the debug ROM of this branch carries both changes);
+  the colour paths are covered by the battle, `status-screen` and `move-info-box` folders run for this step.
+
+### Deviations and risky spots
+
+- The move frees 1,265 B, more than the 1,024 B target, with the two closed sets that need no new hook and no WRAM:
+  `DisplayBattleMenu` and the others were not touched. The sites are `callfar` / `jpfar` on cold paths, so the
+  `gxhook` table did not grow.
+- `MoveSelectionMenu` now returns to `MainInBattleLoop` with `a` clobbered (flags kept). A later edit that reads `a`
+  after that call must not rely on it.
+- `IsSpecialAttackFar` must stay directly above `IsSpecialAttack` (it falls into it): code inserted between them
+  breaks the P / S / - letter of the menu.
+- The floating section `"Move Menu"` is not pinned: the linker may put it in another bank on a later link. That is
+  harmless (every outside reference is a `callfar` through `BANK()`), but the bank named above is only today's.
+- R4 removes nothing that runs at boot or draws a screen; the only RAM left unused is `wCopyingSGBTileData`.
+- **`b81_used_move_text.py` was timing-fragile** and failed on this build (Mirror Move turn): its `to_menu` pressed A
+  for 4 frames, and when the battle menu came up inside that press the A selected FIGHT, ran two more Metronome turns
+  and EXPLOSION fainted the lead. The same test also fails on `eb8d6773` once the boot is shifted by 19 frames (a
+  Metronome pick it does not expect), so the cause is the frame alignment, not this change. Fix of the setup, no
+  assertion loosened: `to_menu` presses for 1 frame (`hold=1`) and `restart_battle` heals the lead.

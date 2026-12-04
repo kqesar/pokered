@@ -62,15 +62,14 @@ def values(src, names):
 
 
 old_names = names_of(OLD)
-old_names += [f"OPP_{n}" for n in re.findall(r"^\s*trainer_const\s+(\w+)", (OLD / "constants/trainer_constants.asm").read_text(), re.M)]
+# Lot 11.2 retired the OPP_* aliases (class + 200): the class ids themselves (trainer_const, in names_of) keep their values
 now_names = names_of(REPO)
-now_names += [f"OPP_{n}" for n in re.findall(r"^\s*trainer_const\s+(\w+)", (REPO / "constants/trainer_constants.asm").read_text(), re.M)]
 v_old = values(OLD, old_names)
 v_now = values(REPO, list(dict.fromkeys(old_names + now_names + ["NUM_TOGGLEABLE_OBJECTS"])))
 check("constants: 9.0 defines a few thousand ids", len(v_old) > 3000, len(v_old))
 moved = {n: (v_old[n], v_now.get(n)) for n in v_old if v_now.get(n) != v_old[n]}
 check("constants: every 9.0 id keeps its value", not moved, dict(list(moved.items())[:12]))
-for prefix in ("TOGGLE_", "EVENT_", "SPRITE_", "MUSIC_", "OPP_"):
+for prefix in ("TOGGLE_", "EVENT_", "SPRITE_", "MUSIC_"):
     n = [k for k in v_old if k.startswith(prefix)]
     check(f"constants: {len(n)} {prefix}* ids of 9.0 are the same", all(v_now.get(k) == v_old[k] for k in n))
 for prefix in ("TOGGLE_", "EVENT_", "SPRITE_", "MUSIC_"):
@@ -110,7 +109,9 @@ t_now = rom_at(REPO, s_now, "ToggleableObjectStates", 3 * n_now)
 check("toggles: the first 9.0 entries (map, object, default) are the same bytes", t_now[:3 * n_old] == t_old,
       [i for i in range(n_old) if t_now[3 * i:3 * i + 3] != t_old[3 * i:3 * i + 3]][:8])
 extra = [tuple(t_now[3 * i:3 * i + 3]) for i in range(n_old, len(t_now) // 3)]
-check("toggles: the appended entries are all OFF (hidden at the start)", extra and all(e[2] == 0x11 for e in extra), extra)
+# (the Yellow step appends 4 more: OFF but the old-rod house's uncle, who is ON: shown unless the clock says he is on the quay)
+check("toggles: the appended entries are all OFF (hidden at the start), but the uncle of the old-rod house (Yellow, ON)",
+      extra and all(e[2] == 0x11 for e in extra if e[0] != 0xA3) and [e for e in extra if e[0] == 0xA3] == [(0xA3, 1, 0x15)], extra)
 src = (REPO / "constants/toggle_constants.asm").read_text()
 check("toggles: the appended ids come after TOGGLE_ARTICUNO in the constants",
       src.index("FIRST_APPENDED_TOGGLE") > src.index("TOGGLE_ARTICUNO"))
@@ -132,11 +133,12 @@ check("sprites: the first rows of SpriteSheetPointerTable are 9.0's, in order", 
       [i for i in range(len(r_old)) if r_now[i] != r_old[i]][:5])
 check("sprites: the first rows of SpritePaletteAssignments are 9.0's, in order", p_now[:len(p_old)] == p_old,
       [i for i in range(len(p_old)) if p_now[i] != p_old[i]][:5])
-check("sprites: one row per sprite in both tables", len(r_now) == len(p_now) == len(r_old) + 3,
+check("sprites: one row per sprite in both tables", len(r_now) == len(p_now) == len(r_old) + 4,  # Jessie, James, Meowth (10.3) and Yellow
+      
       (len(r_old), len(r_now), len(p_now)))
 
 # ------------------------------------------------------------------------------------------------- objects
-OBJ = re.compile(r"^\s*object_event\s+\d+,\s*\d+,\s*(SPRITE_\w+)", re.M)
+OBJ = re.compile(r"^\s*object_event(?:_mon)?\s+\d+,\s*\d+,\s*(SPRITE_\w+)", re.M)
 # map -> {object index (1 based): (9.0 sprite, now)}: the objects that CHANGE sprite, on purpose
 CHANGED = {
     # 10.3: the two door grunts' slots take Jessie and James (hidden: they are toggles), the Lift Key grunt stays object 4

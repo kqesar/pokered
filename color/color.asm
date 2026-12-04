@@ -92,11 +92,15 @@ SetPal_Battle_Common:
 	jr .getEnemyMonPal
 
 .getBattleMonPal
+	ld a, [wBattleMonSpeciesHi]      ; GX 11.4 c: the species word (the palette routines consume wCurSpeciesHi)
+	ld [wCurSpeciesHi], a
 	ld a, [wBattleMonSpecies]        ; player Pokemon ID
 	call DetermineBackSpritePaletteID
 	ld b, a
 
 .getEnemyMonPal
+	ld a, [wEnemyMonSpecies2Hi]       ; GX 11.4 c
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]         ; enemy Pokemon ID (without transform effect?)
 	call DeterminePaletteID
 	ld c, a
@@ -107,6 +111,8 @@ SetPal_Battle_Common:
 	; Save the player mon's palette in case it transforms later
 	ld a, b
 	ld [W2_BattleMonPalette], a
+	ld a, c ; GX 11.3: ApplyBattleMonColors tells species (PAL_MON) from trainers
+	ld [W2_EnemyMonPalette], a
 
 	; Player palette
 	push bc
@@ -208,7 +214,7 @@ ENDC
 	xor a
 	ldh [rWBK], a
 
-	farcall ApplyBattleShinyColors ; GX
+	farcall ApplyBattleMonColors ; GX: species colors, shiny colors, mega colors
 
 	ld a, SET_PAL_BATTLE
 	ld [wDefaultPaletteCommand], a
@@ -270,8 +276,12 @@ SetPal_TownMap:
 
 ; Status screen
 SetPal_StatusScreen:
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 g: the species word (DeterminePaletteID consumes the argument byte)
+	ld [wCurSpeciesHi], a
+	and a
 	ld a, [wCurPartySpecies]
-	cp EGG + 1 ; (GX: the egg has its own palette)
+	jr nz, .pokemon ; 256 and above is a species
+	cp EGG + 1 ; (GX: the egg has its own palette) species-lo ok (the high byte is 0 here)
 	jr c, .pokemon
 	ld a, $1 ; not pokemon
 .pokemon
@@ -349,11 +359,13 @@ ENDC
 
 	xor a
 	ldh [rWBK], a
-	farcall ApplyStatusScreenShinyColors ; GX
+	farcall ApplyStatusScreenColors ; GX: the species' colors, shiny ones
 	farjp StatusScreenNatureColorsOn ; GX (B7.5): the labels of the stats a nature changes
 
 ; Show pokedex data
 SetPal_Pokedex:
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 g: the species word
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	call DeterminePaletteID
 	ld d, a
@@ -363,6 +375,16 @@ SetPal_Pokedex:
 	ldh [rWBK], a
 
 	farcall LoadSGBPalette
+	xor a
+	ldh [rWBK], a
+	ld a, [wCurPartySpecies]
+	ld d, a
+	ld e, 0 ; palette 0
+	ld a, [wCurPartySpeciesHi]
+	or_species_hi_into_e
+	farcall LoadMonColors ; GX 11.3: the species' colors (the Pokédex shows species: never the shiny ones)
+	ld a, 2
+	ldh [rWBK], a
 
 IF DEF(_BLUE)
 	ld d, PAL_BLUEMON
@@ -472,6 +494,14 @@ SetPal_TitleScreen:
 	ldh [rWBK], a
 
 	farcall LoadSGBPalette
+	xor a
+	ldh [rWBK], a
+	ld a, [wWhichTrade]
+	ld d, a
+	ld e, 0 ; palette 0, high byte 0: the title screen cycles through Kanto species
+	farcall LoadMonColors ; GX 11.3: the species' colors
+	ld a, 2
+	ldh [rWBK], a
 
 	ld d, PAL_LOGO2 ; Title logo
 	ld e, 1
@@ -558,14 +588,16 @@ ENDC
 
 ; Called during the intro
 SetPal_NidorinoIntro:
+IF GEN_2_GRAPHICS
+	ld a, [wOptions2]
+	and SPRITE_STYLE_MASK
+	ld d, PAL_MON ; GBC sprite style: Nidorino's colors (GX 11.3, MonColors) come over the base, below
+	jr z, .gotPal
+ENDC
+	ld d, PAL_PURPLEMON
+.gotPal
 	ld a, 2
 	ldh [rWBK], a
-
-IF GEN_2_GRAPHICS
-	ld d, PAL_NIDORINO
-ELSE
-	ld d, PAL_PURPLEMON
-ENDC
 	ld e, 0
 	farcall LoadSGBPalette_Sprite
 
@@ -579,7 +611,13 @@ ENDC
 
 	xor a
 	ldh [rWBK], a
+IF GEN_2_GRAPHICS
+	ld d, NIDORINO
+	ld e, 1 << BIT_MON_COLORS_OBJECT ; object palette 0
+	farjp LoadMonColors
+ELSE
 	ret
+ENDC
 
 ; used mostly for menus and the Oak intro, pokedex screen
 SetPal_Generic:
@@ -747,6 +785,12 @@ LoadClassicOverworldPalettes:
 
 ; d = PAL_* of the current map, as chosen by SetPal_Overworld in the original game
 GetClassicOverworldPalette:
+IF DEF(_DEBUG)
+	ld d, PAL_ROUTE ; GX 12.1: region 1 has no classic palette (its colours are 12.6's): a Kanto map id means nothing there
+	ld a, [wCurRegion]
+	dec a
+	ret z
+ENDC
 	ld a, [wCurMapTileset]
 	ld d, PAL_GRAYMON
 	cp CEMETERY ; Pokémon Tower or Agatha's room
@@ -754,7 +798,7 @@ GetClassicOverworldPalette:
 	ld d, PAL_CAVE
 	cp CAVERN
 	ret z
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: Kanto-only, region 1 returned above
 	cp FIRST_INDOOR_MAP
 	jr c, .townOrRoute
 	cp CERULEAN_CAVE_2F
@@ -796,10 +840,11 @@ SetPal_PartyMenu:
 	ld a, [wPartyCount]
 	cp c
 	jr z, .iconPalettesDone
-	ld b, 0
-	ld hl, wPartySpecies
-	add hl, bc
-	ld a, [hl]
+	ld a, c
+	call GetPartyMonSpecies16 ; GX 11.4 g: de = the species word of party mon c (an egg: EGG)
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	call DeterminePaletteID
 	ld d, a
 	ldh a, [hColorHackTmp]
@@ -811,12 +856,13 @@ SetPal_PartyMenu:
 	xor a
 	ldh [rWBK], a
 	ldh a, [hColorHackTmp]
+	call GetPartyMonSpecies16
+	ldh a, [hColorHackTmp]
+	ld c, d ; the high byte, packed into e after the slot (LoadIconColors: e bits 5-7)
+	ld d, e ; the low byte
 	ld e, a
-	ld c, a
-	ld b, 0
-	ld hl, wPartySpecies
-	add hl, bc
-	ld d, [hl]
+	ld a, c
+	or_species_hi_into_e
 	farcall LoadIconColors
 	ldh a, [hColorHackTmp]
 	inc a
@@ -889,12 +935,15 @@ SetPal_PokemonWholeScreen:
 	cp 2
 	ld a, PAL_MEWMON
 	jr z, .loadPalette
+	ld a, [wWholeScreenPaletteMonSpeciesHi] ; GX 11.4 g: the species word (the caller sets both bytes)
+	ld [wCurSpeciesHi], a
 	ld a, [wWholeScreenPaletteMonSpecies]
 	; Use the "BackSprite" version for the player sprite in the hall of fame.
 	call DetermineBackSpritePaletteID
 
 .loadPalette
 	ld d, a
+	ldh [hColorHackTmp], a ; GX 11.3: PAL_MON says "write the species' colors", see the end
 	ld a, 2
 	ldh [rWBK], a
 
@@ -942,7 +991,15 @@ SetPal_PokemonWholeScreen:
 
 	xor a
 	ldh [rWBK], a
-	ret
+	ldh a, [hColorHackTmp]
+	cp PAL_MON
+	ret nz
+	ld a, [wWholeScreenPaletteMonSpecies]
+	ld d, a
+	ld e, 0 ; palette 0
+	ld a, [wWholeScreenPaletteMonSpeciesHi]
+	or_species_hi_into_e
+	farjp LoadMonColors ; GX 11.3: the species' colors in slot 0
 
 
 ; Called as the game starts up
@@ -1117,6 +1174,7 @@ INCLUDE "color/loadpalettes.asm"
 INCLUDE "color/vblank.asm"
 INCLUDE "color/time_of_day.asm"
 INCLUDE "color/sprites.asm"
+INCLUDE "color/mon_colors.asm"
 INCLUDE "color/ssanne.asm"
 INCLUDE "color/boulder.asm"
 INCLUDE "color/super_palettes.asm"

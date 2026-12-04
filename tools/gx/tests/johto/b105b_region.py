@@ -381,7 +381,7 @@ heal = gx.r8("wLastBlackoutMap")
 gx.close()
 
 # the guard: an id region 1 does not have, or a Kanto id read in region 1, goes to Kanto's last heal point
-for label, patch in (("an id region 1 does not have", {"wCurMap": [9]}),
+for label, patch in (("an id region 1 does not have", {"wCurMap": [C("NUM_R1_MAPS")]}),
                      ("an id past the table", {"wCurMap": [0xFB]}),
                      ("region 1, id of the hub", {"wCurMap": [HUB]})):
     gx = load("guard " + label.replace(" ", "_"), patch)

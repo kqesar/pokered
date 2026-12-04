@@ -34,7 +34,7 @@ ok = True
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="b63c_", dir=os.environ.get("GX_WORKDIR")))
 GOOD = S.block(11)
 EXT_START = S.fpos(1, S.A("sGXExtPlay"))
-EXT_END = S.fpos(1, S.A("sGXExtChecksum")) + 1
+EXT_END = S.fpos(1, S.A("sGXJohtoChecksum")) + 1
 SAVED = S.fpos(1, S.A("sGXExtSaved"))
 CSUM = S.fpos(1, S.A("sGXExtChecksum"))
 
@@ -47,7 +47,8 @@ def check(name, cond, detail=""):
 
 def base():
     d = bytearray(V2)
-    S.set_version(d, 5)  # the current version (4 until B9.3): no migration at the load
+    S.set_version(d, S.CURRENT)  # the current version: no migration at the load
+    S.set_pc_block(d)  # (a v6 file holds the PC block)
     S.fix_main_sum(d, keyed=True)
     S.set_ext(d, play=GOOD, saved=GOOD)
     return d
@@ -89,7 +90,7 @@ def run(kind):
     gx.settle(stable=20)
     gx.snap("1_loaded")
     check(f"{kind}: no 'file data destroyed' (wSaveFileStatus 2)", gx.r8("wSaveFileStatus") == 2, gx.r8("wSaveFileStatus"))
-    check(f"{kind}: version 5", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 5)
+    check(f"{kind}: version 5", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == S.CURRENT)
     play = gx.sram(1, S.A("sGXExtPlay"), S.GX_EXT_SIZE)
     saved = gx.sram(1, S.A("sGXExtSaved"), S.GX_EXT_SIZE)
     csum = gx.sram(1, S.A("sGXExtChecksum"))[0]
@@ -101,14 +102,14 @@ def run(kind):
     base_stats = N.rom_base_stats(gx)
     party_n = next(r["bytes"][0] for r in EXP["regions"] if r["name"] == "party count + species")
     for r in EXP["regions"]:
-        got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
+        got = S.region_bytes(gx, r)
         want = r["bytes"]
         if r["name"] == "party structs":  # B10.6c: CONTINUE gives the party the species' types and the stats of the base data
             want = bytearray(want)
             for k in range(party_n):
                 want[k * 44:k * 44 + 44] = N.recalc_party_struct(bytes(want[k * 44:k * 44 + 44]), base_stats)
             want = list(want)
-        check(f"{kind}: {r['name']}", got == want)
+        check(f"{kind}: {r['name']}", got == want, [(i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w][:6])
     # the game goes on: save a new block, reload it
     blk = S.block(21)
     gx.set_sram(1, S.A("sGXExtPlay"), blk)

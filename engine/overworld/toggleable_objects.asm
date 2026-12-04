@@ -8,7 +8,7 @@ IF DEF(_DEBUG)
 	ret
 .kanto
 ENDC
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, region 1 returned above
 	cp FIRST_ROUTE_MAP
 	jr nc, .notInTown
 	ld c, a
@@ -18,8 +18,10 @@ ENDC
 .notInTown
 	CheckEvent EVENT_APPENDED_TOGGLES_INIT
 	call z, InitAppendedToggleableObjects
+	CheckEvent EVENT_YELLOW_TOGGLES_INIT ; GX 11.x: the four toggles of docs/yellow.md, for a save that already has the 10.3 event
+	call z, InitYellowToggleableObjects
 	ld hl, ToggleableObjectMapPointers
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, region 1 returned above
 	ld b, $0
 	ld c, a
 	add hl, bc
@@ -50,7 +52,7 @@ ENDC
 	ldh [hDivisor], a
 	ld b, $2
 	call Divide
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, region 1 returned above
 	ld b, a
 	ldh a, [hDividend+3]
 	ld c, a                    ; store global offset in c
@@ -107,6 +109,20 @@ ENDC
 InitAppendedToggleableObjects:
 	ld hl, ToggleableObjectAppendedStates
 	ld d, FIRST_APPENDED_TOGGLE
+	call InitToggleableObjectsFrom
+	SetEvent EVENT_APPENDED_TOGGLES_INIT
+	ret
+
+; The same for the toggles of Yellow (docs/yellow.md), which a 10.0 save, past EVENT_APPENDED_TOGGLES_INIT, does not have.
+InitYellowToggleableObjects:
+	ld hl, ToggleableObjectAppendedStates + (FIRST_YELLOW_TOGGLE - FIRST_APPENDED_TOGGLE) * 3
+	ld d, FIRST_YELLOW_TOGGLE
+	call InitToggleableObjectsFrom
+	SetEvent EVENT_YELLOW_TOGGLES_INIT
+	ret
+
+; hl = the entry of the first toggle, d = its index: sets the bit of every entry from there on whose default is OFF
+InitToggleableObjectsFrom:
 .loop
 	ld a, [hli]
 	cp -1
@@ -125,7 +141,6 @@ InitAppendedToggleableObjects:
 	inc d
 	jr .loop
 .done
-	SetEvent EVENT_APPENDED_TOGGLES_INIT
 	ret
 
 InitializeToggleableObjectsFlags:
@@ -160,6 +175,10 @@ InitializeToggleableObjectsFlags:
 
 ; tests if current object is toggled off/has been hidden
 IsObjectHidden:
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_HIDDEN ; GX 12.3: region 1 keeps the hidden bit in the sprite state (engine/gx/johto_events.asm)
+	ret c
+ENDC
 	ldh a, [hCurrentSpriteOffset]
 	swap a
 	ld b, a

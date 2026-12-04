@@ -18,15 +18,14 @@ ENDM
 ; Called by GetMonHeader with the RED or YELLOW sprite style, after it copied
 ; the base stats: replaces the sprite dimensions, the pic pointers and the pic
 ; bank of wMonHeader with the Gen 1 ones.
-; [wPokedexNum] = Pokédex number of the species
+; [wPokedexNum], [wPokedexNumHi] = Pokédex number of the species
 LoadGen1MonPicPointers::
 	ld a, [wPokedexNum]
-	and a
-	ret z
-	cp NUM_POKEMON + 1
-	ret nc
-	dec a
 	ld e, a
+	ld a, [wPokedexNumHi]
+	ld d, a
+	call DexIsReal ; GX 11.4: the new species have Gen 1 style pics in the table too
+	ret nc
 	ld hl, RedMonPics
 	ld a, [wOptions2]
 	and SPRITE_STYLE_MASK
@@ -34,9 +33,8 @@ LoadGen1MonPicPointers::
 	jr z, .gotTable
 	ld hl, YellowMonPics
 .gotTable
-	ld a, e
 	ld bc, GEN1_MON_PICS_ENTRY_SIZE
-	call AddNTimes
+	call GetTableEntry16
 	ld de, wMonHSpriteDim
 	ld bc, 5 ; sprite dimensions, front pic, back pic
 	assert wMonHFrontSprite == wMonHSpriteDim + 1

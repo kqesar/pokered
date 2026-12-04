@@ -67,8 +67,9 @@ The two redirections sit where every caller already goes through:
 
 - **`AddItemToInventory_`** (engine/items/inventory.asm): a machine sent to the bag
   (`hl == wNumBagItems`) calls `AddMachineToTMCase` and returns with carry set. The
-  PC item box (`wNumBoxItems`) is not redirected: an older save keeps its TMs there,
-  and withdrawing them sends them to the case.
+  PC item list (`sGXPCItems` in SRAM since save v6, [save-v6-plan.md](save-v6-plan.md)) is not redirected: an older save keeps
+  its TMs there, and withdrawing them sends them to the case (`GiveTMCaseIfMissing` reads the PC list in SRAM and closes
+  it again, so the PC menu opens it again before it removes the withdrawn entry).
 - **`GetQuantityOfItemInBag`** (engine/items/get_bag_item_quantity.asm): for a
   machine, `TMCaseHasMachine` answers first; if the bit is clear the bag is still
   scanned, so a machine an older save left in the bag (not migrated yet) counts.

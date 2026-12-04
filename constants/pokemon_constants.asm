@@ -212,8 +212,33 @@ DEF NUM_POKEMON_INDEXES EQU const_value - 1
 ; the rest of the data (stats, Pokédex entry, cry, icon family) has none.
 DEF EGG EQU NUM_POKEMON_INDEXES + 1
 
-; bit arrays over the Pokémon indexes (Move Tutor compatibility)
-DEF TUTOR_FLAGS_LENGTH EQU (NUM_POKEMON_INDEXES + 7) / 8
+; 16-bit species (GX 11.4, model H: docs/species16.md, docs/save-v6-plan.md).
+; A species id is a word. Kanto keeps $01-NUM_POKEMON_INDEXES and EGG; every new species is
+; FIRST_NEW_SPECIES + k, in Pokédex order: its Pokédex number is FIRST_NEW_DEX + k (the id is the
+; Pokédex order, so no table links them). $0100 is never a species (its low byte would be 0).
+; The low byte of a new id is never $00, EGG ($C5) or $FF either: the 8-bit species lists keep only the
+; low byte, where those three are an empty slot, the egg marker and the list terminator.
+DEF FIRST_NEW_SPECIES EQU $0101
+; The debug ROM carries 3 test species (clones of existing data, ids whose low byte is a Kanto species, so
+; an access that still reads 8 bits shows the wrong species); the release carries none until Lot 13.
+DEF TEST_MON_1 EQU FIRST_NEW_SPECIES     ; $0101, low byte RHYDON,     data of BULBASAUR
+DEF TEST_MON_2 EQU FIRST_NEW_SPECIES + 1 ; $0102, low byte KANGASKHAN, data of CHARIZARD
+DEF TEST_MON_3 EQU FIRST_NEW_SPECIES + 2 ; $0103, low byte NIDORAN_M,  data of MEWTWO
+IF DEF(_DEBUG)
+DEF NUM_NEW_SPECIES EQU 3
+ELSE
+DEF NUM_NEW_SPECIES EQU 0
+ENDC
+; Tables indexed by species have one row per slot: slots 1..EGG are the ids, then the new species follow EGG.
+; SPECIES_SLOT_SHIFT is what SpeciesToSlot subtracts from an id of FIRST_NEW_SPECIES and above.
+DEF NUM_SPECIES_SLOTS EQU EGG + NUM_NEW_SPECIES
+DEF SPECIES_SLOT_SHIFT EQU FIRST_NEW_SPECIES - (EGG + 1)
+
+; bit arrays over the species slots (Move Tutor compatibility): bit slot - 1
+DEF TUTOR_FLAGS_LENGTH EQU (NUM_SPECIES_SLOTS + 7) / 8
+; the bits of the test species in the last byte of a row (the new slots start at bit EGG, in byte TUTOR_FLAGS_LENGTH - 1)
+DEF TUTOR_TEST_BITS EQU ((1 << NUM_NEW_SPECIES) - 1) << (EGG % 8)
+ASSERT EGG / 8 == TUTOR_FLAGS_LENGTH - 1 && (EGG % 8) + NUM_NEW_SPECIES <= 8, "the test species' tutor bits are in the last byte"
 
 ; starters
 DEF STARTER1 EQU CHARMANDER

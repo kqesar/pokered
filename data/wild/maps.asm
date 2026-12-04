@@ -57,3 +57,6 @@ INCLUDE "data/wild/maps/VictoryRoad2F.asm"
 INCLUDE "data/wild/maps/VictoryRoad3F.asm"
 INCLUDE "data/wild/maps/VictoryRoad1F.asm"
 INCLUDE "data/wild/maps/DiglettsCave.asm"
+IF DEF(_DEBUG)
+INCLUDE "data/wild/debug_big.asm"
+ENDC

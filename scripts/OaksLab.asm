@@ -323,6 +323,9 @@ OaksLabRivalChoosesStarterScript:
 	ld [wRivalStarter], a
 	ld [wCurPartySpecies], a
 	ld [wNamedObjectIndex], a
+	ld a, [wRivalStarterHi] ; GX 11.4: the species is 16 bits
+	ld [wCurPartySpeciesHi], a
+	ld [wNamedObjectIndexHi], a
 	call GetMonName
 	ld a, OAKSLAB_RIVAL
 	ldh [hSpriteIndex], a
@@ -382,8 +385,7 @@ OaksLabRivalStartBattleScript:
 	ret nz
 
 	; define which team rival uses, and fight it
-	ld a, OPP_RIVAL1
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL1
 	ld a, [wRivalStarter]
 	cp STARTER2
 	jr nz, .not_squirtle
@@ -826,6 +828,8 @@ OaksLabBulbasaurPokeBallText:
 OaksLabSelectedPokeBallScript:
 	ld [wCurPartySpecies], a
 	ld [wPokedexNum], a
+	xor a
+	ld [wCurPartySpeciesHi], a ; (the starters of the three balls are below 256; wPlayerStarterHi is set where Johto's are given)
 	ld a, b
 	ld [wSpriteIndex], a
 	CheckEvent EVENT_GOT_STARTER
@@ -897,6 +901,9 @@ OaksLabMonChoiceMenu:
 	ld a, [wCurrentMenuItem]
 	and a
 	jr nz, OaksLabMonChoiceEnd
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 f: the starter is a word (the three balls hold Kanto species)
+	ld [wPlayerStarterHi], a
+	ld [wNamedObjectIndexHi], a
 	ld a, [wCurPartySpecies]
 	ld [wPlayerStarter], a
 	ld [wNamedObjectIndex], a
@@ -966,10 +973,7 @@ OaksLabOak1Text:
 	text_asm
 	CheckEvent EVENT_PALLET_AFTER_GETTING_POKEBALLS
 	jr nz, .already_got_poke_balls
-	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
-	ld a, [wNumSetBits]
+	call CountDexOwnedSat ; GX 11.4 e: the owned count, 255 at most (flags 201-296 included)
 	cp 2
 	jr c, .check_for_poke_balls
 	CheckEvent EVENT_GOT_POKEDEX

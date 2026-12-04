@@ -162,6 +162,10 @@ ItemNames::
 	li "BOULE FUMEE"
 	li "GRELOT ZEN"
 	assert_list_length NUM_ITEMS
+
+; I1 (11.5): the elevator floors, FLOOR_* = 1..NUM_FLOORS (list type FLOOR_NAME, GetFloorName)
+FloorNames::
+	list_start
 	li "2EME SS"
 	li "1ER SS"
 	li "RDC"
@@ -176,4 +180,4 @@ ItemNames::
 	li "9EME ETAGE"
 	li "10EME ETAGE"
 	li "4EME SS"
-	assert_list_length NUM_ITEMS + NUM_FLOORS
+	assert_list_length NUM_FLOORS

@@ -13,6 +13,8 @@ MarowakAnim:
 ; replace ghost pic with Marowak in BG
 	ld a, RESTLESS_SOUL
 	ld [wChangeMonPicEnemyTurnSpecies], a
+	xor a
+	ld [wChangeMonPicEnemyTurnSpeciesHi], a ; (GX 11.4 c)
 	ld a, $1
 	ldh [hWhoseTurn], a
 	callfar ChangeMonPic

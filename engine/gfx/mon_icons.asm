@@ -158,11 +158,13 @@ WriteMonPartySpriteOAMByPartyIndex:
 	push de
 	push bc
 	ldh a, [hPartyMonIndex]
-	ld hl, wPartySpecies
-	ld e, a
-	ld d, 0
-	add hl, de
-	ld d, [hl] ; species
+	push af
+	call GetPartyMonSpecies16 ; GX 11.4: de = the species word (an egg: EGG)
+	ld a, d
+	ld [wCurSpeciesHi], a ; (consumed by GetMonIconPointer)
+	pop af
+	ld d, e ; species
+	ld e, a ; the party slot
 	farcall LoadMonIconIntoSlot ; GX: per-species icon in this party slot
 	ldh a, [hPartyMonIndex]
 	add a
@@ -176,10 +178,10 @@ WriteMonPartySpriteOAMByPartyIndex:
 
 WriteMonPartySpriteOAMBySpecies:
 ; Write OAM blocks for the party sprite of the species in
-; [wMonPartySpriteSpecies].
+; [wMonPartySpriteSpecies] ([wCurSpeciesHi]: its high byte, consumed; the naming screen sets it).
 	xor a
 	ldh [hPartyMonIndex], a
-	ld a, [wMonPartySpriteSpecies]
+	ld a, [wMonPartySpriteSpecies] ; species-lo ok (naming screen and trade: the high byte is in wCurSpeciesHi, or 0)
 	ld d, a
 	ld e, 0
 	farcall LoadMonIconIntoSlot ; GX: per-species icon in slot 0
@@ -192,7 +194,7 @@ UnusedPartyMonSpriteFunction:
 ; like it may have been intended to load the tile patterns and OAM data for
 ; the mon party sprite associated with the species in [wCurPartySpecies].
 ; However, its calculations are off and it loads garbage data.
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (unused routine)
 	call GetPartyMonSpriteID
 	push af
 	ld hl, vSprites tile $00
@@ -202,7 +204,7 @@ UnusedPartyMonSpriteFunction:
 	ld hl, vSprites tile $04
 	call .LoadTilePatterns
 	xor a
-	ld [wMonPartySpriteSpecies], a
+	ld [wMonPartySpriteSpecies], a ; species-lo ok (unused routine)
 	jr WriteMonPartySpriteOAMBySpecies
 
 .LoadTilePatterns
@@ -259,14 +261,21 @@ WriteMonPartySpriteOAM:
 
 GetPartyMonSpriteID:
 	ld [wPokedexNum], a
+	ld a, [wCurSpeciesHi] ; GX 11.4: the species argument is 16 bits (consumed)
+	ld [wPokedexNumHi], a
+	xor a
+	ld [wCurSpeciesHi], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
 	ld c, a
-	dec a
-	srl a
-	ld hl, MonPartyData
 	ld e, a
-	ld d, 0
+	ld hl, wPokedexNumHi
+	ld d, [hl]
+	ld [hl], 0
+	dec de
+	srl d
+	rr e
+	ld hl, MonPartyData
 	add hl, de
 	ld a, [hl]
 	bit 0, c ; even or odd?

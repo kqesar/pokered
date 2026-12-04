@@ -51,8 +51,8 @@ DEF MON_SPDEF_EV   rb
 ; nature byte. A v4 file has 0 in all of them, which means "no item, a POKé BALL, the derived ability slot".
 DEF MON_NATURE     rb ; NATURE_MASK: the nature, bit BIT_NATURE_V4: always 1, ABILITY_SLOT_MASK: the ability slot
 DEF MON_ITEM       rb ; the held item, 0 = none
-DEF MON_BALL       rb ; BALL_MASK: the ball it was caught in (BALL_CODE_*), bits 4-7: 0, kept for Batch 11
-DEF MON_GX_RESERVED rb ; 0, kept for Batch 11 (a high species byte is the obvious use)
+DEF MON_BALL       rb ; BALL_MASK: the ball it was caught in (BALL_CODE_*); bits 4-7 (MOVE_HI_MASK): the high bit of each move (11.5)
+DEF MON_SPECIES_HI rb ; the species high byte (11.4, model H: 0 for every species below 256; v5 kept it 0 for this)
 DEF MON_DVS        rw
 DEF MON_PP         rb NUM_MOVES
 DEF BOXMON_STRUCT_LENGTH EQU _RS ; $21
@@ -71,6 +71,10 @@ DEF PARTY_LENGTH EQU 6
 ; MON_BALL (save v5, docs/batch9-plan.md D14): bits 0-3, a code that is not the item ID, so that 0 is the POKé
 ; BALL of every Pokémon older than v5, of a gift and of an in-game trade. 5-15 are kept for the Johto balls.
 DEF BALL_MASK EQU %00001111
+; 11.5, 9-bit moves: bit MOVE_HI_SHIFT + j of MON_BALL is the high bit of move j (0-3). A v5 file has 0 there. The same layout is
+; used by every packed copy (wBattleMonMovesHi, wMovesHi...), so a struct goes in and out with one byte and a mask.
+DEF MOVE_HI_SHIFT EQU 4
+DEF MOVE_HI_MASK EQU %11110000
 	const_def
 	const BALL_CODE_POKE   ; 0
 	const BALL_CODE_GREAT  ; 1
@@ -83,6 +87,8 @@ DEF MONS_PER_BOX EQU 20
 DEF NUM_BOXES    EQU 12
 
 DEF HOF_MON           EQU $10
+; a recorded Pokémon: species, level, NAME_LENGTH of name, then 3 spare bytes; the first one is the species high byte (11.4)
+DEF HOF_MON_SPECIES_HI EQU 13
 DEF HOF_TEAM          EQU PARTY_LENGTH * HOF_MON
 DEF HOF_TEAM_CAPACITY EQU 50
 
@@ -101,7 +107,15 @@ DEF HOF_TEAM_CAPACITY EQU 50
 	const EVOLVE_ITEM  ; 2
 	const EVOLVE_TRADE ; 3
 	const EVOLVE_STAT  ; 4 (Tyrogue: level, ATK_*_DEF, species)
-	const EVOLVE_HAPPINESS ; 5 (TR_*, species; 3 bytes, happiness >= HAPPINESS_TO_EVOLVE)
+	const EVOLVE_HAPPINESS ; 5 (TR_*, species; happiness >= HAPPINESS_TO_EVOLVE)
+
+; the size of an evolution entry, its species word (evo_species, 2 bytes) included
+DEF EVO_LEVEL_SIZE     EQU 4 ; type, level, species
+DEF EVO_ITEM_SIZE      EQU 5 ; type, item, minimum level, species
+DEF EVO_TRADE_SIZE     EQU 4 ; type, minimum level, species
+DEF EVO_STAT_SIZE      EQU 5 ; type, level, ATK_*_DEF, species
+DEF EVO_HAPPINESS_SIZE EQU 4 ; type, TR_*, species
+DEF MAX_EVO_ENTRY_SIZE EQU EVO_ITEM_SIZE
 
 ; EVOLVE_HAPPINESS time conditions, as in pokecrystal (the time of day is wTimeOfDay)
 	const_def 1

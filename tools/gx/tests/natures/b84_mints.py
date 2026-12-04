@@ -163,7 +163,7 @@ src = {n: (REPO / n).read_text() for n in ("data/items/names.asm", "data/items/p
 ids = [C(m) for m in MINTS]
 check("item IDs $79-$8D, in the order of the natures", ids == list(range(FIRST, FIRST + 21)), [hex(i) for i in ids])
 check("FIRST_MINT / LAST_MINT / NUM_MINTS", C("FIRST_MINT", "LAST_MINT", "NUM_MINTS") == [0x79, 0x8D, 21], C("FIRST_MINT", "LAST_MINT", "NUM_MINTS"))
-check("the floors follow the items ($A2-$AF since the 20 held items of B9.3)", C("FLOOR_B2F") == 0xA2 and C("FLOOR_B4F") == 0xAF and C("NUM_ITEMS") == 0xA1,
+check("the floors are not items any more (I1, 11.5: indexes 1-14 of FloorNames); the items stop at $A1 (B9.3)", C("FLOOR_B2F") == 1 and C("FLOOR_B4F") == 14 and C("NUM_ITEMS") == 0xA1,
       (C("FLOOR_B2F"), C("FLOOR_B4F")))
 check("MintNatures = the 20 natures that change a stat + SERIEUX, by nature index",
       [rom.byte("MintNatures", i) for i in range(21)] == EXPECTED and len(EXPECTED) == 21 and len(set(EXPECTED)) == 21,
@@ -200,8 +200,18 @@ base = bank * 0x4000 + (addr - 0x4000 if bank else addr)
 ptrs = {rom.rom[base + 2 * (i - 1)] | rom.rom[base + 2 * (i - 1) + 1] << 8 for i in range(FIRST, FIRST + 21)}
 check("ItemUsePtrTable: every mint -> ItemUseVitamin", ptrs == {gx.sym["ItemUseVitamin"][1]}, [hex(p) for p in ptrs])
 check("every mint is in UsableItems_PartyMenu", all(f"db {m}" in (REPO / "data/items/use_party.asm").read_text() for m in MINTS))
-floors = [item_name(C(f)) for f in ("FLOOR_B2F", "FLOOR_1F", "FLOOR_B4F")]
-check("the floor names moved with their IDs", floors == ["2EME SS", "RDC", "4EME SS"], floors)
+def floor_name(i):
+    """FloorNames (I1): a list of "@"-terminated names indexed by FLOOR_* - 1."""
+    off = rom.off("FloorNames")
+    for _ in range(i - 1):
+        while rom.rom[off] != 0x50:
+            off += 1
+        off += 1
+    return decode(rom.rom[off:off + 16])
+
+
+floors = [floor_name(C(f)) for f in ("FLOOR_B2F", "FLOOR_1F", "FLOOR_B4F")]
+check("the floor names moved to FloorNames (I1)", floors == ["2EME SS", "RDC", "4EME SS"], floors)
 
 # ---------------------------------------------------------------- each mint, from the bag
 name = gx.species[gx.r8("wPartySpecies", KADABRA)]

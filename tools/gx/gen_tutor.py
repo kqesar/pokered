@@ -36,6 +36,10 @@ ALSO = {"snowscape": ("hail",)}
 FORCE = {"NIGHT_SLASH": ("ANNIHILAPE",)}
 
 
+# the moves every species learns (their rows are all ones): the test species of the debug ROM learn them too
+UNIVERSAL = ("RETURN", "FRUSTRATION", "HIDDEN_POWER")
+
+
 def price(power, const):
     # by power tier; Outrage is priced as a top-tier move
     if const in PRICE_OVERRIDE:
@@ -81,7 +85,11 @@ def main():
             if name in FORCE.get(const, ()) or (pid and any((pid, move_id[i]) in learns for i in (ident, *ALSO.get(ident, ())))):
                 bits[(idx - 1) // 8] |= 1 << ((idx - 1) % 8)
                 able.append(name)
-        out.append(f"\tdb " + ", ".join(f"${b:02x}" for b in bits) + f" ; {const}\n")
+        cells = [f"${b:02x}" for b in bits]
+        if const in UNIVERSAL:
+            # 11.4: the debug ROM's test species learn the moves every species learns (TUTOR_TEST_BITS is 0 in the release)
+            cells[-1] += " | TUTOR_TEST_BITS"
+        out.append(f"\tdb " + ", ".join(cells) + f" ; {const}\n")
         summary.append((const, len(able)))
     out.append("\tassert_table_length NUM_TUTOR_ROWS\n")
     (ROOT / "data/moves/tutor_moves.asm").write_text("".join(out))

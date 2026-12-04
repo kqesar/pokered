@@ -1,14 +1,19 @@
 ; tests if mon [wCurPartySpecies] can learn move [wMoveNum]
 CanLearnTM:
+	ld a, [wMoveNumHi]
+	and a
+	jr z, .kantoMove
+	ld c, 0 ; GX 11.5: no machine or tutor teaches a move of 256 and above (c = 0: it cannot be learnt this way)
+	ret
+.kantoMove
 	ld a, [wMoveNum]
 	cp FIRST_TUTOR_MOVE
 	jp nc, CanLearnTutorMove
-	ld a, [wCurPartySpecies]
-	ld [wCurSpecies], a
+	call CurPartyToCurSpecies ; GX 11.4: the species word
 	call GetMonHeader
 	ld hl, wMonHLearnset
 	push hl
-	ld a, [wMoveNum]
+	ld a, [wMoveNum] ; move-lo ok (a Kanto move: wMoveNumHi was tested above)
 	ld b, a
 	ld c, $0
 	ld hl, TechnicalMachines

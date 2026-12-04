@@ -33,7 +33,7 @@ def check(name, cond, detail=""):
     print(f"{'OK  ' if cond else 'FAIL'} {name}: {detail}")
 
 
-MON_BALL, MON_ITEM, MON_NATURE, MON_RESERVED = C("MON_BALL", "MON_ITEM", "MON_NATURE", "MON_GX_RESERVED")
+MON_BALL, MON_ITEM, MON_NATURE, MON_RESERVED = C("MON_BALL", "MON_ITEM", "MON_NATURE", "MON_SPECIES_HI")
 BIT_GEN1 = C("BIT_GEN1_BATTLE_RULES")
 BALLS = [("POKE_BALL", 0), ("GREAT_BALL", 1), ("ULTRA_BALL", 2), ("MASTER_BALL", 3), ("SAFARI_BALL", 4)]
 RATTATA = C("RATTATA")
@@ -145,7 +145,22 @@ gx.w8("wEnemyMonStatus", 0)
 gx.w8("wEnemyMonActualCatchRate", 0)                   # the ball always breaks free
 gx.w8("wCurItem", C("ULTRA_BALL"))
 gx.w8("wCapturedMonSpecies", 0)
+# catch rate 0 only fails a throw when the draw is not 0 (the ball succeeds if rate >= draw): Random is frame-timed, and a build
+# whose boot is a frame away rolled that 1 in 256. Pinned to $FF for the throw.
+rf, mem = gx.pb.register_file, gx.pb.memory
+rnd_bank, rnd_addr = gx.sym["Random"]
+
+
+def draw_ff(_):
+    sp = rf.SP
+    rf.PC = mem[sp] | mem[sp + 1] << 8
+    rf.SP = sp + 2
+    rf.A = 0xFF
+
+
+gx.pb.hook_register(rnd_bank, rnd_addr, draw_ff, None)
 run_item_use_ball()
+gx.pb.hook_deregister(rnd_bank, rnd_addr)
 check("failed throw: no capture, the ball stays in wCaptureBall (until a new Pokemon uses it)",
       gx.r8("wCapturedMonSpecies") != RATTATA and gx.r8("wCaptureBall") == C("ULTRA_BALL") and gx.r8("wPartyCount") == 1,
       (gx.r8("wCapturedMonSpecies"), gx.r8("wCaptureBall"), gx.r8("wPartyCount")))

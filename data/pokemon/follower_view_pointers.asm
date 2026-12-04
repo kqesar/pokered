@@ -388,4 +388,12 @@ FollowerViewPointers:
 	dw SylveonViews
 	db BANK(AnnihilapeViews)
 	dw AnnihilapeViews
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	db BANK(BulbasaurViews) ; TEST_MON_1 (clone of BULBASAUR)
+	dw BulbasaurViews ; TEST_MON_1 (clone of BULBASAUR)
+	db BANK(CharizardViews) ; TEST_MON_2 (clone of CHARIZARD)
+	dw CharizardViews ; TEST_MON_2 (clone of CHARIZARD)
+	db BANK(MewtwoViews) ; TEST_MON_3 (clone of MEWTWO)
+	dw MewtwoViews ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS

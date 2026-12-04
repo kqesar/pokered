@@ -1,10 +1,13 @@
-# Link cable protocol (GX 10.0)
+# Link cable protocol (GX 11.0)
 
-What the Cable Club exchange carries between two Game Boys, from Red / Blue / Yellow up to GX 10.0, and what each build does
+What the Cable Club exchange carries between two Game Boys, from Red / Blue / Yellow up to GX 11.0, and what each build does
 with the part it does not understand. The party is sent as it lies in WRAM, so every extension has to hide in bytes that the
 older builds read as something else or not at all. History: the side channel and its parser are in
 [natures.md](natures.md#link-cable-b76) (B7.6), the extension block in [natures.md](natures.md#extension-block-80) (8.0),
 the item, ball and slot fields here (B9.9). Code: `engine/link/link_gx.asm`, `constants/serial_constants.asm`.
+
+11.0 (Lot 11.6) adds the species and moves of 256 and above to the wire, see [Link v6](#link-v6-110) below: entry byte 4 of the side channel carries
+their high bits, and the extension block grows to `n = 7`. The sections up to there describe 9.0 and 10.0, which are unchanged on the wire.
 
 ## The layers
 
@@ -14,6 +17,7 @@ flowchart TB
         direction LR
         A["0-149<br/>stock patch list<br/>(two parts, two $FF)"] --> B["150-184<br/>v4 side channel 'GX4'<br/>35 bytes"] --> C["185-194<br/>extension block 'GXE'<br/>10 bytes (10.0)"] --> D["195-199<br/>zeros"]
     end
+    G11["GX 11.0"] -. reads 7 payload bytes .-> C
     R["Red / Blue / Yellow"] -. stops at the 2nd $FF .-> A
     G7["GX 7.0"] -. stops at the channel sum .-> B
     G8["GX 8.0"] -. reads payload byte 0 .-> C
@@ -28,6 +32,7 @@ flowchart TB
 | Extension block: the last move ID | 185, 6 bytes | 8.0 | 8.0, 9.0 |
 | Extension block, `n = 4`: last item, ability slots | 185, 9 bytes | 9.0 | 9.0, 10.0 |
 | Extension block, `n = 5`: the data level | 185, 10 bytes | 10.0 | 10.0 |
+| Side channel entry byte 4 and extension block `n = 7`: the high bytes of species and moves, and the highest of each that the sender knows | 150 (entry byte 4), 185, 12 bytes | 11.0 | 11.0 |
 
 A layer an older build does not know sits where it never looks: 7.0 stops at the channel's sum byte, and the stock
 unpatch loops of every build stop at the second terminator. The channel's header and version never changed (7.0 compares
@@ -120,6 +125,72 @@ items in a link battle**: held items and abilities are off there (`HeldItemsActi
 calls `InitMonGXBytes` with the origin `NEW_MON_LINK`, which keeps bytes 23-25 as they are (the slot, item and ball are already right)
 and writes byte 26. `GetNewMonItem` / `GetNewMonBall` are not asked for a cable Pokémon.
 
+## Link v6 (11.0)
+
+Lot 11.6. The party struct does not grow (the species' high byte is struct byte 26, the high bit of each move is bits 4-7 of byte 25: [save-v6-plan.md](save-v6-plan.md)), and
+the Gen 1 block that the wire carries has no room for either, so both go where 9.0 put the other GX fields. Code: `engine/link/link_gx.asm`, `engine/pokemon/new_mon_gx.asm`.
+
+```mermaid
+flowchart LR
+    own["our struct: byte 25 = ball | move bits << 4, byte 26 = species high"] -->|EncodeLinkMon| e4["entry byte 4 = (move bits << 3) | (byte 26 & 7), at most $7F"]
+    e4 --> wire["side channel, offset 150: any older build skips byte 4"]
+    wire -->|DecodeLinkMon| rx["the partner's struct: byte 25 / 26 from entry byte 4"]
+    rx -->|"FinishLinkMon, LinkBoundBigIds"| ok["kept only up to min(ours, theirs) of the advertised bounds, else 0"]
+    own -. "wLinkOwnSideChannel" .-> back["our own party: restored whole, whatever the partner"]
+```
+
+**Entry byte 4** was "always 0" in 7.0 to 10.0 (7.0 and 8.0 skip entry bytes 2-4, 9.0 and 10.0 skip byte 4 and write byte 26 = 0: decoded with the real 7.0, 8.0, 9.0 and 9.0.1 ROMs in the 11.0 review, and with the
+real 10.0, 9.0.1 and 8.0 ones in `link-v6/b116_link_pair.py`). It is now `(the four move bits << 3) | the species' high byte`: at most `$7F`, so never `$FD-$FF`; the sum covers it as before.
+The old partners therefore see our party exactly as before, with the low bytes of the species and moves only.
+
+**Extension block, `n = 7`** (12 bytes at 185, the exchange is 150 + 35 + 12 = 197 of 200). **Deviation from the frozen plan** (`n = 6`, bytes 4 and 5): 10.0 shipped with the
+data level at payload byte 4, and a 10.0 reads that byte, so the species bound would have been read as a data level (and a bound of 0, the release, as "Gen 1 data": another battle).
+The new bytes follow it:
+
+| Payload byte | Content |
+|---|---|
+| 0-3 | as 9.0: last move `$C5` (stays: a 9.0 reads it as its bound), last item, ability slots |
+| 4 | data level (10.0), `LINK_DATA_LEVEL` = 1 |
+| 5 | highest species id above `$FF` this build knows, minus `$FF` (0 = none; at most `$7F`, so `$17E` is the highest a block can name) |
+| 6 | the same for moves (`$47` for `$146`) |
+
+`n >= 7` (`LINK_EXT_MIN_V11`) is the "I am an 11.0" signal, as `n >= 4` was for 9.0 and `n >= 5` for 10.0; 8.0, 9.0 and 10.0 accept any `n` below 11. The release advertises 0 and 0
+(`NUM_NEW_SPECIES` and `NUM_NEW_MOVES` are 0 until Lot 13: no player owns such a Pokémon, so nothing travels yet); a build that gains them advertises them with no release gate
+(`LINK_LAST_SPECIES_HI`, `LINK_LAST_MOVE_HI`: the debug ROM sends 4 and `$47`). The bounds in play are `min(ours, theirs)`: `wLinkSharedLastSpeciesHi` (the spare byte of W1's species range) and
+`wLinkSharedLastMoveHi`, 0 for every partner without an `n >= 7` block.
+
+| Partner | Species of 256+ | Moves of 256+ | Kanto moves, items, ball, slot |
+|---|---|---|---|
+| 11.0 or later | `$01xx` with `xx` below the shared bound | a move whose low byte is below the shared bound | as 9.0 |
+| 10.0, 9.0 / 9.0.1 | refused | refused | as 9.0 |
+| 8.0, 7.0, Red, Blue, Yellow | refused (and the Gen 1 rule: no species outside Red's 151) | refused | as before |
+
+The refusals are the existing ones (the "ne connaît pas" text, with the move or the species named), in `CheckLinkTradeMon` (the choice, before anything is sent) and `CheckLinkBattleParty`
+(before the battle starts). The Pokémon Center attendant no longer refuses (it did from 11.4 b to 11.6 for every partner, because the wire was 8-bit): the partner is unknown there, and the party
+list goes out with low bytes, which an old partner shows as another species in its trade list but cannot pick. Our own side refuses what the partner cannot take.
+
+**Received Pokémon.** `DecodeLinkMon` puts the entry's two parts in byte 26 and in bits 4-7 of byte 25; `FinishLinkMon` (`LinkBoundBigIds`) clears a species high byte and each move bit that
+the shared bounds do not cover (a conforming partner never sends one, because it refuses its own party first; this guards against one that does not), and `InitMonGXBytes` keeps byte 26,
+the move bits, the item and the ball for a Pokémon that arrives by cable (`NEW_MON_LINK`).
+
+A species `$0100` or a move `$100` is no id (the first new ones are `$101`): the guards treat low byte 0 as unknown (review M3). **Asymmetric refusal (review M5).** Each side checks only its own party against the shared
+bound, so a later build with a bound above 11.0's facing the 11.0 release refuses its own 256+ party and returns to the room while 11.0 starts the battle and waits (the old Red / 8.0 pattern); both sides hold the same
+minimum bound, so each could also refuse for the partner's party and both would stop together. A design choice left as it is. **The trade animation (review I1):** `TradeCenter_Trade` sets
+`wTradedPlayerMonSpeciesHi` and `wTradedEnemyMonSpeciesHi`, so the picture, cry, palette and names of a 256+ species are right on both Game Boys.
+
+**Our own party comes back whole (review I3).** Byte 25 and byte 26 of our structs are overwritten by the squares of the Sp. Atk EV on the wire; `wLinkOwnSideChannel` keeps entry byte 4
+and `DecodeLinkMon` restores both from it, for every partner (Red included). Before 11.6, 9.0's decoder masked the nibble and wrote byte 26 = 0 for our own party too, so every Cable Club
+session would have stripped the 9-bit moves and the species high bytes. A value that cannot travel is repaired as a hacked EV is (a species high byte above 7 is masked).
+
+**Ghost on the wire, again.** The known limit above (GX's Ghost id `$1B` reaches Red as a type it has no name for) stays. The idea of choosing the id after a pre-exchange handshake does not fit:
+`EncodeLinkParty` runs before the first byte is exchanged, and the only traffic before the party is the stock random-number list. A marker in it could tell an 11.0 from the rest, but not
+Red from 9.0.1 or older GX, which also send nothing, and a GX 9.0.1 that read `$08` computes another battle (DARK). Translating would need to know the partner is Red.
+
+**Tests.** `natures/b116_link_unit.py` (the block bytes, our own party back whole with nine kinds of partner, the partner's structs against the model within every bound, the two guards),
+`link-v6/b116_link_pair.py` (two emulated Game Boys: 11.0 with 11.0 trades a 256+ species for another and fights with 256+ species and moves, the views mirroring turn by turn, the high bits of the moves in play included, and the trade animation of both 256+ species checked; by default also against 9.0.1 and 8.0 (`11-901`, `11-80`); 11.0 against the
+real 10.0, 9.0.1, 8.0 and pret's Red refuses a 256+ species and a 256+ move in the trade and the Colosseum and still trades a Kanto Pokémon), and the older link tests, whose models now
+include the `n = 7` block (`link_tools.ext11`, `ext_bounds`, `decode_struct(..., bounds=)`).
+
 ## Tests
 
 `natures/b99_link_unit.py` (encode, decode, sums, no `$FD`-`$FF`, every partner kind and bad block against `link_tools.py`),
@@ -184,6 +255,8 @@ decides, from `wLinkGXPartner`, during a battle (`wLinkState` = `LINK_STATE_BATT
   (`LinkSpeciesUnknownGen1`, "ne connaît pas *NAME*"), as GX moves are (`wLinkSharedLastMove`): Red would otherwise read a Pokémon of another kind
   with types it has no names for (Dark `$08` reads as its GHOST). Red has no check of its own: against a refusal it starts its half of the battle
   and waits (as it already did for a refused move).
+- **Species of 256 and above:** since 11.0 they travel (see [Link v6](#link-v6-110)); against Red, Blue, Yellow and every GX older than 11.0 they are refused by name, as above.
+  (11.4 b refused them for every partner, first at the Pokémon Center attendant, because the wire was 8-bit.)
 - The DARK, STEEL and FAIRY ids (`$08`, `$09`, `$1C`) therefore never reach Red: only the seven species that changed types (already sent as Gen 1)
   and the 144 others carry types both games know, GHOST aside.
 

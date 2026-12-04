@@ -1,8 +1,8 @@
 """B5.9 evolution data, read from the built ROM (not from the source): the new type and
 its constants, the restored lines (Golbat, Chansey, Pichu, Cleffa, Igglybuff, Munchlax
 by happiness; Eevee: Espeon by day, Umbreon by night, no Sun / Moon Stone), and the
-whole evolution table still well formed: every entry is walked with its size (3 bytes
-for level / trade / happiness, 4 for item / stat) and ends exactly where the naive
+whole evolution table still well formed: every entry is walked with its size (4 bytes
+for level / trade / happiness, 5 for item / stat: the species is a word since 11.4 d) and ends exactly where the naive
 "skip to the next 0 byte" of the learnset code stops, so no learnset is misread."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
@@ -30,8 +30,9 @@ def entries_of(species):
     evos = []
     while rom[p]:
         t = rom[p]
-        size = 4 if t in (E_ITEM, E_STAT) else 3
-        evos.append(tuple(rom[p:p + size]))
+        size = 5 if t in (E_ITEM, E_STAT) else 4  # 11.4 d: the species is a word, its high byte plus one
+        assert all(rom[p:p + size]), "no byte of an entry is 0"
+        evos.append(tuple(rom[p:p + size - 2]) + (rom[p + size - 2] | (rom[p + size - 1] - 1) << 8,))
         p += size
     p += 1
     learn = []
@@ -91,7 +92,8 @@ check("Sun Stone: only Gloom -> Bellossom is left (other uses of the stone kept)
 check("Moon Stone: Clefairy, Jigglypuff, Nidorina, Nidorino (4 uses kept)",
       sorted(by_stone.get(C("MOON_STONE"), [])) == ["CLEFAIRY", "JIGGLYPUFF", "NIDORINA", "NIDORINO"],
       by_stone.get(C("MOON_STONE")))
-check("8 happiness entries in the whole table (6 lines + 2 Eevee branches)", happy_total == 8, happy_total)
+check("8 happiness entries in the whole table (6 lines + 2 Eevee branches; the debug ROM adds FARFETCHD's night entry)",
+      happy_total == 8 + 1, happy_total)
 
 # ---------------------------------------------------------------- the whole table is well formed
 bad_zero, bad_skip, bad_type, bad_species, bad_time = [], [], [], [], []
@@ -103,7 +105,7 @@ for sp in REAL:
     naive = start                       # what LearnMoveFromLevelUp, WriteMonMoves, the Day Care
     while rom[naive]:                   # and the Move Tutor do: skip bytes up to the first 0
         naive += 1
-    walked = start + sum(len(e) for e in evos)
+    walked = start + sum(5 if e[0] in (E_ITEM, E_STAT) else 4 for e in evos)
     if naive != walked:
         bad_skip.append((gx.species[sp], naive - start, walked - start))
     for e in evos:
@@ -111,7 +113,7 @@ for sp in REAL:
             bad_zero.append((gx.species[sp], e))
         if e[0] not in (E_LEVEL, E_ITEM, E_TRADE, E_STAT, E_HAPPY):
             bad_type.append((gx.species[sp], e))
-        if e[-1] not in gx.species:
+        if e[-1] not in gx.species and e[-1] not in C("TEST_MON_1", "TEST_MON_2", "TEST_MON_3"):
             bad_species.append((gx.species[sp], e))
         if e[0] == E_HAPPY and e[1] not in (1, 2, 3):
             bad_time.append((gx.species[sp], e))
@@ -131,8 +133,9 @@ for sp in REAL:
     if learn != expected:
         mismatch.append(name)
 check("every learnset read after its evolutions equals the source's", not mismatch, mismatch)
-check("the source and the ROM list the same evolutions for every species",
-      all(len(entries_of(sp)[0]) == len(src[gx.species[sp]][0]) for sp in REAL))
+DEBUG_EXTRA = {"FARFETCHD": 5}   # the debug ROM's chain across 255 starts on it (data/pokemon/evos_moves_test.asm)
+check("the source and the ROM list the same evolutions for every species (the debug chain's entries aside)",
+      all(len(entries_of(sp)[0]) == len(src[gx.species[sp]][0]) + DEBUG_EXTRA.get(gx.species[sp], 0) for sp in REAL))
 
 gx.close()
 sys.exit(0 if verdict() else 1)

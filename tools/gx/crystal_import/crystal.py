@@ -158,6 +158,11 @@ class Crystal:
         m = self.map(name)
         return self._roof_of_group.get(m.group) if m.tileset in self.ROOF_TILESETS else None
 
+    def tileset_order(self):
+        """Tileset names in the order of constants/tileset_constants.asm (Crystal's TILESET_* ids from 1)."""
+        text = (self.root / "constants/tileset_constants.asm").read_text()
+        return [m.lower() for m in re.findall(r"const TILESET_(\w+)", text)]
+
     def map_names(self):
         return list(self._attrs)
 

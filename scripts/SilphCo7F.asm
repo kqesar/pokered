@@ -184,8 +184,7 @@ SilphCo7FRivalStartBattleScript:
 	ld hl, SilphCo7FRivalDefeatedText
 	ld de, SilphCo7FRivalVictoryText
 	call SaveEndBattleTextPointers
-	ld a, OPP_RIVAL2
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL2
 	ld a, [wRivalStarter]
 	cp STARTER2
 	jr nz, .not_starter_2
@@ -307,7 +306,7 @@ SilphCo7FSilphWorkerM1Text:
 .give_lapras
 	ld hl, .HaveThisPokemonText
 	call PrintText
-	lb bc, LAPRAS, 15
+	lb bc, LAPRAS, 15 ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	call GivePokemon
 	jr nc, .done
 	ld a, [wAddedToParty]

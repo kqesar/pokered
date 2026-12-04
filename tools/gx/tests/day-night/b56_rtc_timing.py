@@ -68,7 +68,7 @@ for rom in ("pokered", "pokered_debug"):
 
     for routine in ("GetClock", "SetClock"):
         events = []
-        walk(routine, events=events)
+        walk(routine + ".rtc", events=events)  # the chip's path, after the soft clock test (docs/ezflash-goomba.md)
         gaps = [b[0] - a[0] for a, b in zip(events, events[1:])]
         check(f"{rom} {routine}: {len(events)} RTC accesses, each {MIN_GAP}+ M-cycles after the previous",
               len(events) >= 5 and min(gaps) >= MIN_GAP, f"gaps {gaps}: {[e[1] for e in events]}")

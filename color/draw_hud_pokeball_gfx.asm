@@ -40,15 +40,16 @@ EnemyHUDHAX:
 	dec a
 	jr  nz, .notWildBattle
 	push hl
+	ld a, [wEnemyMonSpecies2Hi] ; GX 11.4 c: IndexToPokedex reads the species word in the pair
+	ld [wPokedexNumHi], a
 	ld a, [wEnemyMonSpecies2]
 	ld [wPokedexNum], a
 	callfar IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
-	ld b, $2
+	ld b, FLAG_TEST
 	ld hl, wPokedexOwned
-	predef FlagActionPredef
+	call DexFlagActionNum
+	xor a
+	ld [wPokedexNumHi], a ; (11.4 e: the number's high byte)
 	ld a, c
 	and a
 	jr z, .notOwned

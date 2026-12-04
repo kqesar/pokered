@@ -65,8 +65,7 @@ ChampionsRoomRivalReadyToBattleScript:
 	ld hl, RivalDefeatedText
 	ld de, RivalVictoryText
 	call SaveEndBattleTextPointers
-	ld a, OPP_RIVAL3
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL3
 
 	; select which team to use during the encounter
 	ld a, [wRivalStarter]

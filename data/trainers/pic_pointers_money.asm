@@ -55,4 +55,5 @@ TrainerPicAndMoneyPointers::
 	pic_money AgathaPic,       9900
 	pic_money LancePic,        9900
 	pic_money JessieJamesPic,  4000
+	pic_money YellowPic,       7000
 	assert_table_length NUM_TRAINERS

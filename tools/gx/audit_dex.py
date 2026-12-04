@@ -90,8 +90,11 @@ def main():
             continue
         m = re.match(r"^\tdb (EVOLVE_\w+), (.*)$", line)
         if m and cur:
-            args = [a.strip() for a in m.group(2).split(",")]
-            evos[cur].append((m.group(1), args[-1]))
+            method = m.group(1)
+            continue
+        m = re.match(r"^\tevo_species (\w+)$", line)  # 11.4 d: the species of the entry, on the next line
+        if m and cur:
+            evos[cur].append((method, m.group(1)))
     camel = {re.sub(r"_", "", n.title()).lower(): n for n in mons}
 
     def const_of(label):

@@ -267,11 +267,11 @@ RLEList_PewterGymGuy:
 	db -1 ; end
 
 SetEnemyTrainerToStayAndFaceAnyDirection::
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (POKEMON_TOWER_7F)
 	cp POKEMON_TOWER_7F
 	ret z ; the Rockets on Pokemon Tower 7F leave after battling, so don't set them
 	ld hl, RivalIDs
-	ld a, [wEngagedTrainerClass]
+	call GetEngagedTrainerClass
 	ld b, a
 .loop
 	ld a, [hli]
@@ -286,7 +286,7 @@ SetEnemyTrainerToStayAndFaceAnyDirection::
 	jp SetSpriteMovementBytesToFF
 
 RivalIDs:
-	db OPP_RIVAL1
-	db OPP_RIVAL2
-	db OPP_RIVAL3
+	db RIVAL1
+	db RIVAL2
+	db RIVAL3
 	db -1 ; end

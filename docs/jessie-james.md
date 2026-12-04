@@ -49,8 +49,9 @@ pinned ROM0 hook (302 bytes free; the brief keeps 300). A class costs about nine
 picture and prize money, party), no ROM0, and `FindBossNature` / `FindBossItem` already work per class. It reuses `PAL_ROCKET`
 (the palette table is full). Trainer class `$30`; the parties are trainer numbers 1-4 of `JessieJamesData`.
 
-**Natures and held items** follow the boss rules (B8.5, B9.5), by hand: `boss_natures.asm` (4 records, Adamant / Jolly / Bold
-mixes) and `boss_items.asm` through `gen_boss_items.py`. Meowth always holds PIECE RUNE (Amulet Coin: flavour only, since the
+**Natures and held items** follow the boss rules (B8.5, B9.5), by hand: since Lot 11.2 they are fields of the 4 party records in
+`data/trainers/parties.asm` ([trainers.md](trainers.md); before, `boss_natures.asm` and `boss_items.asm`), Adamant / Jolly / Bold
+mixes. Meowth always holds PIECE RUNE (Amulet Coin: flavour only, since the
 prize bonus is set from the player's side, `HeldLoadPlayer_`, and not from the foe's);
 the others Berry, Bright Powder, Quick Claw, Scope Lens, Leftovers or Expert Belt (see the table). The whole team holds one, as for
 Giovanni and the League.

@@ -2,10 +2,10 @@ _DexCompletionText::
 	text "Niveau #DEX:"
 
 	para "@"
-	text_decimal hDexRatingNumMonsSeen, 1, 3
+	text_decimal wDexRatingNumMonsSeen, 2, 3
 	text " #MON vus"
 	line "@"
-	text_decimal hDexRatingNumMonsOwned, 1, 3
+	text_decimal wDexRatingNumMonsOwned, 2, 3
 	text " #MON pris"
 
 	para "Observation du"

@@ -8,21 +8,33 @@
 DEF NUM_TRADE_TEXTS EQU const_value
 
 DoInGameTradeDialogue:
-; trigger the trade offer/action specified by wWhichTrade
+; trigger the trade offer/action specified by wWhichTrade (GX 11.4 f: the species of an entry are words. Their high bytes are
+; wTradedPlayerMonSpeciesHi (the one given) and wTradedEnemyMonSpeciesHi (the one received) for the whole dialogue, and are
+; 0 again when it ends: the trade animation and the link read the same bytes)
+	call .dialogue
+	xor a
+	ld [wTradedPlayerMonSpeciesHi], a
+	ld [wTradedEnemyMonSpeciesHi], a
+	ret
+
+.dialogue
 	call SaveScreenTilesToBuffer2
 	ld hl, TradeMons
+	ASSERT NUM_NPC_TRADES <= 16, "InGameTrade: the entry offset is wWhichTrade * 16 in one byte"
+	ASSERT TRADE_ENTRY_SIZE == 16
 	ld a, [wWhichTrade]
-	ld b, a
 	swap a
-	sub b
-	sub b
 	ld c, a
 	ld b, 0
 	add hl, bc
 	ld a, [hli]
 	ld [wInGameTradeGiveMonSpecies], a
 	ld a, [hli]
+	ld [wTradedPlayerMonSpeciesHi], a
+	ld a, [hli]
 	ld [wInGameTradeReceiveMonSpecies], a
+	ld a, [hli]
+	ld [wTradedEnemyMonSpeciesHi], a
 	ld a, [hli]
 	push af
 	ld de, wInGameTradeMonNick
@@ -38,9 +50,13 @@ DoInGameTradeDialogue:
 	ld [wInGameTradeTextPointerTablePointer], a
 	ld a, [hl]
 	ld [wInGameTradeTextPointerTablePointer + 1], a
+	ld a, [wTradedPlayerMonSpeciesHi]
+	ld b, a
 	ld a, [wInGameTradeGiveMonSpecies]
 	ld de, wInGameTradeGiveMonName
 	call InGameTrade_GetMonName
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld b, a
 	ld a, [wInGameTradeReceiveMonSpecies]
 	ld de, wInGameTradeReceiveMonName
 	call InGameTrade_GetMonName
@@ -84,10 +100,12 @@ DoInGameTradeDialogue:
 	ld l, a
 	jp PrintText
 
-; copies name of species a to hl
+; copies the name of species b:a (high byte, low byte) to de
 InGameTrade_GetMonName:
 	push de
 	ld [wNamedObjectIndex], a
+	ld a, b
+	ld [wNamedObjectIndexHi], a ; (GetMonName consumes it)
 	call GetMonName
 	ld hl, wNameBuffer
 	pop de
@@ -109,10 +127,15 @@ InGameTrade_DoTrade:
 	jp c, .tradeFailed ; jump if the player didn't select a pokemon
 	ld a, [wInGameTradeGiveMonSpecies]
 	ld b, a
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpeciesHi] ; GX 11.4 f: the word of the party member must be the word asked for
+	ld hl, wTradedPlayerMonSpeciesHi
+	cp [hl]
+	ld a, TRADETEXT_WRONG_MON
+	jp nz, .tradeFailed
+	ld a, [wCurPartySpecies] ; species-lo ok (the word was checked above (wCurPartySpeciesHi))
 	cp b
 	ld a, TRADETEXT_WRONG_MON
-	jr nz, .tradeFailed ; jump if the selected mon's species is not the required one
+	jp nz, .tradeFailed ; jump if the selected mon's species is not the required one
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMon1Level
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -132,13 +155,25 @@ InGameTrade_DoTrade:
 	push af
 	call LoadHpBarAndStatusTilePatterns
 	call InGameTrade_PrepareTradeData
+	ld a, [wTradedPlayerMonSpeciesHi] ; the animation consumes and clears both high bytes (Trade_Cleanup, GX 11.4 g), and
+	ld b, a                           ; reuses wWhichTrade: they wait on the stack for the rest of the trade
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld c, a
+	push bc
 	predef InternalClockTradeAnim
+	pop bc
+	ld a, b
+	ld [wTradedPlayerMonSpeciesHi], a
+	ld a, c
+	ld [wTradedEnemyMonSpeciesHi], a
 	pop af
 	ld [wCurEnemyLevel], a
 	pop af
 	ld [wWhichPokemon], a
 	ld a, [wInGameTradeReceiveMonSpecies]
 	ld [wCurPartySpecies], a
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld [wCurPartySpeciesHi], a
 	xor a
 	ld [wMonDataLocation], a ; not used
 	ld [wRemoveMonFromBox], a
@@ -173,10 +208,10 @@ InGameTrade_RestoreScreen:
 	farjp LoadWildData
 
 InGameTrade_PrepareTradeData:
-	ld hl, wTradedPlayerMonSpecies
-	ld a, [wInGameTradeGiveMonSpecies]
+	ld hl, wTradedPlayerMonSpecies ; species-lo ok (the high bytes were set by the dialogue)
+	ld a, [wInGameTradeGiveMonSpecies] ; species-lo ok (idem)
 	ld [hli], a ; wTradedPlayerMonSpecies
-	ld a, [wInGameTradeReceiveMonSpecies]
+	ld a, [wInGameTradeReceiveMonSpecies] ; species-lo ok (idem)
 	ld [hl], a ; wTradedEnemyMonSpecies
 	ld hl, wPartyMonOT
 	ld bc, NAME_LENGTH
@@ -233,8 +268,11 @@ InGameTrade_CopyDataToReceivedMon:
 ; GX (B9.6): the CANARTICHO of Vermilion arrives holding a BATON (the one source of it besides the wild ones). Every other
 ; received Pokémon holds nothing (AddPartyMon wrote 0).
 InGameTrade_GiveHeldItem:
+	ld a, [wTradedEnemyMonSpeciesHi] ; (FARFETCHD is below 256)
+	and a
+	ret nz
 	ld a, [wInGameTradeReceiveMonSpecies]
-	cp FARFETCHD
+	cp FARFETCHD ; species-lo ok (the high byte was tested above)
 	ret nz
 	ld hl, wPartyMon1Item
 	ld bc, PARTYMON_STRUCT_LENGTH

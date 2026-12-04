@@ -158,7 +158,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
     want_patched, want_list = L.patch_lists([e[0] for e in enc_own])
     want_list = bytearray(want_list)
     want_list[150:185] = L.side_channel([e[1] for e in enc_own[:n_own_cap]])
-    want_list[185:185 + L.EXT_LEN] = L.EXT_10
+    want_list[185:185 + L.EXT_11_LEN] = L.EXT_11_DEBUG  # 11.0's block (n = 7; the debug ROM advertises species 4 and move $47)
     got_structs = sent_block[25:25 + 6 * S]
     check(f"{label}: our structs on the wire = squares in 17-26, $FE patched to $FF (bytes 1-2, 5, 28, 36)", got_structs == want_patched,
           [i for i in range(6 * S) if got_structs[i] != want_patched[i]][:6])
@@ -166,7 +166,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
           [i for i in range(200) if sent_list[i] != want_list[i]][:6])
     check(f"{label}: name, count and species list of the block", sent_block[6 + 11] == n_own and sent_block[6:6 + 11] == read(gx, gx.addr("wPlayerName"), 11), sent_block[:30].hex())
     check(f"{label}: no struct byte is $FE on the wire (all patched)", 0xFE not in sent_block[25:25 + 6 * S])
-    check(f"{label}: no $FD-$FF in the side channel and the extension block sent", max(sent_list[150:185 + L.EXT_LEN]) < 0xFD)
+    check(f"{label}: no $FD-$FF in the side channel and the extension block sent", max(sent_list[150:185 + L.EXT_11_LEN]) < 0xFD)
     check(f"{label}: wLinkSharedLastMove = ${last_move:02X} after the exchange", gx.r8("wLinkSharedLastMove") == last_move, hex(gx.r8("wLinkSharedLastMove")))
     if kind == "gx80":
         seen["sent_list"], seen["own_structs"], seen["n_own"] = sent_list, own_structs, n_own_cap

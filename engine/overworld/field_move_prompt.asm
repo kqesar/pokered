@@ -15,7 +15,7 @@ FieldMoveOnA::
 	predef GetTileAndCoordsInFrontOfPlayer
 	call IsCutTreeInFront
 	jr nc, .notTree
-	ld d, CUT
+	ld d, CUT ; move-lo ok (a Kanto field move: StructKnowsMove9 asks for a high bit of 0)
 	call FindPartyMonForFieldMove
 	jr nc, .treeInfo
 	ld a, [wObtainedBadges]
@@ -34,12 +34,12 @@ FieldMoveOnA::
 	ld a, [wStatusFlags6]
 	bit BIT_ALWAYS_ON_BIKE, a
 	ret nz
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (SEAFOAM_ISLANDS_B4F)
 	cp SEAFOAM_ISLANDS_B4F ; strong current: let the menu explain it
 	ret z
 	callfar IsNextTileShoreOrWater
 	ret c
-	ld d, SURF
+	ld d, SURF ; move-lo ok (the same)
 	call FindPartyMonForFieldMove
 	ret nc
 	ld a, [wObtainedBadges]
@@ -79,19 +79,18 @@ FindPartyMonWithMove::
 	ret z
 	ld e, a
 	ld c, 0
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (StructKnowsMove9)
 .monLoop
 	ld a, c
 	call IsPartyMonEgg ; GX: an egg never uses a field move
 	push hl
-	ld b, NUM_MOVES
 	jr z, .eggMoves
-.moveLoop
-	ld a, [hli]
-	cp d
-	jr z, .found
-	dec b
-	jr nz, .moveLoop
+	push de
+	ld e, d ; GX 11.5: the field move is below 256: it is known with a high bit of 0 only
+	ld d, 0
+	call StructKnowsMove9
+	pop de
+	jr c, .found
 .eggMoves
 	pop hl
 	push bc
@@ -107,11 +106,10 @@ FindPartyMonWithMove::
 	pop hl
 	ld a, c
 	ld [wWhichPokemon], a
-	ld hl, wPartySpecies
-	ld b, 0
-	add hl, bc
-	ld a, [hl]
-	ld [wCurPartySpecies], a
+	push bc
+	call GetPartyMonSpecies16 ; GX 11.4: the species word (an egg: EGG)
+	pop bc
+	call SetCurPartySpecies
 	ld a, c
 	ld hl, wPartyMonNicks
 	call GetPartyMonName
@@ -131,6 +129,8 @@ FindPartyMonForFieldMove::
 	ret nc
 	ld a, d
 	ld [wMoveNum], a
+	xor a
+	ld [wMoveNumHi], a
 	ld a, [wPartyCount]
 	ld c, a
 	xor a
@@ -158,6 +158,8 @@ FindPartyMonForFieldMove::
 GetHMFieldMovesWithoutTeaching::
 	ld a, [wCurPartySpecies]
 	push af
+	ld a, [wCurPartySpeciesHi]
+	push af
 	ld de, wBuffer
 	ld hl, FieldMoveHMs
 .loop
@@ -165,6 +167,8 @@ GetHMFieldMovesWithoutTeaching::
 	cp -1
 	jr z, .done
 	ld [wMoveNum], a
+	xor a
+	ld [wMoveNumHi], a
 	inc hl
 	push hl
 	push de
@@ -177,7 +181,7 @@ GetHMFieldMovesWithoutTeaching::
 	call CanUseFieldMoveWithHM
 	jr nc, .next
 	pop de
-	ld a, [wMoveNum]
+	ld a, [wMoveNum] ; move-lo ok (wMoveNumHi is 0: a Kanto field move)
 	ld [de], a
 	inc de
 	push de
@@ -188,6 +192,8 @@ GetHMFieldMovesWithoutTeaching::
 .done
 	xor a
 	ld [de], a
+	pop af
+	ld [wCurPartySpeciesHi], a
 	pop af
 	ld [wCurPartySpecies], a
 	ret
@@ -219,17 +225,14 @@ FieldMoveHM:
 ; wCurPartySpecies; CanLearnTM loads the mon's header)
 CanUseFieldMoveWithHM:
 	ld a, [wWhichPokemon]
-	ld c, a
-	ld b, 0
-	ld hl, wPartySpecies
-	add hl, bc
-	ld a, [hl]
+	call GetPartyMonSpecies16 ; GX 11.4: the species word of the member
+	ld a, e
 	cp EGG ; GX: an egg cannot use a field move
 	jr nz, .notEgg
 	and a ; no carry
 	ret
 .notEgg
-	ld [wCurPartySpecies], a
+	call SetCurPartySpecies
 	ld a, [wCurSpecies]
 	push af
 	predef CanLearnTM ; c = 0 if it can't
@@ -248,18 +251,10 @@ KnowsMoveNum:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 	ld a, [wMoveNum]
-	ld b, NUM_MOVES
-.loop
-	cp [hl]
-	jr z, .yes
-	inc hl
-	dec b
-	jr nz, .loop
-	and a
-	ret
-.yes
-	scf
-	ret
+	ld e, a
+	ld a, [wMoveNumHi]
+	ld d, a
+	jp StructKnowsMove9 ; GX 11.5: carry if the struct knows the move (low byte and high bit)
 
 ; HM moves usable without teaching them, and their item
 FieldMoveHMs:
@@ -277,7 +272,11 @@ CutTreeInfoText::
 ; A in front of the follower Pokémon: its cry and a word (engine/overworld/follower.asm)
 FollowerTalkScript::
 	text_asm
-	ld a, [wPartySpecies]
+	xor a
+	call GetPartyMonSpecies16 ; GX 11.4 g: the lead's species word
+	ld a, d
+	ld [wCurSpeciesHi], a
+	ld a, e
 	call PlayCry
 	callfar GetLeadHappinessTier ; e = 0-5, as the happiness rater's tiers
 	ld d, 0
@@ -399,7 +398,7 @@ BoulderStrengthPrompt::
 	ld a, [wStatusFlags1]
 	bit BIT_STRENGTH_ACTIVE, a
 	jr nz, .info
-	ld d, STRENGTH
+	ld d, STRENGTH ; move-lo ok (the same)
 	call FindPartyMonForFieldMove
 	jr nc, .info
 	ld a, [wObtainedBadges]

@@ -255,6 +255,7 @@ ReadSpriteSheetData:
 IF DEF(_DEBUG)
 Region1MapSpriteSets: ; the outdoor maps of region 1 (10.5b); the sets themselves are Kanto's for now
 	db SPRITESET_PALLET_VIRIDIAN ; NEW_BARK_TOWN
+	t1_sprite_sets
 	ASSERT @ - Region1MapSpriteSets == R1_FIRST_INDOOR_MAP
 ENDC
 
@@ -264,7 +265,7 @@ InitOutsideMapSprites:
 IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 10.5b: region 1 has its own first indoor map and its own table of outdoor sprite sets
 	dec a
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, the region branch is right here
 	jr nz, .kanto
 	cp R1_FIRST_INDOOR_MAP
 	ret nc
@@ -276,7 +277,7 @@ IF DEF(_DEBUG)
 	ld hl, MapSpriteSets
 .gotTable
 ELSE
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, the Kanto branch of the region test above
 	cp FIRST_INDOOR_MAP ; is the map a city or a route?
 	ret nc ; if not, return
 	ld hl, MapSpriteSets

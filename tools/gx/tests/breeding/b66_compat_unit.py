@@ -50,7 +50,8 @@ bank, addr = gx.sym["CheckBreedmonCompatibility"]
 rombank = gx.sym["hLoadedROMBank"][1] & 0xFF
 BASE = gx.addr("wOverworldMap")
 CODE, OUT, TABLE = BASE, BASE + 0x80, BASE + 0xC0
-PER = 60
+PER = 50
+BM = gx.const("BM_SIZE")  # a parent in the scratch: species word, DVs, trainer ID, moves (11.4 b: 10 bytes)
 SCRATCH = gx.addr("wEnemyMon")
 src = gx.work / "loop.asm"
 src.write_text(f"""
@@ -68,7 +69,7 @@ Start:
 	push bc
 	push de
 	ld de, {SCRATCH}
-	ld c, 18
+	ld c, {2 * BM}
 .copy
 	ld a, [hli]
 	ld [de], a
@@ -99,8 +100,8 @@ gx.sym["CompatLoop"] = (0, CODE)
 
 
 def image(a, b):
-    """The scratch image of a trial: species, DVs (2), trainer ID (2), 4 moves for each parent."""
-    return bytes([a[0], *a[1], a[2] >> 8, a[2] & 255, 0, 0, 0, 0]) + bytes([b[0], *b[1], b[2] >> 8, b[2] & 255, 0, 0, 0, 0])
+    """The scratch image of a trial: species word, DVs (2), trainer ID (2), 4 moves for each parent."""
+    return bytes([a[0], 0, *a[1], a[2] >> 8, a[2] & 255, 0, 0, 0, 0]) + bytes([b[0], 0, *b[1], b[2] >> 8, b[2] & 255, 0, 0, 0, 0])
 
 
 trials = []
@@ -112,7 +113,7 @@ bad, byvar, hist = [], {}, {}
 for start in range(0, len(trials), PER):
     chunk = trials[start:start + PER]
     data = b"".join(image(a, b) for _, a, b in chunk)
-    data += bytes(18 * (PER - len(chunk)))
+    data += bytes(2 * BM * (PER - len(chunk)))
     for i, v in enumerate(data):
         gx.pb.memory[TABLE + i] = v
     gx.call("CompatLoop")

@@ -16,6 +16,13 @@ SECTION "ColorizationHome", ROM0
 InitializeColor:
 	cp $11
 	jr nz, .IsNotGBC
+; GX (docs/ezflash-goomba.md): Goomba Color starts with C = $13 and DE = $00D8, a real CGB with C = 0 and DE = $FF56.
+; jpfar (Bankswitch) clobbers b and c, so C is checked here and a C other than $13 spoils D for InitGbcMode's check.
+	ld a, c
+	cp $13
+	jr z, .maybeGoomba
+	ld d, $ff
+.maybeGoomba
 	call _InitGbcMode
 	jp _Start
 
@@ -61,10 +68,9 @@ SECTION "Home", ROM0
 INCLUDE "home/start.asm"
 INCLUDE "home/joypad.asm"
 
-INCLUDE "data/maps/map_header_pointers.asm"
-
 INCLUDE "home/overworld.asm"
 INCLUDE "home/pokemon.asm"
+INCLUDE "home/species16.asm"
 INCLUDE "home/print_bcd.asm"
 INCLUDE "home/pics.asm"
 
@@ -236,6 +242,12 @@ SECTION "Egg ROM0", ROM0
 INCLUDE "home/egg.asm"
 
 
+; GX 11.4 e: the Pokédex flags of a 16-bit number (outside the full Home section)
+SECTION "Dex Flags ROM0", ROM0
+
+INCLUDE "home/dex_flags.asm"
+
+
 ; GX: the hook dispatcher of rst $30 (B9.1, docs/hooks.md)
 SECTION "GX Hook Dispatch", ROM0
 
@@ -254,3 +266,9 @@ INCLUDE "gfx/tilesets/johto/house_players_1f_coll.asm"
 INCLUDE "gfx/tilesets/johto/room_players_2f_coll.asm"
 PURGE NO_COLL_CLASS
 ENDC
+
+
+; 11.5: the 9-bit move helpers (the "Home" window below $1665 is full: this section floats in the free tail of ROM0)
+SECTION "Moves16 ROM0", ROM0
+
+INCLUDE "home/moves16.asm"

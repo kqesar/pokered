@@ -1,13 +1,28 @@
 DisplayDexRating:
+; GX 11.4 e: the counts are words (the dex has up to NUM_DEX_FLAGS = 296 flags): big-endian in wDexRatingNumMonsSeen / Owned, the
+; text prints them from there (the Hall of Fame too); the rating itself is chosen from the owned count capped at 254 (hDexRatingNumMonsOwned)
 	ld hl, wPokedexSeen
-	ld b, wPokedexSeenEnd - wPokedexSeen
-	call CountSetBits
-	ld a, [wNumSetBits]
-	ldh [hDexRatingNumMonsSeen], a
+	call CountDexFlags
+	ld hl, wDexRatingNumMonsSeen
+	ld a, d
+	ld [hli], a
+	ld [hl], e
 	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
-	ld a, [wNumSetBits]
+	call CountDexFlags
+	ld hl, wDexRatingNumMonsOwned
+	ld a, d
+	ld [hli], a
+	ld [hl], e
+	ld a, d
+	and a
+	ld a, e
+	jr nz, .capOwned
+	inc a
+	jr nz, .ownedCapped ; below 255
+.capOwned
+	ld a, 255
+.ownedCapped
+	dec a ; 254 at most
 	ldh [hDexRatingNumMonsOwned], a
 	ld hl, DexRatingsTable
 .findRating
@@ -33,13 +48,7 @@ DisplayDexRating:
 	farcall PlayPokedexRatingSfx
 	jp WaitForTextScrollButtonPress
 .hallOfFame
-	ld de, wDexRatingNumMonsSeen
-	ldh a, [hDexRatingNumMonsSeen]
-	ld [de], a
-	inc de
-	ldh a, [hDexRatingNumMonsOwned]
-	ld [de], a
-	inc de
+	ld de, wDexRatingText
 .copyRatingTextLoop
 	ld a, [hli]
 	cp '@'
@@ -71,7 +80,7 @@ DexRatingsTable:
 	dbw 130, DexRatingText_Own120To129
 	dbw 140, DexRatingText_Own130To139
 	dbw 150, DexRatingText_Own140To149
-	dbw NUM_POKEMON + 1, DexRatingText_Own150To151
+	dbw $ff, DexRatingText_Own150To151 ; (every count: hDexRatingNumMonsOwned is 254 at most)
 
 DexRatingText_Own0To9:
 	text_far _DexRatingText_Own0To9

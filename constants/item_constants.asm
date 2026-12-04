@@ -181,24 +181,26 @@ DEF FIRST_MEGA_STONE EQU VENUSAURITE
 DEF LAST_MEGA_STONE EQU SALAMENCITE
 DEF NUM_ITEMS EQU const_value - 1
 
-; elevator floors use item IDs (see scripts/CeladonMartElevator.asm and scripts/SilphCoElevator.asm); never in the bag, so
-; they move up when items are added (B8.4: $54 -> $8E, B9.3: $8E -> $A2) without touching a save
-	const FLOOR_B2F     ; $A2
-	const FLOOR_B1F     ; $A3
-	const FLOOR_1F      ; $A4
-	const FLOOR_2F      ; $A5
-	const FLOOR_3F      ; $A6
-	const FLOOR_4F      ; $A7
-	const FLOOR_5F      ; $A8
-	const FLOOR_6F      ; $A9
-	const FLOOR_7F      ; $AA
-	const FLOOR_8F      ; $AB
-	const FLOOR_9F      ; $AC
-	const FLOOR_10F     ; $AD
-	const FLOOR_11F     ; $AE
-	const FLOOR_B4F     ; $AF
-DEF NUM_FLOORS EQU const_value - 1 - NUM_ITEMS
-	ASSERT const_value <= $C4, "the floors run into the HMs"
+; I1 (11.5, docs/save-v6-plan.md): the elevator floors are NOT items any more. FLOOR_* is an index (1-14) into FloorNames
+; (data/items/names.asm), listed by the elevator menu (list type ELEVATORLISTMENU, names from GetFloorName); they were the item ids
+; $A2-$AF, which are free for Johto's items now (the ids below HM01 that no item has: NUM_ITEMS + 1 to HM01 - 1).
+	const_def 1
+	const FLOOR_B2F
+	const FLOOR_B1F
+	const FLOOR_1F
+	const FLOOR_2F
+	const FLOOR_3F
+	const FLOOR_4F
+	const FLOOR_5F
+	const FLOOR_6F
+	const FLOOR_7F
+	const FLOOR_8F
+	const FLOOR_9F
+	const FLOOR_10F
+	const FLOOR_11F
+	const FLOOR_B4F
+DEF NUM_FLOORS EQU const_value - 1
+	ASSERT NUM_ITEMS < $C4, "the items run into the HMs"
 
 	const_next $C4
 

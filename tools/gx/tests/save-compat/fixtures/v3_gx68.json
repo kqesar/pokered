@@ -1,0 +1,29 @@
+{
+ "made_by": "6.8 release ROM (SHA1 f64f3e0e72af31e6f95fb043835c3b5658b0af76), CONTINUE of v2_ee879cef.sav (the delivered 5.11 file: save v2 -> v3), START > SAUVER",
+ "version": 3,
+ "map": 0,
+ "x": 5,
+ "y": 6,
+ "badges": 3,
+ "pc_items": [
+  [
+   20,
+   1
+  ]
+ ],
+ "bag_items": [
+  [
+   20,
+   5
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   30,
+   2
+  ]
+ ],
+ "wBeatGymFlags": 0
+}

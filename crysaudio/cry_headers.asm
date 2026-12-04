@@ -199,4 +199,9 @@ PokemonCries::
 	mon_cry CRY_WEEPINBELL,   106,  447 ; PORYGON_Z
 	mon_cry CRY_VENONAT,      208,  320 ; SYLVEON
 	mon_cry CRY_NIDOQUEEN,    111,  256 ; ANNIHILAPE
-	assert_table_length NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	mon_cry CRY_BULBASAUR,   128,  129 ; TEST_MON_1 (clone of BULBASAUR)
+	mon_cry CRY_CHARMANDER,    0,  256 ; TEST_MON_2 (clone of CHARIZARD)
+	mon_cry CRY_PARAS,       153,  383 ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	assert_table_length NUM_DEX_SLOTS

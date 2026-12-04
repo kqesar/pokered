@@ -115,7 +115,7 @@ MainMenu:
 	ld a, [wNumHoFTeams]
 	and a
 	jp z, SpecialEnterMap
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (HALL_OF_FAME)
 	cp HALL_OF_FAME
 	jp nz, SpecialEnterMap
 	xor a
@@ -360,6 +360,8 @@ CableClubOptionsText:
 	next "RETOUR@"
 
 DisplayContinueGameInfo:
+	farcall LoadGXExtData ; GX 11.4 e: the dex counts include flags 201-296 of the GX block: bring its saved copy into the play copy
+	; (what CONTINUE does next; a block whose checksum is wrong is zeroed, as there)
 	xor a
 	ldh [hAutoBGTransferEnabled], a
 ; (one column wider than the original box: "#DEX 193/193" takes 15 tiles)
@@ -436,22 +438,16 @@ PrintNumBadges:
 PrintNumOwnedMons:
 	push hl
 	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
+	call CountDexFlags ; GX 11.4 e: de = the count, 16 bits (flags 201-296 are in SRAM)
 	pop hl
-	ld de, wNumSetBits
-	lb bc, 1, 3
-	jp PrintNumber
+	jp PrintDexCount
 
 PrintNumSeenMons:
 	push hl
 	ld hl, wPokedexSeen
-	ld b, wPokedexSeenEnd - wPokedexSeen
-	call CountSetBits
+	call CountDexFlags
 	pop hl
-	ld de, wNumSetBits
-	lb bc, 1, 3
-	jp PrintNumber
+	jp PrintDexCount
 
 PrintPlayTime:
 	ld de, wPlayTimeHours

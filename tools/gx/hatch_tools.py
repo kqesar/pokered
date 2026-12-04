@@ -114,6 +114,7 @@ class Hatch:
         self.sounds = []      # every PlaySound (SFX and the stop-all-music id)
         self.music = []       # every PlayMusic
         self.cries = []       # the species of every PlayCry
+        self.cries_hi = []    # and the high byte it was called with (wCurSpeciesHi, 11.4 b)
         self.log = []         # (frame, kind, value)
         for label, store, kind in (("PlaySound", self.sounds, "sound"), ("PlayMusic", self.music, "music"), ("PlayCry", self.cries, "cry")):
             bank, addr = gx.sym[label]
@@ -121,6 +122,8 @@ class Hatch:
             def hook(_, store=store, kind=kind):
                 v = gx.pb.register_file.A
                 store.append(v)
+                if kind == "cry":
+                    self.cries_hi.append(gx.r8("wCurSpeciesHi"))
                 self.log.append((gx._frame, kind, v))
             gx.pb.hook_register(bank, addr, hook, None)
         self.scenes = gx.hits["HatchOne"]

@@ -6,11 +6,19 @@
 ; Gen 1 rules: by type ([hl] = move type, types >= SPECIAL are special).
 ; Modern rules: by move (Gen 4+ physical/special split, SpecialMoveFlags).
 ; Preserves bc, de and hl.
+; IsSpecialAttackFar: the same for the player's move, for callfar callers (callfar overwrites hl and a).
+; GX 11.5: a move of 256 and above is handed over in wMoveArgHi (consumed), as to every lookup of home/moves16.asm.
+IsSpecialAttackFar::
+	ld hl, wPlayerMoveType
+	set_move_arg wPlayerMoveNumHi
+	ld a, [wPlayerMoveNum]
 IsSpecialAttack:
 	push bc
 	ld b, a
 	call ModernRulesActive
 	jr nz, .byMove
+	xor a
+	ld [wMoveArgHi], a ; (consumed: the type decides)
 	ld a, [hl]
 	cp SPECIAL
 	ccf
@@ -30,7 +38,7 @@ IsSpecialAttack:
 	srl a
 	ld e, a
 	ld d, 0
-	ld hl, SpecialMoveFlags
+	call SpecialMoveFlagsPointer ; GX 11.5: the table of the new moves for a move of 256 and above (wMoveArgHi)
 	add hl, de
 	ld a, [hl]
 	inc c

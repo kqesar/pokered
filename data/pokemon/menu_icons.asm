@@ -193,4 +193,9 @@ MonPartyData:
 	nybble ICON_MON       ; Porygon-Z
 	nybble ICON_QUADRUPED ; Sylveon
 	nybble ICON_MON       ; Annihilape
-	end_nybble_array NUM_POKEMON
+IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
+	nybble ICON_GRASS ; TEST_MON_1 (clone of BULBASAUR)
+	nybble ICON_MON ; TEST_MON_2 (clone of CHARIZARD)
+	nybble ICON_MON ; TEST_MON_3 (clone of MEWTWO)
+ENDC
+	end_nybble_array NUM_DEX_SLOTS

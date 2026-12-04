@@ -254,7 +254,7 @@ SetPeriodState:
 	inc e
 	inc e ; Viridian Forest's tables
 .gotRows
-	ld a, [wFollowerTilesSpecies] ; wram0. A follower's palette is always filtered
+	ld a, [wFollowerTilesSpecies] ; wram0. A follower's palette is always filtered ; species-lo ok (a nonzero test: 0 is no follower)
 	and a
 	ld c, 0
 	jr z, .noFollower
@@ -346,7 +346,7 @@ BeginPeriodFade:
 	call CopyPaletteBytes
 	xor a
 	ldh [rWBK], a
-	ld a, [wFollowerTilesSpecies]
+	ld a, [wFollowerTilesSpecies] ; species-lo ok (idem)
 	and a
 	jr z, .done
 	ld a, 2

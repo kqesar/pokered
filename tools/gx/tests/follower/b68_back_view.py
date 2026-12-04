@@ -111,7 +111,8 @@ def rom_at(bank, addr, n):
 
 
 icon_files = dict(re.findall(r'(\w+)Icon: INCBIN "gfx/icons/mon/(\w+)\.2bpp"', (REPO / "gfx/mon_icons_gx.asm").read_text()))
-order = [icon_files[m] for m in re.findall(r"dw (\w+)Icon", (REPO / "data/pokemon/mon_icon_pointers.asm").read_text())]
+# (11.4: without the debug ROM's test species rows)
+order = [icon_files[m] for m in re.findall(r"dw (\w+)Icon", re.sub(r"IF DEF\(_DEBUG\).*?ENDC\n", "", (REPO / "data/pokemon/mon_icon_pointers.asm").read_text(), flags=re.S))]
 tbank, taddr = gx.sym["FollowerViewPointers"]
 bad = []
 for dex, name in enumerate(order):

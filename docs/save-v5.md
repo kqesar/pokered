@@ -4,8 +4,12 @@ Batch 9 gives Pokémon a **held item**, a **capture ball** and an **ability**. A
 in bytes that save version 4 reserved for this purpose. The struct sizes and every SRAM address stay the same. Version 5 changes
 what those bytes mean, and the game moves to it automatically, one way, at the first load.
 
-Next version: [save-v6-plan.md](save-v6-plan.md) (planned for 11.0: species high byte in byte 26, move high bits in byte 25
-bits 4-7, a Johto block, PC items in SRAM). Release 10.0 stays v5.
+Next version: [save-v6-plan.md](save-v6-plan.md) (layout frozen at 11.0, built in Lot 11: species high byte in byte 26, move high bits in byte 25
+bits 4-7, a Johto block, PC items in SRAM). Release 10.0 stays v5. **Step 11.1 built the version-gated part**
+(`GX_SAVE_VERSION` = 6: the PC items in SRAM, the Johto badge byte, `MigrateToV6`): a v5 file is migrated at the first boot of that
+build, one way, the way this page describes for v4 to v5; see "11.1 as built" in [johto-engine-plan.md](johto-engine-plan.md#111-as-built).
+Two things of this page change with it: `MigrateToV5` is now **gated by the file's version** (below 5 only: `FinishMigration`
+also runs for a v5 file, and the Everstone bits are never cleared), and a v5 file that this page's tests produce is v6 after a load.
 
 Plan and decisions: [batch9-plan.md](batch9-plan.md#save-v5) (D8, D14, D15, D16). The v4 format and its migration are in
 [natures.md](natures.md#struct-save-version-4); this page only covers what v5 adds.

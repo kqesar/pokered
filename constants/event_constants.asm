@@ -785,6 +785,21 @@ DEF INDIGO_PLATEAU_EVENTS_END EQU const_value - 1
 	const EVENT_BEAT_ARTICUNO
 	const EVENT_APPENDED_TOGGLES_INIT ; GX, B10.3: the bits of the toggles appended after 9.0 are set (engine/overworld/toggleable_objects.asm)
 	const EVENT_GIOVANNI_LEFT_GYM     ; GX, B10.4: Giovanni said goodbye after the rematch and left the gym for good (appended after 9.0)
+; Yellow, the straw-hat healer (GX 11.x, docs/yellow.md): appended after the last 10.0 flag
+	const EVENT_YELLOW_TOGGLES_INIT   ; the bits of her four toggles are set (a save past EVENT_APPENDED_TOGGLES_INIT has none)
+	const EVENT_YELLOW_MET            ; the player has talked to her in the forest once (the long first greeting)
+	const EVENT_YELLOW_REVEALED       ; after the League she has told the player she is a girl
+	const EVENT_YELLOW_BATTLED        ; the first battle against her has started
+	const EVENT_YELLOW_GOT_DODUO      ; her uncle has given the DODUO
+	const EVENT_YELLOW_PETER_WAITING  ; a rematch against PETER was won: she waits at the Indigo Plateau entrance
+	const EVENT_YELLOW_PETER_TOLD     ; she has told her story of the battle against PETER
+	const EVENT_JOHTO_EVENTS_INIT     ; GX, 12.3: Crystal's new-game events were set for this save (engine/gx/johto_events.asm); appended after 9.0
+; Crystal's events that GX already names for another meaning get Johto's own bit (docs/johto-map-header-v2.md 12.1, rule 4); the
+; converter writes the Johto script's name as EVENT_JOHTO_*. Appended after the marker above, never moved.
+	const EVENT_JOHTO_BEAT_ELITE_FOUR
+	const EVENT_JOHTO_GOT_BICYCLE
+	const EVENT_JOHTO_GOT_ITEMFINDER
+	const EVENT_JOHTO_MET_BILL
 
 ; End of events
 	const_next $A00

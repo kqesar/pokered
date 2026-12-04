@@ -72,6 +72,10 @@ the map script (`data/items/marts.asm` is in ROM0, which is full).
 
 ## Data and graphics
 
+(11.4 c) A `MegaForms` entry starts with the species as a word (`dw`, low byte first), then the stone: `MEGA_FORM_SIZE` is 24 and every offset in
+`constants/mega_constants.asm` is one more than before. `MegaTrainers` rows are class, species word, form. Both are read by word, so a form of a 256+ species
+(Lot 13) is a row, and a 256+ species whose low byte equals a Kanto one is not offered that Kanto form.
+
 `tools/gx/gen_megas.py` (run with `python -I`) generates
 `data/pokemon/mega_forms.asm`, `constants/mega_constants.asm`, `gfx/pics_mega.asm`
 and the pics from downloaded sources:

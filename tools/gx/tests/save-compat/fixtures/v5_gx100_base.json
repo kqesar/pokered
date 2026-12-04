@@ -1,0 +1,61 @@
+{
+ "made_by": "10.0 release ROM (commit 6db668e9, SHA1 feb25450d70dd7b0bceebfe13ed09190439d2a54), CONTINUE of v5_gx901_types.sav, a PC of 6 stacks, START > SAUVER",
+ "version": 5,
+ "map": 0,
+ "x": 5,
+ "y": 6,
+ "badges": 7,
+ "pc_items": [
+  [
+   20,
+   1
+  ],
+  [
+   3,
+   12
+  ],
+  [
+   19,
+   7
+  ],
+  [
+   11,
+   3
+  ],
+  [
+   29,
+   99
+  ],
+  [
+   53,
+   2
+  ]
+ ],
+ "bag_items": [
+  [
+   20,
+   5
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   30,
+   2
+  ],
+  [
+   38,
+   3
+  ],
+  [
+   36,
+   1
+  ],
+  [
+   120,
+   1
+  ]
+ ],
+ "wBeatGymFlags": 0
+}

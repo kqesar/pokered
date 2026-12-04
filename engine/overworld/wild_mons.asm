@@ -6,6 +6,9 @@
 ; wGrassRate / wGrassMons keep their Gen 1 layout (rate + one table, saved with the
 ; game): they hold the rate and the table of the CURRENT period, loaded here when a map
 ; loads and again by UpdateTime when wTimeOfDay changes.
+; A row is "level, species" in 2 bytes; bit 7 of the level byte is the high byte of the
+; species (GX 11.4 f, the wild_mon macro). The RAM tables keep the Gen 1 rows (the clean level,
+; the low byte) and the high bytes go to wGrassMonsHi / wWaterMonsHi, one per slot.
 
 LoadWildData::
 	call GetMapWildData
@@ -15,8 +18,8 @@ LoadWildData::
 	and a
 	ret z        ; if no water data, we're done
 	ld de, wWaterMons  ; otherwise, load surfing data
-	ld b, NUM_WILDMONS * 2
-	jr CopyWildBytes
+	ld bc, wWaterMonsHi
+	jr CopyWildTable
 
 ; The period of the day changed (called by UpdateTime): load the grass rate and table
 ; of the new period. Maps with no grass are left alone, so what lives in wGrassRate
@@ -70,8 +73,8 @@ LoadGrassWildData:
 	jr .nextTable
 .gotTable
 	ld de, wGrassMons
-	ld b, NUM_WILDMONS * 2
-	call CopyWildBytes
+	ld bc, wGrassMonsHi
+	call CopyWildTable
 	pop hl
 	ld bc, 3 * NUM_WILDMONS * 2
 	add hl, bc
@@ -86,7 +89,7 @@ IF DEF(_DEBUG)
 	ret z
 ENDC
 	ld hl, WildDataPointers
-	ld a, [wCurMap]
+	ld a, [wCurMap] ; region: aware, region 1 returned above
 	ld c, a
 	ld b, 0
 	add hl, bc
@@ -96,13 +99,28 @@ ENDC
 	ld l, a
 	ret
 
-CopyWildBytes:
-; copy b bytes from the wild data at hl to de
-	call ReadWildByte
+CopyWildTable:
+; copy a table of NUM_WILDMONS rows from the wild data at hl: the rows (level, low byte) go to de and the high
+; bytes (bit 7 of each level byte) to bc. hl moves on to the end of the table.
+	ld a, NUM_WILDMONS
+.row
+	push af
+	call ReadWildByte ; level | high byte << 7
+	push af
+	and $7f
 	ld [de], a
 	inc de
-	dec b
-	jr nz, CopyWildBytes
+	pop af
+	rlca
+	and 1
+	ld [bc], a
+	inc bc
+	call ReadWildByte ; low byte of the species
+	ld [de], a
+	inc de
+	pop af
+	dec a
+	jr nz, .row
 	ret
 
 ReadWildByte:

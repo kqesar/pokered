@@ -61,7 +61,7 @@ def check(name, cond, detail=""):
 
 def compare_regions(gx, tag):
     for r, want in N.converted_regions(EXP["regions"], N.rom_base_stats(gx)):  # the Pokémon structs are version 4 after the load (Batch 7)
-        got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
+        got = S.region_bytes(gx, r)
         skip = set(r["skip"])
         if r["mode"] == "superset":
             bad = [i for i, (g, w) in enumerate(zip(got, want)) if g & w != w]
@@ -162,6 +162,8 @@ VOLATILE = {off(n) for n in ("wCurMapTileset", "wPlayerDirection", "wPlayTimeMin
                              "wPlayTimeSeconds", "wPlayTimeFrames")}
 VOLATILE |= set(range(off("wChannel5"), off("wChannel5") + 0x20))
 allowed = {off(n) for n in CLOCK} | VOLATILE | {off("wDayCareMonHappiness")}
+# Lot 11.1 (save v6): the PC items left Main Data (the 102 bytes of W1's range are zero) and wJohtoBadges is zeroed
+allowed |= {off("wGXV6Transient") + i for i in range(102)} | {off("wJohtoBadges")}
 changed = [i for i in range(main_len) if new_main[i] != old_main[i]]
 check("saved at CONTINUE: the main data differs only by the clock, the version and the running game",
       set(changed) <= allowed, [hex(c) for c in changed if c not in allowed])
@@ -216,7 +218,14 @@ gx.close()
 resaved_data = resaved.read_bytes()
 check("re-saved file: extension block empty with its checksum, bank 1 after it unchanged",
       not any(sram(resaved_data, 1, A("sGXExtPlay"), 256)) and resaved_data[0x2000 + A("sGXExtChecksum") - 0xA000] == 0xFF
-      and sram(resaved_data, 1, 0xB631, 0xC000 - 0xB631) == sram(OLD, 1, 0xB631, 0xC000 - 0xB631))
+      and sram(resaved_data, 1, A("sGXJohtoChecksum") + 1, 0xC000 - A("sGXJohtoChecksum") - 1)
+      == sram(OLD, 1, A("sGXJohtoChecksum") + 1, 0xC000 - A("sGXJohtoChecksum") - 1))
+# Lot 11.1: the 3 PC items of the old file went to the SRAM block (both copies and its checksum), byte for byte
+pc_blk = sram(resaved_data, 1, A("sGXPCItems"), 102)
+check("re-saved file: the PC items of the old file are in the SRAM block (both copies, checksum right)",
+      [(pc_blk[1 + 2 * k], pc_blk[2 + 2 * k]) for k in range(pc_blk[0])] == [(gx.const("SUPER_POTION"), 4), (gx.const("ESCAPE_ROPE"), 1), (gx.const("FULL_HEAL"), 7)]
+      and sram(resaved_data, 1, A("sGXPCItemsSaved"), 102) == pc_blk
+      and resaved_data[0x2000 + A("sGXPCItemsChecksum") - 0xA000] == (~sum(pc_blk)) & 0xFF, pc_blk[:8].hex())
 
 # ---------------------------------------------------------------- 3. reload
 gx = GX("b5_old_save_2", debug=False, sav=resaved, rtc=resaved_rtc)

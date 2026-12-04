@@ -1,20 +1,24 @@
 InternalClockTradeAnim:
 ; Do the trading animation with the player's gameboy on the left.
 ; In-game trades and internally clocked link cable trades use this.
-	ld a, [wTradedPlayerMonSpecies]
-	ld [wLeftGBMonSpecies], a
-	ld a, [wTradedEnemyMonSpecies]
-	ld [wRightGBMonSpecies], a
+	ld a, [wTradedPlayerMonSpecies] ; species-lo ok (the low bytes of the two gameboys; their high bytes come from the traded pair by wTradeAnimExternalClock)
+	ld [wLeftGBMonSpecies], a ; species-lo ok (idem)
+	ld a, [wTradedEnemyMonSpecies] ; species-lo ok (idem)
+	ld [wRightGBMonSpecies], a ; species-lo ok (idem)
+	xor a
+	ld [wTradeAnimExternalClock], a ; (the left gameboy's mon is the player's: GX 11.4 g)
 	ld de, InternalClockTradeFuncSequence
 	jr TradeAnimCommon
 
 ExternalClockTradeAnim:
 ; Do the trading animation with the player's gameboy on the right.
 ; Externally clocked link cable trades use this.
-	ld a, [wTradedEnemyMonSpecies]
-	ld [wLeftGBMonSpecies], a
-	ld a, [wTradedPlayerMonSpecies]
-	ld [wRightGBMonSpecies], a
+	ld a, [wTradedEnemyMonSpecies] ; species-lo ok (idem)
+	ld [wLeftGBMonSpecies], a ; species-lo ok (idem)
+	ld a, [wTradedPlayerMonSpecies] ; species-lo ok (idem)
+	ld [wRightGBMonSpecies], a ; species-lo ok (idem)
+	ld a, 1
+	ld [wTradeAnimExternalClock], a ; (the left gameboy's mon is the enemy's: GX 11.4 g)
 	ld de, ExternalClockTradeFuncSequence
 
 TradeAnimCommon:
@@ -185,15 +189,23 @@ LoadTradingGFXAndMonNames:
 	call EnableLCD
 	xor a
 	ldh [hAutoBGTransferEnabled], a
+	ld a, [wTradedPlayerMonSpeciesHi] ; GX 11.4 g: the species words
+	ld [wNamedObjectIndexHi], a
 	ld a, [wTradedPlayerMonSpecies]
 	ld [wNamedObjectIndex], a
+	ld a, [wTradedPlayerMonSpeciesHi] ; GX 11.4 f: the names of the trade text (the pictures, cries and colors are 11.4 g)
+	ld [wNamedObjectIndexHi], a
 	call GetMonName
 	ld hl, wNameBuffer
 	ld de, wStringBuffer
 	ld bc, NAME_LENGTH
 	call CopyData
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld [wNamedObjectIndexHi], a
 	ld a, [wTradedEnemyMonSpecies]
 	ld [wNamedObjectIndex], a
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld [wNamedObjectIndexHi], a
 	jp GetMonName
 
 Trade_LoadMonPartySpriteGfx:
@@ -217,6 +229,9 @@ Trade_SwapNames:
 
 Trade_Cleanup:
 	xor a
+	ld [wTradedPlayerMonSpeciesHi], a ; GX 11.4 g: the animation consumes the high bytes (TradeCenter_Trade sets them since 11.6, InGameTrade_DoTrade keeps them across the animation)
+	ld [wTradedEnemyMonSpeciesHi], a
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	call LoadGBPal
 	ld hl, wStatusFlags5
 	res BIT_NO_TEXT_DELAY, [hl]
@@ -243,6 +258,8 @@ Trade_ShowPlayerMon:
 	ld b, HIGH(vBGMap0)
 	call CopyScreenTileBufferToVRAM
 	call ClearScreen
+	ld a, [wTradedPlayerMonSpeciesHi]
+	ld [wCurPartySpeciesHi], a ; (Trade_LoadMonSprite's argument)
 	ld a, [wTradedPlayerMonSpecies]
 	call Trade_LoadMonSprite
 	ld a, $7e
@@ -261,6 +278,8 @@ Trade_ShowPlayerMon:
 	call Trade_ShowAnimation
 	ld a, TRADE_BALL_DROP_ANIM
 	call Trade_ShowAnimation ; clears mon pic
+	ld a, [wTradedPlayerMonSpeciesHi]
+	ld [wCurSpeciesHi], a ; (consumed by PlayCry)
 	ld a, [wTradedPlayerMonSpecies]
 	call PlayCry
 	xor a
@@ -369,12 +388,16 @@ Trade_ShowEnemyMon:
 	call Trade_CopyTileMapToVRAM
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld [wCurPartySpeciesHi], a
 	ld a, [wTradedEnemyMonSpecies]
 	call Trade_LoadMonSprite
 	ld a, TRADE_BALL_POOF_ANIM
 	call Trade_ShowAnimation
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wTradedEnemyMonSpecies]
 	call PlayCry
 	call Trade_Delay100
@@ -394,8 +417,11 @@ Trade_AnimLeftToRight:
 	ld [wBaseCoordX], a
 	ld a, $1c
 	ld [wBaseCoordY], a
-	ld a, [wLeftGBMonSpecies]
-	ld [wMonPartySpriteSpecies], a
+	ld a, [wTradeAnimExternalClock] ; GX 11.4 g: the left gameboy's mon is the player's (0) or the enemy's (1)
+	call Trade_SideSpeciesHi
+	ld [wCurSpeciesHi], a ; (consumed by the icon lookup)
+	ld a, [wLeftGBMonSpecies] ; species-lo ok (the high byte was set above)
+	ld [wMonPartySpriteSpecies], a ; species-lo ok (idem)
 	call Trade_WriteCircledMonOAM
 	call Trade_DrawLeftGameboy
 	call Trade_CopyTileMapToVRAM
@@ -426,8 +452,12 @@ Trade_AnimRightToLeft:
 	ld [wBaseCoordX], a
 	ld a, $44
 	ld [wBaseCoordY], a
-	ld a, [wRightGBMonSpecies]
-	ld [wMonPartySpriteSpecies], a
+	ld a, [wTradeAnimExternalClock] ; the right gameboy's mon is the enemy's when the left one's is the player's
+	xor 1
+	call Trade_SideSpeciesHi
+	ld [wCurSpeciesHi], a ; (consumed by the icon lookup)
+	ld a, [wRightGBMonSpecies] ; species-lo ok (idem)
+	ld [wMonPartySpriteSpecies], a ; species-lo ok (idem)
 	call Trade_WriteCircledMonOAM
 	call Trade_DrawRightGameboy
 	call Trade_CopyTileMapToVRAM
@@ -741,22 +771,34 @@ Trade_CircleOAMBlocks:
 	db ICON_TRADEBUBBLE << 2 + 1, OAM_PAL1 | OAM_XFLIP | OAM_YFLIP
 	db ICON_TRADEBUBBLE << 2 + 0, OAM_PAL1 | OAM_XFLIP | OAM_YFLIP
 
-; a = species
+; a = species, [wCurPartySpeciesHi] = its high byte (TradeCenter_Trade and in-game trades set it)
 Trade_LoadMonSprite:
 	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (wCurSpeciesHi below)
 	ld [wWholeScreenPaletteMonSpecies], a
+	ld a, [wCurPartySpeciesHi]
+	ld [wWholeScreenPaletteMonSpeciesHi], a ; (the palette command takes the species word from here, and consumes wCurSpeciesHi)
 	ld b, SET_PAL_POKEMON_WHOLE_SCREEN
 	ld c, 0
 	call RunPaletteCommand
 	ldh a, [hAutoBGTransferEnabled]
 	xor $1
 	ldh [hAutoBGTransferEnabled], a
-	call GetMonHeader
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a ; (consumed by GetMonHeader)
+	call GetMonHeader ; species-lo ok (wCurSpeciesHi is set just above)
 	hlcoord 7, 2
 	call LoadFlippedFrontSpriteByMonIndex
 	ld c, 10
 	jp DelayFrames
+
+; a = 0: the player's traded mon, else the enemy's -> a = the high byte of its species
+Trade_SideSpeciesHi:
+	and a
+	ld a, [wTradedPlayerMonSpeciesHi]
+	ret z
+	ld a, [wTradedEnemyMonSpeciesHi]
+	ret
 
 Trade_ShowClearedWindow:
 ; clears the window and covers the BG entirely with the window

@@ -24,6 +24,17 @@ def check(name, cond, detail=""):
 gx = GX("b44c_speed_change_mid_step", video=False)
 gx.boot_debug()
 gx.set_bit("wStatusFlags4", gx.const("BIT_NO_BATTLES"))
+# The Pallet Town girl wanders at random (Random is frame-timed, so where she is depends on how the boot was timed, and
+# 12.2 shifted her onto the row the test walks along). Every NPC is told to stay (movement byte $FF); once her step is
+# done, the girl is moved one row down if she stands on the player's row (map and screen coordinates together).
+GIRL = 2
+data1, data2 = gx.addr("wSpriteStateData1"), gx.addr("wSpriteStateData2")
+for sprite in range(2, 16):
+    gx.set_mem(data2 + sprite * 16 + 6, 0xFF)
+gx.tick(40)
+if gx.r8("wSpriteStateData2", GIRL * 16 + 4) - 4 == gx.pos()[1]:
+    gx.set_mem(data2 + GIRL * 16 + 4, gx.r8("wSpriteStateData2", GIRL * 16 + 4) + 1)
+    gx.set_mem(data1 + GIRL * 16 + 4, gx.r8("wSpriteStateData1", GIRL * 16 + 4) + 16)
 # row y 6 in front of the house: x 4-6 is free
 for fps, at, direction in ((30, 7, "left"), (60, 15, "right"), (60, 9, "left")):
     gx.w8("wOptions3", 1 if fps == 60 else 0)

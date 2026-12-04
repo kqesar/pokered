@@ -51,11 +51,11 @@ flowchart LR
 - **Palette tables** (battles, Pokémon, HP bars, menus, town map, title). `LoadSGBPalette` picks its table from the option. Only the first `NUM_CLASSIC_PALS` entries (`PAL_ROUTE`…`PAL_GAMEFREAK`) have classic variants, stored in [data/sgb/sgb_palettes_classic.asm](../data/sgb/sgb_palettes_classic.asm):
   - RED: the Super Game Boy palettes of Pokémon Red (pret/pokered).
   - YELLOW: `CGBBasePalettes` of Pokémon Yellow (pret/pokeyellow), i.e. its Game Boy Color colors.
-  - The pokered-gbc-only entries (per-Pokémon palettes, `PAL_EXP`) are shared by all styles.
+  - The pokered-gbc-only entries (`PAL_MON`, `PAL_EXP`, the trainers') are shared by all styles. Since 11.3 a species has no `PAL_*` in the GBC sprite style: its colours come from `MonColors` ([mon-colors.md](mon-colors.md)), the same in every palette style.
 - **Overworld.** In GBC style, tiles get their own palettes (`color/data/map_palette_*.asm`). In RED and YELLOW styles, `LoadClassicOverworldPalettes` copies the palette of the current town, route or dungeon into all 8 BG and all 8 OBJ palettes. The logic is the original `SetPal_Overworld`: a building takes the palette of `wLastMap`, Pokémon Tower is gray, caves use `PAL_CAVE`. Sprite palettes are then remapped to colors 0, 0, 1, 3. pokered-gbc keeps `OBP0` at `%11100100`, but Red and Yellow use `%11010000`, so their sprites never show color 2. The tile→palette map is left untouched, so switching back to GBC needs no other state.
 - The option applies as soon as the menu is closed from the start menu (`StartMenu_Option` reruns the default palette command).
 
-The option is independent from SPRITES POKéMON (choices ROUGE / JAUNE / GBC, as for the palette). The sprite style chooses the Pokémon pics and which `PAL_*` each species uses. The palette style chooses the colors behind those `PAL_*`.
+The option is independent from SPRITES POKéMON (choices ROUGE / JAUNE / GBC, as for the palette). The sprite style chooses the Pokémon pics and their colours: the species' own two colours (`MonColors`, GBC) or the classic `PAL_*` of the 151 (RED / YELLOW). The palette style chooses the colors behind the classic `PAL_*`.
 
 ## Pitfall: the stack lives in switchable WRAM
 

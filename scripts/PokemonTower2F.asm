@@ -148,8 +148,7 @@ PokemonTower2FRivalText:
 	ld hl, .DefeatedText
 	ld de, .VictoryText
 	call SaveEndBattleTextPointers
-	ld a, OPP_RIVAL2
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL2
 
 	; select which team to use during the encounter
 	ld a, [wRivalStarter]

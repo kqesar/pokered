@@ -15,9 +15,15 @@ _GivePokemon::
 	ld [wEnemyBattleStatus3], a
 	ld a, [wCurPartySpecies]
 	ld [wEnemyMonSpecies2], a
+	ld a, [wCurPartySpeciesHi]
+	ld [wEnemyMonSpecies2Hi], a ; GX 11.4: LoadEnemyMonData takes the species word of the battle (a gift is none: cleared again below)
 	callfar LoadEnemyMonData
+	xor a
+	ld [wEnemyMonSpecies2Hi], a
 	call SetPokedexOwnedFlag
 	callfar SendNewMonToBox
+	xor a
+	ld [wEnemyMonSpeciesHi], a ; (LoadEnemyMonData set it from wEnemyMonSpecies2Hi: 0 at rest outside a battle)
 	ld hl, wStringBuffer
 	ld a, [wCurrentBoxNum]
 	and BOX_NUM_MASK
@@ -52,18 +58,14 @@ _GivePokemon::
 	ret
 
 SetPokedexOwnedFlag:
-	ld a, [wCurPartySpecies]
-	push af
-	ld [wPokedexNum], a
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
+	call CurPartyToPokedexNum
+	predef IndexToPokedex ; the number, a word
 	ld hl, wPokedexOwned
 	ld b, FLAG_SET
-	predef FlagActionPredef
-	pop af
-	ld [wNamedObjectIndex], a
+	call DexFlagActionNum
+	xor a
+	ld [wPokedexNumHi], a ; (11.4 e: the number's high byte)
+	call CurPartyToNamedObject
 	call GetMonName
 	ld hl, GotMonText
 	jp PrintText

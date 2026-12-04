@@ -279,7 +279,7 @@ FightingDojoHitmonleePokeBallText:
 	call PrintText
 	jr .done
 .GetMon
-	ld a, HITMONLEE
+	ld a, HITMONLEE ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	call DisplayPokedex
 	ld hl, .Text
 	call PrintText
@@ -287,7 +287,7 @@ FightingDojoHitmonleePokeBallText:
 	ld a, [wCurrentMenuItem]
 	and a
 	jr nz, .done
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	ld b, a
 	ld c, 30
 	call GivePokemon
@@ -313,7 +313,7 @@ FightingDojoHitmonchanPokeBallText:
 	call PrintText
 	jr .done
 .GetMon
-	ld a, HITMONCHAN
+	ld a, HITMONCHAN ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	call DisplayPokedex
 	ld hl, .Text
 	call PrintText
@@ -321,7 +321,7 @@ FightingDojoHitmonchanPokeBallText:
 	ld a, [wCurrentMenuItem]
 	and a
 	jr nz, .done
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (a gift of a Kanto species: GivePokemon passes high byte 0 (GivePokemon16 is the word form))
 	ld b, a
 	ld c, 30
 	call GivePokemon

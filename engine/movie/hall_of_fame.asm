@@ -36,7 +36,7 @@ AnimateHallOfFame:
 	ld c, 0 ; BANK(Music_HallOfFame)
 	ld a, MUSIC_HALL_OF_FAME
 	call PlayMusic
-	ld hl, wPartySpecies
+	ld hl, wPartySpecies ; species-lo ok (the list of the party: GetPartyMonSpecies16 reads struct byte 26)
 	ld c, $ff
 .partyMonLoop
 	ld a, [hli]
@@ -47,9 +47,14 @@ AnimateHallOfFame:
 	jr z, .partyMonLoop
 	push hl
 	push bc
-	ld [wHoFMonSpecies], a
 	ld a, c
 	ld [wHoFPartyMonIndex], a
+	call GetPartyMonSpecies16 ; GX 11.4 f: the species word of the member (the list's low byte, struct byte 26)
+	ld a, e
+	ld [wHoFMonSpecies], a
+	ld a, d
+	ld [wHoFMonSpeciesHi], a
+	ld a, [wHoFPartyMonIndex]
 	ld hl, wPartyMon1Level
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
@@ -82,6 +87,7 @@ AnimateHallOfFame:
 	call SaveHallOfFameTeams
 	xor a
 	ld [wHoFMonSpecies], a
+	ld [wHoFMonSpeciesHi], a
 	inc a
 	ld [wHoFMonOrPlayer], a ; player
 	call HoFShowMonOrPlayer
@@ -102,11 +108,15 @@ HoFShowMonOrPlayer:
 	ldh [hSCY], a
 	ld a, $c0
 	ldh [hSCX], a
-	ld a, [wHoFMonSpecies]
-	ld [wCurPartySpecies], a
-	ld [wCurSpecies], a
+	ld a, [wHoFMonSpecies] ; species-lo ok (the high bytes are set below)
+	ld [wCurPartySpecies], a ; species-lo ok (idem)
+	ld [wCurSpecies], a ; species-lo ok (wCurSpeciesHi is set right before GetMonHeader)
 	ld [wBattleMonSpecies2], a
 	ld [wWholeScreenPaletteMonSpecies], a
+	ld a, [wHoFMonSpeciesHi] ; GX 11.4 f: the species word of the record (0 for the player)
+	ld [wCurPartySpeciesHi], a
+	ld [wBattleMonSpecies2Hi], a
+	ld [wWholeScreenPaletteMonSpeciesHi], a
 	ld a, [wHoFMonOrPlayer]
 	and a
 	jr z, .showMon
@@ -115,6 +125,8 @@ HoFShowMonOrPlayer:
 	jr .next1
 .showMon
 	hlcoord 12, 5
+	ld a, [wHoFMonSpeciesHi]
+	ld [wCurSpeciesHi], a ; (GetMonHeader consumes it)
 	call GetMonHeader
 	call LoadFrontSpriteByMonIndex
 	predef LoadMonBackPic
@@ -174,8 +186,12 @@ HoFDisplayMonInfo:
 	call PrintLevelCommon
 	ld a, [wHoFMonSpecies]
 	ld [wCurSpecies], a
+	ld a, [wHoFMonSpeciesHi] ; (PrintMonType's GetMonHeader and PlayCry each consume it)
+	ld [wCurSpeciesHi], a
 	hlcoord 3, 9
 	predef PrintMonType
+	ld a, [wHoFMonSpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wHoFMonSpecies]
 	jp PlayCry
 
@@ -285,7 +301,7 @@ HoFRecordMonInfo:
 	ld bc, HOF_MON
 	ld a, e
 	call AddNTimes
-	ld a, [wHoFMonSpecies]
+	ld a, [wHoFMonSpecies] ; species-lo ok (wHoFMonSpeciesHi is set above)
 	ld [hli], a
 	ld a, [wHoFMonLevel]
 	ld [hli], a
@@ -293,7 +309,11 @@ HoFRecordMonInfo:
 	ld d, h
 	ld hl, wNameBuffer
 	ld bc, NAME_LENGTH
-	jp CopyData
+	call CopyData
+	ASSERT HOF_MON_SPECIES_HI == 2 + NAME_LENGTH
+	ld a, [wHoFMonSpeciesHi] ; de is at the first spare byte now: the high byte of the species (GX 11.4 f; 0 in every older record)
+	ld [de], a
+	ret
 
 HoFFadeOutScreenAndMusic:
 	ld a, 10

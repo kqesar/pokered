@@ -58,7 +58,7 @@ AIEnemyTrainerChooseMoves:
 	jp hl         ; execute modification function
 .loopFindMinimumEntries ; all entries will be decremented sequentially until one of them is zero
 	ld hl, wBuffer  ; temp move selection array
-	ld de, wEnemyMonMoves  ; enemy moves
+	ld de, wEnemyMonMoves  ; enemy moves ; move-lo ok (the list is walked for its low bytes; ReadMove takes the high bit from the slot)
 	ld c, NUM_MOVES
 .loopDecrementEntries
 	ld a, [de]
@@ -80,7 +80,7 @@ AIEnemyTrainerChooseMoves:
 	cp NUM_MOVES + 1
 	jr nz, .loopUndoPartialIteration
 	ld hl, wBuffer  ; temp move selection array
-	ld de, wEnemyMonMoves  ; enemy moves
+	ld de, wEnemyMonMoves  ; enemy moves ; move-lo ok (the list is walked for its low bytes; ReadMove takes the high bit from the slot)
 	ld c, NUM_MOVES
 .filterMinimalEntries ; all minimal entries now have value 1. All other slots will be disabled (move set to 0)
 	ld a, [de]
@@ -104,7 +104,7 @@ AIEnemyTrainerChooseMoves:
 	ld hl, wBuffer    ; use created temporary array as move set
 	ret
 .useOriginalMoveSet
-	ld hl, wEnemyMonMoves    ; use original move set
+	ld hl, wEnemyMonMoves    ; use original move set ; move-lo ok (the same)
 	ret
 
 HardModeMoveChoices:
@@ -122,7 +122,7 @@ AIMoveChoiceModification1:
 	and a
 	ret z ; return if no status ailment on player's mon
 	ld hl, wBuffer - 1 ; temp move selection array (-1 byte offset)
-	ld de, wEnemyMonMoves ; enemy moves
+	ld de, wEnemyMonMoves ; enemy moves ; move-lo ok (the list is walked for its low bytes; ReadMove takes the high bit from the slot)
 	ld b, NUM_MOVES + 1
 .nextMove
 	dec b
@@ -167,7 +167,7 @@ AIMoveChoiceModification2:
 	cp $1
 	ret nz
 	ld hl, wBuffer - 1 ; temp move selection array (-1 byte offset)
-	ld de, wEnemyMonMoves ; enemy moves
+	ld de, wEnemyMonMoves ; enemy moves ; move-lo ok (the list is walked for its low bytes; ReadMove takes the high bit from the slot)
 	ld b, NUM_MOVES + 1
 .nextMove
 	dec b
@@ -197,7 +197,7 @@ AIMoveChoiceModification2:
 ; unless there's no damaging move that deals at least neutral damage
 AIMoveChoiceModification3:
 	ld hl, wBuffer - 1 ; temp move selection array (-1 byte offset)
-	ld de, wEnemyMonMoves ; enemy moves
+	ld de, wEnemyMonMoves ; enemy moves ; move-lo ok (the list is walked for its low bytes; ReadMove takes the high bit from the slot)
 	ld b, NUM_MOVES + 1
 .nextMove
 	dec b
@@ -236,7 +236,7 @@ AIMoveChoiceModification3:
 	push bc
 	ld a, [wEnemyMoveType]
 	ld d, a
-	ld hl, wEnemyMonMoves  ; enemy moves
+	ld hl, wEnemyMonMoves  ; enemy moves ; move-lo ok (the same)
 	ld b, NUM_MOVES + 1
 	ld c, $0
 .loopMoves
@@ -275,7 +275,7 @@ AIMoveChoiceModification3:
 ; and encourages 4x super effective moves, see docs/trainer-ai.md
 AIMoveChoiceModification4:
 	ld hl, wBuffer - 1 ; temp move selection array (-1 byte offset)
-	ld de, wEnemyMonMoves ; enemy moves
+	ld de, wEnemyMonMoves ; enemy moves ; move-lo ok (the list is walked for its low bytes; ReadMove takes the high bit from the slot)
 	ld b, NUM_MOVES + 1
 .nextMove
 	dec b
@@ -486,15 +486,24 @@ AISmartMoveAdjustment:
 	jp .neutral
 
 ReadMove:
+; a = a move of wEnemyMonMoves, b = the loop counter of the caller (NUM_MOVES + 1 - slot, after its `dec b`): the slot gives
+; the high bit (GX 11.5)
 	push hl
 	push de
 	push bc
-	dec a
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	ld a, NUM_MOVES
+	sub b
+	ld c, a
+	ld hl, wEnemyMonMoves
+	ld a, [wEnemyMonMovesHi]
+	ld b, a
+	call GetMove9Bits
+	ld a, d
+	ld [wEnemyMoveNumHi], a
+	ld [wMoveArgHi], a
+	ld a, e
 	ld de, wEnemyMoveNum
-	call CopyData
+	call LoadMoveRow9
 	callfar HiddenPowerEnemyMove ; GX: Hidden Power takes the type of the DVs
 	pop bc
 	pop de
@@ -508,12 +517,6 @@ INCLUDE "data/trainers/pic_pointers_money.asm"
 INCLUDE "data/trainers/names.asm"
 
 INCLUDE "engine/battle/misc.asm"
-
-INCLUDE "engine/battle/read_trainer_party.asm"
-
-INCLUDE "data/trainers/special_moves.asm"
-
-INCLUDE "data/trainers/parties.asm"
 
 TrainerAI:
 	and a
@@ -967,7 +970,7 @@ AIPrintItemUse:
 AIPrintItemUse_:
 ; print "x used [wAIItem] on z!"
 	ld a, [wAIItem]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	call GetItemName
 	ld hl, AIBattleUseItemText
 	jp PrintText

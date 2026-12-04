@@ -159,6 +159,16 @@ def to_free_pallet():
     gx.w8("wJoyIgnore", 0)
 
 
+def approach(p):
+    """A cell next to the sprite standing at p that the player can walk to, and the way to face the sprite from it.
+    (The girl wanders before hold_npcs freezes her, and where she stands depends on the cycle count of the build:
+    the cell under her is not always one the player can reach.)"""
+    for dx, dy, d in ((0, 1, "up"), (0, -1, "down"), (-1, 0, "right"), (1, 0, "left")):
+        if gx.walk_to(p[0] + dx, p[1] + dy):
+            return p[0] + dx, p[1] + dy, d
+    raise AssertionError(f"no reachable cell next to {p}")
+
+
 def face_and_talk(tx, ty, d, until, label=None, max_frames=240):
     """Walk to (tx, ty), face `d`, press A: returns True when `until` is on screen."""
     assert gx.walk_to(tx, ty), f"cannot walk to {(tx, ty)}"
@@ -195,7 +205,7 @@ banks = {sym[n][0] for n in ("GXScriptRun", "NewBarkTownTeacherScript", "GXTestF
 check("layout: VM, scripts and far data are three banks", len(banks) == 3, sorted(f"${b:02x}" for b in banks))
 check("layout: the ported scripts are in bank $79, the far side in $7a", sym["NewBarkTownTeacherScript"][0] == 0x79
       and sym["GXTestFarText"][0] == 0x7A)
-check("layout: the commands table has one entry per opcode", C("NUM_GXS_COMMANDS") == 48, C("NUM_GXS_COMMANDS"))
+check("layout: the commands table has one entry per opcode (49 in 10.5c, more since 12.3)", C("NUM_GXS_COMMANDS") >= 49, C("NUM_GXS_COMMANDS"))
 check("layout: the VM is idle at boot", flags() == 0 and gx.r8("wGXScriptDepth") == 0)
 
 freeze_npcs()
@@ -479,14 +489,18 @@ run(asm().turnobject(GIRL, ("d", "LEFT")).opentext().turnobject(GIRL, ("d", "RIG
 check("turnobject: the facing turned inside an open box is the one that stays after closetext", facing(GIRL) == 3, facing(GIRL))
 
 # faceplayer: the NPC turns toward the player (the larger axis), from a talked-to object
+# (GXScriptBegin clears the talked-to sprite, so it is set when Begin returns; the girl first faces a direction that is
+# not the expected one, or a cell where she already faces the player would pass without the script doing anything)
 clear_state()
-gx.w8("wGXScriptTalked", GIRL)
-gx.w8("wGXScriptState", 0)
 gx_x, gx_y = gx.pos()
 gx_npc = sprite(GIRL)
 dx, dy = gx_x - gx_npc[0], gx_y - gx_npc[1]
 expected = (1 if dy < 0 else 0) if abs(dy) >= abs(dx) else (3 if dx > 0 else 2)
-run(asm().faceplayer())
+run(asm().turnobject(GIRL, ("d", ("DOWN", "UP", "LEFT", "RIGHT")[(expected + 1) % 4])))
+check("faceplayer: the girl starts facing another way", facing(GIRL) != expected, facing(GIRL))
+put(SCR, asm().faceplayer().out + bytes(32))
+gx.call("GXScriptBegin", regs={"A": 1, "HL": SCR}, on_return=lambda *a: gx.w8("wGXScriptTalked", GIRL))
+finish()
 check("faceplayer: the talked-to NPC turns toward the player", facing(GIRL) == expected,
       f"player {(gx_x, gx_y)} npc {gx_npc}: faces {facing(GIRL)}, expected {expected}")
 gx.w8("wGXScriptTalked", 0)
@@ -586,8 +600,8 @@ check("lock: the pause ends, the script is done, the player free", gx.event(EV[0
 to_free_pallet()
 hold_npcs()
 girl = sprite(GIRL)
-gx.walk_to(girl[0], girl[1] + 1)
-gx.press("up", hold=3, after=10)
+cx, cy, cd = approach(girl)
+gx.press(cd, hold=3, after=10)
 start(asm().pause(100).setevent(T.ev(gx, EV[0])).end())
 gx.tick(10)
 gx.pb.button_press("a")
@@ -598,7 +612,7 @@ check("lock: A facing the girl during a pause does not talk", not gx.on_screen("
       and active())
 finish()
 gx.set_event(EV[0], False)  # the pause script set the teacher's "talked to mom" event
-check("lock: after the pause the same A press talks again", face_and_talk(girl[0], girl[1] + 1, "up", "balèze") and finish_text())
+check("lock: after the pause the same A press talks again", face_and_talk(cx, cy, cd, "balèze") and finish_text())
 
 # a save in the middle of a script is impossible by construction: the START menu is locked (above), and the VM state is
 # not part of the save, so a game saved by other means has no script to resume
@@ -695,16 +709,17 @@ gx.set_event("EVENT_GXVM_2", False)
 gx_x, gx_y = sprite(GIRL)
 hold_npcs()
 girl = sprite(GIRL)
-ok_talk = face_and_talk(girl[0], girl[1] + 1, "up", "balèze", "talk_teacher_default")
+cx, cy, cd = approach(girl)
+ok_talk = face_and_talk(cx, cy, cd, "balèze", "talk_teacher_default")
 check("talk: the girl runs her script, no event: the gear text", ok_talk)
-check("talk: the girl faced the player (faceplayer)", facing(GIRL) == 0, facing(GIRL))
+check("talk: the girl faced the player (faceplayer)", facing(GIRL) == {"up": 0, "down": 1, "right": 2, "left": 3}[cd], facing(GIRL))
 check("talk: a script is active and the text box open while the text is on screen", active() and flags() & 2, hex(flags()))
 check("talk: the talked-to id is kept for the script", gx.r8("wGXScriptTalked") == GIRL, gx.r8("wGXScriptTalked"))
 check("talk: the text ends and the player is free", finish_text() and flags() == 0 and gx.r8("wJoyIgnore") == 0)
 
 for ev_name, expect in (("EVENT_GXVM_2", "adorable"), ("EVENT_GXVM_1", "pars déjà"), ("EVENT_GXVM_0", "Appelle ta maman")):
     gx.set_event(ev_name, True)
-    ok_talk = face_and_talk(girl[0], girl[1] + 1, "up", expect, "talk_teacher_" + ev_name[-1])
+    ok_talk = face_and_talk(cx, cy, cd, expect, "talk_teacher_" + ev_name[-1])
     check(f"talk: the girl with {ev_name} set says '{expect}' (the first true check of the chain wins)", ok_talk)
     check("talk: ... and the text ends", finish_text())
 gx.set_event("EVENT_GXVM_0", False)
@@ -845,8 +860,8 @@ if CRYSTAL.exists():
     check("converter: the ported New Bark Town and Elm's Lab scripts are fully convertible as they are",
           all(not miss[("NewBarkTown", n)] for n in ("NewBarkTownTeacherScript", "NewBarkTownFisherScript"))
           and not miss[("ElmsLab", "ElmsLabWalkUpToElmScript")], {k: v for k, v in miss.items() if k[0] in ("NewBarkTown",) and v})
-    check("converter: Route 29's tutorial is not (follow, loadwildmon, catchtutorial: the commands the port dropped)",
-          miss[("Route29", "Route29Tutorial1")] >= {"follow", "loadwildmon", "catchtutorial"}, miss[("Route29", "Route29Tutorial1")])
+    check("converter: Route 29's tutorial is not (follow and catchtutorial are still missing; loadwildmon came with 12.3)",
+          miss[("Route29", "Route29Tutorial1")] >= {"follow", "catchtutorial"}, miss[("Route29", "Route29Tutorial1")])
     total = len(crystal_scripts)
     pct = 100 * sum(1 for v in miss.values() if not v) / total
     check("converter: the share of the corpus that converts as it stands is reported (> 50 %)", pct > 50, f"{pct:.1f} %")

@@ -100,14 +100,12 @@ StartBattle:
 .foundFirstAliveMon
 	ld a, [wWhichPokemon]
 	ld [wPlayerMonNumber], a
-	inc a
-	ld hl, wPartySpecies - 1
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ld a, [hl] ; species
-	ld [wCurPartySpecies], a
+	call GetPartyMonSpecies16 ; GX 11.4: the species word of the lead (the list's entry and the struct's high byte)
+	call SetCurPartySpecies
+	ld a, e
 	ld [wBattleMonSpecies2], a
+	ld a, d
+	ld [wBattleMonSpecies2Hi], a
 	call LoadScreenTilesFromBuffer1
 	hlcoord 1, 5
 	ld a, $9
@@ -203,6 +201,8 @@ MainInBattleLoop:
 ; enemy is using a multi-turn attack like wrap, so player is trapped and cannot execute a move
 	ld a, CANNOT_MOVE
 	ld [wPlayerSelectedMove], a
+	xor a
+	ld [wPlayerSelectedMoveHi], a
 	jr .selectEnemyMove
 .selectPlayerMove
 	ld a, [wActionResultOrTookBattleTurn]
@@ -213,12 +213,12 @@ MainInBattleLoop:
 	ld [wAnimationID], a
 	xor a
 	ld [wMenuItemToSwap], a
-	call MoveSelectionMenu
+	callfar MoveSelectionMenu ; B11.1: engine/battle/move_menu.asm (flags only: a is not read)
 	push af
 	call LoadScreenTilesFromBuffer1
 	call DrawHUDsAndHPBars
 	pop af
-	jr nz, MainInBattleLoop ; if the player didn't select a move, jump
+	jp nz, MainInBattleLoop ; if the player didn't select a move, jump
 .selectEnemyMove
 	call SelectEnemyMove
 	ld a, [wLinkState]
@@ -239,7 +239,7 @@ MainInBattleLoop:
 	bit USING_TRAPPING_MOVE, a ; check if using multi-turn move like Wrap
 	jr z, .specialMoveNotUsed
 	ld a, [wPlayerMoveListIndex]
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (METRONOME is a Kanto id: a move of 256 and above never takes this path)
 	ld c, a
 	ld b, 0
 	add hl, bc
@@ -248,6 +248,8 @@ MainInBattleLoop:
 	             ; when combined with multi-turn moves
 	jr nz, .specialMoveNotUsed
 	ld [wPlayerSelectedMove], a
+	xor a ; (METRONOME is a Kanto move: the high bit is 0)
+	ld [wPlayerSelectedMoveHi], a
 .specialMoveNotUsed
 	callfar SwitchEnemyMon
 .noLinkBattle
@@ -255,7 +257,7 @@ MainInBattleLoop:
 	ld a, [wPlayerSelectedMove]
 	cp QUICK_ATTACK
 	jr nz, .playerDidNotUseQuickAttack
-	ld a, [wEnemySelectedMove]
+	ld a, [wEnemySelectedMove] ; move-lo ok (QUICK_ATTACK is above the low bytes of the new moves)
 	cp QUICK_ATTACK
 	jr z, .compareSpeed  ; if both used Quick Attack
 	jp .playerMovesFirst ; if player used Quick Attack and enemy didn't
@@ -263,15 +265,15 @@ MainInBattleLoop:
 	ld a, [wEnemySelectedMove]
 	cp QUICK_ATTACK
 	jr z, .enemyMovesFirst ; if enemy used Quick Attack and player didn't
-	ld a, [wPlayerSelectedMove]
+	ld_move_for_cp wPlayerSelectedMove, wPlayerSelectedMoveHi
 	cp COUNTER
 	jr nz, .playerDidNotUseCounter
-	ld a, [wEnemySelectedMove]
+	ld_move_for_cp wEnemySelectedMove, wEnemySelectedMoveHi
 	cp COUNTER
 	jr z, .compareSpeed ; if both used Counter
 	jr .enemyMovesFirst ; if player used Counter and enemy didn't
 .playerDidNotUseCounter
-	ld a, [wEnemySelectedMove]
+	ld_move_for_cp wEnemySelectedMove, wEnemySelectedMoveHi
 	cp COUNTER
 	jr z, .playerMovesFirst ; if enemy used Counter and player didn't
 .compareSpeed
@@ -667,10 +669,13 @@ FaintEnemyPokemon:
 	ld [hl], a
 	ld [wEnemyDisabledMove], a
 	ld [wEnemyDisabledMoveNumber], a
+	ld [wEnemyDisabledMoveHi], a
 	ld [wEnemyMonMinimized], a
 	ld hl, wPlayerUsedMove
 	ld [hli], a
 	ld [hl], a
+	ld [wPlayerUsedMoveHi], a ; (a = 0) GX 11.5
+	ld [wEnemyUsedMoveHi], a
 	hlcoord 12, 5
 	decoord 12, 6
 	call SlideDownFaintedMonPic
@@ -792,7 +797,11 @@ EnemyMonFaintedText:
 GiveCatchExperience::
 	ld a, [wCurPartySpecies]
 	push af
+	ld a, [wCurPartySpeciesHi]
+	push af
 	ld a, [wPokedexNum]
+	push af
+	ld a, [wPokedexNumHi]
 	push af
 	ld a, [wCurEnemyLevel]
 	push af
@@ -808,7 +817,11 @@ GiveCatchExperience::
 	pop af
 	ld [wCurEnemyLevel], a
 	pop af
+	ld [wPokedexNumHi], a ; (GX 11.4 c: the level-up code leaves it 0)
+	pop af
 	ld [wPokedexNum], a
+	pop af
+	ld [wCurPartySpeciesHi], a
 	pop af
 	ld [wCurPartySpecies], a
 	ret
@@ -859,6 +872,7 @@ ReplaceFaintedEnemyMon:
 	call EnemySendOut
 	xor a
 	ld [wEnemyMoveNum], a
+	ld [wEnemyMoveNumHi], a
 	ld [wActionResultOrTookBattleTurn], a
 	ld [wAILayer2Encouragement], a
 	inc a ; reset Z flag
@@ -995,8 +1009,7 @@ RemoveFaintedPlayerMon:
 	and a ; was this called by HandleEnemyMonFainted?
 	ret z ; if so, return
 
-	ld a, [wBattleMonSpecies]
-	call PlayCry
+	call PlayBattleMonCry ; GX 11.4 c: the species word
 	ld hl, PlayerMonFaintedText
 	jp PrintText
 
@@ -1090,8 +1103,8 @@ HandlePlayerBlackOut:
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr z, .notRival1Battle
-	ld a, [wCurOpponent]
-	cp OPP_RIVAL1
+	ld a, [wTrainerClass] ; (0 in a wild battle)
+	cp RIVAL1
 	jr nz, .notRival1Battle
 	hlcoord 0, 0  ; rival 1 battle
 	lb bc, 8, 21
@@ -1101,7 +1114,7 @@ HandlePlayerBlackOut:
 	call DelayFrames
 	ld hl, Rival1WinText
 	call PrintText
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (OAKS_LAB)
 	cp OAKS_LAB
 	ret z            ; starter battle in oak's lab: don't black out
 .notRival1Battle
@@ -1256,10 +1269,13 @@ EnemySendOutFirstMon:
 	ld [hl], a
 	ld [wEnemyDisabledMove], a
 	ld [wEnemyDisabledMoveNumber], a
+	ld [wEnemyDisabledMoveHi], a
 	ld [wEnemyMonMinimized], a
 	ld hl, wPlayerUsedMove
 	ld [hli], a
 	ld [hl], a
+	ld [wPlayerUsedMoveHi], a ; (a = 0) GX 11.5
+	ld [wEnemyUsedMoveHi], a
 	dec a
 	ld [wAICount], a
 	ld hl, wPlayerBattleStatus1
@@ -1307,14 +1323,12 @@ EnemySendOutFirstMon:
 	ld a, [hl]
 	ld [wCurEnemyLevel], a
 	ld a, [wWhichPokemon]
-	inc a
-	ld hl, wEnemyPartyCount
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ld a, [hl]
+	call GetEnemyMonSpecies16 ; GX 11.4: the species word of the next enemy mon
+	call SetCurPartySpecies
+	ld a, e
 	ld [wEnemyMonSpecies2], a
-	ld [wCurPartySpecies], a
+	ld a, d
+	ld [wEnemyMonSpecies2Hi], a
 	call LoadEnemyMonData
 	ld hl, wEnemyMonHP
 	ld a, [hli]
@@ -1382,6 +1396,9 @@ EnemySendOutFirstMon:
 	call GBPalNormal
 	ld hl, TrainerSentOutText
 	call PrintText
+	ld a, [wEnemyMonSpecies2Hi] ; (GX 11.4: the species word)
+	ld [wCurPartySpeciesHi], a
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies2]
 	ld [wCurPartySpecies], a
 	ld [wCurSpecies], a
@@ -1392,8 +1409,7 @@ EnemySendOutFirstMon:
 	ldh [hStartTileID], a
 	hlcoord 15, 6
 	predef AnimateSendingOutMon
-	ld a, [wEnemyMonSpecies2]
-	call PlayCry
+	call PlayEnemyMon2Cry ; GX 11.4 c: the species word
 	ld d, 1 ; enemy
 	callfar ShinySparkle ; GX
 	call DrawEnemyHUDAndHPBar
@@ -1597,6 +1613,11 @@ LoadBattleMonFromParty:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	ld hl, wPartyMon1Species
 	call AddNTimes
+	call GetStructSpecies16 ; GX 11.4 c: the species word of the mon sent out (keeps hl)
+	ld a, d
+	ld [wBattleMonSpeciesHi], a
+	call StructMoveHiBits ; GX 11.5: the high bits of the four moves (struct byte 25)
+	ld [wBattleMonMovesHi], a
 	ld de, wBattleMonSpecies
 	ld bc, wBattleMonDVs - wBattleMonSpecies
 	call CopyData
@@ -1611,8 +1632,7 @@ LoadBattleMonFromParty:
 	ld de, wBattleMonLevel
 	ld bc, wBattleMonPP - wBattleMonLevel
 	call CopyData
-	ld a, [wBattleMonSpecies2]
-	ld [wCurSpecies], a
+	call BattleMon2ToCurSpecies ; GX 11.4 c
 	call GetMonHeader
 	ld hl, wPartyMonNicks
 	ld a, [wPlayerMonNumber]
@@ -1644,6 +1664,11 @@ LoadEnemyMonFromParty:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	ld hl, wEnemyMons
 	call AddNTimes
+	call GetStructSpecies16 ; GX 11.4 c: the species word (0 in the high byte for a cable partner)
+	ld a, d
+	ld [wEnemyMonSpeciesHi], a
+	call StructMoveHiBits ; GX 11.5: the high bits of the four moves (struct byte 25)
+	ld [wEnemyMonMovesHi], a
 	ld de, wEnemyMonSpecies
 	ld bc, wEnemyMonDVs - wEnemyMonSpecies
 	call CopyData
@@ -1658,8 +1683,7 @@ LoadEnemyMonFromParty:
 	ld de, wEnemyMonLevel
 	ld bc, wEnemyMonPP - wEnemyMonLevel
 	call CopyData
-	ld a, [wEnemyMonSpecies]
-	ld [wCurSpecies], a
+	call EnemyMonToCurSpecies ; GX 11.4 c
 	call GetMonHeader
 	ld hl, wEnemyMonNicks
 	ld a, [wWhichPokemon]
@@ -1712,9 +1736,12 @@ SendOutMon:
 	ld [wBoostExpByExpAll], a
 	ld [wDamageMultipliers], a
 	ld [wPlayerMoveNum], a
+	ld [wPlayerMoveNumHi], a
 	ld hl, wPlayerUsedMove
 	ld [hli], a
 	ld [hl], a
+	ld [wPlayerUsedMoveHi], a ; (a = 0) GX 11.5
+	ld [wEnemyUsedMoveHi], a
 	ld hl, wPlayerStatsToDouble
 	ld [hli], a
 	ld [hli], a
@@ -1723,6 +1750,7 @@ SendOutMon:
 	ld [hl], a
 	ld [wPlayerDisabledMove], a
 	ld [wPlayerDisabledMoveNumber], a
+	ld [wPlayerDisabledMoveHi], a
 	ld [wPlayerMonMinimized], a
 	ld b, SET_PAL_BATTLE
 	call RunPaletteCommand
@@ -1736,8 +1764,7 @@ SendOutMon:
 	call PlayMoveAnimation
 	hlcoord 4, 11
 	predef AnimateSendingOutMon
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayBattleMonCry ; GX 11.4 c: the species word (it is wCurPartySpecies: the mon just sent out)
 	ld d, 0 ; player
 	callfar ShinySparkle ; GX
 	gxhook HOOK_ABILITY_ENTRY_PLAYER ; GX: the player's entry ability, and the enemy's at the battle start
@@ -1809,9 +1836,9 @@ ELSE
 	call CenterMonName
 	call PlaceString
 ENDC
-	ld hl, wBattleMonSpecies
+	ld hl, wBattleMonSpecies ; species-lo ok (the struct copy stops at the DVs: the word is wBattleMonSpeciesHi, read below)
 	ld de, wLoadedMon
-	ld bc, wBattleMonDVs - wBattleMonSpecies
+	ld bc, wBattleMonDVs - wBattleMonSpecies ; species-lo ok (the struct copy stops at the DVs: the word is wBattleMonSpeciesHi, read below)
 	call CopyData
 	ld hl, wBattleMonLevel
 	ld de, wLoadedMonLevel
@@ -1825,8 +1852,10 @@ ENDC
 	jr nz, .doNotPrintLevel
 	call PrintLevel
 .doNotPrintLevel
-	ld a, [wLoadedMonSpecies]
+	ld a, [wLoadedMonSpecies] ; species-lo ok (its high byte is wBattleMonSpeciesHi, below)
 	ld [wCurPartySpecies], a
+	ld a, [wBattleMonSpeciesHi] ; (GX 11.4: the species word)
+	ld [wCurPartySpeciesHi], a
 	hlcoord 10, 9
 	predef DrawHP
 	ld a, $1
@@ -2203,10 +2232,7 @@ BagWasSelected:
 	ld [wListPointer + 1], a
 	jr DisplayBagMenu
 
-OldManItemList:
-	db 1 ; # items
-	db POKE_BALL, 50
-	db -1 ; end
+; OldManItemList: the Old Man's bag list is in ROM0 (home/list_menu.asm)
 
 DisplayPlayerBag:
 	; get the pointer to player's bag when in a normal battle
@@ -2234,7 +2260,7 @@ DisplayBagMenu:
 UseBagItem:
 	; either use an item from the bag or use a safari zone item
 	ld a, [wCurItem]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	call GetItemName
 	call CopyToStringBuffer
 	xor a
@@ -2262,7 +2288,7 @@ UseBagItem:
 	res USING_TRAPPING_MOVE, [hl] ; not using multi-turn move any more
 
 .checkIfMonCaptured
-	ld a, [wCapturedMonSpecies]
+	ld a, [wCapturedMonSpecies] ; species-lo ok (nonzero = captured: no species has a low byte of 0)
 	and a ; was the enemy mon captured with a ball?
 	jr nz, .returnAfterCapturingMon
 
@@ -2283,6 +2309,7 @@ UseBagItem:
 	call GBPalNormal
 	xor a
 	ld [wCapturedMonSpecies], a
+	ld [wCapturedMonSpeciesHi], a ; GX 11.4 c
 	ld a, $2
 	ld [wBattleResult], a
 	scf ; set carry
@@ -2375,6 +2402,9 @@ PartyMenuOrRockOrRun:
 	ld hl, AnimationMinimizeMon
 	jr nz, .doEnemyMonAnimation
 ; enemy mon is not minimized
+	ld a, [wEnemyMonSpeciesHi] ; (GX 11.4: the species word)
+	ld [wCurPartySpeciesHi], a
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld [wCurPartySpecies], a
 	ld [wCurSpecies], a
@@ -2455,524 +2485,11 @@ BattleMenu_RunWasSelected:
 	ret nz ; return if the player couldn't escape
 	jp DisplayBattleMenu
 
-MoveSelectionMenu:
-	ld a, [wMoveMenuType]
-	dec a
-	jr z, .mimicmenu
-	dec a
-	jr z, .relearnmenu
-	jr .regularmenu
-
-.loadmoves
-	ld de, wMoves
-	ld bc, NUM_MOVES
-	call CopyData
-	callfar FormatMovesString
-	ret
-
-.writemoves
-	ld de, wMovesString
-	ldh a, [hUILayoutFlags]
-	set BIT_SINGLE_SPACED_LINES, a
-	ldh [hUILayoutFlags], a
-	call PlaceString
-	ldh a, [hUILayoutFlags]
-	res BIT_SINGLE_SPACED_LINES, a
-	ldh [hUILayoutFlags], a
-	ret
-
-.regularmenu
-	call AnyMoveToSelect
-	ret z
-	ld hl, wBattleMonMoves
-	call .loadmoves
-	; GX (B8.2): the box starts one column to the left (3, not 4) so that a 13-letter move
-	; name (columns 5-17) clears the effectiveness mark of column 18
-	hlcoord 3, 12
-	ld b, 4
-	ld c, 15
-	di ; out of pure coincidence, it is possible for vblank to occur between the di and ei
-	   ; so it is necessary to put the di ei block to not cause tearing
-	call TextBoxBorder
-	hlcoord 3, 12
-	ld [hl], '─'
-	hlcoord 10, 12
-	ld [hl], '┘'
-	ei
-	hlcoord 5, 13
-	call .writemoves
-	call PrintMoveEffectivenessMarks
-	ld b, $4
-	ld a, $c
-	jr .menuset
-.mimicmenu
-	ld hl, wEnemyMonMoves
-	call .loadmoves
-	hlcoord 0, 7
-	ld b, 4
-	ld c, 14
-	call TextBoxBorder
-	hlcoord 2, 8
-	call .writemoves
-	ld b, $1
-	ld a, $7
-	jr .menuset
-.relearnmenu
-	ld a, [wWhichPokemon]
-	ld hl, wPartyMon1Moves
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
-	call .loadmoves
-	hlcoord 4, 7
-	ld b, 4
-	ld c, 14
-	call TextBoxBorder
-	hlcoord 6, 8
-	call .writemoves
-	ld b, $5
-	ld a, $7
-.menuset
-	ld hl, wTopMenuItemY
-	ld [hli], a ; wTopMenuItemY
-	ld a, b
-	ld [hli], a ; wTopMenuItemX
-	ld a, [wMoveMenuType]
-	cp $1
-	jr z, .selectedmoveknown
-	ld a, $1
-	jr nc, .selectedmoveknown
-	ld a, [wPlayerMoveListIndex]
-	inc a
-.selectedmoveknown
-	ld [hli], a ; wCurrentMenuItem
-	inc hl ; wTileBehindCursor untouched
-	ld a, [wNumMovesMinusOne]
-	inc a
-	inc a
-	ld [hli], a ; wMaxMenuItem
-	ld a, [wMoveMenuType]
-	dec a
-	ld b, PAD_UP | PAD_DOWN | PAD_A
-	jr z, .matchedkeyspicked
-	dec a
-	ld b, PAD_UP | PAD_DOWN | PAD_A | PAD_B
-	jr z, .matchedkeyspicked
-	ld a, [wLinkState]
-	cp LINK_STATE_BATTLING
-	jr z, .matchedkeyspicked
-	; Disable left, right, and START buttons in regular battles.
-	ld a, [wStatusFlags7]
-	bit BIT_TEST_BATTLE, a
-	ld b, ~(PAD_LEFT | PAD_RIGHT) ; GX: START = Mega Evolution
-	jr z, .matchedkeyspicked
-	ld b, PAD_CTRL_PAD | PAD_BUTTONS
-.matchedkeyspicked
-	ld a, b
-	ld [hli], a ; wMenuWatchedKeys
-	ld a, [wMoveMenuType]
-	cp $1
-	jr z, .movelistindex1
-	ld a, [wPlayerMoveListIndex]
-	inc a
-.movelistindex1
-	ld [hl], a
-; fallthrough
-
-SelectMenuItem:
-	ld a, [wMoveMenuType]
-	and a
-	jr z, .battleselect
-	dec a
-	jr nz, .select
-	hlcoord 1, 14
-	ld de, WhichTechniqueString
-	call PlaceString
-	jr .select
-.battleselect
-	; Hide move swap cursor in TestBattle.
-	ld a, [wStatusFlags7]
-	bit BIT_TEST_BATTLE, a
-	; This causes PrintMenuItem to not run in TestBattle.
-	; MoveSelectionMenu still draws part of its window, an issue
-	; which did not seem to exist in the Japanese versions.
-	jr nz, .select
-	call PrintMenuItem
-	ld a, [wMenuItemToSwap]
-	and a
-	jr z, .select
-	hlcoord 4, 13
-	dec a
-	ld bc, SCREEN_WIDTH
-	call AddNTimes
-	ld [hl], '▷'
-.select
-	ld hl, hUILayoutFlags
-	set BIT_DOUBLE_SPACED_MENU, [hl]
-	call HandleMenuInput
-	ld hl, hUILayoutFlags
-	res BIT_DOUBLE_SPACED_MENU, [hl]
-	bit B_PAD_UP, a
-	jp nz, SelectMenuItem_CursorUp
-	bit B_PAD_DOWN, a
-	jp nz, SelectMenuItem_CursorDown
-	bit B_PAD_SELECT, a
-	jp nz, SwapMovesInMenu
-	bit B_PAD_START, a ; GX: Mega Evolution on / off
-	jr nz, .megaToggle
-	bit B_PAD_B, a
-	push af
-	xor a
-	ld [wMenuItemToSwap], a
-	ld a, [wCurrentMenuItem]
-	dec a
-	ld [wCurrentMenuItem], a
-	ld b, a
-	ld a, [wMoveMenuType]
-	dec a ; if not mimic
-	jr nz, .notB
-	pop af
-	ret
-.notB
-	dec a
-	ld a, b
-	ld [wPlayerMoveListIndex], a
-	jr nz, .moveselected
-	pop af
-	ret
-.moveselected
-	pop af
-	ret nz
-	ld hl, wBattleMonPP
-	ld a, [wCurrentMenuItem]
-	ld c, a
-	ld b, $0
-	add hl, bc
-	ld a, [hl]
-	and PP_MASK
-	jr z, .noPP
-	ld a, [wPlayerDisabledMove]
-	swap a
-	and $f
-	dec a
-	cp c
-	jr z, .disabled
-	ld a, [wPlayerBattleStatus3]
-	bit TRANSFORMED, a
-	jr nz, .transformedMoveSelected
-.transformedMoveSelected ; pointless
-	; Allow moves copied by Transform to be used.
-	ld a, [wCurrentMenuItem]
-	ld hl, wBattleMonMoves
-	ld c, a
-	ld b, $0
-	add hl, bc
-	ld a, [hl]
-	ld [wPlayerSelectedMove], a
-	xor a
-	ret
-.megaToggle
-	callfar CyclePlayerMegaChoice
-	jp SelectMenuItem
-.disabled
-	ld hl, MoveDisabledText
-	jr .print
-.noPP
-	ld hl, MoveNoPPText
-.print
-	call PrintText
-	call LoadScreenTilesFromBuffer1
-	jp MoveSelectionMenu
-
-MoveNoPPText:
-	text_far _MoveNoPPText
-	text_end
-
-MoveDisabledText:
-	text_far _MoveDisabledText
-	text_end
-
-WhichTechniqueString:
-	db "Quelle technique?"
-	next "                 @"
-
-SelectMenuItem_CursorUp:
-	ld a, [wCurrentMenuItem]
-	and a
-	jp nz, SelectMenuItem
-	call EraseMenuCursor
-	ld a, [wNumMovesMinusOne]
-	inc a
-	ld [wCurrentMenuItem], a
-	jp SelectMenuItem
-
-SelectMenuItem_CursorDown:
-	ld a, [wCurrentMenuItem]
-	ld b, a
-	ld a, [wNumMovesMinusOne]
-	inc a
-	inc a
-	cp b
-	jp nz, SelectMenuItem
-	call EraseMenuCursor
-	ld a, $1
-	ld [wCurrentMenuItem], a
-	jp SelectMenuItem
-
-AnyMoveToSelect:
-; return z and Struggle as the selected move if all moves have 0 PP and/or are disabled
-	ld a, STRUGGLE
-	ld [wPlayerSelectedMove], a
-	ld a, [wPlayerDisabledMove]
-	and a
-	ld hl, wBattleMonPP
-	jr nz, .handleDisabledMove
-	ld a, [hli]
-	or [hl]
-	inc hl
-	or [hl]
-	inc hl
-	or [hl]
-	and PP_MASK
-	ret nz
-	jr .noMovesLeft
-.handleDisabledMove
-	swap a
-	and $f ; get disabled move
-	ld b, a
-	ld d, NUM_MOVES + 1
-	xor a
-.handleDisabledMovePPLoop
-	dec d
-	jr z, .allMovesChecked
-	ld c, [hl] ; get move PP
-	inc hl
-	dec b ; is this the disabled move?
-	jr z, .handleDisabledMovePPLoop ; if so, ignore its PP value
-	or c
-	jr .handleDisabledMovePPLoop
-.allMovesChecked
-	and a ; any PP left?
-	ret nz ; return if a move has PP left
-.noMovesLeft
-	ld hl, NoMovesLeftText
-	call PrintText
-	ld c, 60
-	call DelayFrames
-	xor a
-	ret
-
-NoMovesLeftText:
-	text_far _NoMovesLeftText
-	text_end
-
-SwapMovesInMenu:
-	ld a, [wMenuItemToSwap]
-	and a
-	jr z, .noMenuItemSelected
-	ld hl, wBattleMonMoves
-	call .swapBytes ; swap moves
-	ld hl, wBattleMonPP
-	call .swapBytes ; swap move PP
-; update the index of the disabled move if necessary
-	ld hl, wPlayerDisabledMove
-	ld a, [hl]
-	swap a
-	and $f
-	ld b, a
-	ld a, [wCurrentMenuItem]
-	cp b
-	jr nz, .next
-	ld a, [hl]
-	and $f
-	ld b, a
-	ld a, [wMenuItemToSwap]
-	swap a
-	add b
-	ld [hl], a
-	jr .swapMovesInPartyMon
-.next
-	ld a, [wMenuItemToSwap]
-	cp b
-	jr nz, .swapMovesInPartyMon
-	ld a, [hl]
-	and $f
-	ld b, a
-	ld a, [wCurrentMenuItem]
-	swap a
-	add b
-	ld [hl], a
-.swapMovesInPartyMon
-	ld hl, wPartyMon1Moves
-	ld a, [wPlayerMonNumber]
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
-	push hl
-	call .swapBytes ; swap moves
-	pop hl
-	ld bc, MON_PP - MON_MOVES
-	add hl, bc
-	call .swapBytes ; swap move PP
-	xor a
-	ld [wMenuItemToSwap], a ; deselect the item
-	jp MoveSelectionMenu
-.swapBytes
-	push hl
-	ld a, [wMenuItemToSwap]
-	dec a
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ld d, h
-	ld e, l
-	pop hl
-	ld a, [wCurrentMenuItem]
-	dec a
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ld a, [de]
-	ld b, [hl]
-	ld [hl], a
-	ld a, b
-	ld [de], a
-	ret
-.noMenuItemSelected
-	ld a, [wCurrentMenuItem]
-	ld [wMenuItemToSwap], a ; select the current menu item for swapping
-	jp MoveSelectionMenu
-
-PrintMenuItem:
-	xor a
-	ldh [hAutoBGTransferEnabled], a
-	hlcoord 0, 8
-	ld b, 3
-	ld c, 9
-	call TextBoxBorder
-	ld a, [wPlayerDisabledMove]
-	and a
-	jr z, .notDisabled
-	swap a
-	and $f
-	ld b, a
-	ld a, [wCurrentMenuItem]
-	cp b
-	jr nz, .notDisabled
-	hlcoord 1, 10
-	ld de, DisabledText
-	call PlaceString
-	jp .moveDisabled
-.notDisabled
-	ld hl, wCurrentMenuItem
-	dec [hl]
-	xor a
-	ldh [hWhoseTurn], a
-	ld hl, wBattleMonMoves
-	ld a, [wCurrentMenuItem]
-	ld c, a
-	ld b, $0 ; which item in the menu is the cursor pointing to? (0-3)
-	add hl, bc ; point to the item (move) in memory
-	ld a, [hl]
-	ld [wPlayerSelectedMove], a ; update wPlayerSelectedMove even if the move
-	                            ; isn't actually selected (just pointed to by the cursor)
-	ld a, [wPlayerMonNumber]
-	ld [wWhichPokemon], a
-	ld a, BATTLE_MON_DATA
-	ld [wMonDataLocation], a
-	callfar GetMaxPP
-	ld hl, wCurrentMenuItem
-	ld c, [hl]
-	inc [hl]
-	ld b, $0
-	ld hl, wBattleMonPP
-	add hl, bc
-	ld a, [hl]
-	and PP_MASK
-	ld [wBattleMenuCurrentPP], a
-; print TYPE/<type> and <curPP>/<maxPP>
-	hlcoord 1, 9
-	;ld de, TypeText
-	;call PlaceString
-	hlcoord 1, 11
-	ld de, PPText
-    call PlaceString
-	hlcoord 7, 11
-	ld [hl], '/'
-
-	hlcoord 9, 10
-	ld de, PercentText
-	call PlaceString
-
-	hlcoord 5, 11
-	ld de, wBattleMenuCurrentPP
-	lb bc, 1, 2
-	call PrintNumber
-
-	hlcoord 8, 11
-	ld de, wMaxPP
-	lb bc, 1, 2
-	call PrintNumber
-
-	call GetCurrentMove
-
-	hlcoord 1, 9
-	predef PrintMoveType
-
-	hlcoord 1, 10
-	call PrintMoveCategory ; GX: P / S / - before the power
-
-	hlcoord 2, 10
-	call PrintMovePower
-
-	hlcoord 6, 10
-	call PrintMoveAccuracy
-.moveDisabled
-	ld a, $1
-	ldh [hAutoBGTransferEnabled], a
-	jp Delay3
-
-DisabledText:
-	db "NON DISP.@"
-
-TypeText:
-	db "TYPE@"
-
-PPText:
-	db "PP:@"
-
-PercentText:
-	db "%@"
-
-; GX: category of the move under the cursor, with the current battle rules
-; (by type with GEN 1, by move with MODERN): P physical, S special, - status.
-; Night Shade and Bide have no power but deal damage (as in the list info box).
-PrintMoveCategory:
-	ld a, [wPlayerMovePower]
-	and a
-	jr nz, .damaging
-	ld a, [wPlayerMoveEffect]
-	cp SPECIAL_DAMAGE_EFFECT
-	jr z, .damaging
-	cp BIDE_EFFECT
-	ld a, "-"
-	jr nz, .gotLetter
-.damaging
-	push hl
-	ld hl, wPlayerMoveType
-	ld a, [wPlayerMoveNum]
-	call IsSpecialAttack
-	pop hl
-	ld a, "P"
-	jr nc, .gotLetter
-	ld a, "S"
-.gotLetter
-	ld [hl], a
-	ret
-
 ; GX: a mark after each move against the enemy's types: ! super effective,
 ; ▼ not very effective, × no effect (damaging moves, fixed damage excluded).
 ; ("▲" is only in the town map font: in battle that tile is "▶")
 PrintMoveEffectivenessMarks:
-	ld hl, wBattleMonMoves
+	ld hl, wBattleMonMoves ; move-lo ok (the list is walked for its low bytes: an empty slot ends it; the high bit comes from GetBattleMonMove9)
 	ld e, 0
 .loop
 	ld a, [hli]
@@ -2980,10 +2497,13 @@ PrintMoveEffectivenessMarks:
 	ret z
 	push hl
 	push de
-	dec a
-	ld hl, Moves + MOVE_EFFECT
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	ld c, e
+	call GetBattleMonMove9 ; GX 11.5: de = the move of slot e
+	ld a, d
+	ld [wMoveArgHi], a
+	ld a, e
+	call MoveRowPointer
+	inc hl ; MOVE_EFFECT
 	ld a, BANK(Moves)
 	call GetFarByte
 	cp SPECIAL_DAMAGE_EFFECT
@@ -2998,6 +2518,8 @@ PrintMoveEffectivenessMarks:
 	inc hl
 	ld a, BANK(Moves)
 	call GetFarByte ; type
+	pop de ; GX 11.5: e = the slot again (GetBattleMonMove9 returned the move in de)
+	push de
 	ld d, a
 	callfar HiddenPowerMarkType ; GX: Hidden Power's type is the DVs'
 	ld a, [wEnemyMonType1]
@@ -3036,38 +2558,6 @@ PrintMoveEffectivenessMarks:
 	jr c, .loop
 	ret
 
-; GX: "---" for fixed-damage moves (power 1, Night Shade, Bide) as in the list box;
-; nothing for status moves: their "-" category says it ("----" would read badly)
-PrintMovePower:
-	ld a, [wPlayerMovePower]
-	cp 2
-	jr nc, .number
-	and a
-	jr nz, .noPower
-	ld a, [wPlayerMoveEffect]
-	cp SPECIAL_DAMAGE_EFFECT
-	jr z, .noPower
-	cp BIDE_EFFECT
-	ret nz
-.noPower
-	ld de, NoMovePowerText
-	jp PlaceString
-.number
-	ld de, wPlayerMovePower
-	lb bc, 1, 3
-	jp PrintNumber
-
-NoMovePowerText:
-	db "---@"
-
-PrintMoveAccuracy:
-	push hl
-	callfar StorePlayerMoveAccuracyPercent ; GX: rounded (the data truncates: 70 % read 69 %)
-	pop hl
-	ld de, wNameBuffer ; (it used to write over the byte before wPlayerMovePower)
-	lb bc, 1, 3
-	jp PrintNumber
-
 SelectEnemyMove:
 	ld a, [wLinkState]
 	sub LINK_STATE_BATTLING
@@ -3085,10 +2575,8 @@ SelectEnemyMove:
 	ret nc
 	ld [wEnemyMoveListIndex], a
 	ld c, a
-	ld hl, wEnemyMonMoves
-	ld b, 0
-	add hl, bc
-	ld a, [hl]
+	call GetEnemyMonMove9 ; GX 11.5: d = the high bit of the move, written at .done
+	ld a, e
 	jr .done
 .noLinkBattle
 	ld a, [wEnemyBattleStatus2]
@@ -3111,15 +2599,17 @@ SelectEnemyMove:
 	bit USING_TRAPPING_MOVE, a ; caught in player's trapping move (e.g. wrap)
 	jr z, .canSelectMove
 .unableToSelectMove
+	ld d, 0
 	ld a, $ff
 	jr .done
 .canSelectMove
-	ld hl, wEnemyMonMoves+1 ; 2nd enemy move
+	ld hl, wEnemyMonMoves+1 ; 2nd enemy move ; move-lo ok (an empty slot is a low byte of 0)
 	ld a, [hld]
 	and a
 	jr nz, .atLeastTwoMovesAvailable
 	ld a, [wEnemyDisabledMove]
 	and a
+	ld d, 0
 	ld a, STRUGGLE ; struggle if the only move is disabled
 	jr nz, .done
 .atLeastTwoMovesAvailable
@@ -3156,10 +2646,17 @@ SelectEnemyMove:
 	jr z, .chooseRandomMove ; move disabled, try again
 	and a
 	jr z, .chooseRandomMove ; move non-existent, try again
+	dec b
+	ld c, b
+	call GetEnemyMonMove9 ; GX 11.5: the high bit (d)
+	ld a, e
 .done
 	ld [wEnemySelectedMove], a
+	ld a, d
+	ld [wEnemySelectedMoveHi], a
 	ret
 .linkedOpponentUsedStruggle
+	ld d, 0
 	ld a, STRUGGLE
 	jr .done
 
@@ -3174,7 +2671,7 @@ LinkBattleExchangeData:
 	and a ; is the player switching in another mon?
 	jr nz, .switching
 ; the player used a move
-	ld a, [wPlayerSelectedMove]
+	ld a, [wPlayerSelectedMove] ; move-lo ok (CANNOT_MOVE compare)
 	cp STRUGGLE
 	ld b, LINKBATTLE_STRUGGLE
 	jr z, .next
@@ -3216,7 +2713,7 @@ LinkBattleExchangeData:
 ExecutePlayerMove:
 	xor a
 	ldh [hWhoseTurn], a ; set player's turn
-	ld a, [wPlayerSelectedMove]
+	ld a, [wPlayerSelectedMove] ; move-lo ok (CANNOT_MOVE compare)
 	ASSERT CANNOT_MOVE == $ff
 	inc a
 	jp z, ExecutePlayerMoveDone ; if the player cannot move, skip most of their turn
@@ -3262,7 +2759,7 @@ PlayerCanExecuteChargingMove:
 PlayerCanExecuteMove:
 	callfar DisplayUsedMoveText
 	ld hl, DecrementPP
-	ld de, wPlayerSelectedMove ; pointer to the move just used
+	ld de, wPlayerSelectedMove ; pointer to the move just used ; move-lo ok (DecrementPP reads the slot, not the id)
 	ld b, BANK(DecrementPP)
 	call Bankswitch
 	gxhook HOOK_ABILITY_PP ; GX: PRESSION
@@ -3317,6 +2814,8 @@ PlayPlayerMoveAnimation:
 	call nz, Bankswitch
 	pop af
 	ld [wAnimationType], a
+	ld a, [wPlayerMoveNumHi]
+	ld [wMoveArgHi], a
 	ld a, [wPlayerMoveNum]
 	call PlayMoveAnimation
 	call HandleExplodingAnimation
@@ -3458,7 +2957,7 @@ IsGhostBattle:
 	ld a, [wIsInBattle]
 	dec a
 	ret nz
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (POKEMON_TOWER_1F-7F)
 	cp POKEMON_TOWER_1F
 	jr c, .next
 	cp POKEMON_TOWER_7F + 1
@@ -3499,6 +2998,7 @@ CheckPlayerStatusConditions:
 .sleepDone
 	xor a
 	ld [wPlayerUsedMove], a
+	ld [wPlayerUsedMoveHi], a
 	ld hl, ExecutePlayerMoveDone ; player can't move this turn
 	jp .returnToHL
 
@@ -3511,6 +3011,7 @@ CheckPlayerStatusConditions:
 	call PrintText
 	xor a
 	ld [wPlayerUsedMove], a
+	ld [wPlayerUsedMoveHi], a
 	ld hl, ExecutePlayerMoveDone ; player can't move this turn
 	jp .returnToHL
 
@@ -3555,6 +3056,7 @@ CheckPlayerStatusConditions:
 	jr nz, .ConfusedCheck
 	ld [hl], a
 	ld [wPlayerDisabledMoveNumber], a
+	ld [wPlayerDisabledMoveHi], a
 	ld hl, DisabledNoMoreText
 	call PrintText
 
@@ -3595,6 +3097,10 @@ CheckPlayerStatusConditions:
 	and a
 	jr z, .ParalysisCheck
 	ld hl, wPlayerSelectedMove
+	cp [hl]
+	jr nz, .ParalysisCheck
+	ld a, [wPlayerDisabledMoveHi] ; GX 11.5: the move is its low byte and its high bit
+	ld hl, wPlayerSelectedMoveHi
 	cp [hl]
 	jr nz, .ParalysisCheck
 	call PrintMoveIsDisabledText
@@ -3639,6 +3145,7 @@ CheckPlayerStatusConditions:
 	jr z, .ThrashingAboutCheck
 	xor a
 	ld [wPlayerMoveNum], a
+	ld [wPlayerMoveNumHi], a
 	ld hl, wDamage
 	ld a, [hli]
 	ld b, a
@@ -3678,6 +3185,8 @@ CheckPlayerStatusConditions:
 	xor a
 	ld [hli], a
 	ld [hl], a
+	xor a
+	ld [wPlayerMoveNumHi], a ; (BIDE and THRASH are Kanto moves)
 	ld a, BIDE
 	ld [wPlayerMoveNum], a
 	ld hl, HandleIfPlayerMoveMissed ; skip damage calculation, DecrementPP and MoveHitTest
@@ -3686,6 +3195,8 @@ CheckPlayerStatusConditions:
 .ThrashingAboutCheck
 	bit THRASHING_ABOUT, [hl] ; is mon using thrash or petal dance?
 	jr z, .MultiturnMoveCheck
+	xor a
+	ld [wPlayerMoveNumHi], a
 	ld a, THRASH
 	ld [wPlayerMoveNum], a
 	ld hl, ThrashingAboutText
@@ -3725,8 +3236,8 @@ CheckPlayerStatusConditions:
 	bit USING_RAGE, a ; is mon using rage?
 	jp z, .checkPlayerStatusConditionsDone ; if we made it this far, mon can move normally this turn
 	ld a, RAGE
-	ld [wNamedObjectIndex], a
-	call GetMoveName
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	call GetMoveName ; move-lo ok (RAGE: wMoveArgHi is 0)
 	call CopyToStringBuffer
 	xor a
 	ld [wPlayerMoveEffect], a
@@ -3805,17 +3316,21 @@ CantMoveText:
 PrintMoveIsDisabledText:
 	ld hl, wPlayerSelectedMove
 	ld de, wPlayerBattleStatus1
+	ld bc, wPlayerSelectedMoveHi
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .removeChargingUp
 	inc hl
 	ld de, wEnemyBattleStatus1
+	ld bc, wEnemySelectedMoveHi
 .removeChargingUp
 	ld a, [de]
 	res CHARGING_UP, a ; end the pokemon's
 	ld [de], a
 	ld a, [hl]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, [bc]
+	ld [wMoveArgHi], a
 	call GetMoveName
 	ld hl, MoveIsDisabledText
 	jp PrintText
@@ -4086,13 +3601,13 @@ CheckForDisobedience:
 	call PrintText
 	jr .cannotUseMove
 .useRandomMove
-	ld a, [wBattleMonMoves + 1]
+	ld a, [wBattleMonMoves + 1] ; move-lo ok (empty slot test)
 	and a ; is the second move slot empty?
 	jr z, .monDoesNothing ; mon will not use move if it only knows one move
-	ld a, [wPlayerDisabledMoveNumber]
+	ld a, [wPlayerDisabledMoveNumber] ; move-lo ok (a move is disabled: its low byte is not 0)
 	and a
 	jr nz, .monDoesNothing
-	ld a, [wPlayerSelectedMove]
+	ld a, [wPlayerSelectedMove] ; move-lo ok (STRUGGLE compare)
 	cp STRUGGLE
 	jr z, .monDoesNothing ; mon will not use move if struggling
 ; check if only one move has remaining PP
@@ -4147,11 +3662,7 @@ CheckForDisobedience:
 	jr z, .chooseMove ; if the move has no PP left, choose another
 	ld a, [wCurrentMenuItem]
 	ld c, a
-	ld b, $0
-	ld hl, wBattleMonMoves
-	add hl, bc
-	ld a, [hl]
-	ld [wPlayerSelectedMove], a
+	call SetPlayerSelectedMove9 ; GX 11.5: the move and its high bit
 	call GetCurrentMove
 .canUseMove
 	ld a, $1
@@ -4192,6 +3703,7 @@ GetDamageVarsForPlayerAttack:
 	and a
 	ld d, a ; d = move power
 	ret z ; return if move power is zero
+	set_move_arg wPlayerMoveNumHi
 	ld a, [wPlayerMoveNum]
 	call IsSpecialAttack ; by type ([hl] = [wPlayerMoveType]) or by move (modern rules)
 	jr c, .specialAttack
@@ -4318,6 +3830,7 @@ GetDamageVarsForEnemyAttack:
 	ld d, a ; d = move power
 	and a
 	ret z ; return if move power is zero
+	set_move_arg wEnemyMoveNumHi
 	ld a, [wEnemyMoveNum]
 	call IsSpecialAttack ; by type ([hl] = [wEnemyMoveType]) or by move (modern rules)
 	jr c, .specialAttack
@@ -4460,8 +3973,7 @@ GetEnemyMonStat:
 .notLinkBattle
 	ld a, [wEnemyMonLevel]
 	ld [wCurEnemyLevel], a
-	ld a, [wEnemyMonSpecies]
-	ld [wCurSpecies], a
+	call EnemyMonToCurSpecies ; GX 11.4 c
 	call GetMonHeader
 	pop bc
 	ld b, $0
@@ -4649,7 +4161,7 @@ LinkGen1BaseSpeed:
 	ld a, [wLinkGXPartner]
 	cp LINK_PARTNER_MODERN
 	ret nc ; GX (I2): a partner of data level 1 has the modern base Speed too
-	ld a, [wCurSpecies]
+	ld a, [wCurSpecies] ; species-lo ok (a link battle: both parties are below 256 (the attendant refuses a 256+ party))
 	ld c, a
 	ld hl, .gen1Speeds
 .find
@@ -4677,11 +4189,12 @@ CriticalHitTest:
 	ld [wCriticalHitOrOHKO], a
 	ldh a, [hWhoseTurn]
 	and a
-	ld a, [wEnemyMonSpecies]
 	jr nz, .handleEnemy
-	ld a, [wBattleMonSpecies]
+	call BattleMonToCurSpecies ; GX 11.4 c: the species word of the attacker
+	jr .gotSpecies
 .handleEnemy
-	ld [wCurSpecies], a
+	call EnemyMonToCurSpecies
+.gotSpecies
 	call GetMonHeader
 	ld a, [wMonHBaseSpeed]
 	ld b, a
@@ -4757,22 +4270,31 @@ HandleCounterMove:
 	ldh a, [hWhoseTurn] ; whose turn
 	and a
 ; player's turn
+	ld bc, wPlayerSelectedMoveHi ; (GX 11.5: the high bit of the move that is using Counter, or not)
 	ld hl, wEnemySelectedMove
 	ld de, wEnemyMovePower
 	ld a, [wPlayerSelectedMove]
 	jr z, .next
 ; enemy's turn
+	ld bc, wEnemySelectedMoveHi
 	ld hl, wPlayerSelectedMove
 	ld de, wPlayerMovePower
 	ld a, [wEnemySelectedMove]
 .next
 	cp COUNTER
 	ret nz ; return if not using Counter
+	ld a, [bc]
+	and a
+	ret nz ; (a move of 256 and above whose low byte is COUNTER's is not Counter)
 	ld a, $01
 	ld [wMoveMissed], a ; initialize the move missed variable to true (it is set to false below if the move hits)
 	ld a, [hl]
-	cp COUNTER
+	cp COUNTER ; move-lo ok (the high bit of the opponent's move is tested below)
+	jr nz, .opponentNotCounter
+	call .opponentHiToA
+	and a
 	ret z ; miss if the opponent's last selected move is Counter.
+.opponentNotCounter
 	ld a, [de]
 	and a
 	ret z ; miss if the opponent's last selected move's Base Power is 0.
@@ -4781,12 +4303,21 @@ HandleCounterMove:
 	inc de
 	call ModernRulesActive
 	jr z, .gen1CounterTypes
+	call .opponentHiToA
+	ld [wMoveArgHi], a
 	ld a, [hl]
 	ld h, d
 	ld l, e
 	call IsSpecialAttack
 	jr nc, .counterableType
 	xor a
+	ret
+.opponentHiToA ; the high bit of the opponent's last selected move
+	ldh a, [hWhoseTurn]
+	and a
+	ld a, [wEnemySelectedMoveHi]
+	ret z
+	ld a, [wPlayerSelectedMoveHi]
 	ret
 .gen1CounterTypes
 	ld a, [de]
@@ -4857,7 +4388,7 @@ ApplyAttackToEnemyPokemon:
 	ld hl, wBattleMonLevel
 	ld a, [hl]
 	ld b, a ; Seismic Toss deals damage equal to the user's level
-	ld a, [wPlayerMoveNum]
+	ld_move_for_cp wPlayerMoveNum, wPlayerMoveNumHi
 	cp SEISMIC_TOSS
 	jr z, .storeDamage
 	cp NIGHT_SHADE
@@ -4980,7 +4511,7 @@ ApplyAttackToPlayerPokemon:
 	ld hl, wEnemyMonLevel
 	ld a, [hl]
 	ld b, a
-	ld a, [wEnemyMoveNum]
+	ld_move_for_cp wEnemyMoveNum, wEnemyMoveNumHi
 	cp SEISMIC_TOSS
 	jr z, .storeDamage
 	cp NIGHT_SHADE
@@ -5136,14 +4667,14 @@ HandleBuildingRage:
 ; values for the player turn
 	ld hl, wEnemyBattleStatus2
 	ld de, wEnemyMonStatMods
-	ld bc, wEnemyMoveNum
+	ld bc, wEnemyMoveNum ; move-lo ok (Rage is a Kanto move: wPlayerMoveNumHi / wEnemyMoveNumHi stay 0)
 	ldh a, [hWhoseTurn]
 	and a
 	jr z, .next
 ; values for the enemy turn
 	ld hl, wPlayerBattleStatus2
 	ld de, wPlayerMonStatMods
-	ld bc, wPlayerMoveNum
+	ld bc, wPlayerMoveNum ; move-lo ok (Rage is a Kanto move)
 .next
 	bit USING_RAGE, [hl] ; is the pokemon being attacked under the effect of Rage?
 	ret z ; return if not
@@ -5190,11 +4721,17 @@ MirrorMoveCopyMove:
 	ldh a, [hWhoseTurn]
 	and a
 ; values for player turn
+	ld a, [wEnemyUsedMoveHi] ; GX 11.5: the high bit of the copied move goes to the selected move, and to b for the reload
+	ld [wPlayerSelectedMoveHi], a
+	ld b, a
 	ld a, [wEnemyUsedMove]
 	ld hl, wPlayerSelectedMove
 	ld de, wPlayerMoveNum
 	jr z, .next
 ; values for enemy turn
+	ld a, [wPlayerUsedMoveHi]
+	ld [wEnemySelectedMoveHi], a
+	ld b, a
 	ld a, [wPlayerUsedMove]
 	ld de, wEnemyMoveNum
 	ld hl, wEnemySelectedMove
@@ -5203,7 +4740,12 @@ MirrorMoveCopyMove:
 	cp MIRROR_MOVE ; did the target Pokemon last use Mirror Move, and miss?
 	jr z, .mirrorMoveFailed
 	and a ; has the target selected any move yet?
-	jr nz, ReloadMoveData
+	jr z, .mirrorMoveFailed
+	ld c, a
+	ld a, b
+	ld [wMoveArgHi], a
+	ld a, c
+	jr ReloadMoveData
 .mirrorMoveFailed
 	ld hl, MirrorMoveFailedText
 	call PrintText
@@ -5216,20 +4758,30 @@ MirrorMoveFailedText:
 
 ; a = move, de = where to copy its stats (wPlayerMoveNum / wEnemyMoveNum)
 LoadMoveStats:
-	dec a
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
-	ld a, BANK(Moves)
-	call FarCopyData
+	call LoadMoveRow9 ; GX 11.5: the high bit comes from wMoveArgHi (consumed)
 	gxhook HOOK_LINK_GEN1_MOVE ; GX: a link battle with Red / Blue / Yellow uses pret's power, type and accuracy (de = past the entry)
 	jpfar SetHappinessMovePower ; GX: Return / Frustration take their power from the happiness
 
 ; function used to reload move data for moves like Mirror Move and Metronome
 ReloadMoveData:
-	ld [wNamedObjectIndex], a
+; a = the move, [wMoveArgHi] = its high bit, de = wPlayerMoveNum / wEnemyMoveNum
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, [wMoveArgHi]
+	ld b, a
+	ld hl, wPlayerMoveNumHi
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .gotMoveNumHi
+	ld hl, wEnemyMoveNumHi
+.gotMoveNumHi
+	ld [hl], b ; GX 11.5: the move now in use
+	push hl
+	ld a, [wNamedObjectIndex] ; species-lo ok (a move id)
 	call LoadMoveStats
 	call IncrementMovePP
+	pop hl
+	ld a, [hl]
+	ld [wMoveArgHi], a
 ; the follow two function calls are used to reload the move name
 	call GetMoveName
 	call CopyToStringBuffer
@@ -5244,26 +4796,31 @@ MetronomePickMove:
 	ld a, METRONOME
 	call PlayMoveAnimation ; play Metronome's animation
 ; values for player turn
-	ld de, wPlayerMoveNum
-	ld hl, wPlayerSelectedMove
 	ldh a, [hWhoseTurn]
 	and a
-	jr z, .pickMoveLoop
+	ld de, wPlayerMoveNum
+	ld hl, wPlayerSelectedMove
+	jr nz, .enemyTurn
+	ld [wPlayerSelectedMoveHi], a ; (GX 11.5: a = 0: the pick is a Kanto move)
+	jr .pickMoveLoop
+.enemyTurn
 ; values for enemy turn
 	ld de, wEnemyMoveNum
 	ld hl, wEnemySelectedMove
+	xor a
+	ld [wEnemySelectedMoveHi], a
 ; loop to pick a random number in the range of valid moves used by Metronome
 .pickMoveLoop
 	call BattleRandom
 	and a
 	jr z, .pickMoveLoop
-	cp NUM_ATTACKS + 1 ; random numbers greater than NUM_ATTACKS are not moves
+	cp NUM_ATTACKS + 1 ; random numbers greater than NUM_ATTACKS are not moves; move-lo ok (Metronome draws among the ids below $100 until the new moves' effects are final, Lot 13)
 	jr nc, .pickMoveLoop
 	ld b, a ; GX (8.0): in a link battle, only a move both builds know, so both sides reroll the same draws
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr nz, .anyMove
-	ld a, [wLinkSharedLastMove]
+	ld a, [wLinkSharedLastMove] ; move-lo ok (Metronome draws up to $C5 only: a move of 256 and above is never drawn, so the link bound is the low-byte one)
 	cp b
 	jr c, .pickMoveLoop
 .anyMove
@@ -5743,7 +5300,7 @@ RandomizeDamage:
 
 ; for more detailed commentary, see equivalent function for player side (ExecutePlayerMove)
 ExecuteEnemyMove:
-	ld a, [wEnemySelectedMove]
+	ld a, [wEnemySelectedMove] ; move-lo ok (CANNOT_MOVE compare)
 	ASSERT CANNOT_MOVE == $ff
 	inc a
 	jp z, ExecuteEnemyMoveDone
@@ -5789,13 +5346,9 @@ EnemyCanExecuteChargingMove:
 	res CHARGING_UP, [hl] ; no longer charging up for attack
 	res INVULNERABLE, [hl] ; no longer invulnerable to typical attacks
 	ld a, [wEnemyMoveNum]
-	ld [wNameListIndex], a
-	ld a, BANK(MoveNames)
-	ld [wPredefBank], a
-	ld a, MOVE_NAME
-	ld [wNameListType], a
-	call GetName
-	ld de, wNameBuffer
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	set_move_arg wEnemyMoveNumHi
+	call GetMoveName
 	call CopyToStringBuffer
 EnemyCanExecuteMove:
 	xor a
@@ -5861,6 +5414,7 @@ PlayEnemyMoveAnimation:
 	call nz, Bankswitch
 	pop af
 	ld [wAnimationType], a
+	set_move_arg wEnemyMoveNumHi
 	ld a, [wEnemyMoveNum]
 	call PlayMoveAnimation
 	call HandleExplodingAnimation
@@ -5990,6 +5544,7 @@ CheckEnemyStatusConditions:
 .sleepDone
 	xor a
 	ld [wEnemyUsedMove], a
+	ld [wEnemyUsedMoveHi], a
 	ld hl, ExecuteEnemyMoveDone ; enemy can't move this turn
 	jp .enemyReturnToHL
 .checkIfFrozen
@@ -6001,6 +5556,7 @@ CheckEnemyStatusConditions:
 	call PrintText
 	xor a
 	ld [wEnemyUsedMove], a
+	ld [wEnemyUsedMoveHi], a
 	ld hl, ExecuteEnemyMoveDone ; enemy can't move this turn
 	jp .enemyReturnToHL
 .checkIfTrapped
@@ -6041,6 +5597,7 @@ CheckEnemyStatusConditions:
 	jr nz, .checkIfConfused
 	ld [hl], a
 	ld [wEnemyDisabledMoveNumber], a
+	ld [wEnemyDisabledMoveHi], a
 	ld hl, DisabledNoMoreText
 	call PrintText
 .checkIfConfused
@@ -6104,7 +5661,7 @@ CheckEnemyStatusConditions:
 	xor a
 	ld [wAnimationType], a
 	ldh [hWhoseTurn], a
-	ld a, POUND
+	ld a, POUND ; move-lo ok (an animation, wMoveArgHi is 0)
 	call PlayMoveAnimation
 	ld a, $1
 	ldh [hWhoseTurn], a
@@ -6118,6 +5675,10 @@ CheckEnemyStatusConditions:
 	and a
 	jr z, .checkIfParalysed
 	ld hl, wEnemySelectedMove
+	cp [hl]
+	jr nz, .checkIfParalysed
+	ld a, [wEnemyDisabledMoveHi] ; GX 11.5
+	ld hl, wEnemySelectedMoveHi
 	cp [hl]
 	jr nz, .checkIfParalysed
 	call PrintMoveIsDisabledText
@@ -6158,6 +5719,7 @@ CheckEnemyStatusConditions:
 	jr z, .checkIfThrashingAbout
 	xor a
 	ld [wEnemyMoveNum], a
+	ld [wEnemyMoveNumHi], a
 	ld hl, wDamage
 	ld a, [hli]
 	ld b, a
@@ -6197,6 +5759,8 @@ CheckEnemyStatusConditions:
 	xor a
 	ld [hli], a
 	ld [hl], a
+	xor a
+	ld [wEnemyMoveNumHi], a ; (BIDE and THRASH are Kanto moves)
 	ld a, BIDE
 	ld [wEnemyMoveNum], a
 	call SwapPlayerAndEnemyLevels
@@ -6205,6 +5769,8 @@ CheckEnemyStatusConditions:
 .checkIfThrashingAbout
 	bit THRASHING_ABOUT, [hl] ; is mon using thrash or petal dance?
 	jr z, .checkIfUsingMultiturnMove
+	xor a
+	ld [wEnemyMoveNumHi], a
 	ld a, THRASH
 	ld [wEnemyMoveNum], a
 	ld hl, ThrashingAboutText
@@ -6241,8 +5807,8 @@ CheckEnemyStatusConditions:
 	bit USING_RAGE, a ; is mon using rage?
 	jp z, .checkEnemyStatusConditionsDone ; if we made it this far, mon can move normally this turn
 	ld a, RAGE
-	ld [wNamedObjectIndex], a
-	call GetMoveName
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	call GetMoveName ; move-lo ok (RAGE: wMoveArgHi is 0)
 	call CopyToStringBuffer
 	xor a
 	ld [wEnemyMoveEffect], a
@@ -6261,26 +5827,35 @@ GetCurrentMove:
 	and a
 	jp z, .player
 	ld de, wEnemyMoveNum
+	ld hl, wEnemyMoveNumHi
+	ld a, [wEnemySelectedMoveHi]
+	ld b, a
 	ld a, [wEnemySelectedMove]
 	jr .selected
 .player
 	ld de, wPlayerMoveNum
+	ld hl, wPlayerMoveNumHi
 	; Apply InitBattleVariables to TestBattle.
 	ld a, [wStatusFlags7]
 	bit BIT_TEST_BATTLE, a
+	ld b, 0 ; (the test battle's move is a byte: wTestBattlePlayerSelectedMove; move-lo ok)
 	ld a, [wTestBattlePlayerSelectedMove]
 	jr nz, .selected
+	ld a, [wPlayerSelectedMoveHi]
+	ld b, a
 	ld a, [wPlayerSelectedMove]
 .selected
-	ld [wNameListIndex], a
+	ld [hl], b ; GX 11.5: wPlayerMoveNumHi / wEnemyMoveNumHi, the move being used
+	push hl
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, b
+	ld [wMoveArgHi], a
+	ld a, [wNamedObjectIndex] ; species-lo ok (a move id)
 	call LoadMoveStats
-
-	ld a, BANK(MoveNames)
-	ld [wPredefBank], a
-	ld a, MOVE_NAME
-	ld [wNameListType], a
-	call GetName
-	ld de, wNameBuffer
+	pop hl
+	ld a, [hl]
+	ld [wMoveArgHi], a
+	call GetMoveName ; the name of the new moves is in its own list (wMoveArgHi, consumed)
 	jp CopyToStringBuffer
 
 LoadEnemyMonData:
@@ -6290,6 +5865,9 @@ LoadEnemyMonData:
 	ld a, [wEnemyMonSpecies2]
 	ld [wEnemyMonSpecies], a
 	ld [wCurSpecies], a
+	ld a, [wEnemyMonSpecies2Hi] ; GX 11.4 (b): the species word (a gift to the box sets it; 11.4 c converts the battle)
+	ld [wEnemyMonSpeciesHi], a
+	ld [wCurSpeciesHi], a
 	call GetMonHeader
 	ld a, [wEnemyBattleStatus3]
 	bit TRANSFORMED, a ; is enemy mon transformed?
@@ -6366,12 +5944,19 @@ LoadEnemyMonData:
 	ld a, [wWhichPokemon]
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
+	push hl
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	and MOVE_HI_MASK
+	ld [wEnemyMonMovesHi], a ; GX 11.5: the high bits of the four moves (struct byte 25)
+	pop hl
 	ld bc, NUM_MOVES
 	call CopyData
 	jr .loadMovePPs
 .copyStandardMoves
 ; for a wild mon, first copy default moves from the mon header
-	ld hl, wMonHMoves
+	ld hl, wMonHMoves ; move-lo ok (the base moves of a species are below 256)
 	ld a, [hli]
 	ld [de], a
 	inc de
@@ -6388,8 +5973,13 @@ LoadEnemyMonData:
 	dec de
 	xor a
 	ld [wLearningMovesFromDayCare], a
+	ld [wMovesHi], a
 	predef WriteMonMoves ; get moves based on current level
+	ld a, [wMovesHi]
+	ld [wEnemyMonMovesHi], a ; GX 11.5
 .loadMovePPs
+	ld a, [wEnemyMonMovesHi]
+	ld [wMovesHi], a ; GX 11.5: LoadMovePPs reads the high bits from wMovesHi
 	ld hl, wEnemyMonMoves
 	ld de, wEnemyMonPP - 1
 	predef LoadMovePPs
@@ -6408,6 +5998,8 @@ LoadEnemyMonData:
 	inc de
 	ld a, [hl]     ; base exp
 	ld [de], a
+	ld a, [wEnemyMonSpecies2Hi] ; GX 11.4 c: the species word
+	ld [wNamedObjectIndexHi], a
 	ld a, [wEnemyMonSpecies2]
 	ld [wNamedObjectIndex], a
 	call GetMonName
@@ -6415,15 +6007,16 @@ LoadEnemyMonData:
 	ld de, wEnemyMonNick
 	ld bc, NAME_LENGTH
 	call CopyData
+	ld a, [wEnemyMonSpecies2Hi]
+	ld [wPokedexNumHi], a
 	ld a, [wEnemyMonSpecies2]
 	ld [wPokedexNum], a
 	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
 	ld b, FLAG_SET
 	ld hl, wPokedexSeen
-	predef FlagActionPredef ; mark this mon as seen in the pokedex
+	call DexFlagActionNum ; mark this mon as seen in the pokedex (11.4 e: the number is 16 bits)
+	xor a
+	ld [wPokedexNumHi], a ; (the number's high byte)
 	ld hl, wEnemyMonLevel
 	ld de, wEnemyMonUnmodifiedLevel
 	ld bc, 1 + NUM_STATS * 2
@@ -6884,11 +6477,11 @@ HandleExplodingAnimation:
 	and a
 	ld hl, wEnemyMonType1
 	ld de, wEnemyBattleStatus1
-	ld a, [wPlayerMoveNum]
+	ld a, [wPlayerMoveNum] ; move-lo ok (compared with SELFDESTRUCT / EXPLOSION, above the new moves)
 	jr z, .player
 	ld hl, wBattleMonType1
 	ld de, wEnemyBattleStatus1
-	ld a, [wEnemyMoveNum]
+	ld a, [wEnemyMoveNum] ; move-lo ok (the same)
 .player
 	cp SELFDESTRUCT
 	jr z, .isExplodingMove
@@ -6913,16 +6506,20 @@ HandleExplodingAnimation:
 	; ld a, MEGA_PUNCH
 ; fallthrough
 PlayMoveAnimation:
+	call GetMoveAnimation ; GX 11.5: a = a move or an animation id; wMoveArgHi (consumed) says it is a move of 256 and above
 	ld [wAnimationID], a
 	call Delay3
 	predef_jump MoveAnimation
 
 InitBattle::
-	ld a, [wCurOpponent]
+	ld a, [wCurOpponent] ; species-lo ok (0 = no opponent: no species has a low byte of 0)
 	and a
 	jr z, DetermineWildOpponent
 
 InitOpponent:
+	ld a, [wCurOpponentHi] ; (GX 11.4: the species word)
+	ld [wCurPartySpeciesHi], a
+	ld [wEnemyMonSpecies2Hi], a
 	ld a, [wCurOpponent]
 	ld [wCurPartySpecies], a
 	ld [wEnemyMonSpecies2], a
@@ -6950,16 +6547,16 @@ InitBattleCommon:
 	push af
 	res BIT_TEXT_DELAY, [hl] ; no delay
 	callfar InitBattleVariables
-	ld a, [wEnemyMonSpecies2]
-	sub OPP_ID_OFFSET
-	jp c, InitWildBattle
-	ld [wTrainerClass], a
+	ld a, [wEnemyMonSpecies2] ; species-lo ok (OPPONENT_TRAINER ($FF) marks a trainer: no species has that low byte)
+	inc a ; OPPONENT_TRAINER: the class is already in wTrainerClass (Lot 11.2)
+	jp nz, InitWildBattle
 	call GetTrainerInformation
 	callfar ReadTrainer
 	call DoBattleTransitionAndInitBattleVariables
 	call _LoadTrainerPic
 	xor a
-	ld [wEnemyMonSpecies2], a
+	ld [wEnemyMonSpecies2], a ; species-lo ok (0: a trainer has no species)
+	ld [wEnemyMonSpecies2Hi], a ; (the species word 0: DeterminePaletteID takes it for a trainer)
 	ldh [hStartTileID], a
 	dec a
 	ld [wAICount], a
@@ -6977,9 +6574,13 @@ InitWildBattle:
 	ld [wIsInBattle], a
 	call LoadEnemyMonData
 	call DoBattleTransitionAndInitBattleVariables
+	ld a, [wCurOpponentHi] ; GX 11.4 c: a species of 256 and above is never the restless soul
+	and a
+	jr nz, .notRestlessSoul
 	ld a, [wCurOpponent]
 	cp RESTLESS_SOUL
 	jr z, .isGhost
+.notRestlessSoul
 	call IsGhostBattle
 	jr nz, .isNoGhost
 .isGhost
@@ -6994,10 +6595,16 @@ InitWildBattle:
 	ld_hli_a_string "SPECTRE@"
 	ld a, [wCurPartySpecies]
 	push af
-	ld a, MON_GHOST
+	ld a, [wCurPartySpeciesHi]
+	push af
+	xor a
+	ld [wCurPartySpeciesHi], a
+	ld a, MON_GHOST ; species-lo ok (the ghost's picture id, its high byte is cleared above)
 	ld [wCurPartySpecies], a
 	ld de, vFrontPic
 	call LoadMonFrontSprite ; load ghost sprite
+	pop af
+	ld [wCurPartySpeciesHi], a
 	pop af
 	ld [wCurPartySpecies], a
 	jr .spriteLoaded
@@ -7173,6 +6780,8 @@ CopyUncompressedPicToHL::
 LoadMonBackPic:
 ; Assumes the monster's attributes have
 ; been loaded with GetMonHeader.
+	ld a, [wBattleMonSpecies2Hi] ; (GX 11.4: the species word)
+	ld [wCurPartySpeciesHi], a
 	ld a, [wBattleMonSpecies2]
 	ld [wCurPartySpecies], a
 	hlcoord 1, 5
@@ -7219,199 +6828,5 @@ LoadMonBackSpriteHook:
 
 PrintEXPBarAt1711:
 	coord de, 17, 11
-PrintEXPBar:
-	push de
-	call CalcEXPBarPixelLength
-	ldh a, [hQuotient + 3] ; pixel length
-	ld [wEXPBarPixelLength], a
-	ld b, a
-	ld c, $08
-	ld d, $08
-	pop hl
-.loop
-	ld a, b
-	sub c
-	jr nc, .skip
-	ld c, b
-	jr .loop
-.skip
-	ld b, a
-	ld a, $c0
-	add c
-.loop2
-	ld [hld], a
-	dec d
-	ret z
-	ld a, b
-	and a
-	jr nz, .loop
-	ld a, $c0
-	jr .loop2
-
-CalcEXPBarPixelLength:
-	ld hl, wEXPBarKeepFullFlag
-	bit 0, [hl]
-	jr z, .start
-	res 0, [hl]
-	ld a, $40
-	ldh [hQuotient + 3], a
-	ret
-
-.start
-	ld hl, wStatusFlags2
-	bit BIT_NO_AUDIO_FADE_OUT, [hl]
-	jr z, .isBattleScreen
-	ld hl, wLoadedMonSpecies
-	jr .skip
-
-.isBattleScreen
-	; get the base exp needed for the current level
-	ld a, [wPlayerBattleStatus3]
-	ld hl, wBattleMonSpecies
-	bit 3, a ; Check if transformed
-	jr z, .skip
-	ld hl, wPartyMon1
-	call BattleMonPartyAttr
-
-.skip
-	ld a, [hl]
-	ld [wCurSpecies], a
-	call GetMonHeader
-	ld a, [wBattleMonLevel]
-	ld d, a
-	callfar CalcExperience
-	ld hl, hMultiplicand
-	ld de, wEXPBarBaseEXP
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hl]
-	ld [de], a
-
-	; get the exp needed to gain a level
-	ld a, [wBattleMonLevel]
-	ld d, a
-	inc d
-	callfar CalcExperience
-
-	; get the address of the active Pokemon's current experience
-	ld hl, wStatusFlags2
-	bit BIT_NO_AUDIO_FADE_OUT, [hl]
-	jr z, .isBattleScreen2
-	ld hl, wLoadedMonExp
-	jr .skip2
-.isBattleScreen2
-	ld hl, wPartyMon1Exp
-	call BattleMonPartyAttr
-
-.skip2
-	; current exp - base exp
-	ld b, h
-	ld c, l
-	ld hl, wEXPBarBaseEXP
-	ld de, wEXPBarCurEXP
-	call SubThreeByteNum
-
-	; exp needed - base exp
-	ld bc, hMultiplicand
-	ld hl, wEXPBarBaseEXP
-	ld de, wEXPBarNeededEXP
-	call SubThreeByteNum
-
-	; make the divisor an 8-bit number
-	ld hl, wEXPBarNeededEXP
-	ld de, wEXPBarCurEXP + 1
-	ld a, [hli]
-	and a
-	jr z, .twoBytes
-	ld a, [hli]
-	ld [hld], a
-	dec hl
-	ld a, [hli]
-	ld [hld], a
-	ld a, [de]
-	inc de
-	ld [de], a
-	dec de
-	dec de
-	ld a, [de]
-	inc de
-	ld [de], a
-	dec de
-	xor a
-	ld [hli], a
-	ld [de], a
-	inc de
-.twoBytes
-	ld a, [hl]
-	and a
-	jr z, .oneByte
-	srl a
-	ld [hli], a
-	ld a, [hl]
-	rr a
-	ld [hld], a
-	ld a, [de]
-	srl a
-	ld [de], a
-	inc de
-	ld a, [de]
-	rr a
-	ld [de], a
-	dec de
-	jr .twoBytes
-.oneByte
-
-	; current exp * (8 tiles * 8 pixels)
-	ld hl, hMultiplicand
-	ld de, wEXPBarCurEXP
-	ld a, [de]
-	inc de
-	ld [hli], a
-	ld a, [de]
-	inc de
-	ld [hli], a
-	ld a, [de]
-	ld [hl], a
-	ld a, $40
-	ldh [hMultiplier], a
-	call Multiply
-
-	; product / needed exp = pixel length
-	ld a, [wEXPBarNeededEXP + 2]
-	ldh [hDivisor], a
-	ld b, $04
-	jp Divide
-
-; calculates the three byte number starting at [bc]
-; minus the three byte number starting at [hl]
-; and stores it into the three bytes starting at [de]
-; assumes that [hl] is smaller than [bc]
-SubThreeByteNum:
-	call .subByte
-	call .subByte
-.subByte
-	ld a, [bc]
-	inc bc
-	sub [hl]
-	inc hl
-	ld [de], a
-	jr nc, .noCarry
-	dec de
-	ld a, [de]
-	dec a
-	ld [de], a
-	inc de
-.noCarry
-	inc de
-	ret
-
-; return the address of the BattleMon's party struct attribute in hl
-BattleMonPartyAttr:
-	ld a, [wPlayerMonNumber]
-	ld bc, wPartyMon2 - wPartyMon1
-	jp AddNTimes
+	jpfar PrintEXPBar ; B11.1: engine/battle/exp_bar.asm (keeps de)
 ENDC

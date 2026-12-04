@@ -88,35 +88,35 @@ GetPrizeMenuId:
 	cp 2 ; is TM_menu? (GX B9.6: the held items window is one too)
 	jr c, .putMonName
 	ld a, [wPrize1]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	call GetItemName
 	hlcoord 2, 4
 	call PlaceString
 	ld a, [wPrize2]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	call GetItemName
 	hlcoord 2, 6
 	call PlaceString
 	ld a, [wPrize3]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	call GetItemName
 	hlcoord 2, 8
 	call PlaceString
 	jr .putNoThanksText
 .putMonName
 	ld a, [wPrize1]
-	ld [wNamedObjectIndex], a
-	call GetMonName
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
+	call GetMonName ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	hlcoord 2, 4
 	call PlaceString
 	ld a, [wPrize2]
-	ld [wNamedObjectIndex], a
-	call GetMonName
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
+	call GetMonName ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	hlcoord 2, 6
 	call PlaceString
 	ld a, [wPrize3]
-	ld [wNamedObjectIndex], a
-	call GetMonName
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
+	call GetMonName ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	hlcoord 2, 8
 	call PlaceString
 .putNoThanksText
@@ -186,14 +186,14 @@ HandlePrizeChoice:
 	ld hl, wPrize1
 	add hl, de
 	ld a, [hl]
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	ld a, [wWhichPrizeWindow]
 	cp 2 ; is prize a TM or a held item?
 	jr c, .getMonName
 	call GetItemName
 	jr .givePrize
 .getMonName
-	call GetMonName
+	call GetMonName ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 .givePrize
 	ld hl, SoYouWantPrizeText
 	call PrintText
@@ -207,7 +207,7 @@ HandlePrizeChoice:
 	ld a, [wWhichPrizeWindow]
 	cp 2 ; is prize a TM or a held item?
 	jr c, .giveMon
-	ld a, [wNamedObjectIndex]
+	ld a, [wNamedObjectIndex] ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	ld b, a
 	ld a, 1
 	ld c, a
@@ -215,8 +215,11 @@ HandlePrizeChoice:
 	jr nc, .bagFull
 	jr .subtractCoins
 .giveMon
-	ld a, [wNamedObjectIndex]
+	ld a, [wNamedObjectIndex] ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	ld [wCurPartySpecies], a
+	xor a
+	ld [wCurPartySpeciesHi], a ; (the prize list holds species below 256; GivePokemon sets it too)
+	ld a, [wCurPartySpecies]
 	push af
 	call GetPrizeMonLevel
 	ld c, a
@@ -281,7 +284,7 @@ OhFineThenText:
 	text_end
 
 GetPrizeMonLevel:
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
 	ld b, a
 	ld hl, PrizeMonLevelDictionary
 .loop

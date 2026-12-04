@@ -5,6 +5,28 @@ DEF W2_LastBGP  EQU $d080
 DEF W2_LastOBP0 EQU $d081
 DEF W2_LastOBP1 EQU $d082
 
+; GX 12.2, T1 (docs/t1-renderer.md): a map in Crystal's 192-tile format keeps VRAM tile numbers in wTileMap (the bank
+; bit stripped) and its CGB attribute per cell here, in the hole of this bank ($d083-$d1ff, unused by anything else).
+DEF W2_T1AttrMap    EQU $d083 ; 20x18 attributes of the map cells of wTileMap ($d083-$d1ea)
+DEF W2_T1Active     EQU $d1eb ; 1: the current map is in Crystal's format (set by LoadTilesetHeader, 0 in Kanto)
+DEF W2_T1RowCount   EQU $d1ec ; loop counter (no stack use while this bank is mapped)
+DEF W2_T1Tmp        EQU $d1ed ; 2 bytes
+DEF W2_T1AttrPage   EQU $d1ef ; HIGH of the attribute table of the current tileset (256 bytes, page aligned)
+DEF W2_T1VramTileset EQU $d1f0 ; the Johto tileset whose tiles are in VRAM (JohtoT1Tiles): a connection reloads when it differs
+DEF W2_T1AttrSrc    EQU $d960 ; 40 attributes of the row or column a step exposes ($d960-$d987)
+; $d1f1-$d1ff are still free
+
+; The animated tiles of a Johto tileset (docs/t1-renderer.md "Animated tiles"): its program, copied by JohtoT1Tileset from
+; the 52-byte image of the tileset (JohtoT1Anims) so that GbcVBlankHook reads it with plain loads, in VBlank, without a
+; ROM bank switch unless a tile is due: cycle length (0 = nothing animates), the frame the timer ticks at, which entry
+; runs at each frame of the cycle (entry + 1, 0 = none), and up to 10 entries: tile number (VRAM bank 0), frames pointer.
+DEF W2_T1AnimCycle   EQU $d990
+DEF W2_T1AnimTick    EQU $d991
+DEF W2_T1AnimSched   EQU $d992 ; 20 bytes, $d992-$d9a5: no carry when a frame (0-19) is added to the low byte
+DEF W2_T1AnimEntries EQU $d9a6 ; 10 x 3 bytes, $d9a6-$d9c3
+DEF W2_T1AnimTimer   EQU $d9c4 ; 0-7, the frame of the water, flowers and the others
+DEF W2_T1AnimImageLength EQU 2 + 20 + 3 * 10
+
 ; If W2_TileBasedPalettes is set, each number corresponds to a tile. (takes $180 bytes)
 ; Otherwise this is a 20x18 map of palettes. (takes $168 bytes)
 DEF W2_TilesetPaletteMap           EQU $d200
@@ -56,8 +78,17 @@ DEF W2_VBCOPYBGNUMROWS             EQU $d78d
 ; next VBlank: the evolution's swap of the two silhouettes, in one frame. GbcVBlankHook.
 DEF W2_FlipWindowMap               EQU $d78e
 
+; GX 11.3 (docs/mon-colors.md): the PAL_* the enemy mon was given (with W2_BattleMonPalette: PAL_MON says "this is a
+; species, write its colors"), and the player mon's two normal colors, kept like its palette so that a mon that
+; transformed keeps its own colors.
+DEF W2_EnemyMonPalette             EQU $d78f
+DEF W2_BattleMonColors             EQU $d790 ; 4 bytes, $d790-$d793
+
 ; Time-of-day colours (B5.7, color/time_of_day.asm). SetColor tints a palette colour
 ; through these tables when W2_TintOn is set (outdoor maps at morning / night); 0 = off.
+; GX 11.0 (docs/ezflash-goomba.md): the Goomba flags (BIT_EZ_*), set by InitGbcMode, kept by ClearGbcMemory. Not saved.
+DEF W2_EzFlags EQU $d7fe
+
 DEF W2_TintOn     EQU $d800
 ; Per channel (R, G, B), 32 bytes each, the new 5-bit value for each old one. The
 ; page is fixed: SetColor indexes it with d = HIGH, e = value + $00 / $20 / $40.

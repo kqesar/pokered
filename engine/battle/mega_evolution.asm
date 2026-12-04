@@ -51,6 +51,8 @@ IsEnemyMegaOnField::
 CyclePlayerMegaChoice::
 	call CanPlayerChooseMega
 	jr nc, .denied
+	ld a, [wBattleMonSpeciesHi] ; GX 11.4 c: the species word (d:b)
+	ld d, a
 	ld a, [wBattleMonSpecies]
 	ld b, a
 	ld a, [wPlayerMegaChoice]
@@ -92,7 +94,7 @@ CanPlayerChooseMega:
 	and a
 	ret
 
-; b = species, c = form to start after (0: from the first) -> carry and a = the
+; d:b = species (word), c = form to start after (0: from the first) -> carry and a = the
 ; next form of that species whose stone is in the bag
 NextMegaFormInBag:
 	ld a, c
@@ -107,10 +109,15 @@ NextMegaFormInBag:
 	ld a, [hli]
 	cp b
 	jr nz, .next
+	ld a, [hli] ; (GX 11.4 c: the species of a form is a word)
+	cp d
+	jr nz, .next
 	push bc
+	push de
 	ld b, [hl] ; stone
 	predef GetQuantityOfItemInBag
 	ld a, b
+	pop de
 	pop bc
 	and a
 	jr z, .next
@@ -238,8 +245,7 @@ MegaEvolvePlayer:
 	predef CopyUncompressedPicToTilemap
 	call MegaFlashAndColors
 	call WaitForSoundToFinish ; (the sparkles' sound: the species' cry is heard alone)
-	ld a, [wBattleMonSpecies]
-	call PlayCry
+	call PlayBattleMonCry ; (GX 11.4 c: the species word)
 	callfar DrawPlayerHUDAndHPBar
 	xor a
 	ldh [hWhoseTurn], a
@@ -257,6 +263,8 @@ ApplyPlayerMegaStats:
 	call AddNTimes
 	ld d, h
 	ld e, l
+	ld a, [wBattleMonSpeciesHi] ; GX 11.4 c: ComputeMegaStats takes the high byte there (it reloads the header twice)
+	ld [wCurSpeciesHi], a
 	ld a, [wBattleMonSpecies]
 	ld b, a
 	ld a, [wBattleMonLevel]
@@ -264,6 +272,8 @@ ApplyPlayerMegaStats:
 	ld a, [wPlayerMegaForm]
 	ld hl, wPlayerMonUnmodifiedAttack
 	call ComputeMegaStats
+	call BattleMonToCurSpecies ; the species' own header again
+	call GetMonHeader
 	ld hl, wMegaTemp
 	ld de, wPlayerMonUnmodifiedSpDef
 	ld bc, 2
@@ -278,7 +288,7 @@ ApplyPlayerMegaStats:
 	ld bc, 2
 	jp CopyData
 
-; a = MEGA_*, b = species, c = level, de = struct base for CalcStat (struct +
+; a = MEGA_*, b = species (its high byte in wCurSpeciesHi, consumed: GX 11.4 c), c = level, de = struct base for CalcStat (struct +
 ; MON_EVS - 1), hl = unmodified attack (defense, speed and special follow it).
 ; The Sp. Def is left in wMegaTemp (big endian).
 ComputeMegaStats:
@@ -290,8 +300,8 @@ ComputeMegaStats:
 	push bc
 	push hl
 	ld a, b
-	ld [wCurSpecies], a
-	call GetMonHeader
+	ld [wCurSpecies], a ; species-lo ok (its high byte is wCurSpeciesHi, set by the caller)
+	call GetMonHeader ; species-lo ok (its high byte is wCurSpeciesHi, set by the caller)
 	pop hl
 	pop bc
 	ld de, MEGA_FORM_STATS
@@ -345,7 +355,7 @@ ComputeMegaStats:
 	pop bc
 	ld a, b
 	ld [wCurEnemyLevel], a
-	jp GetMonHeader ; (the species' own header again)
+	ret ; (the header holds the form's stats now: the caller loads the species' own again, GX 11.4 c)
 
 ApplyPlayerMegaTypes:
 	ld a, [wPlayerMegaForm]
@@ -391,12 +401,20 @@ MegaPatchBackPic::
 ; ---------------------------------------------------------------- enemy
 
 ; Trainers who mega evolve (post-game rematches only): trainer class, species of
-; the ace, form
+; the ace (a word, GX 11.4 c), form
 MegaTrainers:
-	db LANCE,  SALAMENCE, MEGA_SALAMENCE
-	db RIVAL3, CHARIZARD, MEGA_CHARIZARD_X
-	db RIVAL3, VENUSAUR,  MEGA_VENUSAUR
-	db RIVAL3, BLASTOISE, MEGA_BLASTOISE
+	db LANCE
+	dw SALAMENCE
+	db MEGA_SALAMENCE
+	db RIVAL3
+	dw CHARIZARD
+	db MEGA_CHARIZARD_X
+	db RIVAL3
+	dw VENUSAUR
+	db MEGA_VENUSAUR
+	db RIVAL3
+	dw BLASTOISE
+	db MEGA_BLASTOISE
 	db -1
 
 ; a = the form the enemy's mon mega evolves into now, 0: none
@@ -420,17 +438,26 @@ EnemyMegaChoice:
 	ld b, a
 	ld a, [wEnemyMonSpecies]
 	ld c, a
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4 c: the rows hold the species word
+	ld d, a
 .loop
 	ld a, [hli]
 	cp -1
 	jr z, .none
 	cp b
+	jr nz, .skipClass
 	ld a, [hli]
-	jr nz, .next
 	cp c
+	jr nz, .skipHigh
+	ld a, [hli]
+	cp d
 	jr nz, .next
 	ld a, [hl]
 	ret
+.skipClass
+	inc hl
+.skipHigh
+	inc hl
 .next
 	inc hl
 	jr .loop
@@ -469,6 +496,8 @@ MegaEvolveEnemy:
 	call AddNTimes
 	ld d, h
 	ld e, l
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4 c: ComputeMegaStats takes the species' high byte here
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld b, a
 	ld a, [wEnemyMonLevel]
@@ -489,10 +518,13 @@ MegaEvolveEnemy:
 	callfar CalculateModifiedStats
 	callfar ApplyBurnAndParalysisPenaltiesToEnemy
 ; its front pic
+	ld a, [wEnemyMonSpeciesHi] ; (GX 11.4: the species word)
+	ld [wCurSpeciesHi], a
+	ld [wCurPartySpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld [wCurSpecies], a
 	ld [wCurPartySpecies], a
-	call GetMonHeader
+	call GetMonHeader ; species-lo ok (wCurSpeciesHi is set above, with wCurPartySpeciesHi)
 	ld a, [wEnemyMegaForm]
 	call GetMegaForm
 	ld de, MEGA_FORM_PIC_BANK
@@ -509,11 +541,11 @@ MegaEvolveEnemy:
 	ld [wMonHSpriteDim], a
 	ld de, vFrontPic
 	call LoadMonFrontSprite
+	call EnemyMonToCurSpecies ; (GX 11.4 c: the species word again, the first header consumed it)
 	call GetMonHeader ; (its own header again)
 	call MegaFlashAndColors
 	call WaitForSoundToFinish
-	ld a, [wEnemyMonSpecies]
-	call PlayCry
+	call PlayEnemyMonCry
 	callfar DrawEnemyHUDAndHPBar
 	ld a, 1
 	ldh [hWhoseTurn], a
@@ -525,6 +557,8 @@ MegaEvolveEnemy:
 ; as ComputeMegaStats, then copied to the enemy's unmodified and current stats
 ComputeEnemyMegaStats:
 	call ComputeMegaStats
+	call EnemyMonToCurSpecies ; the species' own header again
+	call GetMonHeader
 	ld hl, wMegaTemp
 	ld de, wEnemyMonUnmodifiedSpDef
 	ld bc, 2

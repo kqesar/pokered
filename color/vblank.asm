@@ -234,6 +234,9 @@ RefreshWindowPalettesPreVBlank:
 	jr .palettesDone
 
 .tileBasedPalettes: ; Palettes are loaded based on the tile at that location
+	ld a, [W2_T1Active]
+	and a
+	jp nz, .t1Palettes
 	push hl
 	ld h, d
 	ld l, e
@@ -264,10 +267,63 @@ ENDR
 	ldh [rWBK], a
 	ret
 
+; Lot 10.5e T1 spike (docs/t1-spike.md): the third's map attributes from W2_T1AttrMap, then the text
+; palette (7) over the cells whose tile is $60 or more. de = the third in wTileMap, hl = the buffer.
+.t1Palettes
+	push de
+	push hl
+	ld a, e
+	sub LOW(wTileMap)
+	ld c, a
+	ld a, d
+	sbc HIGH(wTileMap)
+	ld b, a
+	ld hl, W2_T1AttrMap
+	add hl, bc
+	pop de
+	push de
+	ld b, SCREEN_HEIGHT / 3
+.t1AttrRow
+REPT SCREEN_WIDTH
+	ld a, [hli]
+	ld [de], a
+	inc e
+ENDR
+	ld a, 32 - SCREEN_WIDTH
+	add e
+	ld e, a
+	dec b
+	jr nz, .t1AttrRow
+	pop hl
+	pop de
+	ld b, SCREEN_HEIGHT / 3
+.t1TextRow
+REPT SCREEN_WIDTH
+	ld a, [de]
+	inc de
+	cp $60
+	jr c, @ + 4
+	ld [hl], 7
+	inc l
+ENDR
+	ld a, 32 - SCREEN_WIDTH
+	add l
+	ld l, a
+	dec b
+	jp nz, .t1TextRow
+	jp .palettesDone
+
 
 ; This is the last vblank-timing-sensitive thing that's called
 GbcVBlankHook::
+	ldh a, [hTileAnimations] ; GX 12.2: a Johto tileset has its own program of animated tiles
+	cp TILEANIM_T1
+	jr z, .t1Animation
 	call UpdateMovingBgTiles ; Removed from caller to make space
+	jr .animated
+.t1Animation
+	call JohtoT1AnimateStep
+.animated
 
 	; Use the hblank interrupt to get a head-start with vblank stuff
 	ldh a, [rIE]
@@ -305,6 +361,83 @@ GbcVBlankHook::
 .end
 	xor a
 	ld [W2_DrewRowOrColumn], a
+	ldh [rWBK], a
+	ret
+
+; GX 12.2: one VBlank of the animated tiles of a Johto tileset. The program is in W2_T1Anim*: the frame of the cycle
+; (hMovingBGTilesCounter1) picks the entry that runs now, if any: a 16-byte frame, picked by the timer, goes to its tile in
+; VRAM bank 0 through JohtoT1CopyFrame (ROM0: the frames are in another bank). The timer ticks at its frame of the cycle.
+; About 55 M-cycles when nothing is due. Leaves WRAM bank 1 mapped. Clobbers all.
+JohtoT1AnimateStep:
+	ld a, 2
+	ldh [rWBK], a
+	ld a, [W2_T1AnimCycle]
+	and a
+	jr z, .out
+	ldh a, [hMovingBGTilesCounter1]
+	ld b, a ; the frame of the cycle
+	add LOW(W2_T1AnimSched)
+	ld l, a
+	ld h, HIGH(W2_T1AnimSched)
+	ld a, [hl]
+	and a
+	jr z, .noEntry
+	ld c, a
+	ldh a, [rLY] ; a frame that already spent most of VBlank (a text box's rows) skips the tile: the next cycle redraws it,
+	cp 152 ; every frame being the absolute one of the timer; 660 T-cycles must still fit in the last two lines
+	jr nc, .noEntry
+	ld a, c
+	dec a
+	ld e, a
+	add a
+	add e ; * 3
+	add LOW(W2_T1AnimEntries)
+	ld l, a
+	ld a, [hli]
+	ld d, a ; the tile number
+	ld a, [hli]
+	ld e, a
+	ld h, [hl]
+	ld l, a ; hl = the frames
+	ld a, [W2_T1AnimTimer]
+	and 7
+	swap a ; * 16
+	add l
+	ld l, a
+	jr nc, .noCarry
+	inc h
+.noCarry
+	ld a, d ; de = vTileset + number * 16
+	swap a
+	ld e, a
+	and $0f
+	or HIGH(vTileset)
+	ld d, a
+	ld a, e
+	and $f0
+	ld e, a
+	call JohtoT1CopyFrame
+.noEntry
+	ld a, [W2_T1AnimTick]
+	cp b
+	jr nz, .noTick
+	ld hl, W2_T1AnimTimer
+	ld a, [hl]
+	inc a
+	and 7
+	ld [hl], a
+.noTick
+	ld a, [W2_T1AnimCycle]
+	ld c, a
+	ld a, b
+	inc a
+	cp c
+	jr c, .store
+	xor a
+.store
+	ldh [hMovingBGTilesCounter1], a
+.out
+	xor a
 	ldh [rWBK], a
 	ret
 

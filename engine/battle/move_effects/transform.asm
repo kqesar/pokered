@@ -1,6 +1,6 @@
 TransformEffect_:
-	ld hl, wBattleMonSpecies
-	ld de, wEnemyMonSpecies
+	ld hl, wBattleMonSpecies ; species-lo ok (the high byte is copied just after the low one)
+	ld de, wEnemyMonSpecies ; species-lo ok (the high byte is copied just after the low one)
 	ld bc, wEnemyBattleStatus3
 	; bug: on enemy's turn, a is overloaded with hWhoseTurn,
 	; before the check for INVULNERABLE
@@ -9,8 +9,8 @@ TransformEffect_:
 	and a
 	jr nz, .hitTest
 ; player's turn
-	ld hl, wEnemyMonSpecies
-	ld de, wBattleMonSpecies
+	ld hl, wEnemyMonSpecies ; species-lo ok (the high byte is copied just after the low one)
+	ld de, wBattleMonSpecies ; species-lo ok (the high byte is copied just after the low one)
 	ld bc, wPlayerBattleStatus3
 	ld [wPlayerMoveListIndex], a
 	; bug: this should be target's BattleStatus1 (i.e. wEnemyBattleStatus1)
@@ -58,6 +58,26 @@ TransformEffect_:
 ; species
 	ld a, [hl]
 	ld [de], a
+	ldh a, [hWhoseTurn] ; GX 11.4 c: and its high byte (the species word is copied whole)
+	and a
+	jr nz, .enemyTurnHi
+	ld a, [wEnemyMonSpeciesHi]
+	ld [wBattleMonSpeciesHi], a
+	jr .hiCopied
+.enemyTurnHi
+	ld a, [wBattleMonSpeciesHi]
+	ld [wEnemyMonSpeciesHi], a
+.hiCopied
+	ldh a, [hWhoseTurn] ; GX 11.5: the high bits of the four moves are copied with them
+	and a
+	jr nz, .enemyTurnMovesHi
+	ld a, [wEnemyMonMovesHi]
+	ld [wBattleMonMovesHi], a
+	jr .movesHiCopied
+.enemyTurnMovesHi
+	ld a, [wBattleMonMovesHi]
+	ld [wEnemyMonMovesHi], a
+.movesHiCopied
 ; type 1, type 2 and moves
 	ld bc, $5
 	add hl, bc
@@ -102,7 +122,7 @@ TransformEffect_:
 ; Attack, Defense, Speed, and Special stats
 	ld bc, (NUM_STATS - 1) * 2
 	call CopyData
-	ld bc, wBattleMonMoves - wBattleMonPP
+	ld bc, wBattleMonMoves - wBattleMonPP ; move-lo ok (PP of the copied moves: the high bits were copied above)
 	add hl, bc ; ld hl, wBattleMonMoves
 	ld b, NUM_MOVES
 .copyPPLoop
@@ -126,6 +146,13 @@ TransformEffect_:
 .copyStats
 ; original (unmodified) stats and stat mods
 	pop hl
+	ldh a, [hWhoseTurn] ; GX 11.4 c: the name of the species word that was just copied
+	and a
+	ld a, [wBattleMonSpeciesHi]
+	jr z, .gotNameHi
+	ld a, [wEnemyMonSpeciesHi]
+.gotNameHi
+	ld [wNamedObjectIndexHi], a
 	ld a, [hl]
 	ld [wNamedObjectIndex], a
 	call GetMonName

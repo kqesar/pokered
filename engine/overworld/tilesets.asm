@@ -66,7 +66,7 @@ ENDC
 .done
 	xor a
 	ld [wGXLoadKeep], a
-	ret
+	farjp JohtoT1Tileset ; GX 12.2: W2_T1Active and the attribute table of a Johto tileset
 
 INCLUDE "data/tilesets/dungeon_tilesets.asm"
 

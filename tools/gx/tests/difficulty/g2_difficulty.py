@@ -78,7 +78,7 @@ gx.caption = "HARD: Brock"
 gx.w8("wGameSettings", HARD | CAP)        # the win also runs the capped exp code
 gx.set_bit("wStatusFlags4", gx.const("BIT_NO_BATTLES"), False)
 gx.w8("wTrainerNo", 1)
-gx.w8("wCurOpponent", gx.const("OPP_BROCK"))
+gx.set_opponent_trainer("BROCK")
 assert gx.battle_menu(), "no battle"
 party = gx.enemy_party()
 check("HARD Brock: levels +10% (12 -> 13, 14 -> 15)", [l for _, l in party] == [13, 15], party)

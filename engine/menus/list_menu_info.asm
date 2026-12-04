@@ -147,8 +147,11 @@ ListMenuMoveUnderCursor:
 
 ; a = move
 DrawListMenuInfoBox:
+	call RemindEntryToMove ; GX 11.5: an entry of the Reminder's list for a move of 256 and above: a = its low byte, wMoveArgHi = 1
 	ld [wNamedObjectIndex], a
 	push af
+	ld a, [wMoveArgHi]
+	ld [wMoveSpare], a ; the high bit, for the lookups below (cleared at the end)
 	hlcoord 0, LIST_INFO_TOP
 	lb bc, 4, SCREEN_WIDTH - 2
 	call TextBoxBorder
@@ -160,7 +163,7 @@ DrawListMenuInfoBox:
 	ld c, 14
 	call TextBoxBorder.PlaceChars
 	ld [hl], '┘'
-	call GetMoveName
+	call GetMoveName ; move-lo ok (wMoveArgHi comes from RemindEntryToMove)
 	hlcoord 1, LIST_INFO_TOP + 1
 	ld de, wNameBuffer
 	call PlaceString ; wNameBuffer is scratch from here (the list renames on exit)
@@ -177,11 +180,10 @@ DrawListMenuInfoBox:
 	ld de, .PPText
 	call PlaceString
 ; move data
+	ld a, [wMoveSpare]
+	ld [wMoveArgHi], a
 	pop af
-	dec a
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	call MoveRowPointer
 	push hl
 	ld bc, MOVE_TYPE
 	add hl, bc
@@ -252,6 +254,8 @@ DrawListMenuInfoBox:
 	ld a, BANK(Moves)
 	call GetFarByte
 	call MoveCategoryText
+	xor a
+	ld [wMoveSpare], a
 	hlcoord 10, LIST_INFO_TOP + 4
 	jp PlaceString
 
@@ -301,7 +305,9 @@ MoveCategoryText:
 	srl a
 	ld e, a
 	ld d, 0
-	ld hl, SpecialMoveFlags
+	ld a, [wMoveSpare]
+	ld [wMoveArgHi], a
+	call SpecialMoveFlagsPointer ; GX 11.5: the table of the new moves for a move of 256 and above
 	add hl, de
 	ld a, BANK(SpecialMoveFlags)
 	call GetFarByte

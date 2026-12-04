@@ -17,6 +17,7 @@ PlayerPC::
 	call PrintText
 
 PlayerPCMenu:
+	call ClosePCItems ; GX (11.1): every way back to this menu closes the PC list's SRAM
 	ld a, [wParentMenuItem]
 	ld [wCurrentMenuItem], a
 	ld hl, wMiscFlags
@@ -120,7 +121,8 @@ PlayerPCDeposit:
 	cp $ff
 	jp z, .loop
 .next
-	ld hl, wNumBoxItems
+	call OpenPCItems
+	ld hl, sGXPCItems
 	call AddItemToInventory
 	jr c, .roomAvailable
 	ld hl, NoRoomToStoreText
@@ -141,7 +143,8 @@ PlayerPCWithdraw:
 	xor a
 	ld [wCurrentMenuItem], a
 	ld [wListScrollOffset], a
-	ld a, [wNumBoxItems]
+	call OpenPCItems
+	ld a, [sGXPCItems]
 	and a
 	jr nz, .loop
 	ld hl, NothingStoredText
@@ -150,7 +153,8 @@ PlayerPCWithdraw:
 .loop
 	ld hl, WhatToWithdrawText
 	call PrintText
-	ld hl, wNumBoxItems
+	call OpenPCItems ; (a text box, a list and a quantity menu in between: opened again before every use)
+	ld hl, sGXPCItems
 	ld a, l
 	ld [wListPointer], a
 	ld a, h
@@ -181,7 +185,8 @@ PlayerPCWithdraw:
 	call PrintText
 	jp .loop
 .roomAvailable
-	ld hl, wNumBoxItems
+	call OpenPCItems ; (AddItemToInventory may have closed it: a machine for the TM case reads the PC list and closes)
+	ld hl, sGXPCItems
 	call RemoveItemFromInventory
 	call WaitForSoundToFinish
 	ld a, SFX_WITHDRAW_DEPOSIT
@@ -195,7 +200,8 @@ PlayerPCToss:
 	xor a
 	ld [wCurrentMenuItem], a
 	ld [wListScrollOffset], a
-	ld a, [wNumBoxItems]
+	call OpenPCItems
+	ld a, [sGXPCItems]
 	and a
 	jr nz, .loop
 	ld hl, NothingStoredText
@@ -204,7 +210,8 @@ PlayerPCToss:
 .loop
 	ld hl, WhatToTossText
 	call PrintText
-	ld hl, wNumBoxItems
+	call OpenPCItems ; (a text box, a list and a quantity menu in between: opened again before every use)
+	ld hl, sGXPCItems
 	ld a, l
 	ld [wListPointer], a
 	ld a, h
@@ -237,8 +244,23 @@ PlayerPCToss:
 	cp $ff
 	jp z, .loop
 .next
+	call OpenPCItems
 	call TossItem ; disallows tossing key items
 	jp .loop
+
+; GX (11.1, W1): the PC item list is in SRAM (sGXPCItems, ram/sram.asm). Cartridge RAM enabled with the save bank selected
+; before every use of it, and closed again when the PC menu is back on the main list (PlayerPCMenu).
+OpenPCItems:
+	ld a, RAMG_SRAM_ENABLE
+	ld [rRAMG], a
+	ld a, BANK(sGXPCItems)
+	ld [rRAMB], a
+	ret
+
+ClosePCItems:
+	xor a ; RAMG_SRAM_DISABLE
+	ld [rRAMG], a
+	ret
 
 PlayersPCMenuEntries:
 	db   "RETIRER OBJET"

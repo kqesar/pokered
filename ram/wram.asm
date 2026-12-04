@@ -414,8 +414,8 @@ NEXTU
 wNPCMovementDirections:: ds 180
 
 NEXTU
-wDexRatingNumMonsSeen:: db
-wDexRatingNumMonsOwned:: db
+wDexRatingNumMonsSeen:: dw ; GX 11.4 e: words (big-endian), the counts reach 296
+wDexRatingNumMonsOwned:: dw
 wDexRatingText:: db
 
 NEXTU
@@ -933,6 +933,11 @@ wSwappedMenuItem::
 ; 2 = no fish on map
 wRodResponse::
 	db
+; GX 11.4 e: the Pokédex list keeps its highest seen number and its scroll offset as words (wDexMaxSeenMon and wListScrollOffset are the
+; low bytes). The two bytes are only live while the Pokédex runs, as wDexMaxSeenMon is; the other members of this union (map, badge,
+; credits and options screens) are not.
+wDexMaxSeenHi:: db
+wDexScrollOffsetHi:: db
 ENDU
 
 ; 0 = neither
@@ -1210,8 +1215,11 @@ wBattleGXFlags4:: db     ; B9.14: bounce in progress, GAZ INHIBIT. announced (ea
 
 wListPointer:: dw
 
-; used to store pointers, but never read
-wUnusedNamePointer:: dw
+; Lot 11.2: the two bytes that held a name pointer nobody read (its three writers are gone). The party record of the
+; trainer Pokémon being added (ReadTrainer, docs/trainers.md): its nature byte (bit 7 = BIT_NATURE_STAGED set when it has one, 0: none, the hash
+; applies) and its held item (0: none). Read by FindBossNature and GetNewMonItem inside AddPartyMon, cleared at the end.
+wTrainerMonNature:: db
+wTrainerMonItem:: db
 
 wItemPrices:: dw
 
@@ -1321,6 +1329,8 @@ wEnemyMonBaseExp:: db
 wBattleMonNick:: ds NAME_LENGTH
 wBattleMon:: battle_struct wBattleMon
 
+; the trainer class (1-254), 0 in a wild battle. Lot 11.2: set by whoever requests the battle (set_opponent_trainer,
+; InitBattleEnemyParameters), together with wCurOpponent = OPPONENT_TRAINER; InitWildBattle clears it.
 wTrainerClass:: db
 
 wTrainerPicPointer:: dw
@@ -1351,8 +1361,9 @@ wIsInBattle:: db
 ; flags that indicate which party members should be be given exp when GainExperience is called
 wPartyGainExpFlags:: flag_array PARTY_LENGTH
 
-; in a wild battle, this is the species of pokemon
-; in a trainer battle, this is the trainer class + OPP_ID_OFFSET
+; in a wild (or static) battle, this is the species of pokemon (the low byte; 11.4 adds wCurOpponentHi)
+; in a trainer battle, this is OPPONENT_TRAINER and the class is in wTrainerClass
+; (before 11.2 it was the class + OPP_ID_OFFSET, a species-like id)
 wCurOpponent:: db
 
 ; in normal battle, this is 0
@@ -1791,7 +1802,15 @@ wGXScriptScene:: db     ; not VM state: the scene byte of the spike (Johto keeps
 wGXScriptCoordMap:: db  ; not VM state: the (map, x, y) a coord event was last looked up for (a step fires them once)
 wGXScriptCoordX:: db
 wGXScriptCoordY:: db
-wGXScriptSpare:: ds 8
+; 12.3: the spare bytes, named (the layout of docs/script-vm.md "Lot 12.3")
+wGXScriptSpare::
+wGXScriptSlot:: db      ; the scene slot + 1 of the current map (0 = a map with no scene byte; the debug Kanto content has none)
+wGXScriptDefer:: ds 3   ; sdefer: the script that runs once the frame's events are done (bank, address); bank 0 = none
+wGXScriptTrainerHdr:: dw ; the johto_trainer header of the trainer being talked to or met (bank = the script's bank)
+wGXScriptFlags2:: db    ; see GXS2_* in constants/gx_script_constants.asm
+wGXScriptFruit:: db     ; fruittree: the tree being picked
+wGXScriptSpareEnd::
+	ASSERT wGXScriptSpareEnd - wGXScriptSpare == 8, "wGXScriptSpare: 8 bytes"
 wGXScriptStateEnd::
 
 wWhichPrize:: db
@@ -2030,9 +2049,85 @@ wGrassTile:: db
 
 	ds 4
 
-wNumBoxItems:: db
-; item, quantity
-wBoxItems:: ds PC_ITEM_CAPACITY * 2 + 1
+; GX (Lot 11.1, W1, docs/save-v6-plan.md): the PC item list moved to SRAM (sGXPCItems, engine/menus/save.asm), which
+; frees these 102 bytes of Main Data (they are still saved with it, as part of its image). They keep their place and
+; hold two kinds of bytes, so that wCurrentBoxNum and everything after it stay where the 9.0 file has them:
+; - the first GX_PC_TRANSIENT_SIZE (67) are scratch that is NOT meant to survive: TryLoadSaveFile clears them after a load
+;   (ClearGXTransient, after the migration, never before it: a v5 file holds its PC items here until MigrateToV6 has
+;   copied them) and a New Game zeroes them (PrepareOakSpeech). 11.4 and 11.5 carve the species / move high bytes and
+;   the battle state of the new moves out of them;
+; - the next GX_PC_PERSISTENT_SIZE (35) are saved and never cleared (the high bytes that pair with saved species fields,
+;   the wild slots' high bytes, a reserve); they are 0 in every file the v6 step writes.
+wGXV6Transient::
+; 11.4, species high bytes (docs/species16.md, docs/save-v6-plan.md "Transient allocation"): 23 bytes. Each *Hi byte is the
+; high byte of the 8-bit species variable it is named after (0 for every species below 256); the low byte stays where it
+; was. The scratch ones are CONSUMED: the routine that reads one clears it, so a caller that never sets it stays right.
+; Species argument of a lookup routine (GetMonHeader, PlayCry, GetGenderRatio, AbilityRow...: wCurSpeciesHi, in a
+; register routine too); the dex and name arguments share one byte, as wPokedexNum and wNamedObjectIndex do.
+wCurSpeciesHi:: db        ; wCurSpecies: the species argument (consumed)
+wCurPartySpeciesHi:: db   ; wCurPartySpecies (persistent in a battle and a menu)
+wPokedexNumHi::           ; wPokedexNum and wNamedObjectIndex are one byte, so are their high bytes
+wNamedObjectIndexHi:: db
+wMonHIndexHi:: db         ; wMonHIndex (written by GetMonHeader)
+wEnemyMonSpeciesHi:: db   ; wEnemyMonSpecies
+wEnemyMonSpecies2Hi:: db  ; wEnemyMonSpecies2
+wBattleMonSpeciesHi:: db  ; wBattleMonSpecies
+wBattleMonSpecies2Hi:: db ; wBattleMonSpecies2
+wCurOpponentHi:: db       ; wCurOpponent (a wild or static species only)
+wCapturedMonSpeciesHi:: db
+wWholeScreenPaletteMonSpeciesHi:: db
+wFollowerTilesSpeciesHi:: db
+wSpecies16Tmp:: dw        ; scratch word (a 16-bit Pokédex number to print), big-endian as PrintNumber wants it
+wEvoOldSpeciesHi:: db     ; wEvoOldSpecies
+wEvoNewSpeciesHi:: db     ; wEvoNewSpecies
+wTradedPlayerMonSpeciesHi:: db
+wTradedEnemyMonSpeciesHi:: db
+wChangeMonPicEnemyTurnSpeciesHi:: db  ; wChangeMonPicEnemyTurnSpecies (11.4 c)
+wChangeMonPicPlayerTurnSpeciesHi:: db ; wChangeMonPicPlayerTurnSpecies (11.4 c)
+wSpecies16Spare::
+wHoFMonSpeciesHi:: db ; the high byte of wHoFMonSpecies (11.4 f)
+wLinkSharedLastSpeciesHi:: db ; 11.6: min(ours, the partner's) highest species above $FF minus $FF (0: none), set by FindLinkExtension, cleared by EncodeLinkParty
+wTradeAnimExternalClock:: db ; 11.4 g: 1 when the trade animation has the player's gameboy on the right (the left mon is the enemy's), else 0
+wSpecies16End::
+	ASSERT wSpecies16End - wGXV6Transient == 23, "11.4: 23 bytes of species high bytes (save-v6-plan.md)"
+; 11.5, 9-bit moves (docs/moves16.md, docs/save-v6-plan.md "Transient allocation"): 16 B of move high bits, then the 28 B
+; that the battle state of the 70 new moves will take (Lot 13). A move is `a`/low byte + its high bit; the high bits of the
+; four slots of a list travel PACKED in the layout of struct byte MON_BALL, bit MOVE_HI_SHIFT + slot (so a struct copies in
+; and out with one byte and a mask); the single-move variables below hold 0 or 1. Like the species ones, the bytes named
+; "Arg" are consumed (cleared) by the routine that reads them; the others pair with the 8-bit variable they are named after.
+wGXMoveReserve::
+wBattleMonMovesHi:: db       ; wBattleMonMoves: the four slot bits, struct layout (persistent in a battle)
+wEnemyMonMovesHi:: db        ; wEnemyMonMoves
+wPlayerSelectedMoveHi:: db   ; wPlayerSelectedMove
+wEnemySelectedMoveHi:: db    ; wEnemySelectedMove
+wPlayerMoveNumHi:: db        ; wPlayerMoveNum (the move being used; its low byte is the move id, not the animation: a new move has its own)
+wEnemyMoveNumHi:: db         ; wEnemyMoveNum
+wPlayerUsedMoveHi:: db       ; wPlayerUsedMove
+wEnemyUsedMoveHi:: db        ; wEnemyUsedMove
+wPlayerDisabledMoveHi:: db   ; wPlayerDisabledMoveNumber
+wEnemyDisabledMoveHi:: db    ; wEnemyDisabledMoveNumber
+wMoveNumHi:: db              ; wMoveNum (the move a learn / TM / tutor / reminder flow talks about)
+wChargeMoveHi:: db           ; wChargeMoveNum
+wLinkSharedLastMoveHi:: db   ; 11.6: min(ours, the partner's) highest move above $FF minus $FF (0: none), set by FindLinkExtension, cleared by EncodeLinkParty
+wMovesHi:: db                ; wMoves / wMonHMoves: the four slot bits, struct layout
+wMoveArgHi:: db              ; the high bit of the move a lookup routine is handed in `a` (consumed): MoveRowPointer, the animation lookup
+wMoveSpare:: db
+wMoveRemap::                 ; the first REMIND_NEW_MAX bytes of the next block: the Move Reminder's list, outside a battle (engine/events/move_tutor.asm)
+wGXMoveBattleState:: ds 28   ; Lot 13: the battle state of the new moves' effects
+	ASSERT wGXMoveBattleState - wGXMoveReserve == 16, "11.5: 16 bytes of move high bits (save-v6-plan.md)"
+wGXV6TransientEnd::
+	ASSERT wGXV6TransientEnd - wGXV6Transient == GX_PC_TRANSIENT_SIZE, "W1: 67 transient bytes"
+wGXV6Persistent::
+; 11.4: the species high bytes that pair with a SAVED species field (never cleared at load): the Pokémon of Oak's Lab, the
+; fossil and the wild slots. The wild slots' bytes are refreshed by LoadWildData at every map load.
+wFossilMonHi:: db
+wPlayerStarterHi:: db
+wRivalStarterHi:: db
+wGrassMonsHi:: ds NUM_WILDMONS      ; high byte of the species of wGrassMons slot 0-9 (the slots are 2 bytes, level then species)
+wWaterMonsHi:: ds NUM_WILDMONS      ; the same for wWaterMons
+wGXV6PersistentReserve:: ds GX_PC_PERSISTENT_SIZE - 3 - 2 * NUM_WILDMONS
+wGXV6PersistentEnd::
+	ASSERT wGXV6PersistentEnd - wGXV6Transient == GX_PC_ITEMS_SIZE, "W1: the freed range is the 102 bytes of the old PC list"
 
 ; bits 0-6: box number
 ; bit 7: whether the player has changed boxes before
@@ -2211,14 +2306,18 @@ wFossilMon:: db
 
 	ds 2
 
-; trainer classes start at OPP_ID_OFFSET
+; the class of the trainer who engaged the player, 0 when it was a Pokémon object (Lot 11.2; it held the class
+; + OPP_ID_OFFSET or the species before). Read by EndTrainerBattle to know whether the sprite stays.
 wEnemyMonOrTrainerClass:: db
 
 wPlayerJumpingYScreenCoordsIndex:: db
 
 wRivalStarter:: db
 
-	ds 1
+; The region of wLastBlackoutMap: 0 = Kanto, 1 = Johto (Lot 12.1, save v6, docs/save-v6-plan.md). The nurse sets it
+; together with the map (SetLastBlackoutMap); a blackout, Teleport, Dig and Escape Rope read both. It was an unnamed
+; byte, never written: 0 in every save before v6 and in every new game (PrepareOakSpeech clears the player's data).
+wLastBlackoutRegion:: db
 
 wPlayerStarter:: db
 
@@ -2268,7 +2367,9 @@ wRTCFlags:: db ; BIT_RTC_CLOCK_SET
 
 wStatusFlags1:: db
 	ds 1
-wBeatGymFlags:: db ; redundant because it matches wObtainedBadges
+; GX (Lot 11.1, W4): was wBeatGymFlags, a duplicate of wObtainedBadges that the 8 Kanto gym scripts kept in step. Since save v6 it
+; is the Johto badge byte (bits as BIT_*BADGE, written from Lot 12.5): the v5 -> v6 step zeroes it and no code writes it before.
+wJohtoBadges:: db
 	ds 1
 wStatusFlags2:: db
 wCableClubDestinationMap::

@@ -89,9 +89,9 @@ BattleTransitions:
 	assert_table_length 1 << NUM_BATTLE_TRANSITION_BITS
 
 GetBattleTransitionID_WildOrTrainer:
-	ld a, [wCurOpponent]
-	cp OPP_ID_OFFSET
-	jr nc, .trainer
+	ld a, [wCurOpponent] ; species-lo ok (the trainer marker, not a species)
+	cp OPPONENT_TRAINER
+	jr z, .trainer
 	res BIT_TRAINER_BATTLE_TRANSITION, c
 	ret
 .trainer
@@ -127,7 +127,19 @@ GetBattleTransitionID_CompareLevels:
 	ret
 
 GetBattleTransitionID_IsDungeonMap:
-	ld a, [wCurMap]
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 12.1: in region 1 a cave or a dungeon (the map's environment) gets the dungeon transition
+	dec a
+	jr nz, .kanto
+	call GetR1Environment
+	cp R1_ENV_CAVE
+	jr z, .match
+	cp R1_ENV_DUNGEON
+	jr z, .match
+	jr .noMatch2
+.kanto
+ENDC
+	ld_kanto_map ; region: Kanto id (DungeonMaps1 and 2)
 	ld e, a
 	ld hl, DungeonMaps1
 .loop1

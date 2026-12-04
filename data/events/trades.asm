@@ -1,12 +1,16 @@
+DEF TRADE_ENTRY_SIZE EQU 2 + 2 + 1 + NAME_LENGTH ; give word, receive word, dialog set, nickname
+
 MACRO npctrade
-; give mon, get mon, dialog id, nickname
-	db \1, \2, \3
+; give mon, get mon, dialog id, nickname. The two species are words (GX 11.4 f), so that a trade can name a species of 256
+; and above; an entry is 16 bytes now (it was 14), the offset is wWhichTrade * 16.
+	dw \1, \2
+	db \3
 	dname \4, NAME_LENGTH
 ENDM
 
 TradeMons:
 ; entries correspond to TRADE_FOR_* constants
-	table_width 3 + NAME_LENGTH
+	table_width TRADE_ENTRY_SIZE
 	; The two instances of TRADE_DIALOGSET_EVOLUTION are a leftover
 	; from the Japanese Blue trades, which used species that evolve.
 	; TRADE_DIALOGSET_EVOLUTION did not refer to evolution in Japanese
@@ -26,3 +30,7 @@ TradeMons:
 	npctrade VENONAT,    TANGELA,   TRADE_DIALOGSET_HAPPY,     "BIGOUDI"
 	npctrade NIDORAN_M,  NIDORAN_F, TRADE_DIALOGSET_HAPPY,     "FABI"
 	assert_table_length NUM_NPC_TRADES
+IF DEF(_DEBUG) ; two trades of the debug ROM that name a species of 256 and above (wWhichTrade = NUM_NPC_TRADES, + 1; b114f)
+	npctrade TEST_MON_1, MR_MIME,    TRADE_DIALOGSET_CASUAL, "TROC1"
+	npctrade ABRA,       TEST_MON_3, TRADE_DIALOGSET_CASUAL, "TROC2"
+ENDC

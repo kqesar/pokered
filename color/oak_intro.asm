@@ -5,13 +5,17 @@ GetNidorinoPalID:
 IF GEN_2_GRAPHICS
 	ld a, [wOptions2]
 	and SPRITE_STYLE_MASK
-	ld a, PAL_NIDORINO
-	jr z, GotPalID ; GBC sprite style
 	ld a, PAL_PURPLEMON
+	jr nz, GotPalID
+	ld a, PAL_MON ; GBC sprite style: Nidorino's colors (GX 11.3, MonColors) over the base
+	call GotPalID
+	ld d, NIDORINO
+	ld e, 0 ; palette 0, high byte 0 (Nidorino)
+	jpfar LoadMonColors
 ELSE
 	ld a, PAL_PURPLEMON
-ENDC
 	jr GotPalID
+ENDC
 
 GetRedPalID:
 	call ClearScreen

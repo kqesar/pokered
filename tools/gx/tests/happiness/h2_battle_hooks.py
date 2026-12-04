@@ -148,7 +148,7 @@ for value in H.BANDS:
     H.set_all_happy(gx, value)
     gx.w16("wPartyMon1HP", 0, 2 * H.PARTY_STRUCT)      # mon 2 is fainted
     gx.w8("wTrainerNo", 1)
-    gx.w8("wCurOpponent", C("OPP_BROCK"))
+    gx.set_opponent_trainer("BROCK")
     need(gx.battle_menu(), "Brock")
     want = [H.expected("HAPPINESS_GYMBATTLE", value)] * 6
     want[2] = value
@@ -160,7 +160,7 @@ for value in H.BANDS:
 gx.caption = "a plain trainer"
 H.set_all_happy(gx, 150)
 gx.w8("wTrainerNo", 1)
-gx.w8("wCurOpponent", C("OPP_YOUNGSTER"))
+gx.set_opponent_trainer("YOUNGSTER")
 # Pinned: the foe may move before the KO'd enemy goes down, and a hit (or a crit) that faints the Level 5 lead costs 1
 # happiness, so the result depended on the frames the boot took. A lead that cannot faint leaves only what the test is about.
 gx.w16("wPartyMon1MaxHP", 300)

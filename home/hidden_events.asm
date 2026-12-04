@@ -4,6 +4,11 @@ UpdateCinnabarGymGateTileBlocks::
 CheckForHiddenEventOrBookshelfOrCardKeyDoor::
 	ldh a, [hLoadedROMBank]
 	push af
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 12.3: a Johto map has its bg events in the events block (HOOK_GX_BGEVENT), no hidden events or bookshelf tiles
+	dec a
+	jr z, .nothingFound
+ENDC
 	ldh a, [hJoyHeld]
 	bit B_PAD_A, a
 	jr z, .nothingFound

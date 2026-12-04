@@ -226,9 +226,8 @@ BillsPCDeposit:
 	jp c, BillsPCMenu
 	call DisplayDepositWithdrawMenu
 	jp nc, BillsPCMenu
-	ld a, [wCurPartySpecies]
+	call PlayCurPartyCry ; GX 11.4: the species is 16 bits
 
-	call PlayCry
 ;	call GetCryData
 ;	call PlaySoundWaitForCurrent
 
@@ -288,9 +287,8 @@ BillsPCWithdraw:
 	ld a, [wWhichPokemon]
 	ld hl, wBoxMonNicks
 	call GetPartyMonName
-	ld a, [wCurPartySpecies]
+	call PlayCurPartyCry ; GX 11.4: the species is 16 bits
 
-	call PlayCry
 ;	call GetCryData
 ;	call PlaySoundWaitForCurrent
 
@@ -323,7 +321,7 @@ BillsPCRelease:
 	ld hl, wBoxCount
 	call DisplayMonListMenu
 	jp c, BillsPCMenu
-	ld a, [wCurPartySpecies]
+	ld a, [wCurPartySpecies] ; species-lo ok (EGG test)
 	cp EGG
 	jr nz, .notEgg
 	ld hl, NoReleasingEggText ; GX: as in Crystal, an egg is not let go
@@ -342,8 +340,7 @@ BillsPCRelease:
 	ld [wRemoveMonFromBox], a
 	call RemovePokemon
 	call WaitForSoundToFinish
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry
 	ld hl, MonWasReleasedText
 	call PrintText
 	jp BillsPCMenu
@@ -382,7 +379,7 @@ BoxNoPCText:
 
 KnowsHMMove::
 ; returns whether mon with party index [wWhichPokemon] knows an HM move
-	ld hl, wPartyMon1Moves
+	ld hl, wPartyMon1Moves ; move-lo ok (the high bits are read from byte 25 below)
 	ld bc, PARTYMON_STRUCT_LENGTH
 	jr .next
 ; unreachable
@@ -391,9 +388,24 @@ KnowsHMMove::
 .next
 	ld a, [wWhichPokemon]
 	call AddNTimes
+	push hl ; GX 11.5: a move of 256 and above is no HM: the high bits (byte 25) wait in wMovesHi
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
 	ld b, NUM_MOVES
 .loop
+	push bc
+	ld a, NUM_MOVES
+	sub b
+	call MoveHiMask
+	ld c, a
+	ld a, [wMovesHi]
+	and c
+	pop bc
 	ld a, [hli]
+	jr nz, .nextMove ; (flags of the mask test: a high bit is set)
 	push hl
 	push bc
 	ld hl, HMMoveArray
@@ -402,6 +414,7 @@ KnowsHMMove::
 	pop bc
 	pop hl
 	ret c
+.nextMove
 	dec b
 	jr nz, .loop
 	and a
@@ -543,7 +556,7 @@ CableClubLeftGameboy::
 	ld a, [wSpritePlayerStateData1FacingDirection]
 	cp SPRITE_FACING_RIGHT
 	ret nz
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (TRADE_CENTER)
 	cp TRADE_CENTER
 	ld a, LINK_STATE_START_TRADE
 	jr z, .next
@@ -560,7 +573,7 @@ CableClubRightGameboy::
 	ld a, [wSpritePlayerStateData1FacingDirection]
 	cp SPRITE_FACING_LEFT
 	ret nz
-	ld a, [wCurMap]
+	ld_kanto_map ; region: Kanto id (TRADE_CENTER)
 	cp TRADE_CENTER
 	ld a, LINK_STATE_START_TRADE
 	jr z, .next

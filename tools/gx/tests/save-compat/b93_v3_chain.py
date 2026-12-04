@@ -45,12 +45,12 @@ for label, name, rtc in (("v3", "v3_14480da6.sav", "v3_14480da6.rtc"), ("v2", "v
     gx.settle(stable=20)
     hits = [gx.hits[w] for w in WATCH]
     check(f"{label}: one load ran MigrateToV4, MigrateToV5, FinishMigration and SaveMainData once each", hits == [1, 1, 1, 1], hits)
-    check(f"{label}: wGXSaveVersion 5, every WRAM struct passes IsV5BoxMon", gx.r8("wGXSaveVersion") & 0x7F == 5 and gx.assert_v4_structs())
+    check(f"{label}: wGXSaveVersion 5, every WRAM struct passes IsV5BoxMon", gx.r8("wGXSaveVersion") & 0x7F == S.CURRENT and gx.assert_v4_structs())
     out = TMP / f"{label}.sav"
     gx.stop_save(out, TMP / f"{label}.rtc")
     gx.close()
     res = bytearray(out.read_bytes())
-    check(f"{label}: the file is version 5, keyed checksum", S.version(res) == 5 and S.main_sum_kind(res) == "keyed")
+    check(f"{label}: the file is version 5, keyed checksum", S.version(res) == S.CURRENT and S.main_sum_kind(res) == "keyed")
     got = [r for _, _, r in S.structs(res)]
     check(f"{label}: every struct is the v4 conversion of the old one, none holds an item ({len(got)} structs)",
           got == [N.convert_struct(r) for _, _, r in S.structs(src)] and not any(r[N.MON_ITEM] for r in got))

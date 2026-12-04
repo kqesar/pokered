@@ -140,10 +140,10 @@ def partner_list(party, ext, chans=None, at=150, shift=0, reserved=None):
 
 
 # ---------------------------------------------------------------- E (constants first)
-check("E: constants: block 10 bytes, slot bytes at offset 2 of the payload, items trusted $FF, 195 of 200 bytes, data level 1, partner values 1 and 2",
+check("E: constants: block 12 bytes (11.0: n = 7), slot bytes at offset 2 of the payload, items trusted $FF, 197 of 200 bytes, data level 1, partner values 1 and 2",
       C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES",
         "LINK_DATA_LEVEL", "LINK_PARTNER_GX", "LINK_PARTNER_MODERN", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10") ==
-      [10, 5, 2, 0xFF, 0xA1, 5, 1, 1, 2, 4, 5] and 150 + 35 + 10 == 195,
+      [12, 7, 2, 0xFF, 0xA1, 5, 1, 1, 2, 4, 5] and 150 + 35 + 12 == 197,
       C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES",
         "LINK_DATA_LEVEL", "LINK_PARTNER_GX", "LINK_PARTNER_MODERN", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10"))
 bad = [slots for slots in itertools.product(range(4), repeat=6) if max(L.ext10(slots)) >= 0xFD]
@@ -165,8 +165,8 @@ for case in range(60):
     r = run(own, [e[0] for e in enc])
     sent, back = r[0], r[1]
     bad_ch += sent[150:185] != L.side_channel([e[1] for e in enc])
-    bad_ext += sent[185:195] != L.ext10(slots) or any(sent[195:])
-    bad_ff += max(sent[150:195]) >= 0xFD
+    bad_ext += sent[185:197] != L.ext11(slots, species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI) or any(sent[197:])
+    bad_ff += max(sent[150:197]) >= 0xFD
     want = [L.decode_struct(e[0], e[1], v9=(L.slot_of(s), None)) for e, s in zip(enc, own)]
     bad_back += notypes(back[:n * S]) != notypes(b"".join(want))
     bad_junk += back[n * S:] != JUNK[n * S:]
@@ -175,7 +175,7 @@ for case in range(60):
         if s[24] <= 0xA1 and s[25] <= 0x0F and s[26] == 0:
             bad_valid += notypes(s) != notypes(w)
 check("A: the side channel sent = the model (item, ball, 0 after the nature byte; hacked values repaired)", not bad_ch, bad_ch)
-check("A: the extension block sent = n 5, last move $C5, last item $A1, the slots of the party (model), data level 1, zeros after", not bad_ext, bad_ext)
+check("A: the extension block sent = n 7 (11.0: last move $C5, last item $A1, the slots of the party (model), data level 1, the debug ROM's species and move bounds), zeros after", not bad_ext, bad_ext)
 check("A: no $FD-$FF anywhere in the side channel and the block sent (60 parties, hacked items $FD-$FF among them)", not bad_ff, bad_ff)
 check("A: the nature bytes in the channel are $80-$98 (an 8.0 accepts only those): the slot is not in them", not bad_nat, bad_nat)
 check("A: our party after DecodeLinkParties = the model (slot, item, ball back; hacked bytes repaired)", not bad_back, bad_back)

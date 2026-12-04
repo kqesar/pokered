@@ -30,8 +30,8 @@ Route16DefaultScript:
 	ld a, TEXT_ROUTE16_SNORLAX_WOKE_UP
 	ldh [hTextID], a
 	call DisplayTextID
-	ld a, SNORLAX
-	ld [wCurOpponent], a
+	ld a, SNORLAX ; species-lo ok (a Kanto static: wCurOpponentHi is 0 at rest)
+	ld [wCurOpponent], a ; species-lo ok (a Kanto static: wCurOpponentHi is 0 at rest)
 	ld a, 30
 	ld [wCurEnemyLevel], a
 	ld a, TOGGLE_ROUTE_16_SNORLAX

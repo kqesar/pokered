@@ -11,15 +11,18 @@ UncompressMonSprite::
 
 	; HAX: code from Danny-E33's hack
 	; Each pokemon's picture bank is defined with an unused byte in its stats.
+	ld a, [wCurPartySpeciesHi]
+	and a
+	jr nz, .fromHeader ; GX 11.4: a species of 256 and above is never a fossil
 	ld a, [wCurPartySpecies] ; get Pokémon ID
 	ld b, BANK(FossilKabutopsPic)
-	cp FOSSIL_KABUTOPS
+	cp FOSSIL_KABUTOPS ; species-lo ok (the high byte is 0 here)
 	jr z, .RecallBank
-	cp FOSSIL_AERODACTYL
+	cp FOSSIL_AERODACTYL ; species-lo ok (the high byte is 0 here)
 	jr z, .RecallBank
-	cp MON_GHOST
+	cp MON_GHOST ; species-lo ok (the high byte is 0 here)
 	jr z, .RecallBank
-
+.fromHeader
 	ld a, [wMonHPicBank] ; Get bank from base stats
 	jr .GotBank
 .RecallBank

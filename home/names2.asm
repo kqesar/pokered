@@ -2,11 +2,12 @@ NamePointers::
 ; entries correspond to *_NAME constants
 	dw MonsterNames
 	dw MoveNames
-	dw UnusedBadgeNames
+	dw NewMoveNames
 	dw ItemNames
 	dw wPartyMonOT ; player's OT names list
 	dw wEnemyMonOT ; enemy's OT names list
 	dw TrainerNames
+	dw FloorNames
 
 GetName::
 ; arguments:
@@ -87,10 +88,6 @@ GetName::
 	ld bc, NAME_BUFFER_LENGTH
 	call CopyData
 .gotPtr
-	ld a, e
-	ld [wUnusedNamePointer], a
-	ld a, d
-	ld [wUnusedNamePointer + 1], a
 	pop de
 	pop bc
 	pop hl

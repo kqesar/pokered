@@ -59,8 +59,7 @@ MACRO daycare_keeper
 	xor a
 	ld [wRemoveMonFromBox], a
 	call RemovePokemon
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry ; (GX 11.4: the species is 16 bits)
 	ld hl, .ComeSeeMeInAWhileText
 	jp .done
 
@@ -184,8 +183,10 @@ MACRO daycare_keeper
 	ld a, DAYCARE_TO_PARTY
 	ld [wMoveMonType], a
 	call MoveMon
-	ld a, [wDayCareMonSpecies]
-	ld [wCurPartySpecies], a
+	ld a, [wPartyCount]
+	dec a
+	call GetPartyMonSpecies16 ; GX 11.4: the species word of the mon just back in the party (low byte and struct byte 26)
+	call SetCurPartySpecies
 	ld a, [wPartyCount]
 	dec a
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -203,8 +204,7 @@ MACRO daycare_keeper
 	ld a, [hl]
 	ld [de], a
 
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	call PlayCurPartyCry
 	ld hl, .GotMonBackText
 	call PrintText
 	farcall DaycareLearnAndEvolve ; GX: missed moves (with a choice), evolution

@@ -154,4 +154,9 @@ LancesRoomLanceAfterBattleText:
 	text_far _LancesRoomLanceAfterBattleText
 	text_asm
 	SetEvent EVENT_BEAT_LANCE
+; GX 11.x: a rematch won (the League is already in the Hall of Fame): she waits at the Plateau entrance (docs/yellow.md)
+	CheckEvent EVENT_BEAT_ELITE_FOUR
+	jr z, .notARematch
+	SetEvent EVENT_YELLOW_PETER_WAITING
+.notARematch
 	jp TextScriptEnd

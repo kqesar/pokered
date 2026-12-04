@@ -14,7 +14,8 @@
 ;     WriteNatureByte had since B7.3), bits 5-6 the ability slot, read only for NEW_MON_CAUGHT, NEW_MON_BOSS
 ;     (the boss_natures byte) and NEW_MON_LINK.
 ; c = the origin, NEW_MON_* (constants/ability_constants.asm).
-; Writes byte 26, the ball, the item (not for NEW_MON_LINK: kept), then the nature byte ($80 | slot | nature). Keeps de.
+; Writes byte 26 (the species' high byte: wCurPartySpeciesHi), the ball, the item (none of them for NEW_MON_LINK: kept, 11.6), then the nature byte
+; ($80 | slot | nature). Keeps de.
 ; Clobbers a, bc, hl.
 InitMonGXBytes::
 	push de
@@ -28,6 +29,9 @@ InitMonGXBytes::
 	ld a, c
 	cp NEW_MON_LINK
 	jr z, .slotGiven
+	ld a, [wCurPartySpeciesHi] ; GX 11.4: the species word (AbilityRow takes the high byte from wCurSpeciesHi and consumes it)
+	ld [wCurSpeciesHi], a
+	ld a, c
 	cp NEW_MON_CAUGHT
 	jr nz, .newSlot ; c is GetNewMonAbilitySlot's origin
 ; the enemy battle mon: the slot PickEnemyMonDVsAndNature drew for a wild one, kept if the species has it (the rule of
@@ -61,21 +65,27 @@ InitMonGXBytes::
 	ld h, a ; h = the nature byte
 	pop de
 	push hl
-	ld hl, MON_GX_RESERVED - MON_NATURE
+	ld hl, MON_SPECIES_HI - MON_NATURE
 	add hl, de
-	xor a
-	ld [hld], a ; byte 26
 	ld a, c
 	cp NEW_MON_LINK
-	jr nz, .newMon
-	dec hl ; received over the cable: the item and the ball came with the struct, checked by FinishLinkParty (B9.9)
+	jr nz, .writeHi
+	dec hl ; received over the cable: byte 26 (the species' high byte, 11.6), the high bits of the moves and the ball and item all came
+	dec hl ; with the struct, bounded by FinishLinkParty (B9.9, 11.6), and stay
 	dec hl
 	jr .natureByte
-.newMon
+.writeHi
+	ld a, [wCurPartySpeciesHi] ; GX 11.4: byte 26 is the high byte of the species of the new Pokémon
+	ld [hld], a ; byte 26
+	; the ball, the move bits and the item of a new Pokémon
 	push hl
 	call GetNewMonBall
 	pop hl
 	and BALL_MASK
+	ld [hl], a
+	ld a, [wMovesHi] ; GX 11.5: byte 25 also holds the high bit of each move (WriteMonMoves has just left them here)
+	and MOVE_HI_MASK
+	or [hl]
 	ld [hld], a
 	push hl
 	call GetNewMonItem
@@ -85,4 +95,4 @@ InitMonGXBytes::
 	pop af ; a = h, the nature byte
 	ld [hl], a ; last, as every writer of this byte
 	ret
-	ASSERT MON_ITEM == MON_NATURE + 1 && MON_BALL == MON_NATURE + 2 && MON_GX_RESERVED == MON_NATURE + 3
+	ASSERT MON_ITEM == MON_NATURE + 1 && MON_BALL == MON_NATURE + 2 && MON_SPECIES_HI == MON_NATURE + 3

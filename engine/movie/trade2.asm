@@ -2,13 +2,15 @@ Trade_PrintPlayerMonInfoText:
 	hlcoord 5, 0
 	ld de, Trade_MonInfoText
 	call PlaceString
+	ld a, [wTradedPlayerMonSpeciesHi] ; GX 11.4 g: the species word, the number a word (194 and above)
+	ld [wPokedexNumHi], a
 	ld a, [wTradedPlayerMonSpecies]
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	hlcoord 9, 0
-	ld de, wPokedexNum
-	lb bc, LEADING_ZEROES | 1, 3
-	call PrintNumber
+	call PrintDexNum ; GX 11.4 e: a 16-bit number
+	xor a
+	ld [wPokedexNumHi], a
 	hlcoord 5, 2
 	ld de, wStringBuffer
 	call PlaceString
@@ -24,13 +26,15 @@ Trade_PrintEnemyMonInfoText:
 	hlcoord 5, 10
 	ld de, Trade_MonInfoText
 	call PlaceString
+	ld a, [wTradedEnemyMonSpeciesHi] ; GX 11.4 g: the species word, the number a word (194 and above)
+	ld [wPokedexNumHi], a
 	ld a, [wTradedEnemyMonSpecies]
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	hlcoord 9, 10
-	ld de, wPokedexNum
-	lb bc, LEADING_ZEROES | 1, 3
-	call PrintNumber
+	call PrintDexNum ; GX 11.4 e: a 16-bit number
+	xor a
+	ld [wPokedexNumHi], a
 	hlcoord 5, 12
 	ld de, wNameBuffer
 	call PlaceString

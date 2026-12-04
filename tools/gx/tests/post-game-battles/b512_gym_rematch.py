@@ -23,13 +23,13 @@ def check(name, cond, detail=""):
 # map, leader event, TM given at the first win, map script variable, gym leader number,
 # opponent class, first team number (object_event)
 GYMS = [
-    ("PEWTER_GYM", "EVENT_BEAT_BROCK", "TM_BIDE", "wPewterGymCurScript", 1, "OPP_BROCK", 1),
-    ("CERULEAN_GYM", "EVENT_BEAT_MISTY", "TM_BUBBLEBEAM", "wCeruleanGymCurScript", 2, "OPP_MISTY", 1),
-    ("VERMILION_GYM", "EVENT_BEAT_LT_SURGE", "TM_THUNDERBOLT", "wVermilionGymCurScript", 3, "OPP_LT_SURGE", 1),
-    ("CELADON_GYM", "EVENT_BEAT_ERIKA", "TM_MEGA_DRAIN", "wCeladonGymCurScript", 4, "OPP_ERIKA", 1),
-    ("FUCHSIA_GYM", "EVENT_BEAT_KOGA", "TM_TOXIC", "wFuchsiaGymCurScript", 5, "OPP_KOGA", 1),
-    ("SAFFRON_GYM", "EVENT_BEAT_SABRINA", "TM_PSYWAVE", "wSaffronGymCurScript", 6, "OPP_SABRINA", 1),
-    ("CINNABAR_GYM", "EVENT_BEAT_BLAINE", "TM_FIRE_BLAST", "wCinnabarGymCurScript", 7, "OPP_BLAINE", 1),
+    ("PEWTER_GYM", "EVENT_BEAT_BROCK", "TM_BIDE", "wPewterGymCurScript", 1, "BROCK", 1),
+    ("CERULEAN_GYM", "EVENT_BEAT_MISTY", "TM_BUBBLEBEAM", "wCeruleanGymCurScript", 2, "MISTY", 1),
+    ("VERMILION_GYM", "EVENT_BEAT_LT_SURGE", "TM_THUNDERBOLT", "wVermilionGymCurScript", 3, "LT_SURGE", 1),
+    ("CELADON_GYM", "EVENT_BEAT_ERIKA", "TM_MEGA_DRAIN", "wCeladonGymCurScript", 4, "ERIKA", 1),
+    ("FUCHSIA_GYM", "EVENT_BEAT_KOGA", "TM_TOXIC", "wFuchsiaGymCurScript", 5, "KOGA", 1),
+    ("SAFFRON_GYM", "EVENT_BEAT_SABRINA", "TM_PSYWAVE", "wSaffronGymCurScript", 6, "SABRINA", 1),
+    ("CINNABAR_GYM", "EVENT_BEAT_BLAINE", "TM_FIRE_BLAST", "wCinnabarGymCurScript", 7, "BLAINE", 1),
 ]
 CHALLENGE = ["Te revoilà,", "NINTEN!", "Mes POKéMON se", "sont entraînés.", "En garde!"]
 FORBIDDEN = ("BADGE", "reçoit", "CT", "Attends", "CHAMPION d", "Je suis")
@@ -83,7 +83,7 @@ for gym, beat, tm, script, number, opp, team in GYMS:
     check(f"{gym}: the battle starts", run(gx.in_battle) and done(), seen)
     check(f"{gym}: the short challenge, nothing of the first speech or the advice", seen == CHALLENGE, seen)
     check(f"{gym}: rematch team, gym leader {number}",
-          gx.r8("wCurOpponent") == C(opp) and gx.r8("wTrainerNo") == team + 1 and gx.r8("wGymLeaderNo") == number,
+          gx.r8("wCurOpponent") == C("OPPONENT_TRAINER") and gx.r8("wTrainerClass") == C(opp) and gx.r8("wTrainerNo") == team + 1 and gx.r8("wGymLeaderNo") == number,
           (gx.r8("wCurOpponent"), gx.r8("wTrainerNo"), gx.r8("wGymLeaderNo")))
     if gym == "PEWTER_GYM":
         gx.until(lambda: gx.r8("wEnemyMonSpecies") != 0, max_frames=1500)
@@ -162,7 +162,7 @@ done = gx.call_async("DisplayTextID")
 check("Giovanni: the battle starts", run(gx.in_battle) and done(), seen)
 check("Giovanni: his own challenge, nothing of the first speech", seen == GIO_CHALLENGE, seen)
 check("Giovanni: rematch team (4th party), gym leader 8",
-      gx.r8("wCurOpponent") == C("OPP_GIOVANNI") and gx.r8("wTrainerNo") == 4 and gx.r8("wGymLeaderNo") == 8,
+      gx.r8("wCurOpponent") == C("OPPONENT_TRAINER") and gx.r8("wTrainerClass") == C("GIOVANNI") and gx.r8("wTrainerNo") == 4 and gx.r8("wGymLeaderNo") == 8,
       (gx.r8("wCurOpponent"), gx.r8("wTrainerNo"), gx.r8("wGymLeaderNo")))
 gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
 gx.tick(60)
@@ -209,9 +209,13 @@ for gym, beat, got, tm in TM_GYMS:
             gx.set_event(e, True)
     gx.w8("wToggleableObjectFlags", gx.r8("wToggleableObjectFlags", GIO_TOGGLE // 8) & ~(1 << (GIO_TOGGLE % 8)), GIO_TOGGLE // 8)
     gx.fly_to("PALLET_TOWN")
-    x, y = gx.warp_door(0, gym, 1)
-    gx.walk_to(x, y)
-    gx.wait_ready(extra=60)
+    for _ in range(5):  # a wandering NPC of Pallet can stand on the way to the door (where it stands depends on every Random since the boot)
+        x, y = gx.warp_door(0, gym, 1)
+        gx.walk_to(x, y)
+        gx.wait_ready(extra=60)
+        if gx.cur_map() == C(gym):
+            break
+        gx.tick(240)
     assert gx.cur_map() == C(gym), (gym, gx.cur_map())
     byte, bit = gx._machine_bit(tm)
     gx.w8("wTMCaseFlags", gx.r8("wTMCaseFlags", byte) & ~(1 << bit), byte)
@@ -222,6 +226,7 @@ for gym, beat, got, tm in TM_GYMS:
     check(f"{gym}: first talk after the League gives the missed TM, no battle",
           gx.has_machine(tm) and gx.event(got) and not gx.in_battle(), (gx.has_machine(tm), gx.event(got), gx.in_battle(), seen))
     seen.clear()
+    gx.w8("wEnemyMonSpecies", 0)  # (11.4 g: the previous battle's value would end the wait below at once, and ko_enemy_party would run before the send-out)
     gx.w8("hSpriteIndex", 1)
     done = gx.call_async("DisplayTextID")
     check(f"{gym}: second talk starts the rematch", run(gx.in_battle) and done(), seen)

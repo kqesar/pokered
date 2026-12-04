@@ -1,9 +1,10 @@
-DEF OPP_ID_OFFSET EQU 200
-ASSERT EGG < OPP_ID_OFFSET ; species indexes and OPP_* trainer ids share wCurOpponent
+; Lot 11.2: a trainer is no longer a species id >= 200. wCurOpponent holds a species (wild or static) or this marker;
+; the trainer class (1-254, $FF ends the lists) is in wTrainerClass from the moment the battle is requested.
+DEF OPPONENT_TRAINER EQU $ff
+ASSERT EGG < OPPONENT_TRAINER
 
 MACRO trainer_const
 	const \1
-	DEF OPP_\1 EQU OPP_ID_OFFSET + \1
 ENDM
 
 ; trainer class ids
@@ -64,7 +65,27 @@ ENDM
 	trainer_const AGATHA         ; $2E
 	trainer_const LANCE          ; $2F
 	trainer_const JESSIE_JAMES   ; $30 (GX, B10.3: the four fights of Jessie, James and Meowth)
+	trainer_const YELLOW         ; $31 (GX 11.x: Yellow, the straw-hat healer of the manga, docs/yellow.md)
 DEF NUM_TRAINERS EQU const_value - 1
+
+; trainer party format (data/trainers/parties.asm): the flags byte of a party, then one record per Pokémon
+; (level, dw species, then the optional fields in this order), then a 0 level.
+	const_def
+	const BIT_PARTY_ITEM   ; 0: a held item per Pokémon
+	const BIT_PARTY_NATURE ; 1: a nature byte per Pokémon (its ability slot in bits 5-6)
+	const BIT_PARTY_MOVES  ; 2: 4 moves per Pokémon, 0 = keep the move the level gives
+	const BIT_PARTY_LONE   ; 3: a gym leader's lone move: LoneMoves, picked by wLoneAttackNo (the gym script)
+	const BIT_PARTY_DVS    ; 4: reserved: 2 DV bytes per Pokémon (not read yet)
+DEF PARTY_ITEM   EQU 1 << BIT_PARTY_ITEM
+DEF PARTY_NATURE EQU 1 << BIT_PARTY_NATURE
+DEF PARTY_MOVES  EQU 1 << BIT_PARTY_MOVES
+DEF PARTY_LONE   EQU 1 << BIT_PARTY_LONE
+DEF PARTY_DVS    EQU 1 << BIT_PARTY_DVS
+DEF BIT_NATURE_STAGED EQU 7 ; wTrainerMonNature: bit 7 set = the record has a nature (the low bits); 0 = none, the hash applies
+
+; wEngagedTrainerSet of a map object that is a Pokémon (Snorlax-like, the Power Plant), not a trainer: bit 7, the level below it
+DEF BIT_OBJECT_MON EQU 7
+DEF OBJECT_MON_FLAG EQU 1 << BIT_OBJECT_MON
 
 ; trainer numbers whose party is generated, not read from the class's list (GX,
 ; see engine/battle/generated_trainers.asm)

@@ -12,7 +12,7 @@ DisplayElevatorFloorMenu:
 	ld [wCurrentMenuItem], a
 	ld [wListScrollOffset], a
 	ld [wPrintItemPrices], a
-	ld a, SPECIALLISTMENU
+	ld a, ELEVATORLISTMENU ; I1 (11.5): the floors are not item ids: the menu names them from FloorNames
 	ld [wListMenuID], a
 	call DisplayListMenuID
 	pop bc

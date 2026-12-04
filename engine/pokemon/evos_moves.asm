@@ -31,7 +31,7 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld a, [hl]
 	cp $ff ; have we reached the end of the party?
 	jp z, .done
-	ld [wEvoOldSpecies], a
+	ld [wEvoOldSpecies], a ; species-lo ok (the list's low byte; wEvoOldSpeciesHi follows from the struct)
 	push hl
 	ld a, [wWhichPokemon]
 	ld c, a
@@ -41,23 +41,26 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld a, c
 	and a ; is the mon's bit set?
 	jp z, Evolution_PartyMonLoop ; if not, go to the next mon
-	ld a, [wEvoOldSpecies]
-	dec a
-	ld b, 0
+	ld a, [wWhichPokemon]
+	call GetPartyMonSpecies16 ; GX 11.4 (b): de = the species word of the mon (an egg: EGG)
+	ld a, d
+	ld [wEvoOldSpeciesHi], a ; GX 11.4 (d): a species of 256 and above evolves like any other
 	ld hl, EvosMovesPointerTable
-	add a
-	rl b
-	ld c, a
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
 	push hl
 	ld a, [wCurPartySpecies]
 	push af
+	ld a, [wCurPartySpeciesHi] ; (GX 11.4: LoadMonData sets both bytes)
+	push af
 	xor a ; PLAYER_PARTY_DATA
 	ld [wMonDataLocation], a
 	call LoadMonData
+	pop af
+	ld [wCurPartySpeciesHi], a
 	pop af
 	ld [wCurPartySpecies], a
 	pop hl
@@ -121,9 +124,12 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld [wCurEnemyLevel], a
 	ld a, 1
 	ld [wEvolutionOccurred], a
-	push hl
-	ld a, [hl]
+	push hl ; the entry's species word (evo_species: low byte, high byte + 1)
+	ld a, [hli]
 	ld [wEvoNewSpecies], a
+	ld a, [hl]
+	dec a
+	ld [wEvoNewSpeciesHi], a
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMonNicks
 	call GetPartyMonName
@@ -148,9 +154,12 @@ Evolution_PartyMonLoop: ; loop over party mons
 	call PrintText
 	pop hl
 	ld a, [hl]
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (wEvoNewSpeciesHi is set above)
 	ld [wLoadedMonSpecies], a
 	ld [wEvoNewSpecies], a
+	ld a, [wEvoNewSpeciesHi] ; GX 11.4 (d): the evolved mon's struct is copied back from wLoadedMon: byte 26 too
+	ld [wLoadedMon + MON_SPECIES_HI], a
+	ld [wNamedObjectIndexHi], a ; (GetName consumes it)
 	ld a, MONSTER_NAME
 	ld [wNameListType], a
 	ld a, BANK(TrainerNames) ; bank is not used for monster names
@@ -168,19 +177,29 @@ Evolution_PartyMonLoop: ; loop over party mons
 	call RenameEvolvedMon
 	ld a, [wPokedexNum]
 	push af
-	ld a, [wCurSpecies]
+	ld a, [wPokedexNumHi]
+	push af
+	ld a, [wEvoNewSpeciesHi]
+	ld [wPokedexNumHi], a
+	ld a, [wCurSpecies] ; species-lo ok (high byte wEvoNewSpeciesHi)
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
-	dec a
+	ld e, a
+	ld a, [wPokedexNumHi]
+	ld d, a
 	ld hl, BaseStats
 	ld bc, BASE_DATA_SIZE
-	call AddNTimes
+	call GetTableEntry16
 	ld de, wMonHeader
 	ld a, BANK(BaseStats)
 	call FarCopyData
-	ld a, [wCurSpecies]
+	ld a, [wCurSpecies] ; species-lo ok (high byte wEvoNewSpeciesHi)
 	ld [wMonHIndex], a
+	ld a, [wEvoNewSpeciesHi]
+	ld [wMonHIndexHi], a
+	pop af
+	ld [wPokedexNumHi], a
 	pop af
 	ld [wPokedexNum], a
 	ld hl, wLoadedMonHPEV - 1
@@ -217,30 +236,29 @@ Evolution_PartyMonLoop: ; loop over party mons
 	dec hl
 	pop bc
 	call CopyData
-	ld a, [wCurSpecies]
+	ld a, [wEvoNewSpeciesHi] ; GX 11.4 (d): LearnMoveFromLevelUp and SetPartyMonTypes take the species word
+	ld [wPokedexNumHi], a
+	ld a, [wCurSpecies] ; species-lo ok (high byte just above)
 	ld [wPokedexNum], a
 	xor a
 	ld [wMonDataLocation], a
-	call LearnMoveFromLevelUp
+	call LearnMoveFromLevelUp ; (hands the word back in wPokedexNum / Hi)
 	pop hl
 	predef SetPartyMonTypes
 	ld a, [wIsInBattle]
 	and a
 	call z, Evolution_ReloadTilesetTilePatterns
-	predef IndexToPokedex
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
+	predef IndexToPokedex ; the number, a word for a number of 256 and above
 	ld b, FLAG_SET
 	ld hl, wPokedexOwned
-	push bc
-	call Evolution_FlagAction
-	pop bc
+	call DexFlagActionNum
 	ld hl, wPokedexSeen
-	call Evolution_FlagAction
+	call DexFlagActionNum
+	xor a
+	ld [wPokedexNumHi], a ; (11.4 e: the number's high byte)
 	pop de
 	pop hl
-	ld a, [wLoadedMonSpecies]
+	ld a, [wLoadedMonSpecies] ; species-lo ok (the list's low byte; byte 26 was copied back with the struct)
 	ld [hl], a
 	push hl
 	ld l, e
@@ -276,8 +294,8 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld a, [wLoadedMonLevel]
 	jp .doEvolution
 
-; skip the rest of an entry of type b (item and stat entries are 4 bytes, the others
-; 3): the entries after it still count (Eevee's stones come after Espeon and Umbreon)
+; skip the rest of an entry of type b (item and stat entries are 5 bytes, the others
+; 4): the entries after it still count (Eevee's stones come after Espeon and Umbreon)
 .skipEntry
 	ld a, b
 	cp EVOLVE_ITEM
@@ -312,10 +330,12 @@ Evolution_PartyMonLoop: ; loop over party mons
 	ld a, [wLoadedMonLevel]
 	jp .doEvolution
 
+; hl is one byte (1) or none (2) before the species word of the entry (evo_species: 2 bytes)
 .nextEvoEntry1
 	inc hl
 
 .nextEvoEntry2
+	inc hl
 	inc hl
 	jp .evoEntryLoop
 
@@ -340,13 +360,15 @@ RenameEvolvedMon:
 ; Renames the mon to its new, evolved form's standard name unless it had a
 ; nickname, in which case the nickname is kept.
 	ASSERT wCurSpecies == wNameListIndex ; save+restore wCurSpecies while using wNameListIndex
-	ld a, [wCurSpecies]
+	ld a, [wCurSpecies] ; species-lo ok (saved and restored: it is wNameListIndex)
 	push af
-	ld a, [wMonHIndex]
-	ld [wNameListIndex], a
+	ld a, [wEvoOldSpecies] ; GX 11.4 (d): the old species' name, from the species word of the evolution (it was
+	ld [wNameListIndex], a ; [wMonHIndex] until now, but the night screen loads the new species' header last, so
+	ld a, [wEvoOldSpeciesHi] ; the nickname was compared with the NEW name and never renamed: a bug since 8.0)
+	ld [wNamedObjectIndexHi], a ; (GetName consumes it)
 	call GetName
 	pop af
-	ld [wCurSpecies], a
+	ld [wCurSpecies], a ; species-lo ok (restored)
 	ld hl, wNameBuffer
 	ld de, wStringBuffer
 .compareNamesLoop
@@ -362,6 +384,8 @@ RenameEvolvedMon:
 	ld hl, wPartyMonNicks
 	call AddNTimes
 	push hl
+	ld a, [wEvoNewSpeciesHi] ; the evolved species' name
+	ld [wNamedObjectIndexHi], a
 	call GetName
 	ld hl, wNameBuffer
 	pop de
@@ -398,16 +422,17 @@ Evolution_ReloadTilesetTilePatterns:
 	jp ReloadTilesetTilePatterns
 
 LearnMoveFromLevelUp:
-	ld hl, EvosMovesPointerTable
+	push de
 	ld a, [wPokedexNum] ; species
 	ld [wCurPartySpecies], a
-	dec a
-	ld bc, 0
+	ld e, a
+	ld a, [wPokedexNumHi]
+	ld [wCurPartySpeciesHi], a
+	ld d, a
 	ld hl, EvosMovesPointerTable
-	add a
-	rl b
-	ld c, a
-	add hl, bc
+	ld bc, 2
+	call GetSpeciesTableEntry
+	pop de
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -420,6 +445,12 @@ LearnMoveFromLevelUp:
 	and a ; have we reached the end of the learn set?
 	jr z, .done ; if we've reached the end of the learn set, jump
 	ld b, a ; level the move is learnt at
+	rlca ; GX 11.5: bit 7 of the level byte is the high bit of the move (wMoveNumHi, left as the move to learn)
+	and 1
+	ld [wMoveNumHi], a
+	ld a, b
+	and $7f
+	ld b, a
 	ld a, [wCurEnemyLevel]
 	cp b ; is the move learnt at the mon's current level?
 	ld a, [hli] ; move ID
@@ -437,20 +468,22 @@ LearnMoveFromLevelUp:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
 .next
-	ld b, NUM_MOVES
-.checkCurrentMovesLoop ; check if the move to learn is already known
-	ld a, [hli]
-	cp d
-	jr z, .done ; if already known, jump
-	dec b
-	jr nz, .checkCurrentMovesLoop
-	ld a, d
+	ld e, d ; GX 11.5: de = the move (d = its high bit); StructKnowsMove9 compares both halves
+	ld a, [wMoveNumHi]
+	ld d, a
+	call StructKnowsMove9 ; check if the move to learn is already known
+	jr c, .done ; if already known, jump
+	ld a, e
 	ld [wMoveNum], a
-	ld [wNamedObjectIndex], a
+	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
+	ld a, d
+	ld [wMoveArgHi], a
 	call GetMoveName
 	call CopyToStringBuffer
 	predef LearnMove
 .done
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a
 	ld a, [wCurPartySpecies]
 	ld [wPokedexNum], a
 	ret
@@ -462,14 +495,15 @@ WriteMonMoves:
 	push hl
 	push de
 	push bc
-	ld hl, EvosMovesPointerTable
-	ld b, 0
+	push de ; the destination
 	ld a, [wCurPartySpecies]
-	dec a
-	add a
-	rl b
-	ld c, a
-	add hl, bc
+	ld e, a
+	ld a, [wCurPartySpeciesHi]
+	ld d, a
+	ld hl, EvosMovesPointerTable
+	ld bc, 2
+	call GetSpeciesTableEntry
+	pop de
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -486,6 +520,14 @@ WriteMonMoves:
 	ld a, [hli]       ; read level of next move in learnset
 	and a
 	jp z, .done       ; end of list
+	ld b, a
+; GX 11.5: bit 7 of the level byte is the high bit of the move (a level is at most 100). wMoveArgHi holds it for the rest of this
+; routine (no lookup is called from here) and is cleared at .done
+	rlca
+	and 1
+	ld [wMoveArgHi], a
+	ld a, b
+	and $7f
 	ld b, a
 	ld a, [wCurEnemyLevel]
 	cp b
@@ -521,7 +563,10 @@ WriteMonMoves:
 	ld a, [de]
 	inc de
 	cp [hl]
+	jr nz, .notThisMove
+	call .slotHiMatches ; the same low byte is the same move only with the same high bit
 	jr z, .nextMove
+.notThisMove
 	dec c
 	jr nz, .alreadyKnowsCheckLoop
 
@@ -544,13 +589,17 @@ WriteMonMoves:
 	ld h, d
 	ld l, e
 	call WriteMonMoves_ShiftMoveData ; shift all moves one up (deleting move 1)
+	ld a, [wMovesHi] ; GX 11.5: and their high bits (slot 3 is written next)
+	srl a
+	and $70
+	ld [wMovesHi], a
 	ld a, [wLearningMovesFromDayCare]
 	and a
 	jr z, .writeMoveToSlot
 
 ; shift PP as well if learning moves from day care
 	push de
-	ld bc, MON_PP - (MON_MOVES + 3)
+	ld bc, MON_PP - (MON_MOVES + 3) ; move-lo ok (a PP offset)
 	add hl, bc
 	ld d, h
 	ld e, l
@@ -562,9 +611,27 @@ WriteMonMoves:
 .writeMoveToSlot2
 	ld a, [hl]
 	ld [de], a
+	pop bc ; GX 11.5: the high bit of the slot (de - the destination on the stack) goes to wMovesHi
+	push bc
+	ld a, e
+	sub c
+	call MoveHiMask
+	ld b, a
+	cpl
+	ld c, a
+	ld a, [wMovesHi]
+	and c
+	ld c, a
+	ld a, [wMoveArgHi]
+	and a
+	ld a, c
+	jr z, .storeSlotHi
+	or b
+.storeSlotHi
+	ld [wMovesHi], a
 	ld a, [wLearningMovesFromDayCare]
 	and a
-	jr z, .nextMove
+	jp z, .nextMove
 
 ; write move PP value if learning moves from day care
 	push hl
@@ -572,10 +639,7 @@ WriteMonMoves:
 	ld hl, MON_PP - MON_MOVES
 	add hl, de
 	push hl
-	dec a
-	ld hl, Moves
-	ld bc, MOVE_LENGTH
-	call AddNTimes
+	call MoveRowPointer ; GX 11.5: the learnset move's high bit (wMoveArgHi, consumed here: the next entry sets it again)
 	ld de, wBuffer
 	ld a, BANK(Moves)
 	call FarCopyData
@@ -586,9 +650,29 @@ WriteMonMoves:
 	jp .nextMove
 
 .done
+	xor a
+	ld [wMoveArgHi], a
 	pop bc
 	pop de
 	pop hl
+	ret
+
+; z if the hi bit of slot (NUM_MOVES - c) in wMovesHi equals the learnset move's high bit (wMoveArgHi). Keeps bc.
+.slotHiMatches
+	push bc
+	ld a, NUM_MOVES
+	sub c
+	call MoveHiMask
+	ld b, a
+	ld a, [wMovesHi]
+	and b
+	jr z, .slotBitClear
+	ld a, 1
+.slotBitClear
+	ld b, a
+	ld a, [wMoveArgHi]
+	cp b
+	pop bc
 	ret
 
 ; shifts all move data one up (freeing 4th move slot)

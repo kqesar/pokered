@@ -88,4 +88,5 @@ DEF NUM_STILL_SPRITES EQU const_value - FIRST_STILL_SPRITE
 	const SPRITE_JESSIE                  ; $4f (B10.3)
 	const SPRITE_JAMES                   ; $50
 	const SPRITE_MEOWTH                  ; $51
+	const SPRITE_YELLOW                  ; $52 (11.x: the straw-hat healer, docs/yellow.md)
 DEF NUM_SPRITES EQU const_value - 1

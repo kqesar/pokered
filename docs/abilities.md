@@ -65,7 +65,7 @@ ready to be OR-ed into the nature byte by the one routine that fills the GX byte
 | alpha | the hidden slot when the species has one **and stage II is built** (`ABILITIES_STAGE >= 2`, true since B9.10); else as wild |
 | egg | not drawn here: `CreateEgg` gives the slot of the parent that gives the species, 60 % hidden or 80 % the same slot ([Field effects](#field-effects-b910), [breeding.md](breeding.md#the-eggs-ability)); the `ABILITY_ORIGIN_EGG` draw is the fallback, as wild |
 | regular trainer | `((species xor trainer number xor party slot) and 1) + 1`, so the same team has the same abilities at every fight |
-| boss | bits 5-6 of its `boss_natures` byte; 0 there means as a regular trainer |
+| boss | bits 5-6 of the nature byte of its party record (`PARTY_NATURE`, was `boss_natures`); 0 there means as a regular trainer |
 | in-game trade | 1 |
 
 The trainer rule reads `wTrainerNo` and `hNewPartyLength - 1` itself, the same inputs as `TrainerNatureHash`, so the

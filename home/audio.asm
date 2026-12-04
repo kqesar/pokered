@@ -245,7 +245,11 @@ PlayMusic::
 PlayCry::
 ; Play monster a's cry.
 	cp EGG ; GX: an egg is silent (no cry, no Pokédex entry)
-	ret z
+	jr nz, .notEgg
+	xor a
+	ld [wCurSpeciesHi], a ; (the argument byte is consumed on every path)
+	ret
+.notEgg
 
 	push hl
 	push de
@@ -253,11 +257,19 @@ PlayCry::
 	push af
 
 	ld [wPokedexNum], a
+	ld hl, wCurSpeciesHi ; GX 11.4: the species argument is 16 bits, the high byte is consumed
+	ld a, [hl]
+	ld [hl], 0
+	ld [wPokedexNumHi], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
-	dec a
 	ld e, a
-	ld d, 0
+	ld hl, wPokedexNumHi
+	ld d, [hl]
+	ld [hl], 0
+	ld a, d ; GX: a pseudo-species (fossils, ghost) has Pokédex number 0: no cry row, silent (GetTableEntry16 would read the row before the table)
+	or e
+	jr z, .silent
 
 	ldh a, [hLoadedROMBank]
 	push af
@@ -268,9 +280,8 @@ PlayCry::
 	ld [rROMB], a
 
 	ld hl, PokemonCries
-rept 6 ; MON_CRY_LENGTH
-	add hl, de
-endr
+	ld bc, 6 ; MON_CRY_LENGTH
+	call GetTableEntry16 ; a Pokédex number is its own slot
 
 	ld e, [hl]
 	inc hl
@@ -298,6 +309,7 @@ endr
 	
 	call WaitForSoundToFinish
 
+.silent
 	pop af
 	pop bc
 	pop de

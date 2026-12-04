@@ -384,7 +384,7 @@ INCLUDE "data/yes_no_menu_strings.asm"
 
 DisplayFieldMoveMonMenu:
 	xor a
-	ld hl, wFieldMoves
+	ld hl, wFieldMoves ; move-lo ok (the same)
 	ld [hli], a ; wFieldMoves
 	ld [hli], a ; wFieldMoves + 1
 	ld [hli], a ; wFieldMoves + 2
@@ -487,7 +487,7 @@ DisplayFieldMoveMonMenu:
 
 	xor a
 	ld [wNumFieldMoves], a
-	ld de, wFieldMoves
+	ld de, wFieldMoves ; move-lo ok (the same)
 .printNamesLoop
 	push hl
 	ld hl, FieldMoveNames
@@ -559,9 +559,17 @@ GetMonFieldMoves:
 	call AddNTimes
 	ld d, h
 	ld e, l
+	push hl ; GX 11.5: the high bits of the four moves (byte 25) wait in wMovesHi: a move of 256 and above is no field move
+	ld bc, MON_BALL - MON_MOVES
+	add hl, bc
+	ld a, [hl]
+	ld [wMovesHi], a
+	pop hl
 	ld c, NUM_MOVES + 1
 	ld hl, wFieldMoves
 	call .addFieldMoves
+	xor a
+	ld [wMovesHi], a
 ; GX: then the HMs it can use without knowing them (HM in the bag, learnable)
 	push hl
 	callfar GetHMFieldMovesWithoutTeaching ; wBuffer: moves, 0-terminated
@@ -580,6 +588,16 @@ GetMonFieldMoves:
 	jr z, .done
 	ld b, a
 	inc de
+	ld a, [wMovesHi]
+	and a
+	jr z, .kantoMove
+	ld a, NUM_MOVES
+	sub c
+	call MoveHiMask
+	ld hl, wMovesHi
+	and [hl]
+	jr nz, .nextMove ; a move of 256 and above is not a field move
+.kantoMove
 	ld hl, FieldMoveDisplayData
 .fieldMoveLoop
 	ld a, [hli]

@@ -71,7 +71,7 @@ IsAlphaWildMon::
 	ld a, [wIsInBattle]
 	cp WILD_BATTLE
 	jr nz, .no
-	ld a, [wCurOpponent]
+	ld a, [wCurOpponent] ; species-lo ok (0 = a random encounter: no species has a low byte of 0)
 	and a
 	jr nz, .no
 	ld a, [wEnemyMonDVs + 1]
@@ -116,18 +116,24 @@ PlaceEnemyHUDMarks::
 ; alpha (like a bigger Pokémon of the same line: lower pitch, longer length).
 PlayWildMonIntroCry::
 	call IsAlphaWildMon
+	ld a, [wEnemyMonSpecies2Hi]
+	ld [wCurSpeciesHi], a ; PlayCry's argument (consumed)
 	ld a, [wEnemyMonSpecies2]
 	jp nc, PlayCry
 	ld [wPokedexNum], a
+	ld hl, wCurSpeciesHi
+	ld a, [hl]
+	ld [hl], 0
+	ld [wPokedexNumHi], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
-	dec a
-	ld c, a
-	ld b, 0
+	ld e, a
+	ld hl, wPokedexNumHi
+	ld d, [hl]
+	ld [hl], 0
 	ld hl, PokemonCries
-REPT 6 ; MON_CRY_LENGTH
-	add hl, bc
-ENDR
+	ld bc, 6 ; MON_CRY_LENGTH
+	call GetTableEntry16
 	call .farWord
 	push de ; cry
 	call .farWord

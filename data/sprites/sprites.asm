@@ -89,4 +89,5 @@ SpriteSheetPointerTable:
 	overworld_sprite JessieSprite, 12           ; SPRITE_JESSIE
 	overworld_sprite JamesSprite, 12            ; SPRITE_JAMES
 	overworld_sprite MeowthSprite, 12           ; SPRITE_MEOWTH
+	overworld_sprite YellowSprite, 12           ; SPRITE_YELLOW
 	assert_table_length NUM_SPRITES

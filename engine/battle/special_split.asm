@@ -6,29 +6,23 @@
 ; See docs/special-split.md.
 
 ; Calculates the Sp. Def of a mon.
-; d: species, e: level
+; d: species ([wCurSpeciesHi] its high byte, consumed), e: level
 ; b: consider EVs?
 ; hl: struct base for CalcStat (struct + MON_EVS - 1)
 ; Returns Sp. Def in bc.
 CalcSpDef:
 	push hl
 	push bc
-	ld a, [wPokedexNum]
-	push af
-	ld a, d
-	ld [wPokedexNum], a
 	push de
-	predef IndexToPokedex
-	pop de
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
-	ld b, 0
+	ld e, d ; GX 11.4: the species is d and [wCurSpeciesHi] (consumed)
+	call TakeSpeciesHi
+	call SpeciesToDex
+	ld bc, 1
 	ld hl, BaseSpecialDefense
-	add hl, bc
-	ld d, [hl] ; base Sp. Def
-	pop af
-	ld [wPokedexNum], a
+	call GetTableEntry16
+	ld a, [hl] ; base Sp. Def
+	pop de
+	ld d, a
 	pop bc
 	pop hl
 ; CalcStat reads the level from wCurEnemyLevel and the base stat from the mon
@@ -69,7 +63,11 @@ LoadBattleMonSpDef::
 	call AddNTimes
 	ld d, [hl] ; species
 	push hl
-	ld bc, MON_LEVEL
+	ld bc, MON_SPECIES_HI
+	add hl, bc
+	ld a, [hl]
+	ld [wCurSpeciesHi], a ; GX 11.4 c: the species word (CalcSpDef consumes the high byte)
+	ld bc, MON_LEVEL - MON_SPECIES_HI
 	add hl, bc
 	ld e, [hl]
 	pop hl
@@ -84,6 +82,8 @@ LoadBattleMonSpDef::
 
 ; Enemy mon sent out: wild mons have no EVs, trainer mons use their party data.
 LoadEnemyMonSpDef::
+	ld a, [wEnemyMonSpeciesHi] ; GX 11.4 c: the species word (CalcSpDef consumes the high byte)
+	ld [wCurSpeciesHi], a
 	ld a, [wEnemyMonSpecies]
 	ld d, a
 	ld a, [wEnemyMonLevel]
@@ -209,6 +209,8 @@ ApplyBadgeBoostToSpDef::
 
 ; Status screen / level-up box: Sp. Def of wLoadedMon into wLoadedMonSpDef.
 CalcLoadedMonSpDef::
+	ld a, [wLoadedMon + MON_SPECIES_HI] ; GX 11.4: the species word (CalcSpDef consumes the high byte)
+	ld [wCurSpeciesHi], a
 	ld a, [wLoadedMonSpecies]
 	ld d, a
 	ld a, [wLoadedMonLevel]

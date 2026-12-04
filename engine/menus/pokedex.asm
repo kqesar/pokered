@@ -7,6 +7,7 @@ ShowPokedexMenu:
 	xor a
 	ld [wCurrentMenuItem], a
 	ld [wListScrollOffset], a
+	ld [wDexScrollOffsetHi], a ; GX 11.4 e: the list has up to NUM_DEX_SLOTS (296) entries: the offset and the highest seen number are words
 	ld [wLastMenuItem], a
 	inc a
 	ld [wPokedexNum], a
@@ -67,9 +68,15 @@ HandlePokedexSideMenu:
 	ld a, [wListScrollOffset]
 	push af
 	add b
-	inc a
+	ld e, a
+	ld a, [wDexScrollOffsetHi]
+	adc 0
+	ld d, a
+	inc de ; the number: offset + the cursor row + 1 (11.4 e: 16 bits)
+	ld a, d
+	ld [wPokedexNumHi], a
+	ld a, e
 	ld [wPokedexNum], a
-	ld a, [wPokedexNum]
 	push af
 	ld a, [wDexMaxSeenMon]
 	push af ; this doesn't need to be preserved
@@ -77,7 +84,13 @@ HandlePokedexSideMenu:
 	call IsPokemonBitSet
 	ld b, 2
 	jr z, .exitSideMenu
-	call PokedexToIndex
+	call PokedexToIndex ; the species, a word
+	ld a, [wPokedexNumHi]
+	ld [wCurPartySpeciesHi], a ; kept in the persistent pair while the menu runs (wPokedexNumHi is 0 whenever a menu is)
+	xor a
+	ld [wPokedexNumHi], a
+	ld a, [wPokedexNum]
+	ld [wCurPartySpecies], a
 	ld hl, wTopMenuItemY
 	ld a, 10
 	ld [hli], a ; top menu item Y
@@ -108,6 +121,8 @@ HandlePokedexSideMenu:
 ; chose Quit
 	ld b, 1
 .exitSideMenu
+	xor a
+	ld [wPokedexNumHi], a ; (11.4 e: the number's or the species' high byte)
 	pop af
 	ld [wDexMaxSeenMon], a
 	pop af
@@ -136,23 +151,30 @@ HandlePokedexSideMenu:
 	jr .exitSideMenu
 
 .choseData
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a
+	ld a, [wCurPartySpecies]
+	ld [wPokedexNum], a ; (the data screen takes the species in the pair, and clears the high byte)
 	call ShowPokedexDataInternal
 	ld b, 0
 	jr .exitSideMenu
 
 ; play pokemon cry
 .choseCry
-	ld a, [wPokedexNum]
-	push af
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a ; PlayCry's argument (consumed)
+	ld a, [wCurPartySpecies]
 	call PlayCry
-	pop af
-	ld [wPokedexNum], a
-;	call GetCryData
-;	call PlaySound
 	jr .handleMenuInput
 
 .choseArea
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a ; (GetMonName of the nest screen consumes it)
+	ld a, [wCurPartySpecies]
+	ld [wPokedexNum], a
 	predef LoadTownMap_Nest ; display pokemon areas
+	xor a
+	ld [wPokedexNumHi], a
 	ld b, 0
 	jr .exitSideMenu
 
@@ -176,19 +198,13 @@ HandlePokedexListMenu:
 	hlcoord 14, 9
 	call DrawPokedexVerticalLine
 	ld hl, wPokedexSeen
-	ld b, wPokedexSeenEnd - wPokedexSeen
-	call CountSetBits
-	ld de, wNumSetBits
+	call CountDexFlags
 	hlcoord 16, 3
-	lb bc, 1, 3
-	call PrintNumber ; print number of seen pokemon
+	call PrintDexCount ; print number of seen pokemon (11.4 e: 16 bits, flags 201-296 included)
 	ld hl, wPokedexOwned
-	ld b, wPokedexOwnedEnd - wPokedexOwned
-	call CountSetBits
-	ld de, wNumSetBits
+	call CountDexFlags
 	hlcoord 16, 6
-	lb bc, 1, 3
-	call PrintNumber ; print number of owned pokemon
+	call PrintDexCount ; print number of owned pokemon
 	hlcoord 16, 2
 	ld de, PokedexSeenText
 	call PlaceString
@@ -201,23 +217,25 @@ HandlePokedexListMenu:
 	hlcoord 16, 10
 	ld de, PokedexMenuItemsText
 	call PlaceString
-; find the highest pokedex number among the pokemon the player has seen
-	ld hl, wPokedexSeenEnd - 1
-	ld b, (wPokedexSeenEnd - wPokedexSeen) * 8 + 1
+; find the highest pokedex number among the pokemon the player has seen (GX 11.4 e: from the last flag down, through the 16-bit flag
+; routine, which reads the SRAM range too; from NUM_DEX_FLAGS and not NUM_DEX_SLOTS so that a stray bit of 194-200 counts, as the old bit scan did)
+	ld de, NUM_DEX_FLAGS
+	ld hl, wPokedexSeen
+	ld b, FLAG_TEST
 .maxSeenPokemonLoop
-	ld a, [hld]
-	ld c, 8
-.maxSeenPokemonInnerLoop
-	dec b
-	sla a
-	jr c, .storeMaxSeenPokemon
-	dec c
-	jr nz, .maxSeenPokemonInnerLoop
-	jr .maxSeenPokemonLoop
-
+	call DexFlagAction
+	ld a, c
+	and a
+	jr nz, .storeMaxSeenPokemon
+	dec de
+	ld a, d
+	or e
+	jr nz, .maxSeenPokemonLoop
 .storeMaxSeenPokemon
-	ld a, b
+	ld a, e
 	ld [wDexMaxSeenMon], a
+	ld a, d
+	ld [wDexMaxSeenHi], a
 .loop
 	xor a
 	ldh [hAutoBGTransferEnabled], a
@@ -227,7 +245,12 @@ HandlePokedexListMenu:
 	hlcoord 1, 3
 	ld a, [wListScrollOffset]
 	ld [wPokedexNum], a
+	ld a, [wDexScrollOffsetHi]
+	ld [wPokedexNumHi], a
 	ld d, 7
+	ld a, [wDexMaxSeenHi]
+	and a
+	jr nz, .printPokemonLoop ; 256 entries or more
 	ld a, [wDexMaxSeenMon]
 	cp 7
 	jr nc, .printPokemonLoop
@@ -240,14 +263,20 @@ HandlePokedexListMenu:
 	ld a, [wPokedexNum]
 	inc a
 	ld [wPokedexNum], a
+	jr nz, .noCarry
+	ld a, [wPokedexNumHi]
+	inc a
+	ld [wPokedexNumHi], a
+.noCarry
+	ld a, [wPokedexNumHi]
+	push af
+	ld a, [wPokedexNum]
 	push af
 	push de
 	push hl
 	ld de, -SCREEN_WIDTH
 	add hl, de
-	ld de, wPokedexNum
-	lb bc, LEADING_ZEROES | 1, 3
-	call PrintNumber
+	call PrintDexNum ; the number, 3 digits (GX 11.4 e: 16 bits)
 	ld de, SCREEN_WIDTH
 	add hl, de
 	dec hl
@@ -281,8 +310,12 @@ HandlePokedexListMenu:
 	pop de
 	pop af
 	ld [wPokedexNum], a
+	pop af
+	ld [wPokedexNumHi], a ; (GetMonName consumed it)
 	dec d
 	jr nz, .printPokemonLoop
+	xor a
+	ld [wPokedexNumHi], a ; the high byte of the last number: 0 while the menu runs
 	ld a, 01
 	ldh [hAutoBGTransferEnabled], a
 	call Delay3
@@ -293,56 +326,83 @@ HandlePokedexListMenu:
 ; check if Up pressed
 	bit B_PAD_UP, a
 	jr z, .checkIfDownPressed
+; the scroll offset is a word (GX 11.4 e), 0 to the highest seen number - 7
 .upPressed ; scroll up one row
-	ld a, [wListScrollOffset]
-	and a
+	call .getOffset
+	ld a, b
+	or c
 	jp z, .loop
-	dec a
-	ld [wListScrollOffset], a
-	jp .loop
+	dec bc
+	jp .setOffset
 .checkIfDownPressed
 	bit B_PAD_DOWN, a
 	jr z, .checkIfRightPressed
 ; Down pressed, scroll down one row
-	ld a, [wDexMaxSeenMon]
-	cp 7
+	call .getMaxOffset
 	jp c, .loop ; can't if the list is shorter than 7
-	sub 7
-	ld b, a
-	ld a, [wListScrollOffset]
-	cp b
+	call .getOffset
+	ld a, c
+	cp e
+	jr nz, .scrollDown
+	ld a, b
+	cp d
 	jp z, .loop
-	inc a
-	ld [wListScrollOffset], a
-	jp .loop
+.scrollDown
+	inc bc
+	jp .setOffset
 .checkIfRightPressed
 	bit B_PAD_RIGHT, a
 	jr z, .checkIfLeftPressed
-; Right pressed, scroll down 7 rows
-	ld a, [wDexMaxSeenMon]
-	cp 7
+; Right pressed, scroll down 7 rows (not past the last offset)
+	call .getMaxOffset
 	jp c, .loop ; can't if the list is shorter than 7
-	sub 6
-	ld b, a
-	ld a, [wListScrollOffset]
-	add 7
-	ld [wListScrollOffset], a
-	cp b
-	jp c, .loop
-	dec b
-	ld a, b
-	ld [wListScrollOffset], a
-	jp .loop
+	call .getOffset
+	ld hl, 7
+	add hl, bc
+	ld a, e
+	sub l
+	ld a, d
+	sbc h
+	jr nc, .rightInRange
+	ld h, d
+	ld l, e
+.rightInRange
+	ld b, h
+	ld c, l
+	jp .setOffset
 .checkIfLeftPressed ; scroll up 7 rows
 	bit B_PAD_LEFT, a
 	jr z, .buttonAPressed
 ; Left pressed
-	ld a, [wListScrollOffset]
+	call .getOffset
+	ld a, c
 	sub 7
+	ld c, a
+	ld a, b
+	sbc 0
+	ld b, a
+	jp nc, .setOffset
+	ld bc, 0
+	jp .setOffset
+.getOffset ; bc = the scroll offset
+	ld a, [wListScrollOffset]
+	ld c, a
+	ld a, [wDexScrollOffsetHi]
+	ld b, a
+	ret
+.getMaxOffset ; de = the highest seen number - 7, carry if it is below 7 (the list is shorter than 7)
+	ld a, [wDexMaxSeenMon]
+	sub 7
+	ld e, a
+	ld a, [wDexMaxSeenHi]
+	sbc 0
+	ld d, a
+	ret
+.setOffset ; bc = the new offset
+	ld a, c
 	ld [wListScrollOffset], a
-	jp nc, .loop
-	xor a
-	ld [wListScrollOffset], a
+	ld a, b
+	ld [wDexScrollOffsetHi], a
 	jp .loop
 .buttonAPressed
 	scf
@@ -380,14 +440,11 @@ PokedexMenuItemsText:
 
 ; tests if a pokemon's bit is set in the seen or owned pokemon bit fields
 ; INPUT:
-; [wPokedexNum] = pokedex number
+; [wPokedexNum], [wPokedexNumHi] = pokedex number (GX 11.4 e: 16 bits, flags 201-296 are in SRAM, DexFlagAction)
 ; hl = address of bit field
 IsPokemonBitSet:
-	ld a, [wPokedexNum]
-	dec a
-	ld c, a
 	ld b, FLAG_TEST
-	predef FlagActionPredef
+	call DexFlagActionNum
 	ld a, c
 	and a
 	ret
@@ -407,13 +464,17 @@ ShowPokedexDataInternal:
 	ldh [rAUDVOL], a
 	call GBPalWhiteOut ; zero all palettes
 	call ClearScreen
+	ld a, [wPokedexNumHi] ; GX 11.4: the species is 16 bits (GetMonName consumes this byte, wCurPartySpeciesHi keeps it)
+	ld [wCurPartySpeciesHi], a
 	ld a, [wPokedexNum]
 	ld [wCurPartySpecies], a
 	push af
 	ld b, SET_PAL_POKEDEX
-	call RunPaletteCommand
+	call RunPaletteCommand ; (DeterminePaletteID consumes wPokedexNumHi: it is restored from wCurPartySpeciesHi)
 	pop af
 	ld [wPokedexNum], a
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a ; GetMonName reads it below
 	ldh a, [hTileAnimations]
 	push af
 	xor a
@@ -454,17 +515,17 @@ ShowPokedexDataInternal:
 	ld de, HeightWeightText
 	call PlaceString
 
-	call GetMonName
+	call GetMonName ; species-lo ok (wPokedexNumHi is restored above)
 	hlcoord 9, 2
 	call PlaceString
 
-	ld hl, PokedexEntryPointers
-	ld a, [wPokedexNum]
-	dec a
+	ld a, [wPokedexNum] ; species-lo ok (high byte wCurPartySpeciesHi)
 	ld e, a
-	ld d, 0
-	add hl, de
-	add hl, de
+	ld a, [wCurPartySpeciesHi]
+	ld d, a
+	ld hl, PokedexEntryPointers
+	ld bc, 2
+	call GetSpeciesTableEntry
 	ld a, [hli]
 	ld e, a
 	ld d, [hl] ; de = address of pokedex entry
@@ -477,6 +538,8 @@ ShowPokedexDataInternal:
 	push de
 	ld a, [wPokedexNum]
 	push af
+	ld a, [wCurPartySpeciesHi]
+	ld [wPokedexNumHi], a
 	call IndexToPokedex
 
 	hlcoord 2, 8
@@ -484,14 +547,16 @@ ShowPokedexDataInternal:
 	ld [hli], a
 	ld a, '<DOT>'
 	ld [hli], a
-	ld de, wPokedexNum
-	lb bc, LEADING_ZEROES | 1, 3
-	call PrintNumber ; print pokedex number
+	call PrintDexNum ; print pokedex number (GX 11.4 e: 16 bits)
 
 	ld hl, wPokedexOwned
 	call IsPokemonBitSet
 	pop af
 	ld [wPokedexNum], a
+	xor a
+	ld [wPokedexNumHi], a ; the number's high byte, left by IndexToPokedex
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
 	pop de
@@ -503,12 +568,14 @@ ShowPokedexDataInternal:
 
 	call Delay3
 	call GBPalNormal
-	call GetMonHeader ; load pokemon picture location
+	call GetMonHeader ; load pokemon picture location ; species-lo ok (wCurSpeciesHi is set above)
 	hlcoord 1, 1
 	call LoadFlippedFrontSpriteByMonIndex ; draw pokemon picture
 
 	ld a, [wPokedexNum]
 	push af
+	ld a, [wCurPartySpeciesHi]
+	ld [wCurSpeciesHi], a
 	ld a, [wCurPartySpecies]
 	call PlayCry
 	pop af
@@ -590,6 +657,9 @@ ShowPokedexDataInternal:
 	and PAD_A | PAD_B
 	jr z, .waitForButtonPress
 .exit
+	xor a
+	ld [wCurPartySpeciesHi], a ; (a persistent byte, no unconverted writer of wCurPartySpecies would clear it: 11.4 I6)
+	ld [wPokedexNumHi], a
 	pop af
 	ldh [hTileAnimations], a
 	call GBPalWhiteOut
@@ -638,11 +708,29 @@ DrawTileLine:
 INCLUDE "data/pokemon/dex_entries.asm"
 
 PokedexToIndex:
-	; converts the Pokédex number at [wPokedexNum] to an index
+	; converts the Pokédex number at [wPokedexNum], [wPokedexNumHi] to an index, in the same bytes
+	; (GX 11.4: a new species is FIRST_NEW_SPECIES + number - FIRST_NEW_DEX, no table)
 	push bc
 	push hl
-	ld a, [wPokedexNum]
+	ld a, [wPokedexNumHi]
 	ld b, a
+	ld a, [wPokedexNum]
+	ld c, a
+	sub LOW(FIRST_NEW_DEX)
+	ld a, b
+	sbc HIGH(FIRST_NEW_DEX)
+	jr c, .kanto
+	ld a, c
+	add LOW(NEW_SPECIES_DEX_SHIFT)
+	ld [wPokedexNum], a
+	ld a, b
+	adc HIGH(NEW_SPECIES_DEX_SHIFT)
+	ld [wPokedexNumHi], a
+	pop hl
+	pop bc
+	ret
+.kanto
+	ld b, c
 	ld c, 0
 	ld hl, PokedexOrder
 
@@ -653,15 +741,19 @@ PokedexToIndex:
 	jr nz, .loop
 
 	ld a, c
-	ld [wPokedexNum], a
+	ld [wPokedexNum], a ; species-lo ok (the high byte is stored with it)
 	pop hl
 	pop bc
 	ret
 
 IndexToPokedex:
-	; converts the index number at [wPokedexNum] to a Pokédex number
+	; converts the index number at [wPokedexNum], [wPokedexNumHi] (a species) to a Pokédex number, in the same bytes
+	; (GX 11.4: an id of 256 and above is a new species, its number is the id - NEW_SPECIES_DEX_SHIFT, no table)
 	push bc
 	push hl
+	ld a, [wPokedexNumHi]
+	and a
+	jr nz, .new
 	ld a, [wPokedexNum]
 	dec a
 	ld hl, PokedexOrder
@@ -669,7 +761,17 @@ IndexToPokedex:
 	ld c, a
 	add hl, bc
 	ld a, [hl]
+	ld [wPokedexNum], a ; species-lo ok (the high byte is stored with it)
+	pop hl
+	pop bc
+	ret
+.new
+	ld a, [wPokedexNum]
+	sub LOW(NEW_SPECIES_DEX_SHIFT)
 	ld [wPokedexNum], a
+	ld a, [wPokedexNumHi]
+	sbc HIGH(NEW_SPECIES_DEX_SHIFT)
+	ld [wPokedexNumHi], a
 	pop hl
 	pop bc
 	ret

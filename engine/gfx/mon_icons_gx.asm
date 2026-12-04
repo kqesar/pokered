@@ -58,7 +58,7 @@ ENDR
 	pop de
 	jp FarCopyData
 
-; a = species -> b = bank, hl = its icon (frame 1, then frame 2); keeps wPokedexNum
+; a = species ([wCurSpeciesHi] = its high byte, consumed) -> b = bank, hl = its icon (frame 1, then frame 2); keeps wPokedexNum
 GetMonIconPointer::
 	ld hl, MonIconPointers
 	jr GetMonPointer
@@ -70,6 +70,8 @@ GetFollowerViewPointer::
 GetMonPointer:
 	cp EGG ; the egg has its own icon
 	jr nz, .species
+	xor a
+	ld [wCurSpeciesHi], a ; (consumed on every path)
 	ld b, BANK(EggIcon)
 	ld hl, EggIcon
 	ret
@@ -78,19 +80,26 @@ GetMonPointer:
 	ld b, a
 	ld a, [wPokedexNum]
 	push af
+	ld a, [wPokedexNumHi]
+	push af
+	ld hl, wCurSpeciesHi ; GX 11.4: the species argument is 16 bits (consumed)
+	ld a, [hl]
+	ld [hl], 0
+	ld [wPokedexNumHi], a
 	ld a, b
 	ld [wPokedexNum], a
 	predef IndexToPokedex
 	ld a, [wPokedexNum]
-	dec a
-	ld c, a
+	ld e, a
+	ld a, [wPokedexNumHi]
+	ld d, a
+	pop af
+	ld [wPokedexNumHi], a
 	pop af
 	ld [wPokedexNum], a
 	pop hl
-	ld b, 0
-	add hl, bc
-	add hl, bc
-	add hl, bc
+	ld bc, 3
+	call GetTableEntry16 ; a Pokédex number is its own slot
 	ld a, [hli]
 	ld b, a ; bank
 	ld a, [hli]

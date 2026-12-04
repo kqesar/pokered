@@ -279,10 +279,6 @@ CableClub_DoBattleOrTradeAgain:
 	dec c
 	jr nz, .unpatchEnemyMonsLoop
 	callfar DecodeLinkParties ; GX: our party and the partner's back to save version 4 (docs/natures.md)
-	ld a, LOW(wEnemyMonOT)
-	ld [wUnusedNamePointer], a
-	ld a, HIGH(wEnemyMonOT)
-	ld [wUnusedNamePointer + 1], a
 	xor a
 	ld [wTradeCenterPointerTableIndex], a
 	ld a, SFX_STOP_ALL_MUSIC
@@ -300,8 +296,7 @@ CableClub_DoBattleOrTradeAgain:
 	jp c, ReturnToCableClubRoom
 	ld a, LINK_STATE_BATTLING
 	ld [wLinkState], a
-	ld a, OPP_RIVAL1
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL1
 	call ClearScreen
 	call Delay3
 	ld hl, wOptions
@@ -823,6 +818,10 @@ TradeCenter_Trade:
 	ld [wTradedEnemyMonOTID + 1], a
 	ld a, [wTradingWhichPlayerMon]
 	ld [wWhichPokemon], a
+	call GetPartyMonSpecies16 ; GX 11.6 (I1): the species word of the mon given (struct byte 26), before RemovePokemon (Trade_Cleanup clears the high bytes)
+	ld a, d ; read before the next lines: wTradedPlayerMonSpecies shares wTradingWhichPlayerMon's address
+	ld [wTradedPlayerMonSpeciesHi], a
+	ld a, [wTradingWhichPlayerMon]
 	ld hl, wPartySpecies
 	ld b, 0
 	ld c, a
@@ -835,12 +834,12 @@ TradeCenter_Trade:
 	ld a, [wTradingWhichEnemyMon]
 	ld c, a
 	ld [wWhichPokemon], a
-	ld hl, wEnemyPartySpecies
-	ld d, 0
-	ld e, a
-	add hl, de
-	ld a, [hl]
-	ld [wCurPartySpecies], a
+	push bc
+	call GetEnemyMonSpecies16 ; GX 11.4: the species word of the mon received (struct byte 26 comes from the link v6 decode)
+	pop bc
+	ld a, d
+	ld [wTradedEnemyMonSpeciesHi], a ; GX 11.6 (I1): for the trade animation (pic, cry, palette, names); keeps de for SetCurPartySpecies
+	call SetCurPartySpecies
 	ld hl, wEnemyMons
 	ld a, c
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -896,6 +895,7 @@ TradeCenter_Trade:
 	ld de, TradeCompleted
 	call PlaceString
 	predef SavePartyAndDexData ; this allows reset into Pokecenter
+	farcall SaveGXDexExt ; GX 11.4 e: and the dex flags 201-296 of the GX block
 	ld c, 50
 	call DelayFrames
 	xor a

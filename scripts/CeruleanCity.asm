@@ -139,8 +139,7 @@ CeruleanCityRivalBattleScript:
 	ld hl, CeruleanCityRivalDefeatedText
 	ld de, CeruleanCityRivalVictoryText
 	call SaveEndBattleTextPointers
-	ld a, OPP_RIVAL1
-	ld [wCurOpponent], a
+	set_opponent_trainer RIVAL1
 
 	; select which team to use during the encounter
 	ld a, [wRivalStarter]

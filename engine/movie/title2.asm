@@ -89,7 +89,7 @@ TitleBallYTable:
 
 TitleScreenAnimateBallIfStarterOut:
 ; Animate the TitleBall if a starter just got scrolled out.
-	ld a, [wTitleMonSpecies]
+	ld a, [wTitleMonSpecies] ; species-lo ok (the title screen shows Kanto species)
 	cp STARTER1
 	jr z, .ok
 	cp STARTER2
