@@ -8,12 +8,14 @@ endian); a GX v4 sender puts the squares of its HP, Atk, Def, Spe and Sp. Atk EV
 "GXE", a length n >= 1, n payload bytes (byte 0: the last move ID the sender knows), a 7-bit sum of n and the payload.
 Since 9.0 (B9.9, docs/link-protocol.md) the 3 reserved side channel bytes of a Pokemon are its held item, its ball and 0,
 and the extension block has n = 4: byte 1 the last item ID the sender knows, bytes 2-3 the ability slots of the Pokemon
-1-3 and 4-6 (2 bits each, from bit 0)."""
+1-3 and 4-6 (2 bits each, from bit 0). Since 10.0 (I2 of the 10.0 review) n = 5: byte 4 is the data level (1 = modern types and
+base stats); the level both Game Boys share, min(ours, theirs), is wLinkGXPartner - 1 (1 = a GX side channel, 2 = also level 1)."""
 import fcntl
 import hashlib
 import os
 import pathlib
 import random
+import shutil
 import subprocess
 import re
 import nature_tools as N
@@ -51,8 +53,17 @@ def ext90(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, n=4):
     return ext_block((bytes([last_move, last_item]) + pack_slots(slots))[:n])
 
 
-EXT_90 = ext90()  # 9.0 with no slot: 47 58 45 04 c0 a1 00 00 65
-EXT_LEN = len(EXT_90)
+EXT_90 = ext90()  # 9.0 with no slot: 47 58 45 04 c5 a1 00 00 6a
+DATA_LEVEL_10 = 1  # LINK_DATA_LEVEL: modern types and base stats
+
+
+def ext10(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, level=DATA_LEVEL_10, n=5):
+    """The extension block of 10.0 (n = 5: last move, last item, 2 slot bytes, data level). 9.0 and 9.0.1 send ext90 (n = 4)."""
+    return ext_block((bytes([last_move, last_item]) + pack_slots(slots) + bytes([level]))[:n])
+
+
+EXT_10 = ext10()  # 10.0 with no slot: 47 58 45 05 c5 a1 00 00 01 6c
+EXT_LEN = len(EXT_10)
 
 
 def encode_struct(raw):
@@ -134,7 +145,12 @@ def find_side_channel(lst):
 def ext_fields(lst, own_last=LAST_MOVE_90, own_item=LAST_ITEM_90):
     """The model of FindLinkExtension over a received 200-byte list: (wLinkSharedLastMove, wLinkSharedLastItem, the
     2 slot bytes or None). A block with n < 4 is an 8.0's: no item, no slots; no valid block: ($BF, 0, None)."""
-    none = (LAST_MOVE_OLD, 0, None)
+    return ext_all(lst, own_last, own_item)[:3]
+
+
+def ext_all(lst, own_last=LAST_MOVE_90, own_item=LAST_ITEM_90):
+    """ext_fields plus the shared data level (4th item): min(ours = 1, payload byte 4) when n >= 5, else 0."""
+    none = (LAST_MOVE_OLD, 0, None, 0)
     if find_side_channel(lst) is None:
         return none
     i, term = 0, 0
@@ -155,8 +171,21 @@ def ext_fields(lst, own_last=LAST_MOVE_90, own_item=LAST_ITEM_90):
         return none
     last = min(payload[0], own_last)
     if n < 4:
-        return (last, 0, None)
-    return (last, min(payload[1], own_item), bytes(payload[2:4]))
+        return (last, 0, None, 0)
+    level = min(payload[4], DATA_LEVEL_10) if n >= 5 else 0
+    return (last, min(payload[1], own_item), bytes(payload[2:4]), level)
+
+
+def refresh_enemy_types(structs, base):
+    """The model of RefreshEnemyTypes (a partner of data level 1): each struct with a real species (base.valid) gets that species' two types
+    (base = nature_tools.rom_base_stats(gx)); the others, and every other byte, stay as they were."""
+    return [bytes(r[:5]) + bytes(base.types(r[0])) + bytes(r[7:]) if base.valid(r[0]) else bytes(r) for r in structs]
+
+
+def gx_partner(lst):
+    """The model of wLinkGXPartner after DecodeLinkParties: 0 without a valid side channel, 1 for a GX one, 2 when the
+    shared data level is 1 (a 10.0 partner)."""
+    return 0 if find_side_channel(lst) is None else 1 + ext_all(lst)[3]
 
 
 def shared_last_move(lst, own_last=LAST_MOVE_90):
@@ -383,7 +412,8 @@ REF90_SHA1 = "88754102ab82ca28ae8c219927379adef1b347ca"  # the 9.0 release ROM g
 
 def ref90_dir():
     """A build of the gx-9.0 tag, outside the repo, as ref70_dir: $GX_REF90_DIR, else `git archive gx-9.0` made once
-    in $GX_WORKDIR/old-gx-9.0. None when the tag cannot be had or the release ROM is not 9.0's (SHA1)."""
+    in $GX_WORKDIR/old-gx-9.0. None when the tag cannot be had or the release ROM is not 9.0's (SHA1). Lot 10 on,
+    the saves of the players are 9.0's: the ids a save stores (toggles, events, sprites...) are compared with this build."""
     repo = pathlib.Path(__file__).resolve().parents[2]
     d = pathlib.Path(os.environ.get("GX_REF90_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-9.0")
     d.mkdir(parents=True, exist_ok=True)
@@ -400,3 +430,52 @@ def ref90_dir():
     if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF90_SHA1:
         return None
     return d
+
+
+REF901_SHA1 = "61aedce9e01cc85b094685b207c36553e067d459"  # the 9.0.1 release ROM given to the players (releases/9.0.1)
+
+
+def ref901_dir():
+    """A build of the gx-9.0.1 tag (the last release before the modern types and base stats of 10.0), outside the repo, as
+    ref90_dir: $GX_REF901_DIR, else the tag archived once in $GX_WORKDIR/old-gx-9.0.1. None when the tag cannot be had or the
+    release ROM is not 9.0.1's (SHA1)."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REF901_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-9.0.1")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "gx-9.0.1^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "gx-9.0.1"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
+                return None
+    if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF901_SHA1:
+        return None
+    return d
+
+
+def red_pret_dir():
+    """A build of the real Red / Blue / Yellow data: the `pret/master` ref (pret/pokered itself, the ref docs/release.md builds the base ROM
+    from). NOT this repo's `master` branch, which merges the pokered-gbc / crysaudio fork and changed game data (BITE is DARK, the
+    chart has DARK / STEEL / FAIRY, GHOST is $1B). Built outside the repo, as ref901_dir: $GX_REDMASTER_DIR, else `git archive pret/master`
+    built once in $GX_WORKDIR/red-pret. pret has no Red debug target: it builds `make blue_debug` (Red and Blue share every battle data
+    table; only text, wild lists and graphics differ) and the result is copied to pokered_debug.gbc / .sym, the names the harness reads. None when the ref cannot be had or the build fails: the caller skips its Red checks."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REDMASTER_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "red-pret")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "pret/master^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "pret/master"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4", "blue_debug"], cwd=d, capture_output=True).returncode:
+                return None
+            for ext in ("gbc", "sym"):
+                shutil.copy(d / f"pokeblue_debug.{ext}", d / f"pokered_debug.{ext}")
+    return d if (d / "pokered_debug.gbc").exists() else None

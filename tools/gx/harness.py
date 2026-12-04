@@ -74,7 +74,10 @@ def _species_names():
 
 class GX:
     def __init__(self, name, debug=True, video=False, workdir=None, sav=None, rtc=None, feature=None,
-                 rom_dir=None):
+                 rom_dir=None, own_consts=False):
+        # own_consts: const() reads the constants of rom_dir's own sources only. By default rgbasm looks in the current directory (this tree)
+        # first, so the constants are this tree's (b103c_old_saves relies on it); a build with other ids (pret's Red: GHOST) needs True
+        self.own_consts = own_consts
         self.name = name
         self.out_dir = OUT_DIR / (feature or _script_feature())
         # GX_VIDEO=0 turns the recording off (CI: faster, no ffmpeg needed)
@@ -95,6 +98,7 @@ class GX:
         shutil.copy(src / f"{rom}.gbc", self.work / f"{rom}.gbc")
         shutil.copy(src / f"{rom}.sym", self.work / f"{rom}.sym")
         self.rom_path = self.work / f"{rom}.gbc"
+        self._cgb = bool(self.rom_path.read_bytes()[0x143] & 0x80)  # pret's Red / Blue are DMG: flat WRAM, no bank argument
         # PyBoy loads <rom file>.ram (cartridge RAM) and <rom file>.rtc (clock) if present
         self.ram_path = self.work / f"{rom}.gbc.ram"
         self.rtc_path = self.work / f"{rom}.gbc.rtc"
@@ -360,10 +364,10 @@ class GX:
     # boundary. Reading through the mapped bank then returned palette bytes (a battle
     # looked over: wIsInBattle read 0), so game RAM is always read in bank 1.
     def mem(self, a):
-        return self.pb.memory[1, a] if 0xD000 <= a < 0xE000 else self.pb.memory[a]
+        return self.pb.memory[1, a] if self._cgb and 0xD000 <= a < 0xE000 else self.pb.memory[a]
 
     def set_mem(self, a, val):
-        if 0xD000 <= a < 0xE000:
+        if self._cgb and 0xD000 <= a < 0xE000:
             self.pb.memory[1, a] = val & 0xFF
         else:
             self.pb.memory[a] = val & 0xFF
@@ -412,8 +416,11 @@ class GX:
             src = self.work / "const.asm"
             src.write_text('INCLUDE "includes.asm"\n' + "".join(
                 f'PRINTLN "{n}=", {n}\n' for n in missing))
-            out = subprocess.run(["rgbasm", "-I", str(self.src), "-o", str(self.work / "const.o"),
-                                  str(src)], capture_output=True, text=True, check=True).stdout
+            # the debug ROM's own constants (hook ids, region 1's maps and songs) exist only under _DEBUG
+            flags = ["-D", "_DEBUG"] if "debug" in self.rom_path.name else []
+            out = subprocess.run(["rgbasm", *flags, "-I", str(self.src), "-o", str(self.work / "const.o"),
+                                  str(src)], capture_output=True, text=True, check=True,
+                                 cwd=self.src if self.own_consts else None).stdout
             for line in out.splitlines():
                 k, v = line.split("=")
                 self._consts[k] = int(v.strip().lstrip("$"), 16) if v.strip().startswith("$") else int(v)
@@ -517,8 +524,8 @@ class GX:
                 try:
                     self.pb.hook_deregister(0, addr)
                     state["spots"].remove(addr)
-                except ValueError:  # the hook that is running right now
-                    pass
+                except ValueError:  # the hook that is running right now: done() takes it off at the next frame
+                    state.setdefault("late", []).append(addr)
 
         def at_spot(spot):
             if state["step"] != 0:
@@ -566,6 +573,17 @@ class GX:
             self.pb.hook_register(0, spot, at_spot, spot)
 
         def done():
+            state["polls"] = state.get("polls", 0) + 1
+            # a routine that runs for good (an exchange routine of a link pair): the spot hook that could not leave while it
+            # ran keeps firing on every halt cycle, which makes every frame slow; short calls clear it at the stub as before
+            for addr in state.get("late", [])[:] if state["polls"] > 300 else []:
+                try:
+                    self.pb.hook_deregister(0, addr)
+                except ValueError:
+                    continue
+                state["late"].remove(addr)
+                if addr in state["spots"]:
+                    state["spots"].remove(addr)
             if state["step"] == 2 and not done.cleaned:
                 # outside any hook now: the stub's own hook can go
                 self.pb.hook_deregister(0, self.STUB)
@@ -870,6 +888,25 @@ class GX:
     def on_screen(self, text):
         """True if `text` appears on one line of the screen (tile map)."""
         return any(text in self.screen_text(0, r) for r in range(18))
+
+    def boot_main_menu(self):
+        """Debug ROM with a save: the boot jumps straight to the debug new game (home/init.asm), so CONTINUE is out of
+        reach. Redirect that jump to MainMenu: continue_game() then works as on the release ROM. Call it right after the
+        constructor, before any tick."""
+        rf = self.pb.register_file
+        bank, addr = self.sym["DebugMenu"]
+        target_bank, target = self.sym["MainMenu"]
+        done = []
+
+        def cb(_):
+            if done:
+                return
+            done.append(1)
+            self.w8("hLoadedROMBank", target_bank)
+            self.pb.memory[0x2000] = target_bank  # MBC3 ROM bank register
+            rf.PC = target
+
+        self.pb.hook_register(bank, addr, cb, None)
 
     def continue_game(self, max_frames=3600):
         """Release ROM with a save: title screen, CONTINUE, then A through whatever

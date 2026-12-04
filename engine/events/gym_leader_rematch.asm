@@ -1,7 +1,8 @@
 ; GX: a gym leader's rematch once the League is beaten (docs/new-pokemon.md), from
 ; the leader's text script (hSpriteIndex set). A short challenge instead of the first
 ; speech, the rematch team, a short end text instead of the badge one. The caller then
-; sets wGymLeaderNo and leaves its map script at the default one: no badge nor TM again.
+; sets wGymLeaderNo and leaves its map script at the default one (no badge nor TM again), except
+; Giovanni's, which sets the step that makes him say goodbye and leave (B10.4).
 GymLeaderRematch::
 	ld hl, GymLeaderRematchChallengeText
 	ld de, GymLeaderRematchWinText

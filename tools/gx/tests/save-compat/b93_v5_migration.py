@@ -75,7 +75,7 @@ for name in ("v4_gx80", "v4_gx80_slot2"):
     check(f"A {name}: wGXSaveVersion 5, MigrateToV5 ran once, one migration save", gx.r8("wGXSaveVersion") & 0x7F == 5
           and gx.hits["MigrateToV5"] == 1 and gx.hits["SaveMainData"] == 1, (gx.r8("wGXSaveVersion"), gx.hits["MigrateToV5"]))
     check(f"A {name}: the bag still holds the PIERRE STASE (D16: the bag is not touched)", gx.bag_index("EVERSTONE") is not None)
-    regions = {r["name"]: (r["sym"], r["bytes"]) for r in meta["regions"]}
+    regions = {r["name"]: (r["sym"], bytes(w)) for r, w in N.refreshed_regions(meta["regions"], N.rom_base_stats(gx))}  # B10.6c
     for rname, (sym, want) in regions.items():
         want = list(want)
         if rname == "day care slot 1" and slot == 1:

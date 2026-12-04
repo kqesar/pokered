@@ -5,8 +5,8 @@ exchange of the 200-byte list with a scripted partner, DecodeLinkParties); the r
 link_tools (the wire format written again in Python, independent of the assembly).
 
   A. what a 9.0 sends: the side channel entries carry item, ball and 0 (an item above $A1 or a ball code with a high
-     nibble is repaired, never $FD-$FF); the extension block is n = 4: last move, last item, the ability slots (2 bits
-     per Pokemon, 3 per byte); the sum is right, nothing is $FD-$FF, the nature bytes are masked ($80-$98); our own party
+     nibble is repaired, never $FD-$FF); the extension block is n = 5 since 10.0: last move, last item, the ability slots (2 bits
+     per Pokemon, 3 per byte), the data level (1); the sum is right, nothing is $FD-$FF, the nature bytes are masked ($80-$98); our own party
      comes back byte for byte (slot, item, ball, byte 26 = 0), even an item or ball code the receiving rules would refuse.
   B. a 9.0 partner: its structs decode to what they hold (item kept when holdable and at most the shared last item,
      ball below 5, slot from its block), the stream shifted by -5..+5, wLinkSharedLastItem = min(its byte, $A1).
@@ -15,7 +15,9 @@ link_tools (the wire format written again in Python, independent of the assembly
      move still honoured.
   D. bad blocks (sum, magic, length, cut by the end of the list), a later build's longer block read as 9.0, a last item
      of 0 (items dropped, slots kept) or above $A1 (clamped), junk in the unused bits of the slot bytes.
-  E. the bytes: constants (block 9 bytes, 194 of 200), every block is free of $FD-$FF for any slots."""
+  F. (10.0, I2) the data level: a block with n = 5 and a level of 1 makes wLinkGXPartner 2 (the shared level is min(ours, theirs)),
+     a level of 0 or an n = 4 block (9.0 / 9.0.1) leaves it 1, a longer block reads byte 4 the same, no channel: 0.
+  E. the bytes: constants (block 10 bytes, 195 of 200), every block is free of $FD-$FF for any slots."""
 import itertools
 import random
 import sys
@@ -112,6 +114,15 @@ def run(own, enemy_wire, recv=None):
             gx.r8("wLinkSharedLastItem"), gx.r8("wLinkSharedLastMove"), gx.r8("wLinkGXPartner"))
 
 
+def notypes(b):
+    """B10.6c: DecodeLinkParties puts our types back to the species' ones (these structs have random species and types: the
+    types are checked in b106c_link.py), so the two type bytes of every struct are left out of a byte-for-byte comparison."""
+    b = bytearray(b)
+    for i in range(0, len(b), S):
+        b[i + 5:i + 7] = bytes(2)
+    return bytes(b)
+
+
 def structs(b, n):
     return [b[i * S:(i + 1) * S] for i in range(n)]
 
@@ -129,13 +140,16 @@ def partner_list(party, ext, chans=None, at=150, shift=0, reserved=None):
 
 
 # ---------------------------------------------------------------- E (constants first)
-check("E: constants: block 9 bytes, slot bytes at offset 2 of the payload, items trusted $FF, 194 of 200 bytes",
-      C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES") ==
-      [9, 4, 2, 0xFF, 0xA1, 5] and 150 + 35 + 9 == 194,
-      C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES"))
-bad = [slots for slots in itertools.product(range(4), repeat=6) if max(L.ext90(slots)) >= 0xFD]
+check("E: constants: block 10 bytes, slot bytes at offset 2 of the payload, items trusted $FF, 195 of 200 bytes, data level 1, partner values 1 and 2",
+      C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES",
+        "LINK_DATA_LEVEL", "LINK_PARTNER_GX", "LINK_PARTNER_MODERN", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10") ==
+      [10, 5, 2, 0xFF, 0xA1, 5, 1, 1, 2, 4, 5] and 150 + 35 + 10 == 195,
+      C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES",
+        "LINK_DATA_LEVEL", "LINK_PARTNER_GX", "LINK_PARTNER_MODERN", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10"))
+bad = [slots for slots in itertools.product(range(4), repeat=6) if max(L.ext10(slots)) >= 0xFD]
 check("E: the block of any of the 4096 slot combinations has no $FD-$FF byte, the sum is 7 bits", not bad, bad[:3])
-check("E: the block model of a party with no slot is 47 58 45 04 c5 a1 00 00 6a (last move $C5 since B9.12)", L.EXT_90.hex() == "475845" "04" "c5a10000" "6a", L.EXT_90.hex())
+check("E: the block model of a party with no slot is 47 58 45 05 c5 a1 00 00 01 6c (last move $C5 since B9.12, data level 1)", L.EXT_10.hex() == "475845" "05" "c5a1000001" "6c", L.EXT_10.hex())
+check("E: the 9.0 / 9.0.1 block, kept for the partners we model, is 47 58 45 04 c5 a1 00 00 6a", L.EXT_90.hex() == "475845" "04" "c5a10000" "6a", L.EXT_90.hex())
 
 # ---------------------------------------------------------------- A
 bad_ch = bad_ext = bad_ff = bad_back = bad_valid = bad_junk = bad_nat = 0
@@ -151,17 +165,17 @@ for case in range(60):
     r = run(own, [e[0] for e in enc])
     sent, back = r[0], r[1]
     bad_ch += sent[150:185] != L.side_channel([e[1] for e in enc])
-    bad_ext += sent[185:194] != L.ext90(slots) or any(sent[194:])
-    bad_ff += max(sent[150:194]) >= 0xFD
+    bad_ext += sent[185:195] != L.ext10(slots) or any(sent[195:])
+    bad_ff += max(sent[150:195]) >= 0xFD
     want = [L.decode_struct(e[0], e[1], v9=(L.slot_of(s), None)) for e, s in zip(enc, own)]
-    bad_back += back[:n * S] != b"".join(want)
+    bad_back += notypes(back[:n * S]) != notypes(b"".join(want))
     bad_junk += back[n * S:] != JUNK[n * S:]
     bad_nat += any(not 0x80 <= e[1][1] <= 0x98 for e in enc)
     for s, w in zip(own, want):  # a valid struct (item <= $A1, ball nibble, byte 26 0) comes back byte for byte
         if s[24] <= 0xA1 and s[25] <= 0x0F and s[26] == 0:
-            bad_valid += s != w
+            bad_valid += notypes(s) != notypes(w)
 check("A: the side channel sent = the model (item, ball, 0 after the nature byte; hacked values repaired)", not bad_ch, bad_ch)
-check("A: the extension block sent = n 4, last move $C0, last item $A1, the slots of the party (model), zeros after", not bad_ext, bad_ext)
+check("A: the extension block sent = n 5, last move $C5, last item $A1, the slots of the party (model), data level 1, zeros after", not bad_ext, bad_ext)
 check("A: no $FD-$FF anywhere in the side channel and the block sent (60 parties, hacked items $FD-$FF among them)", not bad_ff, bad_ff)
 check("A: the nature bytes in the channel are $80-$98 (an 8.0 accepts only those): the slot is not in them", not bad_nat, bad_nat)
 check("A: our party after DecodeLinkParties = the model (slot, item, ball back; hacked bytes repaired)", not bad_back, bad_back)
@@ -177,7 +191,7 @@ own = [bytes(o) for o in own]
 enc = [L.encode_struct(s) for s in own]
 _, back, _, shared, _, _ = run(own, [e[0] for e in enc])
 check("A: our own key items and ball codes 5-15 are not touched by the exchange (the partner here echoes our list: shared item $A1)",
-      back[:3 * S] == b"".join(own) and shared == 0xA1, (shared, [(back[i * S + 24], back[i * S + 25]) for i in range(3)]))
+      notypes(back[:3 * S]) == notypes(b"".join(own)) and shared == 0xA1, (shared, [(back[i * S + 24], back[i * S + 25]) for i in range(3)]))
 own0 = [bytes(L.random_v9_struct(rng))]
 _, _, _, shared, _, _ = run(own0, [L.encode_struct(own0[0])[0]], recv=lambda s: make_list())
 check("A: a stale wLinkSharedLastItem is reset by the exchange (a partner with no channel: 0, not the $FF of our own pass)", shared == 0, shared)
@@ -255,7 +269,7 @@ full = L.ext90(slots)
 models = {}
 
 
-def d_case(name, ext, at=150, want_item=None, want_slots=True, want_last=L.LAST_MOVE_90):
+def d_case(name, ext, at=150, want_item=None, want_slots=True, want_last=L.LAST_MOVE_90, want_gxp=None):
     lst, wire = partner_list(party, ext, at=at)
     _, _, enemy, shared, last_move, gxp = run([L.random_v9_struct(rng)], wire, recv=lambda s, l=lst: l)
     got = [(enemy[i * S + 24], L.slot_of(enemy[i * S:(i + 1) * S])) for i in range(5)]
@@ -264,23 +278,30 @@ def d_case(name, ext, at=150, want_item=None, want_slots=True, want_last=L.LAST_
         want = [(0, 0)] * 5
     else:
         want = [(party[i][24] if L.holdable(party[i][24]) and party[i][24] <= want_item else 0, slots[i] if want_slots else 0) for i in range(5)]
-    check(f"D: {name}", got == want and shared == (want_item or 0) and last_move == want_last and f[1] == shared and f[0] == last_move,
-          (got, shared, hex(last_move), f[:2]))
+    check(f"D: {name}", got == want and shared == (want_item or 0) and last_move == want_last and f[1] == shared and f[0] == last_move
+          and gxp == L.gx_partner(lst) and (want_gxp is None or gxp == want_gxp),
+          (got, shared, hex(last_move), f[:2], gxp))
 
 
 bad_sum = bytearray(full)
 bad_sum[-1] ^= 1
 bad_magic = bytearray(full)
 bad_magic[2] = 0x46
-d_case("a good 9.0 block", full, want_item=0xA1)
+d_case("a good 9.0 block (n = 4: no data level, partner value 1)", full, want_item=0xA1, want_gxp=1)
+d_case("a good 10.0 block (n = 5, level 1: partner value 2)", L.ext10(slots), want_item=0xA1, want_gxp=2)
+d_case("the last place that fits a 10.0 block (channel at 155: it ends at 199)", L.ext10(slots), at=155, want_item=0xA1, want_gxp=2)
+d_case("a 10.0 block cut by the end of the list (channel at 156): no block, a GX channel only", L.ext10(slots), at=156, want_last=0xBF, want_gxp=1)
 d_case("a bad sum: no block, last move $BF, nothing read", bytes(bad_sum), want_last=0xBF)
 d_case("a bad magic: no block", bytes(bad_magic), want_last=0xBF)
 d_case("a length of 0: no block", L.ext_block(b"", n=0) + full[4:], want_last=0xBF)
 d_case("a length past the end of the list (n = 40)", L.ext_block(bytes([0xC0, 0xA1, 0, 0]), n=40), want_last=0xBF)
 d_case("the last place that fits (channel at 156: the block ends at 199)", full, at=156, want_item=0xA1)
 d_case("cut by the end of the list (channel at 158)", full, at=158, want_last=0xBF)
-d_case("a later build: n = 7 (last move $C8, last item $FF, slots, 3 more bytes): read as 9.0, min(move), clamped item",
-       L.ext_block(bytes([0xC8, 0xFF]) + L.pack_slots(slots) + bytes([5, 6, 7])), want_item=0xA1)
+d_case("a later build: n = 7 (last move $C8, last item $FF, slots, level 5, 2 more bytes): read as 10.0, min(move), clamped item, level min(5, 1)",
+       L.ext_block(bytes([0xC8, 0xFF]) + L.pack_slots(slots) + bytes([5, 6, 7])), want_item=0xA1, want_gxp=2)
+d_case("a 10.0 block with a data level of 0: the Gen 1 data, partner value 1", L.ext10(slots, level=0), want_item=0xA1, want_gxp=1)
+d_case("a data level of $7F (a later build, higher): the one level there is, 1", L.ext10(slots, level=0x7F), want_item=0xA1, want_gxp=2)
+d_case("an 8.0 block (n = 1): no level, partner value 1", L.EXT_80, want_last=0xC0, want_gxp=1)
 d_case("a last item of 0: the items are dropped, the slots kept", L.ext90(slots, last_item=0), want_item=0)
 d_case("a last item of $FF: clamped to $A1", L.ext90(slots, last_item=0xFF), want_item=0xA1)
 junk_bits = bytearray(L.pack_slots(slots))

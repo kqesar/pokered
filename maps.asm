@@ -1219,3 +1219,9 @@ INCLUDE "data/maps/headers/AgathasRoom.asm"
 INCLUDE "scripts/AgathasRoom.asm"
 INCLUDE "data/maps/objects/AgathasRoom.asm"
 AgathasRoom_Blocks: INCBIN "maps/AgathasRoom.blk"
+
+
+; GX 10.5b: region 1 (Johto), the spike: debug ROM only (docs/regions.md)
+IF DEF(_DEBUG)
+INCLUDE "data/maps/johto/maps.asm"
+ENDC

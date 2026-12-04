@@ -8,6 +8,9 @@
 	const_export MTMOONB2F_HELIX_FOSSIL
 	const_export MTMOONB2F_HP_UP
 	const_export MTMOONB2F_TM_MEGA_PUNCH
+	const_export MTMOONB2F_JESSIE
+	const_export MTMOONB2F_JAMES
+	const_export MTMOONB2F_MEOWTH
 
 MtMoonB2F_Object:
 	db $3 ; border block
@@ -30,5 +33,8 @@ MtMoonB2F_Object:
 	object_event 13,  6, SPRITE_FOSSIL, STAY, NONE, TEXT_MTMOONB2F_HELIX_FOSSIL
 	object_event 25, 21, SPRITE_POKE_BALL, STAY, NONE, TEXT_MTMOONB2F_HP_UP, HP_UP
 	object_event 29,  5, SPRITE_POKE_BALL, STAY, NONE, TEXT_MTMOONB2F_TM_MEGA_PUNCH, TM_MEGA_PUNCH
+	object_event  9,  3, SPRITE_JESSIE, STAY, LEFT, TEXT_MTMOONB2F_JESSIE ; B10.3: hidden until the scene at (3, 5)
+	object_event  9,  4, SPRITE_JAMES, STAY, LEFT, TEXT_MTMOONB2F_JAMES
+	object_event  4,  3, SPRITE_MEOWTH, STAY, DOWN, TEXT_MTMOONB2F_MEOWTH
 
 	def_warps_to MT_MOON_B2F

@@ -80,3 +80,10 @@ ErikaSprite::             INCBIN "gfx/gssprites/erika.2bpp"
 KogaSprite::             INCBIN "gfx/sprites/koga.2bpp"
 BlaineSprite::            INCBIN "gfx/gssprites/blaine.2bpp"
 SabrinaSprite::           INCBIN "gfx/gssprites/sabrina.2bpp"
+
+; Jessie, James (pret/pokeyellow) and Meowth (tools/gx/gen_meowth_npc.py, from its follower views): B10.3. The sections float: the low banks are full.
+SECTION "NPC Sprites 4", ROMX
+
+JessieSprite::           INCBIN "gfx/sprites/jessie.2bpp"
+JamesSprite::            INCBIN "gfx/sprites/james.2bpp"
+MeowthSprite::           INCBIN "gfx/sprites/meowth.2bpp"

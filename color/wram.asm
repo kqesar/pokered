@@ -63,6 +63,27 @@ DEF W2_TintOn     EQU $d800
 ; page is fixed: SetColor indexes it with d = HIGH, e = value + $00 / $20 / $40.
 DEF W2_TintTables EQU $d900 ; $d900-$d95f
 
+; Crystal's night and morning colours (10.6b, color/time_of_day.asm). Which palette set
+; the current map's BG palettes 0-6 take (0 = the day's, from MapPalettes): 1 = morning, 2 = night,
+; 3 = morning in Viridian Forest, 4 = night in Viridian Forest. Even and not 0 = night.
+; Only the GBC colour style sets it; the RED and YELLOW styles keep the computed filter.
+DEF W2_PeriodRows EQU $d801
+; The period a fade is going to, and 1 when it blends the palettes of the GBC colour style
+DEF W2_FadeTarget EQU $d802
+DEF W2_FadeBlend  EQU $d803
+DEF W2_BlendStep  EQU $d804 ; 1-8, the part of the way from W2_FadeFrom to W2_FadeTo, in eighths
+; One byte per palette (BG 0-7, then objects 0-7): not 0 = SetColor runs this palette's colours
+; through W2_TintTables. RED / YELLOW: all but the text palette. GBC: only object palette 6, the
+; follower's, when there is one (the other palettes hold Crystal's colours of the period).
+DEF W2_TintPalMask EQU $d820 ; $d820-$d82f: SetColor indexes it with e = LOW + palette (no carry)
+; Scratch of BlendPalettes: a colour's R, G, B before the blend and after, and the target's
+DEF W2_BlendFrom  EQU $d810 ; 3 bytes, the blend is written here
+DEF W2_BlendTo    EQU $d813 ; 3 bytes
+; The 128 bytes of palette data (W2_BgPaletteData, W2_SprPaletteData) as a fade starts and as
+; it ends, one page each; BlendPalettes indexes the three with the same low byte
+DEF W2_FadeFrom   EQU $db00 ; $db00-$db7f
+DEF W2_FadeTo     EQU $dc00 ; $dc00-$dc7f
+
 ; In bank 1, the stack starts at $dfff. So, that's also the stack here when bank 2 is
 ; loaded. Don't use anything too close to there.
 

@@ -21,3 +21,24 @@ _Route22GateGuardGoRightAheadText::
 	line "BADGE ROCHE!"
 	cont "Tu peux passer!@"
 	text_end
+
+_Route22GateGuardEastText::
+	text "La ROUTE 26 mène"
+	line "à JOHTO."
+
+	para "Seuls les"
+	line "dresseurs qui ont"
+	cont "vaincu la LIGUE"
+	cont "peuvent passer."
+	done
+
+_Route22GateGuardWestText::
+	text "Cette route mène"
+	line "au MONT ARGENT."
+
+	para "Il faut les 16"
+	line "BADGES et avoir"
+	cont "vaincu la LIGUE"
+	cont "de JOHTO pour"
+	cont "passer."
+	done

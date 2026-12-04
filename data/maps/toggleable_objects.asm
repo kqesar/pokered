@@ -38,6 +38,14 @@ MACRO toggle_object_state
 	db \2 ; OFF/ON
 ENDM
 
+; One of the entries after the 9.0 list: it names its map itself, and sits at the index of its constant.
+MACRO appended_toggle_object_state
+	ASSERT @ - ToggleableObjectStates == \4 * 3, "`\4` is not at its index in ToggleableObjectStates"
+	db \1 ; map id
+	db \2 ; object id
+	db \3 ; OFF/ON
+ENDM
+
 ToggleableObjectStates:
 ; entries correspond to TOGGLE_* constants (see constants/toggle_constants.asm)
 	table_width 3
@@ -417,6 +425,22 @@ ToggleableObjectStates:
 	toggle_object_state SEAFOAMISLANDSB4F_BOULDER1, OFF
 	toggle_object_state SEAFOAMISLANDSB4F_BOULDER2, OFF
 	toggle_object_state SEAFOAMISLANDSB4F_ARTICUNO, ON
+
+ToggleableObjectAppendedStates:
+; entries correspond to the TOGGLE_* constants from FIRST_APPENDED_TOGGLE on: the map is named in each one, because
+; a map's toggles after the 9.0 list are not next to its own run
+	appended_toggle_object_state MT_MOON_B2F,        MTMOONB2F_JESSIE,        OFF, TOGGLE_MT_MOON_B2F_JESSIE
+	appended_toggle_object_state MT_MOON_B2F,        MTMOONB2F_JAMES,         OFF, TOGGLE_MT_MOON_B2F_JAMES
+	appended_toggle_object_state MT_MOON_B2F,        MTMOONB2F_MEOWTH,        OFF, TOGGLE_MT_MOON_B2F_MEOWTH
+	appended_toggle_object_state ROCKET_HIDEOUT_B4F, ROCKETHIDEOUTB4F_JESSIE, OFF, TOGGLE_ROCKET_HIDEOUT_B4F_JESSIE
+	appended_toggle_object_state ROCKET_HIDEOUT_B4F, ROCKETHIDEOUTB4F_JAMES,  OFF, TOGGLE_ROCKET_HIDEOUT_B4F_JAMES
+	appended_toggle_object_state ROCKET_HIDEOUT_B4F, ROCKETHIDEOUTB4F_MEOWTH, OFF, TOGGLE_ROCKET_HIDEOUT_B4F_MEOWTH
+	appended_toggle_object_state POKEMON_TOWER_7F,   POKEMONTOWER7F_JESSIE,   OFF, TOGGLE_POKEMON_TOWER_7F_JESSIE
+	appended_toggle_object_state POKEMON_TOWER_7F,   POKEMONTOWER7F_JAMES,    OFF, TOGGLE_POKEMON_TOWER_7F_JAMES
+	appended_toggle_object_state POKEMON_TOWER_7F,   POKEMONTOWER7F_MEOWTH,   OFF, TOGGLE_POKEMON_TOWER_7F_MEOWTH
+	appended_toggle_object_state SILPH_CO_11F,       SILPHCO11F_JESSIE,       OFF, TOGGLE_SILPH_CO_11F_JESSIE
+	appended_toggle_object_state SILPH_CO_11F,       SILPHCO11F_JAMES,        OFF, TOGGLE_SILPH_CO_11F_JAMES
+	appended_toggle_object_state SILPH_CO_11F,       SILPHCO11F_MEOWTH,       OFF, TOGGLE_SILPH_CO_11F_MEOWTH
 
 	assert_table_length NUM_TOGGLEABLE_OBJECTS
 

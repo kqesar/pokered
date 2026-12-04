@@ -637,8 +637,16 @@ ConvertSRAMBoxBank:
 ; written (the nature never touches HP, the EV keeps its bonus), so a fainted Pokémon and an egg stay at 0 HP
 ; and a hurt one keeps its HP. Idempotent: the result depends on the struct only. Clobbers everything,
 ; wCurEnemyLevel and the mon header (the title screen has no use of them).
-RecalcPartyStats:
+RecalcPartyStats::
+	ld c, TRUE ; eggs stay as they are (B10.6c: CONTINUE)
+	jr RecalcParty
+; The v4 migration also brings an egg's stats to its nature, as it always has (an egg's stats come back when it hatches).
+RecalcPartyStatsWithEggs:
+	ld c, FALSE
+RecalcParty:
 	ld a, [wPartyCount]
+	cp PARTY_LENGTH + 1
+	ret nc ; (a damaged count: nothing to walk)
 	ld b, a
 	ld hl, wPartyMons
 .monLoop
@@ -646,14 +654,156 @@ RecalcPartyStats:
 	and a
 	ret z
 	push bc
+	ld a, c
+	and a
+	jr z, .refresh
+	ld a, [wPartyCount]
+	sub b ; the index of this Pokémon
+	call IsPartyMonEgg ; z: an egg stays as it is, but hl moves on
+	jr z, .egg
+.refresh
+	call RefreshPartyMon
+	jr .next
+.egg
+	ld de, PARTYMON_STRUCT_LENGTH
+	add hl, de
+.next
+	pop bc
+	dec b
+	jr .monLoop
+
+; hl = a party struct. Carry if its species is one with base data: an index from 1 to NUM_POKEMON_INDEXES that has a
+; Pokédex number (a glitch species, 0, $FF, the egg's own index, the fossils and the ghost have none: GetMonHeader would
+; read past the table or keep an older header). Keeps hl, bc, de.
+IsRealSpecies:
+	push bc
+	push de
+	push hl
+	ld a, [hl] ; MON_SPECIES
+	and a
+	jr z, .no
+	cp NUM_POKEMON_INDEXES + 1
+	jr nc, .no ; (IndexToPokedex would read past PokedexOrder)
+	ld b, a
+	ld a, [wPokedexNum]
+	push af
+	ld a, b
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	ld b, a
+	pop af
+	ld [wPokedexNum], a
+	ld a, b
+	and a
+	jr z, .no ; not a species
+	scf
+	jr .done
+.no
+	and a ; no carry
+.done
+	pop hl
+	pop de
+	pop bc
+	ret
+
+; hl = a party struct. Its two types become those of its species (GetMonHeader, which leaves the header in
+; wMonHeader). A struct whose species has no base data is left as it is (B10.6c: a glitch species received by trade).
+; Keeps hl. Clobbers a, bc, de, wCurSpecies.
+RefreshMonTypes::
+	call IsRealSpecies
+	ret nc
 	push hl
 	ld a, [hl] ; MON_SPECIES
 	ld [wCurSpecies], a
+	call GetMonHeader ; (keeps hl)
+	pop hl
+	push hl
+	ld bc, MON_TYPE1
+	add hl, bc
+	ld a, [wMonHType1]
+	ld [hli], a
+	ld a, [wMonHType2]
+	ld [hl], a
+	pop hl
+	ret
+
+; The types of every Pokémon of the party back to the species' ones, after a link session that made them the Gen 1
+; ones (EncodeLinkMon, LinkBattleGen1Types: docs/types.md). Clobbers a, bc, de, hl.
+RefreshPartyTypes::
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH + 1
+	ret nc
+	ld b, a
+	ld hl, wPartyMons
+.loop
+	ld a, b
+	and a
+	ret z
+	push bc
+	ld a, [wPartyCount]
+	sub b
+	call IsPartyMonEgg ; an egg is left as it is (the Cable Club takes none: only a hacked save gets here with one)
+	call nz, RefreshMonTypes
+	ld bc, PARTYMON_STRUCT_LENGTH
+	add hl, bc
+	pop bc
+	dec b
+	jr .loop
+
+; The same for the partner's party of a link session with a partner of data level 1 (a 10.0 Game Boy: docs/link-protocol.md): its
+; Pokémon sent the Gen 1 types, but both Game Boys hold the modern data, so each takes the species' types for the other's party
+; (an egg and a species without base data stay as sent, as in RefreshPartyTypes). Clobbers a, bc, de, hl.
+RefreshEnemyTypes::
+	ld a, [wEnemyPartyCount]
+	cp PARTY_LENGTH + 1
+	ret nc
+	ld b, a
+	ld hl, wEnemyMons
+	ld de, wEnemyPartySpecies
+.loop
+	ld a, b
+	and a
+	ret z
+	ld a, [de]
+	inc de
+	push bc
+	push de
+	cp EGG
+	call nz, RefreshMonTypes ; (keeps hl)
+	ld bc, PARTYMON_STRUCT_LENGTH
+	add hl, bc
+	pop de
+	pop bc
+	dec b
+	jr .loop
+
+; B10.6c (docs/types.md): modern types and base stats are derived data, so a struct made by an older build
+; (types and Attack, Defense, Speed, Special of 9.0.1 and before) is brought up to date from the base data
+; whenever it comes into the party: a save is loaded (TryLoadSaveFile), a Pokémon is received through the cable
+; (_AddEnemyMonToPlayerParty). hl = a party struct. Its two types become the species' ones, then the four stats
+; are computed again as above. HP, max HP and the status are not written, so a hurt Pokémon keeps its HP, a
+; fainted one and an egg stay at 0 (no species changes its base HP). Idempotent: the result depends on the
+; struct only. An egg (RefreshPartyMonDE, RecalcPartyStats, RefreshPartyTypes: the species list says EGG) and a struct whose
+; species has no base data (IsRealSpecies) are left byte for byte as they were: before B10.6c a trade kept them as sent, and the
+; base data of the egg's index or of a glitch species is garbage. Out: hl = the next struct.
+; Clobbers a, bc, de, wCurSpecies, wCurEnemyLevel and the mon header.
+RefreshPartyMonDE::
+	ld h, d ; the entry of callfar, which takes hl for the address of the routine
+	ld l, e
+	ld a, [wPartyCount]
+	dec a ; the new member is the last one
+	call IsPartyMonEgg
+	jr z, SkipPartyMonRefresh
+RefreshPartyMon::
+	call IsRealSpecies
+	jr nc, SkipPartyMonRefresh
+	push hl
+	call RefreshMonTypes ; (keeps hl)
 	ld bc, MON_LEVEL
 	add hl, bc
 	ld a, [hl]
 	ld [wCurEnemyLevel], a
-	call GetMonHeader ; (keeps hl)
 	pop hl
 	push hl
 	ld bc, MON_MAXHP + 2 ; the Attack
@@ -679,11 +829,10 @@ RecalcPartyStats:
 	cp STAT_SPECIAL + 1
 	jr nz, .statLoop
 	pop hl
+SkipPartyMonRefresh:
 	ld bc, PARTYMON_STRUCT_LENGTH
 	add hl, bc
-	pop bc
-	dec b
-	jr .monLoop
+	ret
 
 ; UpgradeGXSave, a save of version 3 or older: every Pokémon of the file that is not a v4 one becomes one (it
 ; is a v5 one as well: 0 in bytes 24-26 and in the slot bits is no item, a POKé BALL and the derived slot).
@@ -716,7 +865,7 @@ MigrateToV4::
 	ld hl, wPartyMons
 	ld de, PARTYMON_STRUCT_LENGTH
 	call ConvertMons
-	call RecalcPartyStats ; the natures change the stored stats
+	call RecalcPartyStatsWithEggs ; the natures change the stored stats
 .partyDone
 	ld hl, wBoxDataStart
 	call ConvertBox

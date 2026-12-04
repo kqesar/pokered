@@ -18,6 +18,7 @@ import re
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX, REPO
 import happiness_tools as H
+import nature_tools as N
 
 gx = GX("h8_link_trade")
 gx.boot_debug()
@@ -33,7 +34,7 @@ assert OWNED == 25, OWNED
 
 def species_id(name):
     base, _, plus = name.partition("+")
-    return C(base) + (int(plus) if plus else 0)
+    return (int(base) if base.isdigit() else C(base)) + (int(plus) if plus else 0)
 
 
 def pokedex():
@@ -74,8 +75,13 @@ CASES = [("vanilla Gen 1 partner, catch rate 45", 45, 0, "MACHAMP", 70),
          ("GX v4 partner, happiness 255", 255, 1, "MACHAMP", 255),
          ("GX v4 partner, an egg with 37 hatch cycles left", 37, 1, "EGG", 37),
          ("no GX channel, a byte that looks like an egg counter", 37, 0, "EGG", 70),
-         ("vanilla partner, a glitch species past the egg", 45, 0, "EGG+1", 70)]  # the Pokédex index guard (review N3)
-for case, partner_byte, gx_partner, species_name, want_happy in CASES:
+         ("vanilla partner, a glitch species past the egg", 45, 0, "EGG+1", 70),  # the Pokédex index guard (review N3)
+         # B10.6c: an egg as the game makes it (the list says EGG, the struct keeps the real species) and species 0 / $FF
+         ("GX v4 partner, a real egg (list EGG, struct MACHAMP)", 37, 1, "MACHAMP", 37, "EGG"),
+         ("vanilla partner, species 0 in the struct", 45, 0, "0", 70, "EGG+1"),
+         ("vanilla partner, species $FF in the struct", 45, 0, "0+255", 70, "EGG+1")]
+for case, partner_byte, gx_partner, species_name, want_happy, *listed in CASES:
+    listed = listed[0] if listed else species_name
     gx.caption = case
     gx.w8("wLinkGXPartner", gx_partner)
     dex = pokedex()
@@ -93,7 +99,7 @@ for case, partner_byte, gx_partner, species_name, want_happy in CASES:
     loaded[33] = 61                    # level
     for k, b in enumerate(loaded):
         gx.w8("wLoadedMon", b, k)
-    gx.w8("wCurPartySpecies", species_id(species_name))
+    gx.w8("wCurPartySpecies", species_id(listed))
     gx.w8("wWhichPokemon", 1)
     ot_name = name_bytes("wPartyMonOT", 0)
     nick = name_bytes("wPartyMonNicks", 2)
@@ -104,15 +110,22 @@ for case, partner_byte, gx_partner, species_name, want_happy in CASES:
     r = gx.call("AddEnemyMonToPlayerParty")
     got = struct("wPartyMon1", 5)
     check(f"{case}: added (carry clear), 6 mons, the species last", not r["F"] & 0x10 and gx.r8("wPartyCount") == 6
-          and gx.r8("wPartySpecies", 5) == species_id(species_name) and gx.r8("wPartySpecies", 6) == 0xFF,
+          and gx.r8("wPartySpecies", 5) == species_id(listed) and gx.r8("wPartySpecies", 6) == 0xFF,
           (hex(r["F"]), gx.r8("wPartyCount")))
     check(f"{case}: happiness {want_happy}", H.happy(gx, 5) == want_happy, H.happy(gx, 5))
-    if species_name.startswith("EGG"):
+    if listed.startswith("EGG"):
         now = pokedex()
         check(f"{case}: an egg or a species past it marks nothing in the Pokédex (Owned, Seen, and the bytes after them)",
               now == dex, [i for i in range(len(dex)) if now[i] != dex[i]])
-    check(f"{case}: every other struct byte as sent", got[:7] + got[8:] == loaded[:7] + loaded[8:],
-          [k for k in range(H.PARTY_STRUCT) if k != 7 and got[k] != loaded[k]])
+    # B10.6c: a Pokemon received by trade gets its species' types and its stats from this ROM's base data on arrival;
+    # an egg and a glitch species (no base data) arrive byte for byte as sent
+    unchanged = listed.startswith("EGG")
+    want = bytes(loaded) if unchanged else N.recalc_party_struct(bytes(loaded), N.rom_base_stats(gx))
+    want = list(want)
+    check(f"{case}: every other struct byte as sent ("
+          + ("an egg or a glitch species is not refreshed, B10.6c)" if unchanged else "types and stats refreshed, B10.6c)"),
+          list(got[:7]) + list(got[8:]) == want[:7] + want[8:],
+          [k for k in range(H.PARTY_STRUCT) if k != 7 and got[k] != want[k]])
     check(f"{case}: OT name and nickname of the partner's second mon", name_bytes("wPartyMonOT", 5) == ot_name
           and name_bytes("wPartyMonNicks", 5) == nick)
     check(f"{case}: the player's other mons keep their happiness", H.all_happy(gx)[:5] == [100, 101, 102, 103, 104],

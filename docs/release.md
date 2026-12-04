@@ -97,6 +97,23 @@ patches: full 761 707 bytes; 9.0 to 9.0.1 5 204 bytes, `ok` (same format, both w
 release ROMs, `save-compat/b102_*`, `b91_map_data_unchanged.py`); `release_bps.py` with the real Red ROM and
 `delivered_upgrade.py` pass on `6c8a9879`, and each patch applied to its rebuilt source gives the 9.0.1 ROM SHA1.
 
+The seventh is **10.0** (commit `<COMMIT>`: Batch 10 up to 10.6c, the final review and its follow-ups fixed; annotated tag
+`gx-10.0`; release ROM SHA1 `<SHA1>`, 2 MiB, save version 5). It ships modern types and base stats for every species
+([types.md](types.md)), the MODERN-rule status and fixed-damage immunities ([battle-rules.md](battle-rules.md)), Crystal's
+morning and night palettes on Kanto ([day-night.md](day-night.md)), the Route 22 hall and a final Giovanni rematch. Its patches:
+full `<FULL>` bytes; 9.0.1 to 10.0 `<N901>` bytes, `ok` (same format v5, both ways); 9.0 to 10.0 `<N90>` bytes, 8.0 to 10.0
+`<N80>` bytes, 7.0 to 10.0 `<N70>` bytes, 6.9 to 10.0 `<N69>` bytes, 6.8 to 10.0 `<N68>` bytes and 5.11 to 10.0 `<N511>` bytes,
+all `upgrade` except 9.0, which is `ok` (`GX_SAVE_VERSION` is 5 since 9.0; `ram/sram.asm` and the saved layout are the 9.0.1 ones).
+`--save-compat ok` against 9.0.1. Evidence: the final review (`~/Pokemon-GX/reviews/release-10.0-review.md`): real saves written by the
+7.0, 8.0, 9.0 and 9.0.1 release ROMs CONTINUE in 10.0 on their own cell, at night too, and a 10.0 save loads back in the real 9.0.1
+(`way_back.py`); the types and stats of a party are refreshed at CONTINUE and are not part of the file. Way back, for the notes:
+a save inside the Route 22 hall restarts at the gate's south door, and two Rocket Hideout grunts come back. Link: 10.0 with 10.0 plays
+with modern types (data level 1, [link-protocol.md](link-protocol.md#types-and-stats-the-data-level-100)); 10.0 with any older
+build or Red / Blue / Yellow uses the Gen 1 types for the seven changed species; two-emulator runs mirror every turn. Before cutting it,
+run `tooling/release_bps.py` with `GX_BASE_ROM` (the real-ROM half, skipped without it) and `delivered_upgrade.py`; each patch applied
+to its rebuilt source must give SHA1 `<SHA1>`. Drafts of the player notes and of the save note:
+`~/Pokemon-GX/releases/10.0-draft/` (no mention of where the Route 22 doors lead, nor of any new battle: the page has no spoilers).
+
 ## History squashed on 2026-12-02
 
 The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push

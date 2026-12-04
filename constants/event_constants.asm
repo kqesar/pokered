@@ -93,7 +93,9 @@
 	const EVENT_BEAT_POKEMONTOWER_7_TRAINER_0
 	const EVENT_BEAT_POKEMONTOWER_7_TRAINER_1
 	const EVENT_BEAT_POKEMONTOWER_7_TRAINER_2
-	const_skip 3
+	const EVENT_BEAT_POKEMONTOWER_7_JESSIE_JAMES ; GX, B10.3 (as pokeyellow)
+	const EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+	const_skip 1
 	const EVENT_RESCUED_MR_FUJI_2
 	const_skip 16
 	const EVENT_GOT_POKE_FLUTE
@@ -553,6 +555,7 @@
 	const EVENT_BEAT_MT_MOON_3_TRAINER_3
 	const EVENT_GOT_DOME_FOSSIL
 	const EVENT_GOT_HELIX_FOSSIL
+	const EVENT_BEAT_MT_MOON_3_JESSIE_JAMES ; GX, B10.3 (as pokeyellow)
 
 ; S.S. Anne events
 	const_next $5C0
@@ -618,6 +621,8 @@
 	const EVENT_ROCKET_HIDEOUT_4_DOOR_UNLOCKED
 	const EVENT_ROCKET_DROPPED_LIFT_KEY
 	const EVENT_BEAT_ROCKET_HIDEOUT_GIOVANNI
+	const EVENT_BEAT_ROCKET_HIDEOUT_4_JESSIE_JAMES ; GX, B10.3 (as pokeyellow)
+	const EVENT_ROCKET_HIDEOUT_4_JESSIE_JAMES_ON_LEFT
 
 ; Silph Co. events
 	const_next $6F0
@@ -697,6 +702,9 @@
 	const EVENT_GOT_MASTER_BALL
 	const_skip
 	const EVENT_BEAT_SILPH_CO_GIOVANNI
+	const EVENT_BEAT_SILPH_CO_11F_JESSIE_JAMES ; GX, B10.3 (as pokeyellow)
+	const EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	const EVENT_SILPH_CO_11_JESSIE_JAMES_ON_LEFT
 
 ; Pokémon Mansion events
 	const_next $800
@@ -775,6 +783,8 @@ DEF INDIGO_PLATEAU_EVENTS_END EQU const_value - 1
 	const EVENT_SEAFOAM4_BOULDER2_DOWN_HOLE
 	const_skip 8
 	const EVENT_BEAT_ARTICUNO
+	const EVENT_APPENDED_TOGGLES_INIT ; GX, B10.3: the bits of the toggles appended after 9.0 are set (engine/overworld/toggleable_objects.asm)
+	const EVENT_GIOVANNI_LEFT_GYM     ; GX, B10.4: Giovanni said goodbye after the rematch and left the gym for good (appended after 9.0)
 
 ; End of events
 	const_next $A00

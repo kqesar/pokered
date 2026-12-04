@@ -24,7 +24,8 @@ result is read back and compared with link_tools' model (independent of the asse
      the stream shifted by -5..+5), $BF for a 7.0 partner (zeros after the channel), a Red one (no channel) and every
      bad block (magic, length 0, a length past the end of the list, sum, a last move below $BF, cut by the end, after
      a damaged channel); a later build's longer block with a higher last move gives min(its, ours) = $C0; the
-     block never changes what the side channel decodes nor wLinkGXPartner; all against link_tools.shared_last_move.
+     block never changes what the side channel decodes, and wLinkGXPartner is 1 for a GX channel, 2 when the block (n >= 5) carries
+     a data level of 1 (10.0, I2); all against link_tools.shared_last_move / gx_partner.
   F. a hacked own struct (EV above 252, a nature byte that is not one) is repaired the same way (clamped,
      derived) in the wire and in our copy; a party count above 6 is capped; the WRAM after the 6th enemy
      struct is not touched."""
@@ -52,6 +53,16 @@ def check(name, cond, detail=""):
 
 rng = random.Random(0x76)
 S = L.STRUCT
+
+
+def notypes(b):
+    """B10.6c: the two type bytes of every struct are left out of a byte-for-byte comparison: EncodeLinkParty gives the seven species
+    their Gen 1 types and DecodeLinkParties our own party the species' ones (these structs have random species and types; the types are
+    checked in type-chart/b106c_link.py)."""
+    b = bytearray(b)
+    for i in range(0, len(b), S):
+        b[i + 5:i + 7] = bytes(2)
+    return bytes(b)
 PARTY, ENEMY = gx.addr("wPartyMons"), gx.addr("wEnemyMons")
 LIST_OUT, LIST_IN = gx.addr("wSerialPartyMonsPatchList"), gx.addr("wSerialEnemyMonsPatchList")
 OWN_CHAN = gx.addr("wLinkOwnSideChannel")
@@ -139,21 +150,21 @@ for case in range(60):
     own = [L.random_v4_struct(rng) for _ in range(n)]
     enc = [L.encode_struct(s) for s in own]
     wire, sent, back, _ = run(own, [e[0] for e in enc])
-    bad_wire += wire != b"".join(e[0] for e in enc) + JUNK[n * S:]
+    bad_wire += notypes(wire) != notypes(b"".join(e[0] for e in enc) + JUNK[n * S:])
     bad_chan += sent[L.SIDE_OFFSET:L.SIDE_OFFSET + 35] != L.side_channel([e[1] for e in enc])
-    bad_back += back[:n * S] != b"".join(own)
+    bad_back += notypes(back[:n * S]) != notypes(b"".join(own))
     bad_junk += back[n * S:] != JUNK[n * S:]
 check("A: at the exchange, 17-26 are the squares and the other bytes unchanged (60 parties of 1-6)", not bad_wire, bad_wire)
 check("A: the side channel at offset 150 of the list sent equals the model", not bad_chan, bad_chan)
 check("A: after DecodeLinkParties our party is byte for byte what it was", not bad_back, bad_back)
 check("A: the slots after the last Pokemon are never touched", not bad_junk, bad_junk)
-check("A: the rest of the list sent is as built (entries and terminators kept, zeros between), the 9.0 extension block at 185",
-      sent[:150] == make_list()[:150] and sent[185:] == L.EXT_90 + bytes(6), sent[185:].hex())
+check("A: the rest of the list sent is as built (entries and terminators kept, zeros between), the 10.0 extension block at 185 (n = 5, 10 bytes)",
+      sent[:150] == make_list()[:150] and sent[185:] == L.EXT_10 + bytes(5), sent[185:].hex())
 own = [L.random_v4_struct(rng)]
 own[0] = own[0][:17] + bytes([0, 0, 0, 192, 0, 0, 0x80 | 5, 0, 0, 0]) + own[0][27:]
 wire, _, back, _ = run(own, [L.encode_struct(own[0])[0]])
 check("A: Spe EV 192 and Sp. Atk 0 (bytes 23-26 = $9000 $0000, a v4-looking struct in Gen 1 format) comes back",
-      back[:S] == own[0] and wire[23:27] == bytes([0x90, 0, 0, 0]), (wire[17:27].hex(), back[17:27].hex()))
+      notypes(back[:S]) == notypes(own[0]) and wire[23:27] == bytes([0x90, 0, 0, 0]), (wire[17:27].hex(), back[17:27].hex()))
 
 # ---------------------------------------------------------------- B
 bad = []
@@ -294,11 +305,15 @@ def ext_list(ext, chan=chan, at=150):
     return bytes(lst[:200])
 
 
+base = N.rom_base_stats(gx)
 cases = [  # (name, list, wLinkSharedLastMove, wLinkGXPartner)
     ("8.0 partner", ext_list(L.EXT_80), 0xC0, 1),
     ("7.0 partner (zeros after the channel)", ext_list(b""), 0xBF, 1),
     ("Red partner (no channel)", make_list(4, 1), 0xBF, 0),
-    ("a later build: 6 payload bytes, last move $C8", ext_list(L.ext_block(bytes([0xC8, 0xA1, 0, 0, 4, 5]))), 0xC5, 1),
+    ("a later build: 6 payload bytes, last move $C8, level 4 (min(4, 1) = 1)", ext_list(L.ext_block(bytes([0xC8, 0xA1, 0, 0, 4, 5]))), 0xC5, 2),
+    ("10.0 partner (n = 5, data level 1)", ext_list(L.EXT_10), 0xC5, 2),
+    ("10.0 block with data level 0", ext_list(L.ext10(level=0)), 0xC5, 1),
+    ("9.0 / 9.0.1 partner (n = 4)", ext_list(L.EXT_90), 0xC5, 1),
     ("last move $BF in the block", ext_list(L.ext_block(bytes([0xBF]))), 0xBF, 1),
     ("last move $10 (below $BF)", ext_list(L.ext_block(bytes([0x10]))), 0xBF, 1),
     ("bad magic", ext_list(b"\x47\x58\x46" + L.EXT_80[3:]), 0xBF, 1),
@@ -317,10 +332,13 @@ for name, lst, want_last, want_gx in cases:
     _, sent, _, enemy = run([L.random_v4_struct(rng)], [e[0] for e in enc], recv=lambda s, l=lst: l)
     got = gx.r8("wLinkSharedLastMove"), gx.r8("wLinkGXPartner")
     model = L.shared_last_move(lst)
-    decoded_ok = enemy[:3 * S] == (b"".join(partner_party) if want_gx else b"".join(L.decode_struct(e[0]) for e in enc))
+    seen = partner_party
+    if want_gx == 2:  # a partner of data level 1: its party has its species' types (RefreshEnemyTypes), nothing else changed
+        seen = L.refresh_enemy_types(partner_party, base)
+    decoded_ok = enemy[:3 * S] == (b"".join(seen) if want_gx else b"".join(L.decode_struct(e[0]) for e in enc))
     check(f"G: {name}: shared last move ${want_last:02X}, GX partner {want_gx}, the model agrees, the channel decoded as without a block",
-          got == (want_last, want_gx) and model == want_last and decoded_ok, (hex(got[0]), got[1], hex(model), decoded_ok))
-check("G: constants", C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS") == [9, 0xBF, 0xC5],
+          got == (want_last, want_gx) and model == want_last and L.gx_partner(lst) == want_gx and decoded_ok, (hex(got[0]), got[1], hex(model), decoded_ok))
+check("G: constants", C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS") == [10, 0xBF, 0xC5],
       C("LINK_EXT_LENGTH", "LINK_OLD_LAST_MOVE", "NUM_ATTACKS"))
 
 # ---------------------------------------------------------------- F
@@ -335,10 +353,10 @@ enc = [L.encode_struct(s) for s in own]
 wire, sent, back, _ = run(own, [e[0] for e in enc])
 check("F: the wire of a hacked struct holds no $fe in bytes 17-26", all(0xFE not in wire[i * S + 17:i * S + 27] for i in range(3)), wire[17:27].hex())
 check("F: our hacked structs come back repaired (EVs 252 at most, a nature, reserved 0)",
-      back[:3 * S] == b"".join(L.decode_struct(e[0], e[1]) for e in enc) and
+      notypes(back[:3 * S]) == notypes(b"".join(L.decode_struct(e[0], e[1]) for e in enc)) and
       all(0x80 <= back[i * S + 23] <= 0x98 and back[i * S + 24:i * S + 27] == bytes(3) and max(back[i * S + 17:i * S + 23]) <= 252 for i in range(3)),
       back[17:27].hex())
-check("F: the valid struct next to them is unchanged", back[2 * S:3 * S] == good)
+check("F: the valid struct next to them is unchanged", notypes(back[2 * S:3 * S]) == notypes(good))
 _, _, _, enemy = run([good], [L.encode_struct(good)[0]] * 6, enemy_count=9,
                      recv=lambda s, l=with_channel(L.side_channel([L.encode_struct(good)[1]] * 6)): l)
 check("F: a partner party count of 9 decodes 6 structs and nothing after them",

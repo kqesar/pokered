@@ -4486,6 +4486,7 @@ CalculateDamage:
 
 ; EXPLODE_EFFECT no longer halves defense (Gen 5+): Selfdestruct and Explosion
 ; use their modern base power (200 / 250) instead.
+	gxhook HOOK_LINK_GEN1_EXPLODE ; GX: ...except in a link battle with Red / Blue / Yellow (power 130 / 170, Defense halved)
 
 ; Multi-hit attacks may or may not have 0 bp.
 	cp TWO_TO_FIVE_ATTACKS_EFFECT
@@ -4641,6 +4642,33 @@ JumpToOHKOMoveEffect:
 
 INCLUDE "data/battle/unused_critical_hit_moves.asm"
 
+; GX (B10.6c, docs/types.md): the base Speed of a Pokémon in a link battle is the one every build before 10.0 and Red / Blue /
+; Yellow use, so the critical hit roll cannot differ between the two Game Boys (only the four species listed got faster).
+; wCurSpecies = the species. Out: b = the base Speed. Clobbers a, c, hl.
+LinkGen1BaseSpeed:
+	ld a, [wLinkGXPartner]
+	cp LINK_PARTNER_MODERN
+	ret nc ; GX (I2): a partner of data level 1 has the modern base Speed too
+	ld a, [wCurSpecies]
+	ld c, a
+	ld hl, .gen1Speeds
+.find
+	ld a, [hli]
+	cp -1
+	ret z
+	cp c
+	ld a, [hli]
+	jr nz, .find
+	ld b, a
+	ret
+
+.gen1Speeds
+	db PIDGEOT,    91
+	db RAICHU,    100
+	db DODRIO,    100
+	db ELECTRODE, 140
+	db -1
+
 ; determines if attack is a critical hit
 ; Azure Heights claims "the fastest pokémon (who are, not coincidentally,
 ; among the most popular) tend to CH about 20 to 25% of the time."
@@ -4657,6 +4685,9 @@ CriticalHitTest:
 	call GetMonHeader
 	ld a, [wMonHBaseSpeed]
 	ld b, a
+	ld a, [wLinkState]
+	cp LINK_STATE_BATTLING
+	call z, LinkGen1BaseSpeed    ; GX (B10.6c): the same base Speed on both Game Boys of a link battle
 	srl b                        ; (effective (base speed/2))
 	ldh a, [hWhoseTurn]
 	and a
@@ -5191,6 +5222,7 @@ LoadMoveStats:
 	call AddNTimes
 	ld a, BANK(Moves)
 	call FarCopyData
+	gxhook HOOK_LINK_GEN1_MOVE ; GX: a link battle with Red / Blue / Yellow uses pret's power, type and accuracy (de = past the entry)
 	jpfar SetHappinessMovePower ; GX: Return / Frustration take their power from the happiness
 
 ; function used to reload move data for moves like Mirror Move and Metronome
@@ -5331,6 +5363,8 @@ AdjustDamageForMoveType:
 	set BIT_STAB_DAMAGE, [hl]
 .skipSameTypeAttackBonus
 	gxhook HOOK_ABILITY_TYPE_CHART ; GX: QUERELLEUR hides a Ghost defender type from Normal and Fighting (d, e)
+	gxhook HOOK_LINK_GEN1_CHART ; GX: a link battle with Red / Blue / Yellow uses pret's chart in its order: carry = done
+	jr c, .done
 	ld a, [wMoveType]
 	ld b, a
 	ld hl, TypeEffects
@@ -5462,6 +5496,8 @@ INCLUDE "data/types/type_matchups.asm"
 ; some tests that need to pass for a move to hit
 MoveHitTest:
 	gxhook HOOK_ABILITY_HIT_TEST ; GX: type immunities, SOUNDPROOF, MOITEUR, FERMETE
+	jp c, .moveMissed
+	call FixedDamageTypeImmune ; GX (M1): MODERN rules: SUPER FANG, SEISMIC TOSS... respect the type chart
 	jp c, .moveMissed
 ; player's turn
 	ld hl, wEnemyBattleStatus1

@@ -101,12 +101,28 @@
 	const HOOK_ABILITY_PRE_STAGE_I ; AbilityEffectPre (stage I) for the stage IV wrapper of HOOK_ABILITY_EFFECT_PRE: the same registers and results
 	const HOOK_ABILITY_ENTRY_RERUN ; AbilityEntry (stage I): a = a side: its entry ability runs (a GAZ INHIBIT. left); clobbers all
 	const HOOK_SPECIES_WEIGHT      ; GetSpeciesWeight (bank $10), for code in another bank: b = species, c = Mega form -> hl = weight in 0.1 kg; keeps bc
+	const HOOK_STATUS_TYPE_IMMUNE  ; ModernStatusTypeImmune (Battle Core), ParalyzeEffect_: a = 1 << PSN or 1 << PAR -> carry = MODERN rules and the target (not hWhoseTurn) is Steel / Electric; keeps all but a
+	const HOOK_LINK_GEN1_MOVE      ; LinkGen1MoveHook (Link Gen 1), LoadMoveStats after the copy, de = past the 6 bytes: in a link battle with a Gen 1 game the power, type and accuracy of pret's move; clobbers a, b, de, hl
+	const HOOK_LINK_GEN1_CHART     ; LinkGen1Chart (Link Gen 1), AdjustDamageForMoveType after the type bonus, d, e = defender types: carry = pret's chart was applied to wDamage (link battle with a Gen 1 game), the loop is skipped; keeps d, e
+	const HOOK_LINK_GEN1_EXPLODE   ; LinkGen1Explode (Link Gen 1), CalculateDamage, a = move effect, c = Defense: EXPLODE_EFFECT halves c in a link battle with a Gen 1 game; keeps a, b, d, e, hl
 	const_next $e0 ; Johto ($e0-$ef)
 	const HOOK_SAVED_MAP_STASH ; SavedMapStash (Saved Map): first line of LoadMapHeader: a load from a save (bit 7 of wCurMapTileset) sends a lost map to the last heal point, keeps its size, header and NPCs aside; clobbers all
 	const HOOK_SAVED_MAP_PLACE ; SavedMapPlace (Saved Map): LoadMapHeader .finishUp, hl = the def_warps_to table: keeps the saved cell, or sends the player to warp 1; keeps hl, clobbers the rest
+IF DEF(_DEBUG)
+; Lot 10.5b, the region spike (docs/regions.md): debug build only, the release has no region code
+	const HOOK_REGION_BANK    ; SwitchToMapRomBank: a = the Kanto bank of map c, a = the region's bank of it when wCurRegion = 1; keeps all but a, b, hl
+	const HOOK_REGION_HEADER  ; LoadMapHeader: hl = the header pointer of wCurMap, hl = the region's when wCurRegion = 1; keeps all but a, hl
+	const HOOK_REGION_SONG    ; LoadMapHeader after wMapMusicSoundID: the region's song of wCurMap when wCurRegion = 1; keeps all but a
+	const HOOK_REGION_GATEWAY ; WarpFound2: a warp to GATEWAY switches region, map and warp; keeps bc, de, hl
+	const HOOK_REGION_TILESET ; LoadTilesetHeader: hl = the row of Tilesets, hl = the region's row of wCurMapTileset when wCurRegion = 1; keeps all but a, hl
+ENDC
 	const_next $f0 ; debug build only: the dispatcher's own tests
 
 IF DEF(_DEBUG)
 	const HOOK_TEST_REGS   ; GXHookTestRegs: a + 1, bc + 1, de + 1, hl + 1, carry = (a + 1 < $80)
 	const HOOK_TEST_NESTED ; GXHookTestNested: a hook that runs HOOK_TEST_REGS from its own bank
+
+	const_next $f8 ; the script VM spike (10.5c, docs/script-vm.md): debug build only, not in the release ROM
+	const HOOK_GX_SCRIPT_TICK ; GXScriptTick: RunMapScript, every overworld frame: resumes a waiting script, or starts the coord event under the player; clobbers all
+	const HOOK_GX_SCRIPT_TALK ; GXScriptTalkHook: DisplayTextID, hl = the text address: a talk with an object that has a script runs it, hl = an empty text; else hl unchanged; the site needs only hl, everything else is clobbered
 ENDC

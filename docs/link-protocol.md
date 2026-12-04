@@ -1,6 +1,6 @@
-# Link cable protocol (GX 9.0)
+# Link cable protocol (GX 10.0)
 
-What the Cable Club exchange carries between two Game Boys, from Red / Blue / Yellow up to GX 9.0, and what each build does
+What the Cable Club exchange carries between two Game Boys, from Red / Blue / Yellow up to GX 10.0, and what each build does
 with the part it does not understand. The party is sent as it lies in WRAM, so every extension has to hide in bytes that the
 older builds read as something else or not at all. History: the side channel and its parser are in
 [natures.md](natures.md#link-cable-b76) (B7.6), the extension block in [natures.md](natures.md#extension-block-80) (8.0),
@@ -12,12 +12,13 @@ the item, ball and slot fields here (B9.9). Code: `engine/link/link_gx.asm`, `co
 flowchart TB
     subgraph list["200-byte patch list that is sent"]
         direction LR
-        A["0-149<br/>stock patch list<br/>(two parts, two $FF)"] --> B["150-184<br/>v4 side channel 'GX4'<br/>35 bytes"] --> C["185-193<br/>extension block 'GXE'<br/>9 bytes (9.0)"] --> D["194-199<br/>zeros"]
+        A["0-149<br/>stock patch list<br/>(two parts, two $FF)"] --> B["150-184<br/>v4 side channel 'GX4'<br/>35 bytes"] --> C["185-194<br/>extension block 'GXE'<br/>10 bytes (10.0)"] --> D["195-199<br/>zeros"]
     end
     R["Red / Blue / Yellow"] -. stops at the 2nd $FF .-> A
     G7["GX 7.0"] -. stops at the channel sum .-> B
     G8["GX 8.0"] -. reads payload byte 0 .-> C
-    G9["GX 9.0"] -. reads 4 payload bytes .-> C
+    G9["GX 9.0 / 9.0.1"] -. reads 4 payload bytes .-> C
+    G10["GX 10.0"] -. reads 5 payload bytes .-> C
 ```
 
 | Layer | Offset | Added by | Read by |
@@ -25,13 +26,14 @@ flowchart TB
 | Party in Gen 1 format (bytes 17-26 = five stat exp) | the party block | Red | everybody |
 | v4 side channel: 5 bytes per Pokémon: Sp. Def EV, nature byte, 3 reserved | 150, 35 bytes | 7.0 | 7.0, 8.0, 9.0 |
 | Extension block: the last move ID | 185, 6 bytes | 8.0 | 8.0, 9.0 |
-| Extension block, `n = 4`: last item, ability slots | 185, 9 bytes | 9.0 | 9.0 |
+| Extension block, `n = 4`: last item, ability slots | 185, 9 bytes | 9.0 | 9.0, 10.0 |
+| Extension block, `n = 5`: the data level | 185, 10 bytes | 10.0 | 10.0 |
 
 A layer an older build does not know sits where it never looks: 7.0 stops at the channel's sum byte, and the stock
 unpatch loops of every build stop at the second terminator. The channel's header and version never changed (7.0 compares
 all 4 header bytes and the sum covers the version), so **8.0 and 9.0 look like 7.0 to a 7.0 partner**.
 
-## What 9.0 sends
+## What 9.0 sends (10.0 adds one byte, below)
 
 **Side channel entry, 5 bytes per Pokémon** (the 3 bytes that 7.0 and 8.0 sent as 0):
 
@@ -43,7 +45,7 @@ all 4 header bytes and the sum covers the version), so **8.0 and 9.0 look like 7
 | 3 | ball (struct byte 25) | `& BALL_MASK` (the high nibble is reserved) |
 | 4 | struct byte 26 | always 0 |
 
-**Extension block** (`n = 4`, 9 bytes, the sum is 7 bits over `n` and the payload):
+**Extension block** (`n = 5` since 10.0, `n = 4` for 9.0 and 9.0.1; 10 bytes, the sum is 7 bits over `n` and the payload):
 
 | Payload byte | Content |
 |--------------|---------|
@@ -51,10 +53,11 @@ all 4 header bytes and the sum covers the version), so **8.0 and 9.0 look like 7
 | 1 | last item ID known (`NUM_ITEMS`) |
 | 2 | ability slots of Pokémon 1-3: bits 0-1, 2-3, 4-5 |
 | 3 | ability slots of Pokémon 4-6, the same |
+| 4 | **data level** (10.0): 1 = modern types and base stats (see below); 0 would mean the Gen 1 data |
 
 The slots are not in the channel because bits 5-6 of the nature byte would break an 8.0 (above), and not in byte 4 of the entry
-because the extension block is the place a new build can be recognised by length. `n >= 4` **is** the "I am a 9.0" signal. The whole
-exchange is 150 + 35 + 9 = 194 bytes of 200 (`ASSERT` in `serial_constants.asm`). No byte is `$FD`-`$FF`: items, balls
+because the extension block is the place a new build can be recognised by length. `n >= 4` **is** the "I am a 9.0" signal, `n >= 5` the "I am a 10.0" one. The whole
+exchange is 150 + 35 + 10 = 195 bytes of 200 (`ASSERT` in `serial_constants.asm`). No byte is `$FD`-`$FF`: items, balls
 and slots are bounded as above, and the sum is masked to 7 bits.
 
 Our own party is encoded in place and restored from `wLinkOwnSideChannel` (item, ball) and from the block we sent (slots), so
@@ -122,3 +125,77 @@ and writes byte 26. `GetNewMonItem` / `GetNewMonBall` are not asked for a cable 
 `natures/b99_link_unit.py` (encode, decode, sums, no `$FD`-`$FF`, every partner kind and bad block against `link_tools.py`),
 `natures/b99_link_trade.py` (9.0 to 9.0, 9.0 against the real 8.0 release build, against Red; screenshots of the refusal in
 `~/Images/pokemon-gx-tests/b99/`), `moves/b912_link_refusal.py` (B9.12: each of the five new moves refused against `$C0`, named in the text, accepted against `$C5`; HIDDEN_POWER refused against `$BF` as before). `b76_*` and `b93_nature_bits.py` cover the layers underneath.
+
+## Types and stats, the data level (10.0)
+
+Since 10.0 every species has the types and base stats of the current games. The wire cannot say "FAIRY" to an older build, so:
+
+- **The party goes on the wire with the Gen 1 types** of the seven species whose types changed (Clefairy, Clefable, Jigglypuff, Wigglytuff
+  NORMAL, Mr. Mime PSYCHIC, Magnemite, Magneton ELECTRIC): no partner ever reads a FAIRY or STEEL byte from us. We encode before we know who
+  is on the other end, so this never depends on the partner. Stats travel as computed.
+- **The data level** (payload byte 4 of the block) tells a partner that we hold the modern data. Both Game Boys compute the whole
+  battle locally, so they must read the same bytes: the level they **share** is `min(ours, theirs)`, and a partner without the byte (9.0.1
+  and older, every build that sends `n < 5`) counts as 0. Level 1 is the only level there is; 0 never goes on the wire, and a later build
+  that sends a higher number is read as 1.
+- **The shared level lives in `wLinkGXPartner`**, which already held 0 (no GX channel: Red / Blue / Yellow) or 1 (a GX channel): it is now
+  `LINK_PARTNER_GX + level`, so **2 = a partner whose data level is 1 (a 10.0)**. Every older reader of the byte tests it with `and a`
+  and is unchanged (the trade keeps the partner's happiness for 1 and 2). Not saved, 0 bytes of WRAM.
+
+```mermaid
+flowchart TD
+    A[FindLinkExtension] -->|n < 5, or byte 4 = 0| L0["level 0: wLinkGXPartner = 1"]
+    A -->|n >= 5 and byte 4 >= 1| L1["level 1: wLinkGXPartner = 2"]
+    L1 --> D["DecodeLinkParties: RefreshEnemyTypes<br/>the partner's party gets its species' types"]
+    L1 --> C["Colosseum: LinkBattleGen1Types skipped<br/>our party keeps the modern types"]
+    L1 --> K["CriticalHitTest: LinkGen1BaseSpeed skipped<br/>the modern base Speed"]
+    L0 --> G["Gen 1 fallback: the partner's types as sent,<br/>LinkBattleGen1Types on ours, Gen 1 base Speed"]
+```
+
+| Pair | Types in the battle | Base Speed (crits) |
+|------|---------------------|--------------------|
+| 10.0 with 10.0 | modern on both sides | modern |
+| 10.0 with 9.0.1, 9.0, 8.0, 7.0 | Gen 1 for the seven species (as 10.0 shipped without the level) | Gen 1 |
+| 10.0 with Red / Blue / Yellow | the same | Gen 1 |
+
+### Move data and type chart (10.0 fix)
+
+The data level above covers species data only. The **move table and the type chart** are not on the wire either, and GX has modern power,
+type and accuracy for 44 moves, a Gen 6+ chart (other pairs, other order of the pairs) and no Defense halving for EXPLOSION / SELFDESTRUCT,
+so against Red / Blue / Yellow the two Game Boys computed different damage (THUNDERBOLT and ICE BEAM: 95 power there, 90 here). The partner kind
+decides, from `wLinkGXPartner`, during a battle (`wLinkState` = `LINK_STATE_BATTLING`):
+
+| `wLinkGXPartner` | Partner | Moves, chart, Explosion |
+|------------------|---------|-------------------------|
+| 0 | Red / Blue / Yellow | pret's, for both sides (`engine/link/link_gen1.asm`, three `HOOK_LINK_GEN1_*` hooks) |
+| 1 | GX 7.0 to 9.0.1 | GX's (identical in all those builds, checked against each real build) |
+| 2 | GX 10.0 | GX's |
+
+**Type ids and species on the wire to Red** (measured with the two-emulator pair against `pret/master`, `type-chart/b106c_link_pair.py`):
+
+- **GHOST is `$08` in Red and `$1B` in GX** (GX's `$08` is DARK, since the Gen 2 type layout). The wire carries `$1B` to every partner, so Red stores a
+  traded or battling Gastly / Haunter / Gengar with type `$1B`, a byte it has no name or chart row for (no STAB, neutral, "special" in the Gen 1
+  split), as every GX since 7.0 did. It cannot be translated to `$08`: the party is encoded before the partner's kind is known (`EncodeLinkParty`
+  runs first; the partner's side channel arrives after the party block, and Red, 9.0.1 and older GX send nothing before it that tells them apart),
+  and a GX 9.0.1 or older that read `$08` would see a DARK Pokémon and compute another battle. So the battle is made consistent instead: the
+  tables above carry **Red's ids** (`GEN1_GHOST` = `$08`), a GX Ghost (`$1B`) is inert on both Game Boys as it is on Red's, and a Red Ghost (`$08`) is a
+  Ghost on both. The sweep leads with a Gengar on each side.
+- Red's Gengar in a trade becomes GX's (`$1B`, POISON) on arrival (`_AddEnemyMonToPlayerParty`); in the Colosseum the 10.0 holds it with Red's ids.
+- **Species GX added** (any index whose Pokédex number is not 1-151, an egg included) are refused against a Gen 1 partner, trade and Colosseum
+  (`LinkSpeciesUnknownGen1`, "ne connaît pas *NAME*"), as GX moves are (`wLinkSharedLastMove`): Red would otherwise read a Pokémon of another kind
+  with types it has no names for (Dark `$08` reads as its GHOST). Red has no check of its own: against a refusal it starts its half of the battle
+  and waits (as it already did for a refused move).
+- The DARK, STEEL and FAIRY ids (`$08`, `$09`, `$1C`) therefore never reach Red: only the seven species that changed types (already sent as Gen 1)
+  and the 144 others carry types both games know, GHOST aside.
+
+Table, hook sites and audit: [battle-rules.md](battle-rules.md#gen-1-data-in-a-link-battle-with-red--blue--yellow-100-fix). Nothing is added
+to the wire, so no peer is affected.
+
+The Pokémon each side receives are refreshed on arrival whatever the level (`_AddEnemyMonToPlayerParty`, [types.md](types.md#cable-gen-1-partners-and-older-gx)).
+The partner's party is refreshed with `RefreshEnemyTypes` (`natures.asm`): the same guards as `RefreshPartyTypes` (an egg and a struct with no base
+data stay as they were). Cost: about 50 B in the link bank, 6 B in Battle Core, 0 B of WRAM.
+
+**Tests.** `type-chart/b106c_link.py` (the scripted 10.0 partner: wire, types in RAM, crit thresholds, `RefreshEnemyTypes` for 0-6 Pokémon),
+`natures/b99_link_unit.py` / `b76_link_unit.py` (the 10-byte block, the level cases and `wLinkGXPartner` against `link_tools.gx_partner`),
+`natures/b99_link_trade.py`, and `type-chart/b106d_link_gen1_data.py` (move data, damage pipeline and chart against pret's Red and the real older builds), **`type-chart/b106c_link_pair.py`: two emulated Game Boys**, each running its own build (this tree against
+itself, the real 9.0.1, 9.0, 8.0 and 7.0 release builds and pret's Red), the cable replaced at the game's own exchange points. A Colosseum
+battle (the two views must mirror each other turn by turn, and the types in RAM are the ones the shared level says) and a trade for each pair.

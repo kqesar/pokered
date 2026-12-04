@@ -66,19 +66,26 @@
 	const SPRITE_MISTY                   ; $3e
 	const SPRITE_LT_SURGE                ; $3f
 	const SPRITE_ERIKA                   ; $40
-	const SPRITE_BLAINE                  ; $42
-	const SPRITE_SABRINA                 ; $43
+	const SPRITE_BLAINE                  ; $41
+	const SPRITE_SABRINA                 ; $42
 DEF FIRST_STILL_SPRITE EQU const_value
-	const SPRITE_POKE_BALL               ; $44
-	const SPRITE_FOSSIL                  ; $45
-	const SPRITE_BOULDER                 ; $46
-	const SPRITE_PAPER                   ; $47
-	const SPRITE_POKEDEX                 ; $48
-	const SPRITE_CLIPBOARD               ; $49
-	const SPRITE_SNORLAX                 ; $4a
-	const SPRITE_UNUSED_OLD_AMBER        ; $4b
-	const SPRITE_OLD_AMBER               ; $4c
-	const SPRITE_UNUSED_GAMBLER_ASLEEP_1 ; $4d
-	const SPRITE_UNUSED_GAMBLER_ASLEEP_2 ; $4e
-	const SPRITE_GAMBLER_ASLEEP          ; $4f
+	const SPRITE_POKE_BALL               ; $43
+	const SPRITE_FOSSIL                  ; $44
+	const SPRITE_BOULDER                 ; $45
+	const SPRITE_PAPER                   ; $46
+	const SPRITE_POKEDEX                 ; $47
+	const SPRITE_CLIPBOARD               ; $48
+	const SPRITE_SNORLAX                 ; $49
+	const SPRITE_UNUSED_OLD_AMBER        ; $4a
+	const SPRITE_OLD_AMBER               ; $4b
+	const SPRITE_UNUSED_GAMBLER_ASLEEP_1 ; $4c
+	const SPRITE_UNUSED_GAMBLER_ASLEEP_2 ; $4d
+	const SPRITE_GAMBLER_ASLEEP          ; $4e
+DEF NUM_STILL_SPRITES EQU const_value - FIRST_STILL_SPRITE
+; Appended after the 9.0 list (GX): a save keeps the picture id of every map object, so an id is never inserted in
+; the middle. These are walking sprites (12 tiles) although they come after the 4-tile ones: map_sprites.asm tells
+; the two kinds apart by FIRST_STILL_SPRITE and NUM_STILL_SPRITES, not by "everything after FIRST_STILL_SPRITE".
+	const SPRITE_JESSIE                  ; $4f (B10.3)
+	const SPRITE_JAMES                   ; $50
+	const SPRITE_MEOWTH                  ; $51
 DEF NUM_SPRITES EQU const_value - 1

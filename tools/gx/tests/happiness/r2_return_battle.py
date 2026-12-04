@@ -271,8 +271,10 @@ for t in range(60):
     alive = turn(0)
     turns += 1
     seen.add(gx.r8("wPlayerMoveNum"))
-    if not alive:
-        break                                              # Whirlwind, Teleport... end a wild battle
+    if not alive:                                          # Whirlwind, Teleport... end a wild battle: a new one, the 60 turns go on
+        start(False)                                       # (pinned: one random draw out of 40 or so ended the first turns)
+        moves_of(METRONOME)
+        alive = True
 check(f"{turns} random Metronome turns: every move picked is a real move", max(seen) <= C("NUM_ATTACKS"),
       sorted(seen))
 # the battle either ended (a move like Whirlwind or Teleport: back on the map) or each of the 60 turns came

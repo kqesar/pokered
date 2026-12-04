@@ -5,9 +5,9 @@
     (ABILITY_SLOT_MASK of constants/ability_constants.asm, defined once), the v4 marker bit 7, the ball bits 0-3;
     the 5 ball codes; GX_SAVE_VERSION 5 with the v4 key;
   - SRAM: nothing moved (the same addresses as the 8.0 build when it can be had, else the values of b73_layout.py);
-  - WRAM: the 14 bytes 8.0 kept free after wLinkSharedLastMove are all declared (9 named with wBattleWeather of the
-    abilities addendum, 5 free), and nothing after
-    them moved (wListPointer at the address of 8.0);
+  - WRAM: the 14 bytes 8.0 kept free after wLinkSharedLastMove are declared (11 named with wBattleWeather of the
+    abilities addendum; the 3 others went to wGXScriptState in Lot 10.1b, which moved the labels of the transient WRAM
+    section, so wLinkSharedLastMove and wListPointer are no longer at the addresses of 8.0 but are 12 bytes apart);
   - the items: LEFTOVERS $8E .. SOOTHE_BELL $A1 = NUM_ITEMS, the floors $A2-$AF, 20 numbers free before the HMs
     ($B0-$C3); names (13 tiles at most), prices, key item flags (EVERSTONE and the 20 are not key items),
     ItemUsePtrTable (one entry per item: the 3 berries ItemUseMedicine, the 17 others UnusableItem: nothing after the
@@ -153,12 +153,12 @@ for rom in ("pokered", "pokered_debug"):
     named = ["wBattleMonItem", "wEnemyMonItem", "wPlayerAbility", "wEnemyAbility", "wBattleGXFlags", "wBattleGXFlags2",
              "wLinkSharedLastItem", "wCaptureBall", "wBattleWeather", "wBattleGXFlags3", "wBattleGXFlags4"]
     first = A("wLinkSharedLastMove") + 1
-    check(f"{rom}: WRAM: the 11 named bytes follow wLinkSharedLastMove, 3 free bytes, then wListPointer (14 in all)",
-          [A(n) for n in named] == list(range(first, first + 11)) and A("wListPointer") == first + 14,
+    check(f"{rom}: WRAM: the 11 named bytes follow wLinkSharedLastMove, then wListPointer (the 3 free bytes are in wGXScriptState)",
+          [A(n) for n in named] == list(range(first, first + 11)) and A("wListPointer") == first + 11,
           [hex(A(n)) for n in named] + [hex(A("wListPointer"))])
     if sym80:
-        check(f"{rom}: WRAM: wLinkSharedLastMove and wListPointer at the addresses of 8.0 (nothing after them moved)",
-              (A("wLinkSharedLastMove"), A("wListPointer")) == (sym80["wLinkSharedLastMove"][1], sym80["wListPointer"][1]))
+        check(f"{rom}: WRAM: wListPointer is 3 bytes closer to wLinkSharedLastMove than in 8.0 (the free bytes moved to wGXScriptState)",
+              A("wListPointer") - A("wLinkSharedLastMove") == sym80["wListPointer"][1] - sym80["wLinkSharedLastMove"][1] - 3)
         same = [n for n in ("sGameData", "sMainDataCheckSum", "sGXExtPlay", "sGXExtSaved", "sGXExtChecksum", "sGXBreedFlags",
                             "sGXDayCare2Mon", "sBox1", "sBox7", "sBank2AllBoxesChecksum", "sHallOfFame", "sPartyData", "sCurBoxData",
                             "sGXSaveVersion", "wGXSaveVersion", "wDayCareMon", "wMainDataEnd", "wPartyDataEnd", "wBoxDataEnd")

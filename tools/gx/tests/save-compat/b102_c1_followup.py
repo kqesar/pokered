@@ -1,4 +1,4 @@
-"""9.0.1 hotfix (C1 review): what a load from a save keeps, and where it sends the player when it cannot.
+"""B10.2 follow-up (C1 review): what a load from a save keeps, and where it sends the player when it cannot.
 
 Saves made by the CURRENT build, then CONTINUE (engine/overworld/saved_map.asm, docs/save-v5.md):
 

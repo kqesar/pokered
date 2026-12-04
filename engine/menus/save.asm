@@ -14,6 +14,7 @@ TryLoadSaveFile:
 	jr nc, .badsum ; GX: a file of a newer build (a future version) is refused like a damaged one (8.0 refuses a v5 file here)
 	callfar UpgradeGXSave ; GX: an older save gets the current format (batch 5)
 	push af ; its carry: the save was migrated
+	callfar RecalcPartyStats ; GX (B10.6c): modern types and stats of the party, from the base data (docs/types.md)
 	call LoadGXExtData ; GX: the saved extension block becomes the play copy (batch 6)
 	pop af
 	call c, FinishMigration ; GX: the new version is written at once (docs/natures.md, docs/save-v5.md)

@@ -1,3 +1,30 @@
+; Jessie, James and Meowth (B10.3): the official French text of Pokémon Jaune (Narishma-gb/pokeyellow-fr)
+_SilphCoJessieJamesText1::
+	text "Une minute,"
+	line "avorton!@"
+	text_end
+
+_SilphCoJessieJamesText2::
+	text "Notre BOSS est en"
+	line "réunion!"
+
+	para "Tu ne dois pas le"
+	line "déranger!!!"
+	done
+
+_SilphCoJessieJamesText3::
+	text "..."
+	line "Ca craint..."
+	prompt
+
+_SilphCoJessieJamesText4::
+	text "TEAM ROCKET..."
+	line "A la vitesse"
+	cont "d'une voiture!"
+
+	para "En gros...@"
+	text_end
+
 _SilphCo11FSilphPresidentText::
 	text "PDG: Merci d'avoir"
 	line "sauvé la SYLPHE!"

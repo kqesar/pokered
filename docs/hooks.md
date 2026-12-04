@@ -156,7 +156,7 @@ merge without a conflict:
 | `$b8`-`$bf` | B9.12 (no hook site, ids reserved) |
 | `$c0`-`$cf` | B9.13 weather (`HOOK_WEATHER_*`, `$c0`-`$ca`) |
 | `$d0`-`$df` | B9.14 abilities IV |
-| `$e0`-`$ef` | Johto (`$e0` and `$e1`: the saved-map refresh of 9.0.1) |
+| `$e0`-`$ef` | B10 Johto (`HOOK_SAVED_MAP_STASH`, `HOOK_SAVED_MAP_PLACE`: CONTINUE, see below) |
 | `$f0`-`$ff` | debug-build tests |
 
 A block that overflows into the next one does not assemble, because `const_next` cannot go backwards. Move the next
@@ -280,7 +280,8 @@ One line per hook id. Each step adds its own lines.
 | `$d9` | `HOOK_ABILITY_PRE_STAGE_I` | `AbilityEffectPre` | thunk used by `AbilityEffectPreIV` | the B9.8 routine behind the stage IV wrapper |
 | `$da` | `HOOK_ABILITY_ENTRY_RERUN` | `AbilityEntry` | thunk used by `GasCheck` | `a` = a side: its entry ability runs again; clobbers all |
 | `$db` | `HOOK_SPECIES_WEIGHT` | `GetSpeciesWeight` (bank `$10`) | thunk for `"Abilities IV"` | `b` = species, `c` = Mega form: `hl` = weight in 0.1 kg; keeps `bc` |
-| `$e0` | `HOOK_SAVED_MAP_STASH` | `SavedMapStash` (`"Saved Map"`) | first line of `LoadMapHeader` | a load from a save (bit 7 of `wCurMapTileset`): an unknown map, or a map without warps whose size changed, goes to the last heal point; keeps the saved size, header and NPCs aside; clobbers all |
+| `$dc` | `HOOK_STATUS_TYPE_IMMUNE` | `ModernStatusTypeImmune` (Battle Core) | `ParalyzeEffect_` (`paralyze.asm`, another bank) | `a` = `1 << PSN` or `1 << PAR`: carry = MODERN rules and the target (the side that is not `hWhoseTurn`) is Steel / Electric; keeps all but `a` |
+| `$e0` | `HOOK_SAVED_MAP_STASH` | `SavedMapStash` (`"Saved Map"`) | `LoadMapHeader`, where a map loaded from a save used to return | `b` = the tileset byte (bit 7: from a save): an unknown map, or a map without warps whose size changed or whose saved cell is outside it, goes to warp 1 of the last blackout town; keeps the saved size, header and NPCs aside; clobbers all |
 | `$e1` | `HOOK_SAVED_MAP_PLACE` | `SavedMapPlace` (`"Saved Map"`) | `LoadMapHeader`, `.finishUp`, before `LoadTilesetHeader` | `hl` = the `def_warps_to` table (kept): the saved cell stays (always when the header is the saved one), or the player goes to warp 1; keeps `hl`, clobbers the rest |
 
 **B9.2, the Battle Core room.** The four effects left the Battle Core for the floating section

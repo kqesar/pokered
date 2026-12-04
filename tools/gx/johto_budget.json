@@ -1,0 +1,115 @@
+{
+  "_doc": [
+    "Rates of tools/gx/johto_budget.py, from docs/johto-engine-plan.md section 4 (KiB, low / central / high).",
+    "An item with built = true, or whose built_if probe holds in the release build, is already inside the measured room",
+    "and leaves the projection. A 'per' item costs (count - built) units. Each step that lands Johto content sets its",
+    "item to built (or raises 'built'); 10.6 re-bases the per-map and per-species rates on the trials' real bytes.",
+    "Forgetting to mark a cost as built makes the margin smaller (safe); a gain (a negative item) needs a probe."
+  ],
+  "reserve_kib": 96,
+  "items": [
+    {
+      "lot": 10,
+      "name": "10.3 Jessie & James (scripts, text, 3 sprites, 4 parties)",
+      "low": 10,
+      "central": 12,
+      "high": 16,
+      "built": true
+    },
+    {
+      "lot": 10,
+      "name": "10.2 Route 22 hub",
+      "low": 1.5,
+      "central": 2.5,
+      "high": 3.5
+    },
+    {
+      "lot": 10,
+      "name": "10.4 Giovanni leaves",
+      "low": 0.5,
+      "central": 0.5,
+      "high": 0.5,
+      "built": true
+    },
+    {
+      "lot": 10,
+      "name": "R1: the bank31 blob removed",
+      "low": -16,
+      "central": -16,
+      "high": -16,
+      "built_if": "nosection:bank31"
+    },
+    {
+      "lot": 11,
+      "name": "16-bit engine, trainer format, RGB palettes, save v6, link v6",
+      "low": 15,
+      "central": 18,
+      "high": 25
+    },
+    {
+      "lot": 12,
+      "name": "regions, full VM + std scripts, tileset pipeline, header v2, badges, town map",
+      "low": 18,
+      "central": 22,
+      "high": 28
+    },
+    {
+      "lot": 13,
+      "name": "species (front/back, follower, icon, cry header, palettes, data)",
+      "per": {
+        "count": 94,
+        "built": 0,
+        "low": 1.19,
+        "central": 1.37,
+        "high": 1.56
+      }
+    },
+    {
+      "lot": 13,
+      "name": "new base cries",
+      "low": 3,
+      "central": 3,
+      "high": 3
+    },
+    {
+      "lot": "14-16",
+      "name": "maps: data, French text, tilesets (T2), trainers, sprites, wild",
+      "per": {
+        "count": 223,
+        "built": 0,
+        "low": 1.463,
+        "central": 1.826,
+        "high": 2.179
+      }
+    },
+    {
+      "lot": "14-16",
+      "name": "specials, roamers, League, Champions Tournament, rematches, Gold",
+      "low": 26,
+      "central": 32,
+      "high": 40
+    }
+  ],
+  "crystal": {
+    "maps": 223,
+    "blk_bytes": 22042,
+    "events": 20769,
+    "scripts": 30015,
+    "movement": 1343,
+    "unknown_lines": 32,
+    "objects": 983,
+    "trainers": 218,
+    "event_flags": 928,
+    "npc_sprites": 90,
+    "scene_maps": 53,
+    "scene_scripts": 115,
+    "callbacks": 75,
+    "connections": 66,
+    "headers": 5475,
+    "text_fr": 163536,
+    "tilesets": 31,
+    "tileset_gfx": 82944,
+    "metatiles": 34432,
+    "collision": 8704
+  }
+}

@@ -240,3 +240,17 @@ INCLUDE "home/egg.asm"
 SECTION "GX Hook Dispatch", ROM0
 
 INCLUDE "home/gx_hook.asm"
+
+
+; GX 10.5b: the passable-tile lists of region 1's tilesets, from the converter: the engine reads them with plain loads, so they
+; sit in ROM0 (the class tables of the same files stay out). Debug ROM only (docs/regions.md).
+IF DEF(_DEBUG)
+SECTION "Region 1 ROM0", ROM0
+
+DEF NO_COLL_CLASS EQU 1
+INCLUDE "gfx/tilesets/johto/johto_newbark_coll.asm"
+INCLUDE "gfx/tilesets/johto/lab_elm_coll.asm"
+INCLUDE "gfx/tilesets/johto/house_players_1f_coll.asm"
+INCLUDE "gfx/tilesets/johto/room_players_2f_coll.asm"
+PURGE NO_COLL_CLASS
+ENDC

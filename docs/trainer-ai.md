@@ -34,7 +34,10 @@ Layer 4 adds +10 ("useless") or −2 ("very good"):
 | stat raise at +6, stat drop on a target at −6 (Amnesia / Special drops check Sp. Def with the modern rules) | +10 |
 
 Fixed-damage moves (Seismic Toss, Night Shade, Dragon Rage, Sonic Boom, Psywave) and
-Super Fang skip the type checks.
+Super Fang skip the type checks under the GEN 1 rules. Under the MODERN rules (M1,
+[battle-rules.md](battle-rules.md#modern-type-immunities-of-status-and-fixed-damage-moves-m1)) they are
+useless (+10) against a type that is immune to them, but get no x4 bonus; TOXIC and the other
+poison moves are useless against a Steel target, and Stun Spore / Thunder Wave / Glare against an Electric one.
 
 Classes using layers 3 and 4: every class that already had layer 3 (Sailor, Burglar,
 Fisher, Swimmer, Beauty, Rocker, Pokémaniac, Prof. Oak, Cooltrainers...), all gym

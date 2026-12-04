@@ -126,6 +126,7 @@ def enter_viridian_gym(league):
     gx.set_event("EVENT_BEAT_ELITE_FOUR", league)
     gx.set_event("EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI", True)
     gx.set_event("EVENT_GOT_TM27", True)
+    gx.set_event("EVENT_GIOVANNI_LEFT_GYM", False)
     gx.w8("wToggleableObjectFlags", gx.r8("wToggleableObjectFlags", GIO_TOGGLE // 8) | 1 << (GIO_TOGGLE % 8), GIO_TOGGLE // 8)
     gx.fly_to("PALLET_TOWN")
     x, y = gx.warp_door(0, "VIRIDIAN_GYM", 1)
@@ -177,9 +178,11 @@ check("Giovanni: battle won", not gx.in_battle())
 run(gx.ready, max_frames=1500, press_every=20)
 end = seen[[i for i, l in enumerate(seen) if l.endswith(": Superbe!")][0]:][:4] if any(l.endswith(": Superbe!") for l in seen) else seen
 check("Giovanni: his end text after his name", end[0].startswith("GIOVANNI") and end[1:] == ["Tu es bien le", "meilleur dresseur", "que j'aie connu."], end)
-check("Giovanni: no badge nor TM again, he stays in the gym, default map script",
-      not any(f in line for line in seen for f in FORBIDDEN) and gx.r8("wObtainedBadges") == badges and not giovanni_hidden()
-      and gx.r8("wViridianGymCurScript") == 0, (seen, giovanni_hidden(), gx.r8("wViridianGymCurScript")))
+run(lambda: gx.ready() and gx.r8("wViridianGymCurScript") == 0, max_frames=2500, press_every=20)  # (B10.4: his closing line follows)
+check("Giovanni: no badge nor TM again; since B10.4 he says goodbye and leaves, default map script (b104_giovanni_leaves)",
+      not any(f in line for line in seen for f in FORBIDDEN) and gx.r8("wObtainedBadges") == badges and giovanni_hidden()
+      and "Mon fils..." in seen and gx.event("EVENT_GIOVANNI_LEFT_GYM") and gx.r8("wViridianGymCurScript") == 0,
+      (seen, giovanni_hidden(), gx.r8("wViridianGymCurScript")))
 
 # ---------------------------------------------------------------- the TM is given first (review fix M3)
 # A TM refused for a full bag leaves EVENT_GOT_TMxx clear. After the League the rematch used to come first and the TM
@@ -199,6 +202,7 @@ for gym, beat, got, tm in TM_GYMS:
     gx.set_event("EVENT_BEAT_ELITE_FOUR", True)
     gx.set_event(beat, True)
     gx.set_event(got, False)
+    gx.set_event("EVENT_GIOVANNI_LEFT_GYM", False)  # (B10.4: the rematch above made him leave)
     for e in ("EVENT_GOT_TM27", "EVENT_GOT_TM34", "EVENT_GOT_TM11", "EVENT_GOT_TM24", "EVENT_GOT_TM21", "EVENT_GOT_TM06",
               "EVENT_GOT_TM46", "EVENT_GOT_TM38"):
         if e != got:

@@ -47,6 +47,7 @@ TrainerDataPointers:
 	dw ChannelerData
 	dw AgathaData
 	dw LanceData
+	dw JessieJamesData
 	assert_table_length NUM_TRAINERS
 
 ; if first byte != $FF, then
@@ -770,3 +771,11 @@ LanceData:
 	db $FF, 58, GYARADOS, 56, DRAGONAIR, 56, DRAGONAIR, 60, AERODACTYL, 62, DRAGONITE, 0
 ; Rematch after beat the first time the elite four league
 	db $FF, 78, KINGDRA, 78, GYARADOS, 79, SALAMENCE, 80, AERODACTYL, 80, CHARIZARD, 82, DRAGONITE, 0
+
+JessieJamesData:
+; Jessie, James and Meowth (B10.3, docs/jessie-james.md): Yellow's four parties (species and order), at levels just
+; above the strongest grunt of each place. Meowth stays a Meowth, as in Yellow.
+	db 16, EKANS, MEOWTH, KOFFING, 0 ; Mt. Moon B2F
+	db 25, KOFFING, MEOWTH, EKANS, 0 ; Rocket Hideout B4F
+	db 27, MEOWTH, ARBOK, WEEZING, 0 ; Pokémon Tower 7F
+	db 33, WEEZING, ARBOK, MEOWTH, 0 ; Silph Co. 11F

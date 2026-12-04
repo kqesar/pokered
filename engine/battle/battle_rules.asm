@@ -155,3 +155,95 @@ DropSpeedDueToParalysis:
 .store
 	ld [hl], b
 	ret
+
+; M1, modern rules: a STEEL Pokémon cannot be poisoned and an ELECTRIC one cannot be paralysed, whatever inflicts it (a
+; status move or a side effect; the abilities have the same test in AbilityCanInflict). a = 1 << PSN or 1 << PAR; the
+; target is the side that is not hWhoseTurn. Carry = immune. GEN 1 rules and link battles: never. Keeps bc, de, hl.
+; (Also the target of HOOK_STATUS_TYPE_IMMUNE, for ParalyzeEffect_ in another bank.)
+ModernStatusTypeImmune::
+	push bc
+	push hl
+	ld b, a
+	call ModernRulesActive
+	jr z, .no
+	ld a, b
+	ld b, ELECTRIC
+	cp 1 << PAR
+	jr z, .gotType
+	ld b, STEEL
+.gotType
+	ld hl, wEnemyMonType
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .gotTypes
+	ld hl, wBattleMonType
+.gotTypes
+	ld a, [hli]
+	cp b
+	jr z, .yes
+	ld a, [hl]
+	cp b
+	jr z, .yes
+.no
+	and a
+	jr .done
+.yes
+	scf
+.done
+	pop hl
+	pop bc
+	ret
+
+; M1, modern rules: SUPER FANG and the fixed-damage moves (SetDamageEffects: SEISMIC TOSS, NIGHT SHADE, SONICBOOM, DRAGON
+; RAGE, PSYWAVE) skip the damage formula, and with it the type chart. Here they get its immunities: Normal and Fighting on
+; Ghost, Ghost on Normal, Dragon on Fairy, Psychic on Dark... (QUERELLEUR is honoured, as for any move). MoveHitTest, after
+; the abilities. Carry = immune: wDamageMultipliers is 0, so PrintMoveFailureText says "Pas d'effet sur". Keeps bc, de, hl.
+FixedDamageTypeImmune::
+	call ModernRulesActive
+	ret z
+	push bc
+	push de
+	push hl
+	ld hl, wEnemyMonType
+	ld a, [wPlayerMoveType]
+	ld c, a
+	ld a, [wPlayerMoveEffect]
+	ld b, a
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .gotMove
+	ld hl, wBattleMonType
+	ld a, [wEnemyMoveType]
+	ld c, a
+	ld a, [wEnemyMoveEffect]
+	ld b, a
+.gotMove
+	ld a, b
+	cp SUPER_FANG_EFFECT
+	jr z, .fixed
+	cp SPECIAL_DAMAGE_EFFECT
+	jr nz, .no
+.fixed
+	ld a, c
+	ld [wMoveType], a
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
+	gxhook HOOK_ABILITY_TYPE_CHART ; QUERELLEUR (keeps all but d, e)
+	ld b, d
+	ld c, e
+	ld a, [wMoveType]
+	ld d, a
+	call CalcTypeEffectiveness ; a = 0 for no effect
+	and a
+	jr nz, .no
+	ld [wDamageMultipliers], a
+	scf
+	jr .done
+.no
+	and a
+.done
+	pop hl
+	pop de
+	pop bc
+	ret

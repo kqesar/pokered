@@ -1,0 +1,310 @@
+{
+  "subsets": {
+    "house_players_1f": {
+      "blocks_after_merge": 13,
+      "blocks_used": 13,
+      "bytes": {
+        "blockset": 208,
+        "collision_class_table": 49,
+        "collision_list": 5,
+        "maps": 20,
+        "palette_map": 96,
+        "roof_colours": 0,
+        "tile_graphics": 784,
+        "total": 1162
+      },
+      "conflicts_hard": [],
+      "conflicts_soft": [],
+      "duplicated_for_collision": 0,
+      "graphics": 49,
+      "label": "HousePlayers1F",
+      "maps": {
+        "PlayersHouse1F": {
+          "border_block": 0,
+          "bytes": 20,
+          "edges": [],
+          "height": 4,
+          "scripted": [],
+          "width": 5
+        }
+      },
+      "palette_set": "HOUSE",
+      "pinned": {},
+      "pinned_duplicates_that_will_not_animate": 0,
+      "scripted_blocks": [],
+      "special_tiles": {
+        "counter": [],
+        "cut tree": [],
+        "grass (TALL_GRASS)": [],
+        "headbutt tree": [],
+        "ledge (direction in the class)": [],
+        "long grass (encounters, LONG_GRASS)": [],
+        "one-way wall": [],
+        "other hard classes": [
+          6
+        ],
+        "warp carpet (direction in the class)": [
+          15
+        ],
+        "water": []
+      },
+      "subset": "house_players_1f",
+      "tiles": 49,
+      "tiles_over_budget": 0,
+      "tiles_with_gaps": 0,
+      "tileset": "players_house",
+      "warnings": []
+    },
+    "johto_newbark": {
+      "blocks_after_merge": 22,
+      "blocks_used": 22,
+      "bytes": {
+        "blockset": 352,
+        "collision_class_table": 45,
+        "collision_list": 4,
+        "maps": 144,
+        "palette_map": 96,
+        "roof_colours": 4,
+        "tile_graphics": 720,
+        "total": 1365
+      },
+      "conflicts_hard": [
+        {
+          "groups": [
+            "HEADBUTT_TREE",
+            "WALL"
+          ],
+          "tile": 62
+        }
+      ],
+      "conflicts_soft": [],
+      "duplicated_for_collision": 1,
+      "graphics": 44,
+      "label": "JohtoNewBark",
+      "maps": {
+        "NewBarkTown": {
+          "border_block": 3,
+          "bytes": 90,
+          "edges": [
+            {
+              "bytes": 27,
+              "columns": 3,
+              "direction": "west",
+              "file": "NewBarkTown_west_Route29.blk",
+              "map": "Route29",
+              "offset": 0,
+              "rows": 9
+            },
+            {
+              "bytes": 27,
+              "columns": 3,
+              "direction": "east",
+              "file": "NewBarkTown_east_Route27.blk",
+              "map": "Route27",
+              "offset": 0,
+              "rows": 9
+            }
+          ],
+          "height": 9,
+          "scripted": [],
+          "width": 10
+        }
+      },
+      "palette_set": "OVERWORLD",
+      "pinned": {
+        "20": 20,
+        "3": 3
+      },
+      "pinned_duplicates_that_will_not_animate": 0,
+      "scripted_blocks": [],
+      "special_tiles": {
+        "counter": [],
+        "cut tree": [],
+        "grass (TALL_GRASS)": [],
+        "headbutt tree": [
+          34
+        ],
+        "ledge (direction in the class)": [],
+        "long grass (encounters, LONG_GRASS)": [],
+        "one-way wall": [],
+        "other hard classes": [],
+        "warp carpet (direction in the class)": [],
+        "water": [
+          20,
+          33
+        ]
+      },
+      "subset": "johto_newbark",
+      "tiles": 45,
+      "tiles_over_budget": 0,
+      "tiles_with_gaps": 0,
+      "tileset": "johto",
+      "warnings": []
+    },
+    "lab_elm": {
+      "blocks_after_merge": 14,
+      "blocks_used": 14,
+      "bytes": {
+        "blockset": 224,
+        "collision_class_table": 67,
+        "collision_list": 5,
+        "maps": 30,
+        "palette_map": 96,
+        "roof_colours": 0,
+        "tile_graphics": 1072,
+        "total": 1494
+      },
+      "conflicts_hard": [],
+      "conflicts_soft": [],
+      "duplicated_for_collision": 0,
+      "graphics": 67,
+      "label": "LabElm",
+      "maps": {
+        "ElmsLab": {
+          "border_block": 0,
+          "bytes": 30,
+          "edges": [],
+          "height": 6,
+          "scripted": [],
+          "width": 5
+        }
+      },
+      "palette_set": "LAB",
+      "pinned": {},
+      "pinned_duplicates_that_will_not_animate": 0,
+      "scripted_blocks": [],
+      "special_tiles": {
+        "counter": [],
+        "cut tree": [],
+        "grass (TALL_GRASS)": [],
+        "headbutt tree": [],
+        "ledge (direction in the class)": [],
+        "long grass (encounters, LONG_GRASS)": [],
+        "one-way wall": [],
+        "other hard classes": [
+          17,
+          35
+        ],
+        "warp carpet (direction in the class)": [
+          16
+        ],
+        "water": []
+      },
+      "subset": "lab_elm",
+      "tiles": 67,
+      "tiles_over_budget": 0,
+      "tiles_with_gaps": 0,
+      "tileset": "lab",
+      "warnings": []
+    },
+    "room_players_2f": {
+      "blocks_after_merge": 10,
+      "blocks_used": 10,
+      "bytes": {
+        "blockset": 160,
+        "collision_class_table": 52,
+        "collision_list": 3,
+        "maps": 12,
+        "palette_map": 96,
+        "roof_colours": 0,
+        "tile_graphics": 832,
+        "total": 1155
+      },
+      "conflicts_hard": [],
+      "conflicts_soft": [],
+      "duplicated_for_collision": 0,
+      "graphics": 52,
+      "label": "RoomPlayers2F",
+      "maps": {
+        "PlayersHouse2F": {
+          "border_block": 0,
+          "bytes": 12,
+          "edges": [],
+          "height": 3,
+          "scripted": [
+            {
+              "block": 8,
+              "x": 0,
+              "y": 2
+            },
+            {
+              "block": 9,
+              "x": 3,
+              "y": 0
+            }
+          ],
+          "width": 4
+        }
+      },
+      "palette_set": "REDS_HOUSE_2",
+      "pinned": {},
+      "pinned_duplicates_that_will_not_animate": 0,
+      "scripted_blocks": [
+        8,
+        9
+      ],
+      "special_tiles": {
+        "counter": [],
+        "cut tree": [],
+        "grass (TALL_GRASS)": [],
+        "headbutt tree": [],
+        "ledge (direction in the class)": [],
+        "long grass (encounters, LONG_GRASS)": [],
+        "one-way wall": [],
+        "other hard classes": [
+          32,
+          48,
+          50
+        ],
+        "warp carpet (direction in the class)": [],
+        "water": []
+      },
+      "subset": "room_players_2f",
+      "tiles": 52,
+      "tiles_over_budget": 0,
+      "tiles_with_gaps": 0,
+      "tiles_without_scripted": 40,
+      "tileset": "players_room",
+      "warnings": []
+    }
+  },
+  "tile_budget": 96,
+  "variants": {
+    "newbark_alone": {
+      "blocks_used": 19,
+      "graphics": 37,
+      "hard_conflicts": 1,
+      "tiles": 38,
+      "tiles_over_budget": 0
+    },
+    "newbark_west_strip_only": {
+      "blocks_used": 19,
+      "graphics": 37,
+      "hard_conflicts": 1,
+      "tiles": 38,
+      "tiles_over_budget": 0
+    },
+    "room_players_2f_all_decorations": {
+      "blocks_used": 31,
+      "graphics": 94,
+      "hard_conflicts": 0,
+      "tiles": 94,
+      "tiles_over_budget": 0,
+      "tiles_without_scripted": 40
+    },
+    "room_players_2f_raw": {
+      "blocks_used": 8,
+      "graphics": 40,
+      "hard_conflicts": 0,
+      "tiles": 40,
+      "tiles_over_budget": 0
+    },
+    "route29_whole_with_newbark": {
+      "blocks_used": 43,
+      "graphics": 50,
+      "hard_conflicts": 2,
+      "tiles": 57,
+      "tiles_over_budget": 0
+    }
+  }
+}

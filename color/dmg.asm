@@ -1,6 +1,6 @@
-; This gets run when you try to play it on a DMG. Shows an error message, plays a jingle.
-; There's a copy of the audio engine in bank $31 that's used for this, hasn't been
-; disassembled for now...
+; This gets run when you try to play it on a DMG. Shows an error message and waits.
+; (pokered-gbc played a jingle here from an audio engine copy in bank $31; its call
+; was commented out and nothing read the bank, so Lot 10.1 removed the copy.)
 
 RunDmgError::
 	ld hl, Code_d000
@@ -13,18 +13,6 @@ RunDmgError::
 	inc de
 	dec b
 	jr nz, .codeCopyLoop
-
-;	xor a
-;	ld [wAudioFadeOutCounterReloadValue], a
-;	ld [wAudioFadeOutCounter], a
-;
-;	; Use sound engine copy in bank $31
-;	ld a, $31
-;	ld [wAudioSavedROMBank], a
-;	ld [wAudioROMBank], a
-;
-;	ld a, $c3
-;	ld [wAudioFadeOutControl], a
 
 	di
 	call DisableLCD
@@ -72,19 +60,6 @@ RunDmgError::
 
 ; Copied to RAM at $d000
 Code_d000:
-;	push af
-;	push bc
-;	push de
-;	push hl
-;	farcall FadeOutAudio
-;	ld a, [wAudioROMBank]
-;	ldh [hLoadedROMBank], a
-;	ld [rROMB], a
-;	call $5177 ; Audio4_UpdateMusic
-;	pop hl
-;	pop de
-;	pop bc
-;	pop af
 	ld hl, rSTAT
 .frameWait
 	bit 2, [hl]

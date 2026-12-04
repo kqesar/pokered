@@ -162,10 +162,21 @@ SilphCo11F_ScriptPointers:
 	dw_const SilphCo11FGiovanniBattleFacingScript,  SCRIPT_SILPHCO11F_GIOVANNI_FACING
 	dw_const SilphCo11FGiovanniStartBattleScript,   SCRIPT_SILPHCO11F_GIOVANNI_START_BATTLE
 	dw_const SilphCo11FGiovanniAfterBattleScript,   SCRIPT_SILPHCO11F_GIOVANNI_AFTER_BATTLE
+	dw_const SilphCo11FJessieJamesMoveJamesScript,   SCRIPT_SILPHCO11F_JESSIE_JAMES_MOVE_JAMES
+	dw_const SilphCo11FJessieJamesMoveJessieScript,  SCRIPT_SILPHCO11F_JESSIE_JAMES_MOVE_JESSIE
+	dw_const SilphCo11FJessieJamesChallengeScript,   SCRIPT_SILPHCO11F_JESSIE_JAMES_CHALLENGE
+	dw_const SilphCo11FJessieJamesAfterBattleScript, SCRIPT_SILPHCO11F_JESSIE_JAMES_AFTER_BATTLE
+	dw_const SilphCo11FJessieJamesBlastOffScript,    SCRIPT_SILPHCO11F_JESSIE_JAMES_BLAST_OFF
+	dw_const SilphCo11FJessieJamesEndScript,         SCRIPT_SILPHCO11F_JESSIE_JAMES_END
 
 SilphCo11FDefaultScript:
 	CheckEvent EVENT_BEAT_SILPH_CO_GIOVANNI
 	ret nz
+	CheckEvent EVENT_BEAT_SILPH_CO_11F_JESSIE_JAMES
+	jr nz, .no_jessie_james
+	call SilphCo11FEncounterJessieJamesScript
+	ret c
+.no_jessie_james
 	ld hl, .PlayerCoordsArray
 	call ArePlayerCoordsInArray
 	jp nc, CheckFightingMapTrainers
@@ -196,6 +207,255 @@ SilphCo11FDefaultScript:
 	db NPC_MOVEMENT_DOWN
 	db NPC_MOVEMENT_DOWN
 	db -1 ; end
+
+; Jessie, James and Meowth (B10.3, docs/jessie-james.md), as in pokeyellow: they wait in the west hall, and stop whoever comes
+; out of the 7F stairs at (x < 4, y = 3), before Giovanni; once Giovanni is beaten Team Rocket has left, so they are gone.
+SilphCo11FEncounterJessieJamesScript:
+	ld a, [wYCoord]
+	cp 3
+	jr nz, .no
+	ld a, [wXCoord]
+	cp 4
+	jr nc, .no
+	ResetEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	ResetEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_LEFT
+	ld a, [wXCoord]
+	cp 3
+	jr z, .got_column
+	SetEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	cp 2
+	jr z, .got_column
+	ResetEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	SetEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_LEFT
+.got_column
+	jj_music
+	xor a
+	ldh [hJoyHeld], a
+	jj_lock_text
+	jj_snap_follower
+	jj_show TOGGLE_SILPH_CO_11F_JESSIE
+	call SilphCo11FJessieJamesUpdateSprites
+	jj_show TOGGLE_SILPH_CO_11F_JAMES
+	call SilphCo11FJessieJamesUpdateSprites
+	ld a, $1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, TEXT_SILPHCO11F_JESSIE_JAMES_HALT
+	ldh [hTextID], a
+	call DisplayTextID
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	jj_lock_all
+	ld a, SCRIPT_SILPHCO11F_JESSIE_JAMES_MOVE_JAMES
+	ld [wSilphCo11FCurScript], a
+	ld [wCurMapScript], a
+	scf
+	ret
+.no
+	and a
+	ret
+
+SilphCo11FJessieJamesUpdateSprites:
+	call UpdateSprites
+	jp Delay3
+
+; The player on x = 3 ("right"): James comes up to (2, 3) beside the player, Jessie to (3, 4) in front. On x = 2 ("middle"):
+; James (2, 4) in front, Jessie (3, 3) beside. On x = 1 ("left"): James (1, 4) in front, Jessie (2, 3) beside.
+SilphCo11FUp5MovementData:
+	db NPC_MOVEMENT_UP
+SilphCo11FUp4MovementData:
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db -1 ; end
+
+SilphCo11FJamesLeftMovementData:
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_LEFT
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db -1 ; end
+
+SilphCo11FJessieLeftMovementData:
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_LEFT
+	db NPC_MOVEMENT_UP
+	db NPC_MOVEMENT_UP
+	db -1 ; end
+
+; de = the movement of James (b = 0) or of Jessie (b = 1) for the column the player is on
+SilphCo11FJessieJamesGetMovement:
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_LEFT
+	jr nz, .left
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	jr nz, .middle
+; right
+	ld a, b
+	and a
+	ld de, SilphCo11FUp5MovementData ; James: 5 up
+	ret z
+	ld de, SilphCo11FUp4MovementData ; Jessie: 4 up
+	ret
+.middle
+	ld a, b
+	and a
+	ld de, SilphCo11FUp4MovementData ; James: 4 up
+	ret z
+	ld de, SilphCo11FUp5MovementData ; Jessie: 5 up
+	ret
+.left
+	ld a, b
+	and a
+	ld de, SilphCo11FJamesLeftMovementData
+	ret z
+	ld de, SilphCo11FJessieLeftMovementData
+	ret
+
+SilphCo11FJessieJamesMoveJamesScript:
+	jj_lock_all
+	ld b, 0
+	call SilphCo11FJessieJamesGetMovement
+	ld a, SILPHCO11F_JAMES
+	ldh [hSpriteIndex], a
+	call MoveSprite
+	ld a, SCRIPT_SILPHCO11F_JESSIE_JAMES_MOVE_JESSIE
+	jp SilphCo11FJessieJamesSetScript
+
+SilphCo11FJessieJamesMoveJessieScript:
+	jj_lock_all
+	jj_wait_move
+	ld a, SPRITE_FACING_RIGHT ; James beside the player...
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_LEFT
+	jr nz, .james_in_front
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	jr z, .james_facing
+.james_in_front
+	ld a, SPRITE_FACING_UP
+.james_facing
+	ld b, a
+	ld a, $2
+	ld [wSpriteStateData1 + SILPHCO11F_JAMES * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_MOVEMENTSTATUS], a
+	ld a, b
+	ld [wSpriteStateData1 + SILPHCO11F_JAMES * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_FACINGDIRECTION], a
+	ld b, 1
+	call SilphCo11FJessieJamesGetMovement
+	ld a, SILPHCO11F_JESSIE
+	ldh [hSpriteIndex], a
+	call MoveSprite
+	ld a, SCRIPT_SILPHCO11F_JESSIE_JAMES_CHALLENGE
+	jp SilphCo11FJessieJamesSetScript
+
+; Meowth beside the pair, on the row of Jessie (y = 4): the row it is created on (y = 5) is under the text box, where the game
+; draws no sprite. Column 3 and column 1: (2, 4); column 2: (3, 4), the cell beside Jessie, who is at (3, 3). It is hidden
+; while this runs, so its map cell and its pixels (the player is at 64, 60, the cells are 16 pixels wide) are set by hand.
+SilphCo11FJessieJamesPlaceMeowth:
+	ld a, [wXCoord]
+	ld b, a
+	ld c, 2
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	jr z, .got_cell
+	ld c, 3
+.got_cell
+	ld a, c
+	add 4
+	ld [wSpriteStateData2 + SILPHCO11F_MEOWTH * SPRITESTATEDATA2_LENGTH + SPRITESTATEDATA2_MAPX], a
+	ld a, 4 + 4
+	ld [wSpriteStateData2 + SILPHCO11F_MEOWTH * SPRITESTATEDATA2_LENGTH + SPRITESTATEDATA2_MAPY], a
+	ld a, 60 + 16
+	ld [wSpriteStateData1 + SILPHCO11F_MEOWTH * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_YPIXELS], a
+	ld a, c
+	cp b
+	ld a, 64 + 16 ; one cell right of the player...
+	jr nc, .got_pixels
+	ld a, 64 - 16 ; ...or left of it
+.got_pixels
+	ld [wSpriteStateData1 + SILPHCO11F_MEOWTH * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_XPIXELS], a
+	ret
+
+SilphCo11FJessieJamesChallengeScript:
+	jj_lock_all
+	jj_wait_move
+	ld a, SPRITE_FACING_UP ; Jessie in front of the player...
+	ld b, a
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_LEFT
+	jr nz, .jessie_beside
+	CheckEvent EVENT_SILPH_CO_11_JESSIE_JAMES_ON_MIDDLE
+	jr z, .jessie_facing
+.jessie_beside
+	ld b, SPRITE_FACING_LEFT
+.jessie_facing
+	ld a, $2
+	ld [wSpriteStateData1 + SILPHCO11F_JESSIE * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_MOVEMENTSTATUS], a
+	ld a, b
+	ld [wSpriteStateData1 + SILPHCO11F_JESSIE * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_FACINGDIRECTION], a
+	call SilphCo11FJessieJamesPlaceMeowth
+	jj_show TOGGLE_SILPH_CO_11F_MEOWTH
+	ld a, MEOWTH
+	call PlayCry
+	call SilphCo11FJessieJamesUpdateSprites
+	jj_lock_text
+	ld a, TEXT_SILPHCO11F_JESSIE_JAMES_CHALLENGE
+	ldh [hTextID], a
+	call DisplayTextID
+	jj_start_battle 4, SilphCo11FJessieJamesEndBattleText
+	ld a, SCRIPT_SILPHCO11F_JESSIE_JAMES_AFTER_BATTLE
+	jp SilphCo11FJessieJamesSetScript
+
+SilphCo11FJessieJamesAfterBattleScript:
+	jj_lock_all
+	ld a, [wIsInBattle]
+	cp LOST_BATTLE
+	jr z, SilphCo11FJessieJamesLostScript
+	jj_face SILPHCO11F_JESSIE, SPRITE_FACING_DOWN
+	jj_face SILPHCO11F_JAMES, SPRITE_FACING_DOWN
+	jj_face SILPHCO11F_MEOWTH, SPRITE_FACING_DOWN
+	jj_lock_text
+	ld a, $1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, TEXT_SILPHCO11F_JESSIE_JAMES_BLAST_OFF
+	ldh [hTextID], a
+	call DisplayTextID
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	jj_music
+	jj_lock_all
+	ld a, SCRIPT_SILPHCO11F_JESSIE_JAMES_BLAST_OFF
+	jp SilphCo11FJessieJamesSetScript
+
+SilphCo11FJessieJamesBlastOffScript:
+	jj_lock_all
+	call GBFadeOutToBlack
+	call SilphCo11FHideJessieJames
+	call SilphCo11FJessieJamesUpdateSprites
+	call GBFadeInFromBlack
+	ld a, SCRIPT_SILPHCO11F_JESSIE_JAMES_END
+	jp SilphCo11FJessieJamesSetScript
+
+SilphCo11FJessieJamesEndScript:
+	call PlayDefaultMusic
+	xor a
+	ldh [hJoyHeld], a
+	ld [wJoyIgnore], a
+	SetEvent EVENT_BEAT_SILPH_CO_11F_JESSIE_JAMES
+	ld a, SCRIPT_SILPHCO11F_DEFAULT
+SilphCo11FJessieJamesSetScript:
+	ld [wSilphCo11FCurScript], a
+	ld [wCurMapScript], a
+	ret
+
+; Whiteout: they are gone and nothing is set: the scene plays again from the 7F stairs.
+SilphCo11FJessieJamesLostScript:
+	call SilphCo11FHideJessieJames
+	jp SilphCo11FResetCurScript
+
+SilphCo11FHideJessieJames:
+	jj_hide TOGGLE_SILPH_CO_11F_JESSIE
+	jj_hide TOGGLE_SILPH_CO_11F_JAMES
+	jj_hide TOGGLE_SILPH_CO_11F_MEOWTH
+	ret
 
 SilphCo11FSetPlayerAndSpriteFacingDirectionScript:
 	ld [wPlayerMovingDirection], a
@@ -280,7 +540,13 @@ SilphCo11F_TextPointers:
 	dw_const SilphCo11FGiovanniText,                  TEXT_SILPHCO11F_GIOVANNI
 	dw_const SilphCo11FRocket1Text,                   TEXT_SILPHCO11F_ROCKET1
 	dw_const SilphCo11FRocket2Text,                   TEXT_SILPHCO11F_ROCKET2
+	dw_const SilphCo11FJessieJamesText,               TEXT_SILPHCO11F_JESSIE
+	dw_const SilphCo11FJessieJamesText,               TEXT_SILPHCO11F_JAMES
+	dw_const SilphCo11FJessieJamesText,               TEXT_SILPHCO11F_MEOWTH
 	dw_const SilphCo11FGiovanniYouRuinedOurPlansText, TEXT_SILPHCO11F_GIOVANNI_YOU_RUINED_OUR_PLANS
+	dw_const SilphCo11FJessieJamesHaltText,           TEXT_SILPHCO11F_JESSIE_JAMES_HALT
+	dw_const SilphCo11FJessieJamesChallengeText,      TEXT_SILPHCO11F_JESSIE_JAMES_CHALLENGE
+	dw_const SilphCo11FJessieJamesBlastOffText,       TEXT_SILPHCO11F_JESSIE_JAMES_BLAST_OFF
 
 SilphCo11TrainerHeaders:
 	def_trainers 4
@@ -289,6 +555,31 @@ SilphCo11TrainerHeader0:
 SilphCo11TrainerHeader1:
 	trainer EVENT_BEAT_SILPH_CO_11F_TRAINER_1, 3, SilphCo11FRocket2BattleText, SilphCo11FRocket2EndBattleText, SilphCo11FRocket2AfterBattleText
 	db -1 ; end
+
+; The three have nothing to say when they are on screen (the scene runs from the map script).
+SilphCo11FJessieJamesText:
+	text_end
+
+SilphCo11FJessieJamesHaltText:
+	text_far _SilphCoJessieJamesText1
+	text_asm
+	jj_surprise_text_end PLAYER_DIR_UP
+	jp TextScriptEnd
+
+SilphCo11FJessieJamesChallengeText:
+	text_far _SilphCoJessieJamesText2
+	text_end
+
+SilphCo11FJessieJamesEndBattleText:
+	text_far _SilphCoJessieJamesText3
+	text_end
+
+SilphCo11FJessieJamesBlastOffText:
+	text_far _SilphCoJessieJamesText4
+	text_asm
+	ld c, 64
+	call DelayFrames
+	jp TextScriptEnd
 
 SilphCo11FSilphPresidentText:
 	text_asm

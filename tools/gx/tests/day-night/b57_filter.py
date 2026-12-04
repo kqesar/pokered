@@ -1,4 +1,5 @@
-"""B5.7: the time-of-day colour filter, GBC palette style, in Pallet Town (debug ROM).
+"""B5.7: the time-of-day colour filter, RED palette style (the GBC style has Crystal's rows since 10.6b,
+b106b_crystal_nights.py), in Pallet Town (debug ROM).
 The filter in ROM equals the formula (TintFilters, the 9 fade rows), the model keeps
 every value in 0-31, night is darker and bluer than the day and the morning warmer
 (white 31,31,31 -> 16,15,25 at night), and the game does what the formula says: at day
@@ -15,6 +16,7 @@ gx.boot_debug()
 gx.encounters = False
 P = Pal(gx)
 ok = True
+set_palette_style(gx, 1)  # RED: the filter reaches every palette
 
 
 def check(name, cond, detail=""):

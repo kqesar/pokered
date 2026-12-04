@@ -41,8 +41,14 @@ LoadOverworldSpritePalettes:
 	ld a, [wCurMap]
 	cp INDIGO_PLATEAU_LOBBY
 	jr z, .gotPaletteList
-	; If not, load the normal Object Pals
+	; If not, load the normal Object Pals, Crystal's night ones in the GBC colour style at night
 	ld hl, SpritePalettes
+	call GetPeriodRows
+	and a
+	jr z, .gotPaletteList
+	bit 0, a ; odd = a morning (object colour 0 is transparent: nothing to change)
+	jr nz, .gotPaletteList
+	ld hl, SpritePalettesNite
 .gotPaletteList
 	pop bc
 	ld a, b
@@ -80,6 +86,11 @@ LoadFollowerPalette::
 	ldh [rWBK], a
 	ld a, 1
 	ld [W2_ForceOBPUpdate], a
+	ld a, [W2_TintOn] ; the follower's colours are tinted by the filter at morning and night (10.6b)
+	and a
+	jr z, .noTint
+	ld [W2_TintPalMask + 8 + FOLLOWER_PALETTE], a
+.noTint
 	ld a, b
 	ldh [rWBK], a
 	ret
@@ -641,6 +652,15 @@ SpritePaletteAssignments: ; Characters on the overworld
     db SPR_PAL_RANDOM
     ; 0x4e: SPRITE_GAMBLER
     db SPR_PAL_RANDOM
+
+	; $4f: SPRITE_JESSIE (B10.3: appended after the 9.0 ids; the comments of this table are older than the sprite list and drift)
+	db SPR_PAL_ORANGE
+
+	; $50: SPRITE_JAMES
+	db SPR_PAL_BLUE
+
+	; $51: SPRITE_MEOWTH
+	db SPR_PAL_BROWN
 
 	assert_table_length NUM_SPRITES
 

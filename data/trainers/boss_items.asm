@@ -3,7 +3,7 @@
 ; trainer number (1-based, as wTrainerNo), one item per party slot (0 = none, the slots past the party too) and,
 ; at the end of the line, the party's species. Before the League only the strongest Pokémon of a gym leader
 ; holds one (the rival: from the Silph Co. fight); Giovanni, the Elite Four, the Champion and every rematch
-; give one to the whole team. FindBossItem (new_mon_item.asm) reads it; GetNewMonItem asks for it.
+; give one to the whole team; Jessie and James (B10.3) too, by hand. FindBossItem (new_mon_item.asm) reads it; GetNewMonItem asks for it.
 
 DEF BOSS_ITEM_SLOTS EQU 6
 DEF BOSS_ITEM_RECORD_SIZE EQU 2 + BOSS_ITEM_SLOTS
@@ -90,4 +90,9 @@ BossItems:
 ; Lance
 	boss_items LANCE, 1, LIFE_ORB, BRIGHTPOWDER, SCOPE_LENS, SHELL_BELL, MIRACLEBERRY ; GYARADOS, DRAGONAIR, DRAGONAIR, AERODACTYL, DRAGONITE
 	boss_items LANCE, 2, GOLD_BERRY, LEFTOVERS, QUICK_CLAW, LIFE_ORB, BRIGHTPOWDER, SCOPE_LENS ; KINGDRA, GYARADOS, SALAMENCE, AERODACTYL, CHARIZARD, DRAGONITE
+; JessieJames
+	boss_items JESSIE_JAMES, 1, BERRY, AMULET_COIN, BRIGHTPOWDER ; EKANS, MEOWTH, KOFFING
+	boss_items JESSIE_JAMES, 2, BRIGHTPOWDER, AMULET_COIN, QUICK_CLAW ; KOFFING, MEOWTH, EKANS
+	boss_items JESSIE_JAMES, 3, AMULET_COIN, SCOPE_LENS, LEFTOVERS ; MEOWTH, ARBOK, WEEZING
+	boss_items JESSIE_JAMES, 4, LEFTOVERS, EXPERT_BELT, AMULET_COIN ; WEEZING, ARBOK, MEOWTH
 	db 0 ; end

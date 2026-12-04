@@ -328,14 +328,13 @@ AISmartMoveAdjustment:
 	jr nc, .useless
 	jr .typeCheck
 .notOHKO
+	cp SPECIAL_DAMAGE_EFFECT ; fixed damage: not affected by types under the GEN 1 rules (NIGHT SHADE has no power)
+	jr z, .fixedDamage
+	cp SUPER_FANG_EFFECT
+	jr z, .fixedDamage
 	ld a, [wEnemyMovePower]
 	and a
 	jr z, .statusMove
-	ld a, [wEnemyMoveEffect]
-	cp SPECIAL_DAMAGE_EFFECT ; fixed damage: not affected by types here
-	jr z, .neutral
-	cp SUPER_FANG_EFFECT
-	jr z, .neutral
 .typeCheck
 	callfar AIGetTypeEffectiveness
 	gxhook HOOK_ABILITY_AI ; GX: the player's ability can make the move useless (LEVITATION, PARATONNERRE...)
@@ -353,6 +352,15 @@ AISmartMoveAdjustment:
 .useless
 	ld a, AI_USELESS_MOVE
 	ret
+.fixedDamage
+; M1: the MODERN rules give them the type immunities (Dragon Rage vs Fairy, Sonic Boom vs Ghost...), but no x4 bonus
+	call ModernRulesActive
+	jr z, .neutral
+	callfar AIGetTypeEffectiveness
+	ld a, [wTypeEffectiveness]
+	and a
+	jr nz, .neutral
+	jr .useless
 
 .statusMove
 	gxhook HOOK_ABILITY_AI ; GX: ANTI-BRUIT, INSOMNIA, VACCIN... stop the effect
@@ -361,9 +369,25 @@ AISmartMoveAdjustment:
 	cp WEATHER_EFFECT
 	jp z, .neutral ; B9.13: HOOK_WEATHER_AI rates a weather move
 	cp POISON_EFFECT
-	jp z, .typeCheck ; e.g. Poison types can't be poisoned
+	ld b, STEEL
+	jr z, .statusTypeCheck ; e.g. Poison types can't be poisoned
 	cp PARALYZE_EFFECT
-	jp z, .typeCheck ; e.g. Thunder Wave vs Ground
+	ld b, ELECTRIC
+	jr nz, .notStatusByType
+.statusTypeCheck
+; M1: under the MODERN rules a Steel target cannot be poisoned nor an Electric one paralysed (b = that type)
+	call ModernRulesActive
+	jp z, .typeCheck
+	ld hl, wBattleMonType
+	ld a, [hli]
+	cp b
+	jr z, .useless
+	ld a, [hl]
+	cp b
+	jr z, .useless
+	jp .typeCheck ; e.g. Thunder Wave vs Ground
+.notStatusByType
+	ld a, [wEnemyMoveEffect]
 	ld hl, wPlayerBattleStatus1
 	ld c, CONFUSED
 	cp CONFUSION_EFFECT

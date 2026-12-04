@@ -1,4 +1,8 @@
 PrepareForSpecialWarp::
+IF DEF(_DEBUG)
+	xor a ; GX 10.5b: a special warp (blackout, Fly, Escape Rope, Teleport, new game) goes to a Kanto map, where
+	ld [wCurRegion], a ; wLastBlackoutMap and the fly list live: docs/regions.md "Blackout"
+ENDC
 	call LoadSpecialWarpData
 	predef LoadTilesetHeader
 	ld hl, wStatusFlags6

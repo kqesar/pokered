@@ -98,8 +98,9 @@ LoadMapSpriteTilePatterns:
 	push af
 	ld a, [hl] ; [x#SPRITESTATEDATA2_IMAGEBASEOFFSET]
 	ld b, a ; b = current sprite picture ID
-	cp FIRST_STILL_SPRITE ; is it a 4-tile sprite?
-	jr c, .notFourTileSprite
+	sub FIRST_STILL_SPRITE ; is it a 4-tile sprite? (GX: the ids after the still ones are walking sprites again)
+	cp NUM_STILL_SPRITES
+	jr nc, .notFourTileSprite
 	pop af
 	ldh a, [hFourTileSpriteCount]
 	add 11
@@ -251,13 +252,35 @@ ReadSpriteSheetData:
 	ld a, [hli]
 	ret
 
+IF DEF(_DEBUG)
+Region1MapSpriteSets: ; the outdoor maps of region 1 (10.5b); the sets themselves are Kanto's for now
+	db SPRITESET_PALLET_VIRIDIAN ; NEW_BARK_TOWN
+	ASSERT @ - Region1MapSpriteSets == R1_FIRST_INDOOR_MAP
+ENDC
+
 ; Loads sprite set for outside maps (cities and routes) and sets VRAM slots.
 ; sets carry if the map is a city or route, unsets carry if not
 InitOutsideMapSprites:
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: region 1 has its own first indoor map and its own table of outdoor sprite sets
+	dec a
+	ld a, [wCurMap]
+	jr nz, .kanto
+	cp R1_FIRST_INDOOR_MAP
+	ret nc
+	ld hl, Region1MapSpriteSets
+	jr .gotTable
+.kanto
+	cp FIRST_INDOOR_MAP ; is the map a city or a route?
+	ret nc ; if not, return
+	ld hl, MapSpriteSets
+.gotTable
+ELSE
 	ld a, [wCurMap]
 	cp FIRST_INDOOR_MAP ; is the map a city or a route?
 	ret nc ; if not, return
 	ld hl, MapSpriteSets
+ENDC
 	add l
 	ld l, a
 	jr nc, .noCarry

@@ -2,6 +2,7 @@ INCLUDE "color/data/map_palettes.asm"
 INCLUDE "color/data/map_palette_sets.asm"
 INCLUDE "color/data/map_palette_assignments.asm"
 INCLUDE "color/data/roofpalettes.asm"
+INCLUDE "color/data/period_palettes.asm"
 
 DEF TILESET_SIZE EQU $60
 
@@ -15,6 +16,15 @@ LoadTilesetPalette:
 	xor a
 	ldh [rWBK], a
 	ld a, [wCurMapTileset] ; Located in wram bank 1
+IF DEF(_DEBUG)
+	ld b, a
+	ld a, [wCurRegion] ; GX 10.5b: bit 7 of the saved tileset id says "region 1" for the palette map below
+	dec a
+	ld a, b
+	jr nz, .tilesetOfRegion
+	set 7, a
+.tilesetOfRegion
+ENDC
 	ld b, a
 	ld a, $02
 	ldh [rWBK], a
@@ -25,6 +35,9 @@ LoadTilesetPalette:
 
 	ld a, b ; Get wCurMapTileset
 	push af
+IF DEF(_DEBUG)
+	and $7f
+ENDC
 	ld hl, MapPaletteSets
 	ld b, 0
 	ld c, a
@@ -67,7 +80,16 @@ LoadTilesetPalette:
 
 	; Start copying palette assignments
 	pop af ; Retrieve wCurMapTileset
+IF DEF(_DEBUG)
 	ld hl, MapPaletteAssignments
+	bit 7, a
+	jr z, .palMapOfKanto
+	and $7f
+	ld hl, Region1MapPaletteAssignments
+.palMapOfKanto
+ELSE
+	ld hl, MapPaletteAssignments
+ENDC
 	ld b, 0
 	ld c, a
 	add hl, bc
@@ -130,6 +152,9 @@ LoadTilesetPalette:
 	ld [hli], a
 .notCeladon1st
 
+	; GX 10.6b: Crystal's morning / night colours (GBC colour style, outdoor maps)
+	call ApplyPeriodRows
+
 	; Retrieve former wram bank
 	pop af
 	ld b, a
@@ -162,6 +187,15 @@ LoadTownPalette:
 
 	; Get the current map.
 	ld a, [wCurMap]
+IF DEF(_DEBUG)
+	ld c, a
+	ld a, [wCurRegion] ; GX 10.5b: region 1's roof colours follow Kanto's in RoofPalettes
+	dec a
+	ld a, c
+	jr nz, .roofOfKanto
+	add FIRST_INDOOR_MAP
+.roofOfKanto
+ENDC
 	ld c, a
 	cp ROUTE_6 ; Route 6 has 2 rows in saffron city; check if player is there or not.
 	jr nz, .notRoute6
@@ -186,6 +220,18 @@ LoadTownPalette:
 	ld e, [hl]
 	inc hl
 	ld d, [hl]
+; GX 10.6b: each roof is its day pair, then Crystal's night pair (bank 2 is mapped here)
+	ld a, [W2_PeriodRows]
+	and a
+	jr z, .roofPair
+	bit 0, a ; odd = morning: the day pair
+	jr nz, .roofPair
+	ld a, e
+	add 4
+	ld e, a
+	jr nc, .roofPair
+	inc d
+.roofPair
 	ld hl, W2_BgPaletteData + $32
 	ld b, $04
 .copyLoop
@@ -203,3 +249,45 @@ LoadTownPalette:
 	pop af
 	ldh [rWBK], a ; Restore wram bank
 	ret
+
+IF DEF(_DEBUG)
+; GX 10.5b: region 1's per-tile palette maps, from the converter (gfx/tilesets/johto/*_palmap.asm), indexed like
+; MapPaletteAssignments by the tileset id the subset borrows: the other ids keep Kanto's map. The colours still come
+; from MapPaletteSets (the GX set the subset names), only the roof pair of New Bark Town is Crystal's.
+Region1MapPaletteAssignments:
+	table_width 2, Region1MapPaletteAssignments
+	dw JohtoNewBarkPalMap   ; OVERWORLD
+	dw RedsHouse1PalMap     ; REDS_HOUSE_1
+	dw MartPalMap           ; MART
+	dw ForestPalMap         ; FOREST
+	dw RoomPlayers2FPalMap  ; REDS_HOUSE_2
+	dw DojoPalMap           ; DOJO
+	dw PokecenterPalMap     ; POKECENTER
+	dw GymPalMap            ; GYM
+	dw HousePlayers1FPalMap ; HOUSE
+	dw ForestGatePalMap     ; FOREST_GATE
+	dw MuseumPalMap         ; MUSEUM
+	dw UndergroundPalMap    ; UNDERGROUND
+	dw GatePalMap           ; GATE
+	dw ShipPalMap           ; SHIP
+	dw ShipPortPalMap       ; SHIP_PORT
+	dw CemeteryPalMap       ; CEMETERY
+	dw InteriorPalMap       ; INTERIOR
+	dw CavernPalMap         ; CAVERN
+	dw LobbyPalMap          ; LOBBY
+	dw MansionPalMap        ; MANSION
+	dw LabElmPalMap         ; LAB
+	dw ClubPalMap           ; CLUB
+	dw FacilityPalMap       ; FACILITY
+	dw PlateauPalMap        ; PLATEAU
+	assert_table_length NUM_TILESETS
+
+JohtoNewBarkPalMap:
+	INCLUDE "gfx/tilesets/johto/johto_newbark_palmap.asm"
+LabElmPalMap:
+	INCLUDE "gfx/tilesets/johto/lab_elm_palmap.asm"
+HousePlayers1FPalMap:
+	INCLUDE "gfx/tilesets/johto/house_players_1f_palmap.asm"
+RoomPlayers2FPalMap:
+	INCLUDE "gfx/tilesets/johto/room_players_2f_palmap.asm"
+ENDC

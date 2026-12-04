@@ -1,3 +1,29 @@
+; Jessie, James and Meowth (B10.3): the official French text of Pokémon Jaune (Narishma-gb/pokeyellow-fr)
+_RocketHideoutJessieJamesText1::
+	text "Pas bouger,"
+	line "morveux!@"
+	text_end
+
+_RocketHideoutJessieJamesText2::
+	text "Comment as-tu osé"
+	line "nous humilier au"
+	cont "MONT SELENITE?"
+
+	para "Cette fois tu vas"
+	line "prendre cher!"
+	done
+
+_RocketHideoutJessieJamesText3::
+	text "..."
+	line "T'es terrible!"
+	prompt
+
+_RocketHideoutJessieJamesText4::
+	text "La TEAM ROCKET..."
+	line "A la vitesse du"
+	cont "son...@"
+	text_end
+
 _RocketHideoutB4FGiovanniImpressedYouGotHereText::
 	text "Hmm! Tu me"
 	line "surprends. T'es"
@@ -28,51 +54,17 @@ _RocketHideoutB4FGiovanniHopeWeMeetAgainText::
 	line "et cette fois..."
 	done
 
-_RocketHideoutB4FRocket1BattleText::
-	text "Je te reconnais!"
-	line "Tu as ruiné nos"
-	cont "plans sur le"
-	cont "MONT SELENITE!"
-	done
-
-_RocketHideoutB4FRocket1EndBattleText::
-	text "Enfer!"
-	line "Et encore enfer!"
-	prompt
-
-_RocketHideoutB4FRocket1AfterBattleText::
-	text "Je comprends pas,"
-	line "t'aimes pas la"
-	cont "TEAM ROCKET?"
-	done
-
-_RocketHideoutB4FRocket2BattleText::
-	text "Tu ne trouves pas"
-	line "que nos plans"
-	cont "maléfiques sont"
-	cont "super cool?"
-	done
-
-_RocketHideoutB4FRocket2EndBattleText::
-	text "Ayayargh!"
-	prompt
-
-_RocketHideoutB4FRocket2AfterBattleText::
-	text "CHEF! Pardon!"
-	line "J'ai échoué..."
-	done
-
-_RocketHideoutB4FRocket3BattleText::
+_RocketHideoutB4FRocketBattleText::
 	text "L'ascenseur ne"
 	line "marche pas? Il"
 	cont "faut la CLE ASC.!"
 	done
 
-_RocketHideoutB4FRocket3EndBattleText::
+_RocketHideoutB4FRocketEndBattleText::
 	text "Argh!"
 	prompt
 
-_RocketHideoutB4FRocket3AfterBattleText::
+_RocketHideoutB4FRocketAfterBattleText::
 	text "Mince! J'ai"
 	line "perdu la "
 	cont "CLE ASC.!"

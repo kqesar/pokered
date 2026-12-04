@@ -13,6 +13,7 @@ INCLUDE "macros/coords.asm"
 
 ;INCLUDE "macros/scripts/audio.asm"
 INCLUDE "macros/scripts/maps.asm"
+INCLUDE "macros/scripts/jessie_james.asm"
 INCLUDE "macros/scripts/events.asm"
 INCLUDE "macros/scripts/text.asm"
 
@@ -50,6 +51,7 @@ INCLUDE "constants/sprite_data_constants.asm"
 INCLUDE "constants/palette_constants.asm"
 INCLUDE "constants/list_constants.asm"
 INCLUDE "constants/map_constants.asm"
+INCLUDE "constants/johto_map_constants.asm"
 INCLUDE "constants/map_data_constants.asm"
 INCLUDE "constants/map_object_constants.asm"
 INCLUDE "constants/toggle_constants.asm"
@@ -62,6 +64,10 @@ INCLUDE "constants/event_constants.asm"
 INCLUDE "constants/text_constants.asm"
 INCLUDE "constants/time_constants.asm"
 INCLUDE "constants/menu_constants.asm"
+
+; after the constants it names (EXCLAMATION_BUBBLE, DOWN..RIGHT): the script VM's bytecode macros, GX Lot 10.5c
+INCLUDE "constants/gx_script_constants.asm"
+INCLUDE "macros/scripts/gx_script.asm"
 
 INCLUDE "color/wram.asm"
 INCLUDE "color/data/map_palette_constants.asm"

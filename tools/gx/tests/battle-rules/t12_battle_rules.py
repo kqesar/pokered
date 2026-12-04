@@ -127,6 +127,39 @@ CASES = [  # ball, catch rate, max HP, HP, status, expected capture probability
     ("GREAT_BALL", 255, 120, 120, 0, 127 / 255),
     ("ULTRA_BALL", 3, 400, 400, 0, 2 / 255),
 ]
+# The game's Random is frame-timed and correlated between calls made in a row, so a count over N calls is no binomial sample (it
+# failed at 0.851 against 0.882 on one build and passed on the next, the formula untouched). The roll is exact instead: Random is
+# replaced, for the calls made by ModernCatchCalc only (VBlank calls it too), by each of the 256 byte values in turn; a Pokémon
+# is caught for exactly `a` of them (r < a, a >= 255 catches always), with `a` from the documented formula.
+CALC = gx.sym["ModernCatchCalc"][1]
+RANDOM_BANK, RANDOM_ADDR = gx.sym["Random"]
+rf = gx.pb.register_file
+forced = {"r": 0}
+
+
+def forced_random(_):
+    sp = rf.SP
+    ret = gx.pb.memory[sp] | gx.pb.memory[sp + 1] << 8
+    if CALC <= ret < CALC + 0x200:
+        rf.A = forced["r"]
+        rf.PC = ret
+        rf.SP = sp + 2
+
+
+gx.pb.hook_register(RANDOM_BANK, RANDOM_ADDR, forced_random, None)
+
+
+def formula(ball, rate, maxhp, hp, status):
+    """`a` of the header of engine/items/modern_catch.asm, stage by stage as the code floors it (HP above 255: divided by 4)."""
+    if maxhp > 255:
+        maxhp, hp = maxhp >> 2, hp >> 2
+    maxhp = maxhp or 1
+    halves = {"POKE_BALL": 2, "ULTRA_BALL": 4}.get(ball, 3)
+    a = (3 * maxhp - 2 * hp) * rate * halves // maxhp // 3
+    sleep_or_freeze = status & ((1 << gx.const("FRZ")) | gx.const("SLP_MASK"))
+    return a * (2 if not status else 5 if sleep_or_freeze else 3) // 4
+
+
 for ball, rate, maxhp, hp, status, expect in CASES:
     gx.w8("wCurItem", gx.const(ball))
     gx.w8("wEnemyMonActualCatchRate", rate)
@@ -134,13 +167,16 @@ for ball, rate, maxhp, hp, status, expect in CASES:
     w16("wEnemyMonHP", hp)
     gx.w8("wEnemyMonStatus", status)
     caught = 0
-    for _ in range(N):
-        r = gx.call("ModernCatchCalc")
-        caught += bool(r["F"] & 0x10)
-    p = caught / N
-    tol = max(0.02, 3 * (expect * (1 - expect) / N) ** 0.5)
-    check(f"catch {ball} rate {rate} HP {hp}/{maxhp} status {status:#x}", abs(p - expect) <= tol,
-          f"{p:.3f} (expected {expect:.3f})")
+    for r in range(256):
+        forced["r"] = r
+        res = gx.call("ModernCatchCalc")
+        caught += bool(res["F"] & 0x10)
+    a = formula(ball, rate, maxhp, hp, status)
+    want = 256 if a >= 255 else max(a, 1)
+    check(f"catch {ball} rate {rate} HP {hp}/{maxhp} status {status:#x}",
+          caught == want and abs(caught / 256 - expect) <= 0.02,
+          f"caught {caught}/256 (a = {a}, wanted {want}; documented odds {expect:.3f})")
+gx.pb.hook_deregister(RANDOM_BANK, RANDOM_ADDR)
 gx.w8("wEnemyMonStatus", 0)
 
 gx.close()

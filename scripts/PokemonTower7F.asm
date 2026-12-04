@@ -16,11 +16,195 @@ PokemonTower7FSetDefaultScript:
 
 PokemonTower7F_ScriptPointers:
 	def_script_pointers
-	dw_const CheckFightingMapTrainers,              SCRIPT_POKEMONTOWER7F_DEFAULT
+	dw_const PokemonTower7FDefaultScript,           SCRIPT_POKEMONTOWER7F_DEFAULT
 	dw_const DisplayEnemyTrainerTextAndStartBattle, SCRIPT_POKEMONTOWER7F_START_BATTLE
 	dw_const PokemonTower7FEndBattleScript,         SCRIPT_POKEMONTOWER7F_END_BATTLE
 	dw_const PokemonTower7FHideNPCScript,           SCRIPT_POKEMONTOWER7F_HIDE_NPC
 	dw_const PokemonTower7FWarpToMrFujiHouseScript, SCRIPT_POKEMONTOWER7F_WARP_TO_MR_FUJI_HOUSE
+	dw_const PokemonTower7FJessieJamesMoveJessieScript,  SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_MOVE_JESSIE
+	dw_const PokemonTower7FJessieJamesMoveJamesScript,   SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_MOVE_JAMES
+	dw_const PokemonTower7FJessieJamesChallengeScript,   SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_CHALLENGE
+	dw_const PokemonTower7FJessieJamesAfterBattleScript, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_AFTER_BATTLE
+	dw_const PokemonTower7FJessieJamesBlastOffScript,    SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_BLAST_OFF
+	dw_const PokemonTower7FJessieJamesEndScript,         SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_END
+
+PokemonTower7FDefaultScript:
+	CheckEvent EVENT_BEAT_POKEMONTOWER_7_JESSIE_JAMES
+	jr nz, .no_jessie_james
+	CheckEvent EVENT_RESCUED_MR_FUJI
+	jr nz, .no_jessie_james ; (an older save: Mr. Fuji is rescued already, the pair were to shut the player in before)
+	call PokemonTower7FEncounterJessieJamesScript
+	ret c
+.no_jessie_james
+	jp CheckFightingMapTrainers
+
+; Jessie, James and Meowth (B10.3, docs/jessie-james.md), as in pokeyellow: the only way up passes (10, 12) or (11, 12), in
+; front of the three grunts' lines of sight. The pair come down from (10, 8) and (11, 8) and shut the player in.
+PokemonTower7FEncounterJessieJamesScript:
+	ld a, [wYCoord]
+	cp 12
+	jr nz, .no
+	ResetEvent EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+	ld a, [wXCoord]
+	cp 10
+	jr z, .got_side
+	cp 11
+	jr nz, .no
+	SetEvent EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+.got_side
+	jj_music
+	xor a
+	ldh [hJoyHeld], a
+	jj_lock_text
+	jj_snap_follower
+	jj_show TOGGLE_POKEMON_TOWER_7F_JESSIE
+	call PokemonTower7FJessieJamesUpdateSprites
+	jj_show TOGGLE_POKEMON_TOWER_7F_JAMES
+	call PokemonTower7FJessieJamesUpdateSprites
+	ld a, $1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, TEXT_POKEMONTOWER7F_JESSIE_JAMES_HALT
+	ldh [hTextID], a
+	call DisplayTextID
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	jj_lock_all
+	ld a, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_MOVE_JESSIE
+	ld [wPokemonTower7FCurScript], a
+	ld [wCurMapScript], a
+	scf
+	ret
+.no
+	and a
+	ret
+
+PokemonTower7FJessieJamesUpdateSprites:
+	call UpdateSprites
+	jp Delay3
+
+; the player on x = 10: Jessie walks 3 (in front of the player), James 4 (beside); on x = 11: the other way round
+PokemonTower7FJessieJamesLongMovementData:
+	db NPC_MOVEMENT_DOWN
+PokemonTower7FJessieJamesShortMovementData:
+	db NPC_MOVEMENT_DOWN
+	db NPC_MOVEMENT_DOWN
+	db NPC_MOVEMENT_DOWN
+	db -1 ; end
+
+PokemonTower7FJessieJamesMoveJessieScript:
+	ld de, PokemonTower7FJessieJamesShortMovementData
+	CheckEvent EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+	jr z, .got_side
+	ld de, PokemonTower7FJessieJamesLongMovementData
+.got_side
+	ld a, POKEMONTOWER7F_JESSIE
+	ldh [hSpriteIndex], a
+	call MoveSprite
+	jj_lock_all
+	ld a, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_MOVE_JAMES
+	jp PokemonTower7FJessieJamesSetScript
+
+PokemonTower7FJessieJamesMoveJamesScript:
+	jj_lock_all
+	jj_wait_move
+	ld a, SPRITE_FACING_DOWN
+	CheckEvent EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+	jr z, .jessie_facing
+	ld a, SPRITE_FACING_RIGHT
+.jessie_facing
+	ld b, a
+	ld a, $2
+	ld [wSpriteStateData1 + POKEMONTOWER7F_JESSIE * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_MOVEMENTSTATUS], a
+	ld a, b
+	ld [wSpriteStateData1 + POKEMONTOWER7F_JESSIE * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_FACINGDIRECTION], a
+	ld de, PokemonTower7FJessieJamesLongMovementData
+	CheckEvent EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+	jr z, .got_side
+	ld de, PokemonTower7FJessieJamesShortMovementData
+.got_side
+	ld a, POKEMONTOWER7F_JAMES
+	ldh [hSpriteIndex], a
+	call MoveSprite
+	ld a, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_CHALLENGE
+	jp PokemonTower7FJessieJamesSetScript
+
+PokemonTower7FJessieJamesChallengeScript:
+	jj_lock_all
+	jj_wait_move
+	ld a, SPRITE_FACING_LEFT
+	CheckEvent EVENT_POKEMONTOWER_7_JESSIE_JAMES_ON_LEFT
+	jr z, .james_facing
+	ld a, SPRITE_FACING_DOWN
+.james_facing
+	ld b, a
+	ld a, $2
+	ld [wSpriteStateData1 + POKEMONTOWER7F_JAMES * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_MOVEMENTSTATUS], a
+	ld a, b
+	ld [wSpriteStateData1 + POKEMONTOWER7F_JAMES * SPRITESTATEDATA1_LENGTH + SPRITESTATEDATA1_FACINGDIRECTION], a
+	jj_show TOGGLE_POKEMON_TOWER_7F_MEOWTH
+	ld a, MEOWTH
+	call PlayCry
+	call PokemonTower7FJessieJamesUpdateSprites
+	jj_lock_text
+	ld a, TEXT_POKEMONTOWER7F_JESSIE_JAMES_CHALLENGE
+	ldh [hTextID], a
+	call DisplayTextID
+	jj_start_battle 3, PokemonTower7FJessieJamesEndBattleText
+	ld a, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_AFTER_BATTLE
+	jp PokemonTower7FJessieJamesSetScript
+
+PokemonTower7FJessieJamesAfterBattleScript:
+	jj_lock_all
+	ld a, [wIsInBattle]
+	cp LOST_BATTLE
+	jr z, PokemonTower7FJessieJamesLostScript
+	jj_face POKEMONTOWER7F_JESSIE, SPRITE_FACING_DOWN
+	jj_face POKEMONTOWER7F_JAMES, SPRITE_FACING_DOWN
+	jj_face POKEMONTOWER7F_MEOWTH, SPRITE_FACING_RIGHT
+	jj_lock_text
+	ld a, $1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, TEXT_POKEMONTOWER7F_JESSIE_JAMES_BLAST_OFF
+	ldh [hTextID], a
+	call DisplayTextID
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	jj_music
+	jj_lock_all
+	ld a, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_BLAST_OFF
+	jp PokemonTower7FJessieJamesSetScript
+
+PokemonTower7FJessieJamesBlastOffScript:
+	jj_lock_all
+	call GBFadeOutToBlack
+	call PokemonTower7FHideJessieJames
+	call PokemonTower7FJessieJamesUpdateSprites
+	call GBFadeInFromBlack
+	ld a, SCRIPT_POKEMONTOWER7F_JESSIE_JAMES_END
+	jp PokemonTower7FJessieJamesSetScript
+
+PokemonTower7FJessieJamesEndScript:
+	call PlayDefaultMusic
+	xor a
+	ldh [hJoyHeld], a
+	ld [wJoyIgnore], a
+	SetEvent EVENT_BEAT_POKEMONTOWER_7_JESSIE_JAMES
+	ld a, SCRIPT_POKEMONTOWER7F_DEFAULT
+PokemonTower7FJessieJamesSetScript:
+	ld [wPokemonTower7FCurScript], a
+	ld [wCurMapScript], a
+	ret
+
+; Whiteout: they are gone and nothing is set: the scene plays again from (10 or 11, 12).
+PokemonTower7FJessieJamesLostScript:
+	call PokemonTower7FHideJessieJames
+	jp PokemonTower7FSetDefaultScript
+
+PokemonTower7FHideJessieJames:
+	jj_hide TOGGLE_POKEMON_TOWER_7F_JESSIE
+	jj_hide TOGGLE_POKEMON_TOWER_7F_JAMES
+	jj_hide TOGGLE_POKEMON_TOWER_7F_MEOWTH
+	ret
 
 PokemonTower7FEndBattleScript:
 	ld hl, wMiscFlags
@@ -193,6 +377,12 @@ PokemonTower7F_TextPointers:
 	dw_const PokemonTower7FRocket2Text, TEXT_POKEMONTOWER7F_ROCKET2
 	dw_const PokemonTower7FRocket3Text, TEXT_POKEMONTOWER7F_ROCKET3
 	dw_const PokemonTower7FMrFujiText,  TEXT_POKEMONTOWER7F_MR_FUJI
+	dw_const PokemonTower7FJessieJamesText,          TEXT_POKEMONTOWER7F_JESSIE
+	dw_const PokemonTower7FJessieJamesText,          TEXT_POKEMONTOWER7F_JAMES
+	dw_const PokemonTower7FJessieJamesText,          TEXT_POKEMONTOWER7F_MEOWTH
+	dw_const PokemonTower7FJessieJamesHaltText,      TEXT_POKEMONTOWER7F_JESSIE_JAMES_HALT
+	dw_const PokemonTower7FJessieJamesChallengeText, TEXT_POKEMONTOWER7F_JESSIE_JAMES_CHALLENGE
+	dw_const PokemonTower7FJessieJamesBlastOffText,  TEXT_POKEMONTOWER7F_JESSIE_JAMES_BLAST_OFF
 
 PokemonTower7TrainerHeaders:
 	def_trainers
@@ -281,3 +471,28 @@ PokemonTower7FRocket3EndBattleText:
 PokemonTower7FRocket3AfterBattleText:
 	text_far _PokemonTower7FRocket3AfterBattleText
 	text_end
+
+; The three have nothing to say when they are on screen (the scene runs from the map script).
+PokemonTower7FJessieJamesText:
+	text_end
+
+PokemonTower7FJessieJamesHaltText:
+	text_far _PokemonTowerJessieJamesText1
+	text_asm
+	jj_surprise_text_end PLAYER_DIR_UP
+	jp TextScriptEnd
+
+PokemonTower7FJessieJamesChallengeText:
+	text_far _PokemonTowerJessieJamesText2
+	text_end
+
+PokemonTower7FJessieJamesEndBattleText:
+	text_far _PokemonTowerJessieJamesText3
+	text_end
+
+PokemonTower7FJessieJamesBlastOffText:
+	text_far _PokemonTowerJessieJamesText4
+	text_asm
+	ld c, 64
+	call DelayFrames
+	jp TextScriptEnd

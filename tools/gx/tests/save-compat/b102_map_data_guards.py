@@ -1,4 +1,4 @@
-"""9.0.1 hotfix (C1 review): static guards on the map data a save depends on, against the last release (the gx-9.0 tag).
+"""B10.2 follow-up (C1 review): static guards on the map data a save depends on, against the last release (the gx-9.0 tag).
 
 A save keeps the map id, the script step of the map, the toggleable objects and, until the first load by a newer
 build, ROM addresses (engine/overworld/saved_map.asm, docs/save-v5.md "ROM-derived fields refreshed on load").

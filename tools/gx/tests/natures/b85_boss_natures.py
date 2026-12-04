@@ -1,6 +1,6 @@
 """B8.5: the hand-picked natures of the bosses (data/trainers/boss_natures.asm, docs/natures.md "Boss natures").
 
-  table     every party of the 8 gym leaders, the Elite Four, the rival (3 classes) and Giovanni in
+  table     every party of the 8 gym leaders, the Elite Four, the rival (3 classes), Giovanni and Jessie and James (B10.3) in
             data/trainers/parties.asm has a record (class, trainer number); the species noted at the end of a
             record are the party's, in order; no record for anything else; the natures are real ones.
   rom       ReadTrainer of each record: the nature of every Pokémon in the enemy struct is the table's, with the
@@ -64,7 +64,8 @@ def party_species(data_label):
 
 BOSSES = [("Rival1", "RIVAL1"), ("Rival2", "RIVAL2"), ("Rival3", "RIVAL3"), ("Brock", "BROCK"), ("Misty", "MISTY"),
           ("LtSurge", "LT_SURGE"), ("Erika", "ERIKA"), ("Koga", "KOGA"), ("Sabrina", "SABRINA"), ("Blaine", "BLAINE"),
-          ("Giovanni", "GIOVANNI"), ("Lorelei", "LORELEI"), ("Bruno", "BRUNO"), ("Agatha", "AGATHA"), ("Lance", "LANCE")]
+          ("Giovanni", "GIOVANNI"), ("Lorelei", "LORELEI"), ("Bruno", "BRUNO"), ("Agatha", "AGATHA"), ("Lance", "LANCE"),
+          ("JessieJames", "JESSIE_JAMES")]  # B10.3: 4 parties, trainer numbers 1-4
 by_key = {(r[0], r[1]): r for r in RECORDS}
 missing, wrong = [], []
 total = 0
@@ -76,7 +77,7 @@ for label, cls in BOSSES:
             missing.append((cls, no))
         elif rec[3] != species or len(rec[2]) != len(species):
             wrong.append((cls, no, rec[3], species))
-check("table: every party of the 15 boss classes has a record", not missing, missing)
+check("table: every party of the 16 boss classes (Jessie and James too) has a record", not missing, missing)
 check("table: the species noted in each record are the party's, one nature each", not wrong, wrong[:3])
 check("table: no record for another class or a missing party", len(RECORDS) == total, (len(RECORDS), total))
 
@@ -120,7 +121,10 @@ b2 = by_key[("BROCK", 2)]
 check("lookup: BROCK 2, slot 4 -> the record's byte, carry set",
       probe("BROCK", 2, 4) == (C(b2[2][4]), True), probe("BROCK", 2, 4))
 check("lookup: BROCK 2, slot 0 (the first record byte)", probe("BROCK", 2, 0) == (C(b2[2][0]), True))
-check("lookup: the last record of the table (LANCE 2, slot 5)", probe("LANCE", 2, 5) == (C(by_key[("LANCE", 2)][2][5]), True))
+check("lookup: LANCE 2, slot 5 (the last of a gym-style table)", probe("LANCE", 2, 5) == (C(by_key[("LANCE", 2)][2][5]), True))
+last = RECORDS[-1]  # the last record of the table: the end marker must not hide it
+check(f"lookup: the last record of the table ({last[0]} {last[1]}, its last slot)",
+      probe(last[0], last[1], len(last[2]) - 1) == (C(last[2][-1]), True), (last[0], last[1], probe(last[0], last[1], len(last[2]) - 1)))
 check("lookup: BROCK 3 (the class has records, this number none) -> carry clear", probe("BROCK", 3, 0)[1] is False)
 check("lookup: a class without a record (YOUNGSTER 1) -> carry clear", probe("YOUNGSTER", 1, 0)[1] is False)
 check("lookup: trainer number 0xF0 (the generated trainers) -> carry clear", probe("RIVAL3", 0xF0, 0)[1] is False)

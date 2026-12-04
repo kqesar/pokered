@@ -149,6 +149,7 @@ class Run:
             end = next((b for b, _ in names[i + 1:] if b > a), a + 1)   # unions share an address
             if n in VOLATILE or n.startswith(VOLATILE_PREFIX):
                 self.skip.update(range(a, end))
+        self.names_ptr = self.gx.addr("MoveNames")
         self.anim = self.gx.addr("wAnimationID")        # (wMenuItemOffset is the same byte, wram.asm)
         # gx.const() reads this tree's constants, the 8.0 build's SHOWPIC_ANIM is $C1 (NUM_ATTACKS was $C0)
         self.showpic = self.gx.const("SHOWPIC_ANIM") if self.rom_dir is None else 0xC1
@@ -158,6 +159,21 @@ class Run:
     def name_of(self, addr):
         best = "?"
         for a, n in self.names:
+            if a > addr:
+                break
+            best = f"{n}+{addr - a}" if a != addr else n
+        return best
+
+    def share_names(self, other):
+        """The labels both builds have: key() names a byte from the nearest of them, so that a byte is the same byte in
+        both builds when the layout moved (10.1b gathered the unnamed bytes of the WRAM section into wGXScriptState,
+        which moves labels by up to 34 bytes) and a label only one build has (a 9.0 byte) cannot rename its neighbours."""
+        common = set(self.gx.sym) & set(other.gx.sym)
+        self.common = [(a, n) for a, n in self.names if n in common]
+
+    def key(self, addr):
+        best = "?"
+        for a, n in self.common:
             if a > addr:
                 break
             best = f"{n}+{addr - a}" if a != addr else n
@@ -192,6 +208,11 @@ class Run:
         # is compared by its distance from SHOWPIC_ANIM (below it, a move id, the same in both builds)
         if d[self.anim] >= self.showpic:
             d[self.anim] = d[self.anim] - self.showpic + 0xC1
+        # $FF95-$FF96 (hSwapTemp) keep GetName's pointer into the move-name table whenever a name was looked up: it is MoveNames
+        # itself, $70DE here and $70DB in the 8.0 build (10.3 put 3 sprite palette entries ahead of it in bank $2C). No math: the
+        # same name table is compared by what it is (a marker), any other value of these two bytes is still compared as it is.
+        if d[0xFF95] << 8 | d[0xFF96] == self.names_ptr:  # (big-endian: the high byte is first)
+            d[0xFF95] = d[0xFF96] = 0xEE
         return d
 
     def box(self):
@@ -310,7 +331,7 @@ def run_effect(run, sc, kind, rules_modern):
     gx.tick(2)
     run.frames = frames
     before, after = snaps
-    delta = {k: (after[k] - before[k]) & 0xFF for k in before if after[k] != before[k]}
+    delta = {run.key(k): (after[k] - before[k]) & 0xFF for k in before if after[k] != before[k]}
     return {"texts": texts, "final": run.box(), "draws": list(run.draws), "ram": delta}
 
 
@@ -359,6 +380,8 @@ def scenarios():
 
 new = Run("b92_moved_effects")
 old = Run("b92_ref80", rom_dir=REF)
+new.share_names(old)
+old.share_names(new)
 new.gx.watch("BideEffect_", "SwitchAndTeleportEffect_", "MimicEffect_", "DisableEffect_", "GXHookDispatch")
 
 n_cases = 0
@@ -382,7 +405,7 @@ for kind in ("wild", "trainer"):
             if a is None or b is None:
                 fails.append((label, "timeout", a is None, b is None))
                 continue
-            diff = [(new.name_of(k), a["ram"].get(k), b["ram"].get(k)) for k in sorted(a["ram"].keys() | b["ram"].keys())
+            diff = [(k, a["ram"].get(k), b["ram"].get(k)) for k in sorted(a["ram"].keys() | b["ram"].keys())
                     if a["ram"].get(k) != b["ram"].get(k)]
             same = not diff and a["texts"] == b["texts"] and a["final"] == b["final"] and a["draws"] == b["draws"]
             if not same:

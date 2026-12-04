@@ -1,3 +1,29 @@
+; Jessie, James and Meowth (B10.3): the official French text of Pokémon Jaune (Narishma-gb/pokeyellow-fr)
+_PokemonTowerJessieJamesText1::
+	text "Pas bouger!@"
+	text_end
+
+_PokemonTowerJessieJamesText2::
+	text "Le vieux s'est"
+	line "plaint alors on"
+	cont "l'a enfermé!"
+
+	para "Alors toi, fais"
+	line "cou-couche panier"
+	cont "ou bobo la tête!"
+	done
+
+_PokemonTowerJessieJamesText3::
+	text "..."
+	line "Tu vas voir!"
+	prompt
+
+_PokemonTowerJessieJamesText4::
+	text "TEAM ROCKET..."
+	line "A la vitesse d'un"
+	cont "gros vélo...@"
+	text_end
+
 _PokemonTower7FMrFujiRescueText::
 	text "MR.FUJI: Hé? Tu"
 	line "es venu me"

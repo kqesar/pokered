@@ -52,8 +52,19 @@ MtMoonB2F_ScriptPointers:
 	dw_const MtMoonB2FDefeatedSuperNerdScript,         SCRIPT_MTMOONB2F_DEFEATED_SUPER_NERD
 	dw_const MtMoonB2FMoveSuperNerdScript,             SCRIPT_MTMOONB2F_MOVE_SUPER_NERD
 	dw_const MtMoonB2FSuperNerdTakesOtherFossilScript, SCRIPT_MTMOONB2F_SUPER_NERD_TAKES_OTHER_FOSSIL
+	dw_const MtMoonB2FJessieJamesMoveJessieScript,     SCRIPT_MTMOONB2F_JESSIE_JAMES_MOVE_JESSIE
+	dw_const MtMoonB2FJessieJamesMoveJamesScript,      SCRIPT_MTMOONB2F_JESSIE_JAMES_MOVE_JAMES
+	dw_const MtMoonB2FJessieJamesChallengeScript,      SCRIPT_MTMOONB2F_JESSIE_JAMES_CHALLENGE
+	dw_const MtMoonB2FJessieJamesAfterBattleScript,    SCRIPT_MTMOONB2F_JESSIE_JAMES_AFTER_BATTLE
+	dw_const MtMoonB2FJessieJamesBlastOffScript,       SCRIPT_MTMOONB2F_JESSIE_JAMES_BLAST_OFF
+	dw_const MtMoonB2FJessieJamesEndScript,            SCRIPT_MTMOONB2F_JESSIE_JAMES_END
 
 MtMoonB2FDefaultScript:
+	CheckEvent EVENT_BEAT_MT_MOON_3_JESSIE_JAMES
+	jr nz, .no_jessie_james
+	call MtMoonB2FEncounterJessieJamesScript
+	ret c ; the scene has started: nothing else this frame
+.no_jessie_james
 	CheckEvent EVENT_BEAT_MT_MOON_EXIT_SUPER_NERD
 	jp nz, MtMoonB2FCheckGotAFossil
 	ld a, [wYCoord]
@@ -155,6 +166,148 @@ MtMoonB2FSuperNerdTakesOtherFossilScript:
 	ld [wCurMapScript], a
 	ret
 
+; Jessie, James and Meowth (B10.3, docs/jessie-james.md). As in pokeyellow: the player steps on (3, 5) on the way into the
+; north-west room; they run in from the east and surround the player's next cell (3, 4): Jessie (3, 3), James (4, 4),
+; and Meowth jumps in at (4, 3).
+MtMoonB2FEncounterJessieJamesScript:
+	ld a, [wXCoord]
+	cp 3
+	jr nz, .no
+	ld a, [wYCoord]
+	cp 5
+	jr nz, .no
+	jj_music
+	xor a
+	ldh [hJoyHeld], a
+	jj_lock_text
+	jj_snap_follower
+	jj_show TOGGLE_MT_MOON_B2F_JESSIE
+	call MtMoonB2FJessieJamesUpdateSprites
+	jj_show TOGGLE_MT_MOON_B2F_JAMES
+	call MtMoonB2FJessieJamesUpdateSprites
+	ld a, $1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, TEXT_MTMOONB2F_JESSIE_JAMES_HALT
+	ldh [hTextID], a
+	call DisplayTextID
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, $1
+	ld [wSimulatedJoypadStatesIndex], a
+	ld a, PAD_UP
+	ld [wSimulatedJoypadStatesEnd], a
+	call StartSimulatingJoypadStates
+	jj_lock_all
+	ld a, SCRIPT_MTMOONB2F_JESSIE_JAMES_MOVE_JESSIE
+	ld [wMtMoonB2FCurScript], a
+	ld [wCurMapScript], a
+	scf
+	ret
+.no
+	and a
+	ret
+
+MtMoonB2FJessieJamesUpdateSprites:
+	call UpdateSprites
+	jp Delay3
+
+MtMoonB2FJessieMovementData:
+	db NPC_MOVEMENT_LEFT
+MtMoonB2FJamesMovementData:
+	db NPC_MOVEMENT_LEFT
+	db NPC_MOVEMENT_LEFT
+	db NPC_MOVEMENT_LEFT
+	db NPC_MOVEMENT_LEFT
+	db NPC_MOVEMENT_LEFT
+	db -1 ; end
+
+MtMoonB2FJessieJamesMoveJessieScript:
+	jj_lock_all
+	ld a, [wSimulatedJoypadStatesIndex]
+	and a
+	ret nz
+	call Delay3
+	jj_move MTMOONB2F_JESSIE, MtMoonB2FJessieMovementData
+	ld a, SCRIPT_MTMOONB2F_JESSIE_JAMES_MOVE_JAMES
+	jp MtMoonB2FJessieJamesSetScript
+
+MtMoonB2FJessieJamesMoveJamesScript:
+	jj_lock_all
+	jj_wait_move
+	jj_face MTMOONB2F_JESSIE, SPRITE_FACING_DOWN
+	jj_move MTMOONB2F_JAMES, MtMoonB2FJamesMovementData
+	ld a, SCRIPT_MTMOONB2F_JESSIE_JAMES_CHALLENGE
+	jp MtMoonB2FJessieJamesSetScript
+
+MtMoonB2FJessieJamesChallengeScript:
+	jj_lock_all
+	jj_wait_move
+	jj_face MTMOONB2F_JAMES, SPRITE_FACING_LEFT
+	jj_show TOGGLE_MT_MOON_B2F_MEOWTH
+	ld a, MEOWTH
+	call PlayCry
+	call MtMoonB2FJessieJamesUpdateSprites
+	jj_lock_text
+	ld a, TEXT_MTMOONB2F_JESSIE_JAMES_CHALLENGE
+	ldh [hTextID], a
+	call DisplayTextID
+	jj_start_battle 1, MtMoonB2FJessieJamesEndBattleText
+	ld a, SCRIPT_MTMOONB2F_JESSIE_JAMES_AFTER_BATTLE
+	jp MtMoonB2FJessieJamesSetScript
+
+MtMoonB2FJessieJamesAfterBattleScript:
+	jj_lock_all
+	ld a, [wIsInBattle]
+	cp LOST_BATTLE
+	jr z, MtMoonB2FJessieJamesLostScript
+	jj_face MTMOONB2F_JESSIE, SPRITE_FACING_DOWN
+	jj_face MTMOONB2F_JAMES, SPRITE_FACING_DOWN
+	jj_face MTMOONB2F_MEOWTH, SPRITE_FACING_DOWN
+	jj_lock_text
+	ld a, $1
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	ld a, TEXT_MTMOONB2F_JESSIE_JAMES_BLAST_OFF
+	ldh [hTextID], a
+	call DisplayTextID
+	xor a
+	ld [wDoNotWaitForButtonPressAfterDisplayingText], a
+	jj_music
+	jj_lock_all
+	ld a, SCRIPT_MTMOONB2F_JESSIE_JAMES_BLAST_OFF
+	jp MtMoonB2FJessieJamesSetScript
+
+MtMoonB2FJessieJamesBlastOffScript:
+	jj_lock_all
+	call GBFadeOutToBlack
+	call MtMoonB2FHideJessieJames
+	call MtMoonB2FJessieJamesUpdateSprites
+	call GBFadeInFromBlack
+	ld a, SCRIPT_MTMOONB2F_JESSIE_JAMES_END
+	jp MtMoonB2FJessieJamesSetScript
+
+MtMoonB2FJessieJamesEndScript:
+	call PlayDefaultMusic
+	xor a
+	ldh [hJoyHeld], a
+	ld [wJoyIgnore], a
+	SetEvent EVENT_BEAT_MT_MOON_3_JESSIE_JAMES
+	ld a, SCRIPT_MTMOONB2F_DEFAULT
+MtMoonB2FJessieJamesSetScript:
+	ld [wMtMoonB2FCurScript], a
+	ld [wCurMapScript], a
+	ret
+
+; Whiteout: they are gone and nothing is set, so the scene plays again the next time the player steps on (3, 5).
+MtMoonB2FJessieJamesLostScript:
+	call MtMoonB2FHideJessieJames
+	jp MtMoonB2FResetScripts
+
+MtMoonB2FHideJessieJames:
+	jj_hide TOGGLE_MT_MOON_B2F_JESSIE
+	jj_hide TOGGLE_MT_MOON_B2F_JAMES
+	jj_hide TOGGLE_MT_MOON_B2F_MEOWTH
+	ret
+
 MtMoonB2F_TextPointers:
 	def_text_pointers
 	dw_const MtMoonB2FSuperNerdText,               TEXT_MTMOONB2F_SUPER_NERD
@@ -166,7 +319,13 @@ MtMoonB2F_TextPointers:
 	dw_const MtMoonB2FHelixFossilText,             TEXT_MTMOONB2F_HELIX_FOSSIL
 	dw_const PickUpItemText,                       TEXT_MTMOONB2F_HP_UP
 	dw_const PickUpItemText,                       TEXT_MTMOONB2F_TM_MEGA_PUNCH
+	dw_const MtMoonB2FJessieJamesText,             TEXT_MTMOONB2F_JESSIE
+	dw_const MtMoonB2FJessieJamesText,             TEXT_MTMOONB2F_JAMES
+	dw_const MtMoonB2FJessieJamesText,             TEXT_MTMOONB2F_MEOWTH
 	dw_const MtMoonB2FSuperNerdThenThisIsMineText, TEXT_MTMOONB2F_SUPER_NERD_THEN_THIS_IS_MINE
+	dw_const MtMoonB2FJessieJamesHaltText,         TEXT_MTMOONB2F_JESSIE_JAMES_HALT
+	dw_const MtMoonB2FJessieJamesChallengeText,    TEXT_MTMOONB2F_JESSIE_JAMES_CHALLENGE
+	dw_const MtMoonB2FJessieJamesBlastOffText,     TEXT_MTMOONB2F_JESSIE_JAMES_BLAST_OFF
 
 MtMoon3TrainerHeaders:
 	def_trainers 2
@@ -179,6 +338,31 @@ MtMoon3TrainerHeader2:
 MtMoon3TrainerHeader3:
 	trainer EVENT_BEAT_MT_MOON_3_TRAINER_3, 4, MtMoonB2FRocket4BattleText, MtMoonB2FRocket4EndBattleText, MtMoonB2FRocket4AfterBattleText
 	db -1 ; end
+
+; The three have nothing to say when they are on screen (the scene runs from the map script).
+MtMoonB2FJessieJamesText:
+	text_end
+
+MtMoonB2FJessieJamesHaltText:
+	text_far _MtMoonJessieJamesText1
+	text_asm
+	jj_surprise_text_end PLAYER_DIR_UP
+	jp TextScriptEnd
+
+MtMoonB2FJessieJamesChallengeText:
+	text_far _MtMoonJessieJamesText2
+	text_end
+
+MtMoonB2FJessieJamesEndBattleText:
+	text_far _MtMoonJessieJamesText3
+	text_end
+
+MtMoonB2FJessieJamesBlastOffText:
+	text_far _MtMoonJessieJamesText4
+	text_asm
+	ld c, 64
+	call DelayFrames
+	jp TextScriptEnd
 
 MtMoonB2FSuperNerdText:
 	text_asm

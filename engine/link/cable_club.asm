@@ -306,7 +306,13 @@ CableClub_DoBattleOrTradeAgain:
 	call Delay3
 	ld hl, wOptions
 	res BIT_BATTLE_ANIMATION, [hl]
+	ld a, [wLinkGXPartner]
+	cp LINK_PARTNER_MODERN
+	jr nc, .modernPartner ; GX (I2): a partner of data level 1 reads Gen 1 types and uses the modern ones, as we do
+	callfar LinkBattleGen1Types ; GX (B10.6c): our types are the Gen 1 ones the partner read (docs/types.md)
+.modernPartner
 	predef InitOpponent
+	callfar RefreshPartyTypes ; GX (B10.6c): and the species' ones again
 	predef HealParty
 	jp ReturnToCableClubRoom
 .trading

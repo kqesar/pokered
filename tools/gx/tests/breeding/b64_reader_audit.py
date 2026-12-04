@@ -40,6 +40,7 @@ REVIEWED = {
     "engine/menus/party_menu.asm": (1, "draws the egg entry: name and icon only"),
     "engine/menus/start_sub_menus.asm": (1, "ORDRE swaps the list entries with the structs: an egg moves like any mon"),
     "engine/link/cable_club.asm": (3, "unreachable with an egg: the Cable Club NPC refuses the party (PartyHasEgg)"),
+    "engine/link/link_gx.asm": (2, "LinkSpeciesUnknownGen1 (a Gen 1 partner): the egg has no Pokédex number 1-151, so it is refused; unreachable anyway, the Cable Club NPC refuses a party with an egg"),
     "engine/gfx/palettes.asm": (1, "StoreFollowerPaletteID -> DeterminePaletteID(EGG) = PAL_EGG"),
     "engine/gfx/shiny.asm": (1, "IsLeadShiny: EGG is never shiny (the DVs of the struct, no shiny palette for EGG)"),
     "engine/gfx/mon_icons.asm": (1, "LoadMonIconIntoSlot -> GetMonIconPointer(EGG) = EggIcon"),

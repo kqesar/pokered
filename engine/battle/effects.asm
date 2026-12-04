@@ -111,6 +111,9 @@ PoisonEffect:
 	ld a, [hld]
 	cp POISON ; can't poison a poison-type target
 	jr z, .noEffect
+	ld a, 1 << PSN
+	call ModernStatusTypeImmune ; GX (M1): MODERN rules: nor a Steel one (keeps bc, de, hl)
+	jr c, .noEffect
 	ld a, [de]
 	cp POISON_SIDE_EFFECT1
 	ld b, 20 percent + 1 ; chance of poisoning
@@ -247,6 +250,9 @@ FreezeBurnParalyzeEffect:
 	jr z, .freeze1
 ; paralyze1
 	ld a, 1 << PAR
+	call ModernStatusTypeImmune ; GX (M1): MODERN rules: an Electric target cannot be paralysed
+	ret c
+	ld a, 1 << PAR
 	ld [wEnemyMonStatus], a
 	call QuarterSpeedDueToParalysis ; quarter speed of affected mon
 	ld a, ENEMY_HUD_SHAKE_ANIM
@@ -301,6 +307,9 @@ FreezeBurnParalyzeEffect:
 	cp FREEZE_SIDE_EFFECT1
 	jr z, .freeze2
 ; paralyze2
+	ld a, 1 << PAR
+	call ModernStatusTypeImmune ; GX (M1)
+	ret c
 	ld a, 1 << PAR
 	ld [wBattleMonStatus], a
 	call QuarterSpeedDueToParalysis

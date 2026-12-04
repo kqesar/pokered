@@ -4,7 +4,7 @@ Route22Gate_Script:
 	ld a, [wRoute22GateCurScript]
 	call CallFunctionInTable
 	ld a, [wYCoord]
-	cp 4
+	cp 9 ; the north half of the gate (y < 9) belongs to Route 23
 	ld a, ROUTE_23
 	jr c, .set_last_map
 	ld a, ROUTE_22
@@ -29,8 +29,9 @@ Route22GateDefaultScript:
 	jp DisplayTextID
 
 Route22GateScriptCoords:
-	dbmapcoord  4,  2
-	dbmapcoord  5,  2
+	dbmapcoord  8,  2
+	dbmapcoord  9,  2
+	dbmapcoord 10,  2
 	db -1 ; end
 
 Route22GateMovePlayerDownScript:
@@ -57,6 +58,8 @@ Route22GateNoopScript:
 Route22Gate_TextPointers:
 	def_text_pointers
 	dw_const Route22GateGuardText, TEXT_ROUTE22GATE_GUARD
+	dw_const Route22GateGuardEastText, TEXT_ROUTE22GATE_GUARD_EAST
+	dw_const Route22GateGuardWestText, TEXT_ROUTE22GATE_GUARD_WEST
 
 Route22GateGuardText:
 	text_asm
@@ -92,4 +95,15 @@ Route22GateGuardICantLetYouPassText:
 Route22GateGuardGoRightAheadText:
 	text_far _Route22GateGuardGoRightAheadText
 	sound_get_item_1
+	text_end
+
+; The side guards only talk: each stands in the mouth of a two-cell-high aisle with a
+; pillar block below him, so the two of them are the whole barrier (no push-back script,
+; nothing to walk around).
+Route22GateGuardEastText:
+	text_far _Route22GateGuardEastText
+	text_end
+
+Route22GateGuardWestText:
+	text_far _Route22GateGuardWestText
 	text_end

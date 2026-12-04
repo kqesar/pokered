@@ -10,6 +10,9 @@ ParalyzeEffect_:
 	ld a, [hl]
 	and a ; does the target already have a status ailment?
 	jr nz, .didntAffect
+	ld a, 1 << PAR
+	gxhook HOOK_STATUS_TYPE_IMMUNE ; GX (M1): carry = MODERN rules and an Electric target
+	jr c, .doesntAffect
 ; check if the target is immune due to types
 	ld a, [de]
 	cp ELECTRIC

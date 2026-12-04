@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 BOSSES = [("Rival1", "RIVAL1"), ("Rival2", "RIVAL2"), ("Rival3", "RIVAL3"), ("Brock", "BROCK"), ("Misty", "MISTY"),
           ("LtSurge", "LT_SURGE"), ("Erika", "ERIKA"), ("Koga", "KOGA"), ("Sabrina", "SABRINA"), ("Blaine", "BLAINE"),
-          ("Giovanni", "GIOVANNI"), ("Lorelei", "LORELEI"), ("Bruno", "BRUNO"), ("Agatha", "AGATHA"), ("Lance", "LANCE")]
+          ("Giovanni", "GIOVANNI"), ("Lorelei", "LORELEI"), ("Bruno", "BRUNO"), ("Agatha", "AGATHA"), ("Lance", "LANCE"),
+          ("JessieJames", "JESSIE_JAMES")]
 GYM_LEADERS = {"BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "SABRINA", "BLAINE"}
 FIRST_RUN = {"BROCK": "BERRY", "MISTY": "BERRY", "LT_SURGE": "QUICK_CLAW", "ERIKA": "LEFTOVERS", "KOGA": "BRIGHTPOWDER",
              "SABRINA": "SCOPE_LENS", "BLAINE": "GOLD_BERRY"}
@@ -28,6 +29,11 @@ RIVAL_STRONGEST = {7: "FOCUS_BAND", 8: "FOCUS_BAND", 9: "FOCUS_BAND", 10: "SCOPE
 BY_SPECIES = {"PIKACHU": "LIGHT_BALL", "CHANSEY": "LUCKY_PUNCH", "FARFETCHD": "STICK", "CUBONE": "THICK_CLUB",
               "MAROWAK": "THICK_CLUB", "DITTO": "METAL_POWDER", "STEELIX": "METAL_COAT", "SCIZOR": "METAL_COAT",
               "AGGRON": "METAL_COAT", "MAGNEZONE": "METAL_COAT", "SNORLAX": "LEFTOVERS", "BLISSEY": "LEFTOVERS"}
+# Jessie and James (B10.3): by hand, whole party, light items early. MIAOUSS always holds PIECE RUNE (Pay Day).
+JESSIE_JAMES = {1: ["BERRY", "AMULET_COIN", "BRIGHTPOWDER"],
+                2: ["BRIGHTPOWDER", "AMULET_COIN", "QUICK_CLAW"],
+                3: ["AMULET_COIN", "SCOPE_LENS", "LEFTOVERS"],
+                4: ["LEFTOVERS", "EXPERT_BELT", "AMULET_COIN"]}
 ROTATION = ["LEFTOVERS", "FOCUS_BAND", "SCOPE_LENS", "QUICK_CLAW", "EXPERT_BELT", "SHELL_BELL", "LIFE_ORB",
             "GOLD_BERRY", "MIRACLEBERRY", "BRIGHTPOWDER"]
 
@@ -80,7 +86,7 @@ def main():
            "; trainer number (1-based, as wTrainerNo), one item per party slot (0 = none, the slots past the party too) and,\n"
            "; at the end of the line, the party's species. Before the League only the strongest Pokémon of a gym leader\n"
            "; holds one (the rival: from the Silph Co. fight); Giovanni, the Elite Four, the Champion and every rematch\n"
-           "; give one to the whole team. FindBossItem (new_mon_item.asm) reads it; GetNewMonItem asks for it.\n\n"
+           "; give one to the whole team; Jessie and James (B10.3) too, by hand. FindBossItem (new_mon_item.asm) reads it; GetNewMonItem asks for it.\n\n"
            "DEF BOSS_ITEM_SLOTS EQU 6\nDEF BOSS_ITEM_RECORD_SIZE EQU 2 + BOSS_ITEM_SLOTS\n\n"
            "MACRO boss_items\n"
            "\tASSERT _NARG >= 3 && _NARG <= 2 + BOSS_ITEM_SLOTS, \"1-6 items per party\"\n"
@@ -106,7 +112,10 @@ def main():
                 whole, none = no != 1, False
             else:
                 whole, none = True, False
-            slots = [0] * 6 if none else pick(cls, no, party, whole)
+            if cls == "JESSIE_JAMES":
+                slots = JESSIE_JAMES[no] + [0] * (6 - len(JESSIE_JAMES[no]))
+            else:
+                slots = [0] * 6 if none else pick(cls, no, party, whole)
             n = len(party)
             held += sum(1 for s in slots if s)
             out.append(f"\tboss_items {cls}, {no}, {', '.join(str(s) for s in slots[:n])} ; "

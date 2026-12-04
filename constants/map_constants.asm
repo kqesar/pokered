@@ -310,7 +310,7 @@ DEF FIRST_INDOOR_MAP EQU const_value
 	map_const SEAFOAM_ISLANDS_1F,            15,  9 ; $C0
 	end_indoor_group SEAFOAM_ISLANDS_2
 
-	map_const ROUTE_22_GATE,                  5,  4 ; $C1
+	map_const ROUTE_22_GATE,                 10,  9 ; $C1
 	end_indoor_group ROUTE_22
 
 	map_const VICTORY_ROAD_2F,               15,  9 ; $C2

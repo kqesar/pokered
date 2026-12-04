@@ -73,7 +73,7 @@ before = dict(H)
 trace = [(gx.tick(), sample(gx, P))[1] for _ in range(gx.rtc_frames(6) + 80)]
 for name, cond, detail in fade_checks(P, trace, DAY, NITE, "17:59 -> 18:00 at 60 fps"):
     check(name, cond, detail)
-check("the fade rebuilt the tables 8 times (7 steps + the final one), once", H["ApplyTintParams"] - before["ApplyTintParams"] == 8,
+check("the fade rebuilt the tables 9 times (the new period's state, 7 steps, the final state), once", H["ApplyTintParams"] - before["ApplyTintParams"] == 9,
       H["ApplyTintParams"] - before["ApplyTintParams"])
 check("the filter ran only for the 8 refreshes", 0 < H["TintColor"] - before["TintColor"] <= 8 * 64 + 64,
       H["TintColor"] - before["TintColor"])

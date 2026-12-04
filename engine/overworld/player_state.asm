@@ -193,6 +193,22 @@ IsPlayerStandingOnDoorTileOrWarpTile::
 	push bc
 	farcall IsPlayerStandingOnDoorTile
 	jr c, .done
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: region 1 has its own warp tiles (its staircases)
+	dec a
+	jr nz, .kantoWarpTiles
+	ld hl, Region1WarpTileIDPointers
+	ld a, [wCurMapTileset]
+	ld de, $3
+	call IsInArray
+	jr nc, .done ; (carry reset: no warp tile for this tileset)
+	inc hl
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jr .lookUpTile
+.kantoWarpTiles
+ENDC
 	ld a, [wCurMapTileset]
 	add a
 	ld c, a
@@ -202,6 +218,7 @@ IsPlayerStandingOnDoorTileOrWarpTile::
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
+.lookUpTile
 	ld de, $1
 	lda_coord 8, 9
 	call IsInArray

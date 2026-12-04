@@ -183,7 +183,7 @@ corruption into a valid, wrong nature instead of a broken struct.
 ## Boss natures (B8.5)
 
 The hash gave the bosses random natures: a Brock whose Onix is Naughty, a Champion whose Alakazam is Adamant. The 15 boss
-classes now have a hand-picked table, `BossNatures` (`data/trainers/boss_natures.asm`; since B9.1 in the `Boss Data` section
+classes (and, since B10.3, Jessie and James: [jessie-james.md](jessie-james.md)) now have a hand-picked table, `BossNatures` (`data/trainers/boss_natures.asm`; since B9.1 in the `Boss Data` section
 with `FindBossNature`, reached through the `rst $30` hook `HOOK_FIND_BOSS_NATURE`, [hooks.md](hooks.md)).
 `WriteNewMonNature` calls `FindBossNature` first and falls back to `TrainerNatureHash` when it finds no record, so every
 other trainer, the generated trainers (`RANDOM_TRAINER_NO`) and the mirror match are unchanged.
@@ -192,7 +192,7 @@ One record per party, 8 bytes: class, trainer number (1-based, `wTrainerNo`, the
 6 natures, one per party slot (unused slots `HARDY`). The key is the party, not the Pokémon, so the rematch (number + 1,
 or +3 for the Champion) has its own record; a party edit in `parties.asm` needs its line edited too, and
 `natures/b85_boss_natures.py` fails when a party has no record or the species noted at the end of a line (a comment the
-test parses) are not the party's. 53 records, 424 bytes + terminator. The lookup is a linear scan (at most 53 x 8 bytes,
+test parses) are not the party's. 57 records (53 before B10.3), 456 bytes + terminator. The lookup is a linear scan (at most 57 x 8 bytes,
 once per Pokémon at party creation, not in the battle loop).
 
 Choices (a physical attacker gets Adamant or Jolly, a special one Modest or Timid, a wall Bold, Impish or Calm; Jolly or
@@ -611,7 +611,7 @@ The new tests live in `tools/gx/tests/natures/`, `save-compat/`, `status-screen/
 | `natures/b7f_link_clobber.py` | the review's repro as a regression: a link session (partner byte `$15`, then 0) keeps the version and the step counter, the saved file reloads with the Day Care slot 2 and the happiness intact; the same session on the 6.9 build still writes the garbage, and 7.0 loads that file as version 3 |
 | `natures/b73_ev_gain.py` | `GainEVs` for the 193 species and 700 random states against the model; real battles (participants, EXP. SHARE, caps, 510, level 100, link); the EXP. ALL item, with the option off and on, and the capture path |
 | `natures/b73_vitamins.py` | the 6 vitamins from the real menus: +10, partial, caps, 510, messages, Sp. Def, GEN 1 `SPE`, the use table and the mart |
-| `natures/b85_boss_natures.py` (B8.5) | every party of the 15 boss classes has a record and its species match; `ReadTrainer` puts each table nature in the enemy struct (twice: rematch); `FindBossNature` found / not found; non-boss trainers keep the hash; a boss Pokémon's `wEnemyMonNature` |
+| `natures/b85_boss_natures.py` (B8.5) | every party of the 16 boss classes (Jessie and James since B10.3) has a record and its species match; `ReadTrainer` puts each table nature in the enemy struct (twice: rematch); `FindBossNature` found / not found; non-boss trainers keep the hash; a boss Pokémon's `wEnemyMonNature` |
 | `natures/b73_creation.py` | every nature source with `Random` forced: wild (256 draws), alpha, Shiny Charm, trainer hash (8 non-boss trainers, rematch), mirror, caught, gifts, box, egg, hatch |
 | `natures/b74_nature_unit.py` | `CalcStat` by direct calls for 25 natures x 6 stats x levels 1 / 50 / 100 x 8 species x DV / EV bounds x `b` = 0 / 1 against the Python model (`nature_tools.stat`), the guard (no marker, 25-31, free bits), the 20 effects against Bulbapedia, floors at level 1, the cap (raised 912 -> 999, lowered 1 000 -> 900, level 255), HP, registers kept, the Gen 1 Special |
 | `natures/b74_battle.py` | wild battle mons (25 natures, then real battles), `LoadEnemyMonSpDef`, trainers (Brock, Surge, Rival, Lance: stored stats, battle mon, Sp. Def) and the mirror match, `GetEnemyMonStat` for a critical hit, the link invariant, the party's stats and Sp. Def in real battles, a box mon on the status screen, a capture, the 20 Megas x 4 natures, GEN 1 rules |

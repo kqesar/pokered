@@ -63,6 +63,9 @@ DisplayTextID::
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a ; hl = address of the text
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_SCRIPT_TALK ; the script VM spike (10.5c): an object with a script runs it; not in the release ROM
+ENDC
 	ld a, [hl] ; a = first byte of text
 
 ; check first byte of text for special cases

@@ -34,3 +34,13 @@ Tilesets:
 	tileset Facility,    $12, -1, -1,  -1, TILEANIM_WATER
 	tileset Plateau,      -1, -1, -1, $45, TILEANIM_WATER
 	assert_table_length NUM_TILESETS
+
+IF DEF(_DEBUG)
+; Region 1's rows (10.5b, docs/regions.md), in the bank of LoadTilesetHeader: the copy of a row reads them after the
+; hook returned, with this bank mapped again. Found by tileset id through Region1TilesetIDs, in the order of this table.
+Region1TilesetRows::
+	tileset JohtoNewBark,   -1, -1, -1, -1, TILEANIM_WATER_FLOWER
+	tileset RoomPlayers2F,  -1, -1, -1, -1, TILEANIM_NONE
+	tileset HousePlayers1F, -1, -1, -1, -1, TILEANIM_NONE
+	tileset LabElm,         -1, -1, -1, -1, TILEANIM_NONE
+ENDC

@@ -4,7 +4,7 @@ The game uses the **current (Gen 6+) type chart** for its 18 types, generated fr
 PokeAPI `type_efficacy.csv` by `tools/gx/gen_types.py` into
 [data/types/type_matchups.asm](../data/types/type_matchups.asm) (120 non-neutral pairs).
 It is not tied to the "battle rules" option: Steel, Dark and Fairy only make sense
-with the modern chart.
+with the modern chart. Since 10.0 every species also has its modern types ([types.md](types.md)).
 
 ## Changes from the previous table (2026-10-14)
 

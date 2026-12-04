@@ -2,6 +2,11 @@ HandleLedges::
 	ld a, [wMovementFlags]
 	bit BIT_LEDGE_OR_FISHING, a
 	ret nz
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: LedgeTiles holds Kanto's tile ids; Johto's ledges are Lot 12.2
+	dec a
+	ret z
+ENDC
 	ld a, [wCurMapTileset]
 	and a ; OVERWORLD
 	ret nz

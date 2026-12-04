@@ -240,16 +240,21 @@ check("trainer classes read from parties.asm", len(classes) >= 40 and sum(counts
 
 
 def party_moves(g, cls, no):
-    g.w8("wCurOpponent", C("OPP_ID_OFFSET") + cls)
-    g.w8("wTrainerNo", no)
-    g.w8("wLoneAttackNo", 0)
-    g.w8("wLinkState", 0)
-    g.w8("wIsInBattle", 0)  # InitBattleCommon calls ReadTrainer before it sets TRAINER_BATTLE
-    g.call("ReadTrainer", max_frames=900)
+    def setup():  # set at the instant of the call and cleared at its return: with wCurOpponent set during the game's own
+        # frames, the overworld starts the battle by itself (whether it does depends on the frame count, so the party
+        # moves of a trainer changed with any shift of the debug ROM's cycles)
+        g.w8("wCurOpponent", C("OPP_ID_OFFSET") + cls)
+        g.w8("wTrainerNo", no)
+        g.w8("wLoneAttackNo", 0)
+        g.w8("wLinkState", 0)
+        g.w8("wIsInBattle", 0)  # InitBattleCommon calls ReadTrainer before it sets TRAINER_BATTLE
+
+    g.call("ReadTrainer", max_frames=900, on_start=setup, on_return=lambda: g.w8("wCurOpponent", 0))
     return [(g.r8("wEnemyPartySpecies", i), tuple(g.mem(ENEMY + i * STRUCT_LEN + MON_MOVES + k) for k in range(4)),
              g.mem(ENEMY + i * STRUCT_LEN + MON_LEVEL)) for i in range(g.r8("wEnemyPartyCount"))]
 
 
+AFTER_80 = {"JessieJamesData"}  # B10.3: Jessie and James, a trainer class added after 8.0
 ref = L.ref80_dir() if os.environ.get("GX_WORKDIR") else None
 if ref is None:  # CI checks out without tags
     print("SKIP the comparison with the real 8.0 build: the gx-8.0 tag cannot be had here (missing, build failed or SHA1 not 8.0's)")
@@ -259,7 +264,11 @@ else:
     diff, n_trainers, gained = [], 0, 0
     for cls, count in enumerate(counts, 1):
         for no in range(1, count + 1):
-            a, b = party_moves(gx, cls, no), party_moves(g80, cls, no)
+            a = party_moves(gx, cls, no)
+            if classes[cls - 1] in AFTER_80:  # a class the 8.0 build does not have: only the "no new move" count applies
+                gained += sum(1 for _, mv, _ in a for m in mv if C("RAIN_DANCE") <= m <= C("ATTRACT"))
+                continue
+            b = party_moves(g80, cls, no)
             n_trainers += 1
             if a != b:
                 diff.append((classes[cls - 1], no, [(x[0], x[1], y[1]) for x, y in zip(a, b) if x != y][:2]))
@@ -271,13 +280,14 @@ else:
 # post-game generated trainers: 20 draws, none knows a new move
 bad = 0
 for _ in range(20):
-    gx.w8("wCurOpponent", C("OPP_ID_OFFSET") + 1)
-    gx.w8("wTrainerNo", C("RANDOM_TRAINER_NO"))
-    gx.w8("wIsInBattle", 0)
-    gx.w8("wPartyCount", 6)
-    for i in range(6):
-        gx.w8("wPartyMon1Level", 100, i * STRUCT_LEN)
-    gx.call("ReadTrainer", max_frames=900)
+    def setup():  # at the instant of the call, cleared at its return: a wCurOpponent left set across frames starts a battle
+        gx.w8("wCurOpponent", C("OPP_ID_OFFSET") + 1)
+        gx.w8("wTrainerNo", C("RANDOM_TRAINER_NO"))
+        gx.w8("wIsInBattle", 0)
+        gx.w8("wPartyCount", 6)
+        for i in range(6):
+            gx.w8("wPartyMon1Level", 100, i * STRUCT_LEN)
+    gx.call("ReadTrainer", max_frames=900, on_start=setup, on_return=lambda: gx.w8("wCurOpponent", 0))
     bad += sum(1 for i in range(gx.r8("wEnemyPartyCount")) for j in range(4)
                if C("RAIN_DANCE") <= gx.mem(ENEMY + i * STRUCT_LEN + MON_MOVES + j) <= C("ATTRACT"))
 check("the post-game random trainers (20 teams of 6, level 100) know none of the five", bad == 0, bad)

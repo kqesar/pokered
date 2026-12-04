@@ -247,6 +247,7 @@ ChannelerPic::     INCBIN "gfx/trainers/channeler.pic"
 AgathaPic::        INCBIN "gfx/trainers/agatha.pic"
 LancePic::         INCBIN "gfx/trainers/lance.pic"
 ENDC
+JessieJamesPic::  INCBIN "gfx/trainers/jessiejames.pic" ; pret/pokeyellow, in the Gen 1 style for both sets (B10.3)
 
 
 ; Inserted pokemon images go here

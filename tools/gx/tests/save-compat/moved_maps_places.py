@@ -2,9 +2,8 @@
 
 Why these places (docs/save-v5.md, "ROM-derived fields refreshed on load"): CONTINUE used to take the map header, the
 ROM addresses of the blocks, texts and script, and the tileset pointers from the save. A build that moved a map in ROM
-broke the saves made there: 9.0 had moved 70 maps since 8.0 (the Day Care, Saffron's Pokémon Center, Victory Road 1F...)
-and 9.0 froze on the 8.0 files saved in some of them. Here: the 9.0 files (header equal: nothing moved) and the 8.0 / 7.0
-files (the maps moved), which 9.0.1 must load.
+broke the saves made there. The 9.0 -> 10.2 build moved Route 22's gate (it grew to 10 x 9) and Bill's house behind it;
+the 8.0 -> 9.0 build had already moved 70 maps (the Day Care, Saffron's Pokémon Center, Victory Road 1F...).
 
 Each place: the release that made the file, the map to enter (through warp 1 of it, from the first map of the base
 save) and the cell to stand on when saving; `steps` are keys pressed before saving (a door, to be on the outside).
@@ -14,9 +13,14 @@ The file is tools/gx/tests/save-compat/fixtures/moved_<name>.sav (make_moved_map
 # name, ver (release), enter = (map, warp id of the first map's warp 1 -> it), walk = cells walked to / keys pressed,
 # cell = where the file is saved, at = the map it is saved in (default: `enter`), moved = the new build must move the player
 PLACES = [
-    # Bill's house
+    # the old gate (5 x 4 blocks): cells that are floor in it, walls or carpet in the new hall
+    dict(name="gate_4_5", ver="90", enter=("ROUTE_22_GATE", 1), walk=[(4, 5)], cell=(4, 5), moved=True),
+    dict(name="gate_5_1", ver="90", enter=("ROUTE_22_GATE", 1), walk=[(5, 1)], cell=(5, 1), moved=True),
+    dict(name="gate_1_3", ver="90", enter=("ROUTE_22_GATE", 1), walk=[(1, 3)], cell=(1, 3), moved=True),
+    dict(name="gate_8_4", ver="90", enter=("ROUTE_22_GATE", 1), walk=[(8, 4)], cell=(8, 4), moved=True),
+    # Bill's house moved in bank 7 behind the gate
     dict(name="bill_4_4", ver="90", enter=("BILLS_HOUSE", 1), walk=[(4, 4)], cell=(4, 4)),
-    # the two routes, just outside the gate
+    # the two routes, just outside the gate (their warps hold the old gate's warp ids)
     dict(name="r22_8_6", ver="90", enter=("ROUTE_22_GATE", 1), walk=[(4, 6), "down"], at="ROUTE_22", cell=(8, 6)),
     dict(name="r23_7_138", ver="90", enter=("ROUTE_23", 1), walk=[(7, 138)], cell=(7, 138)),
     # controls: three more banks (6, 0x12, 0x15), one with the GATE tileset (the dungeon-tileset path of LoadTilesetHeader)
@@ -36,6 +40,8 @@ PLACES = [
 # the map, its sources, a text to read (the cell of an NPC or a sign that stays put, words of its text: the test
 # walks next to it) and a way out (stand, key, map or "last": wLastMap, as the save has it)
 MAPS = {
+    "ROUTE_22_GATE": dict(sym="Route22Gate", blk="Route22Gate", text=((3, 6), ["MONT ARGENT"]),
+                          out=((9, 16), "down", "ROUTE_22")),
     "BILLS_HOUSE": dict(sym="BillsHouse", blk="BillsHouse", text=((6, 5), ["Yhah"]),
                         out=((3, 6), "down", "last")),
     "ROUTE_22": dict(sym="Route22", blk="Route22", text=((7, 11), ["LIGUE"]),

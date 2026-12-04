@@ -1,14 +1,14 @@
-"""9.0.1 hotfix (C1 review): saves made by OLD releases, in maps the current build moved in ROM, CONTINUE with a fresh header.
+"""B10.2 follow-up (C1): saves made by OLD releases, in maps the current build moved in ROM, CONTINUE with a fresh header.
 
 CONTINUE used to take the map header copy, the ROM addresses (blocks, texts, script, tileset, connections) and the NPC
 tables from the save: a build that moved a map crashed there or drew garbage. LoadMapHeader now reloads all of it from
 the ROM (engine/overworld/saved_map.asm, docs/save-v5.md "ROM-derived fields refreshed on load").
 
-The 11 fixtures are real files (make_moved_maps_saves.py: the gx-9.0, gx-8.0 and gx-7.0 release ROMs, START > SAVE): six 9.0
-files (Bill's house, Route 22 and Route 23 outside the gate, three controls in other banks, one with the GATE tileset:
-their header is the ROM's, nothing moved), three 8.0 files in maps that 9.0 had already moved (the Day Care, Saffron's
-Pokémon Center, Victory Road 1F: 9.0 freezes on the last two) and two 7.0 files (Saffron's Pokémon Center, Pewter's Gym:
-its blocks alone moved).
+The 15 fixtures are real files (make_moved_maps_saves.py: the gx-9.0, gx-8.0 and gx-7.0 release ROMs, START > SAVE): four cells of
+the old 5 x 4 gate of Route 22 (the new hall is 10 x 9: the player must land on warp 1), Bill's house (moved behind it),
+Route 22 and Route 23 outside the gate, three controls in other banks (one with the GATE tileset), three 8.0 files in
+maps that 9.0 had already moved (the Day Care, Saffron's Pokémon Center, Victory Road 1F) and two 7.0 files (Saffron's
+Pokémon Center, Pewter's Gym: its blocks alone moved).
 
 For each: CONTINUE reaches the overworld loop; the map, its size, the ROM addresses of its blocks / texts / script and its
 bank are the current build's; the blocks in RAM are the .blk file; the cell is the saved one (or warp 1 when the size

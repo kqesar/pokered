@@ -59,6 +59,7 @@ EncodeLinkParty::
 	ld a, [hli]
 	add [hl]
 	inc hl
+	inc hl ; the data level: already in the sum of the template
 	add [hl] ; the sum of the block with empty slots
 	and $7f
 	ld [hl], a
@@ -90,8 +91,9 @@ LinkExtBlock:
 	db NUM_ATTACKS ; the last move this build knows
 	db NUM_ITEMS ; the last item this build knows (9.0)
 	db 0, 0 ; the ability slots of the Pokémon 1-3 and 4-6
+	db LINK_DATA_LEVEL ; the data level (10.0): modern types and base stats
 .end
-	db (LINK_EXT_PAYLOAD_LENGTH + NUM_ATTACKS + NUM_ITEMS) & $7f
+	db (LINK_EXT_PAYLOAD_LENGTH + NUM_ATTACKS + NUM_ITEMS + LINK_DATA_LEVEL) & $7f
 	ASSERT .end - LinkExtBlock == LINK_EXT_LENGTH - 1 && .end - .payload == LINK_EXT_PAYLOAD_LENGTH
 	ASSERT .payload + LINK_EXT_SLOTS - LinkExtBlock == LINK_EXT_HEADER + LINK_EXT_SLOTS
 	ASSERT LINK_OLD_LAST_MOVE == FRUSTRATION && LINK_OLD_LAST_MOVE < NUM_ATTACKS
@@ -160,6 +162,9 @@ ClampEV:
 ; EV k (k = 4 down to 0: each EV is read before a square lands on it; the Sp. Def EV and the nature byte,
 ; which the squares cover, are read first).
 EncodeLinkMon:
+	ld a, c
+	call IsPartyMonEgg ; B10.6c: an egg is not touched
+	call nz, LinkGen1MonTypes ; Gen 1 types on the wire (keeps hl, bc, de)
 	push bc
 	push hl
 	ld bc, MON_SPDEF_EV
@@ -246,6 +251,7 @@ DecodeLinkParties::
 	ld hl, wPartyMons
 	ld de, wLinkOwnSideChannel + LINK_SIDE_HEADER
 	call DecodeLinkParty
+	call RefreshPartyTypes ; B10.6c: our types back to the species' ones (the Gen 1 ones went on the wire); a battle sets them again
 	ld a, [wPartyCount]
 	call LinkMonCount
 	ld hl, wPartyMons
@@ -257,8 +263,8 @@ DecodeLinkParties::
 	ld a, d
 	or e
 	jr z, .noChannel ; a = 0: no valid side channel (Red / Blue / Yellow, an older GX build, a damaged transfer)
-	call FindLinkExtension ; 8.0: the partner's last move; 9.0: its last item, hl = its slot bytes (else 0)
-	ld a, 1
+	call FindLinkExtension ; 8.0: the partner's last move; 9.0: its last item, hl = its slot bytes (else 0); a = the shared data level
+	add LINK_PARTNER_GX ; no level (9.0.1 and older): 1; level 1 (10.0 and later): LINK_PARTNER_MODERN
 	jr .storeGXPartner
 .noChannel
 	ld h, a ; a = 0: no slot bytes
@@ -270,6 +276,9 @@ DecodeLinkParties::
 	call LinkMonCount
 	ld hl, wEnemyMons
 	call DecodeLinkParty
+	ld a, [wLinkGXPartner]
+	cp LINK_PARTNER_MODERN
+	call nc, RefreshEnemyTypes ; I2: a partner with the modern data: its party has its species' types, as ours
 	ld a, [wEnemyPartyCount]
 	call LinkMonCount
 	ld hl, wEnemyMons
@@ -474,7 +483,8 @@ FindLinkSideChannel:
 ; wLinkSharedLastMove = min(its first byte, NUM_ATTACKS), if that is at least LINK_OLD_LAST_MOVE; otherwise it
 ; stays LINK_OLD_LAST_MOVE (a 7.0 partner sends zeros there). With n >= 4 (9.0) the second byte gives
 ; wLinkSharedLastItem = min(it, NUM_ITEMS), and hl = the slot bytes (payload bytes 2-3, more bytes are for later builds).
-; Out: hl = the slot bytes, or 0 (a partner older than 9.0, wLinkSharedLastItem stays 0). Keeps de.
+; With n >= 5 (10.0) payload byte 4 is the partner's data level and a = min(ours, theirs) (LINK_DATA_LEVEL, else 0).
+; Out: hl = the slot bytes, or 0 (a partner older than 9.0, wLinkSharedLastItem stays 0), a = the shared data level. Keeps de.
 FindLinkExtension:
 	push de
 	ld a, b
@@ -533,18 +543,116 @@ FindLinkExtension:
 	ld a, NUM_ITEMS
 .storeItem
 	ld [wLinkSharedLastItem], a
+	ld a, b
+	cp LINK_EXT_MIN_V10
+	jr c, .noLevel ; 9.0.1: no data level
+	push hl
+	inc hl
+	inc hl
+	ld a, [hl] ; payload byte 4: the data level of the partner
+	pop hl
+	and a
+	jr z, .noLevel
+	ld a, LINK_DATA_LEVEL ; min(ours, theirs): the one level there is
+	pop de
+	ret
+.noLevel
+	xor a
 	pop de
 	ret
 .none
 	ld hl, 0
+	xor a
 	pop de
 	ret
+
+; B10.6c (docs/types.md): the types a Gen 1 game knows. The party goes on the wire with them, so Red / Blue / Yellow (which has no
+; FAIRY and no STEEL) and every older GX build see the Pokémon they always saw, and both Game Boys of a
+; link battle compute STAB and type effectiveness from the same bytes. Species not listed keep the types of their struct.
+LinkGen1Types:
+	db CLEFAIRY,   NORMAL,       NORMAL
+	db CLEFABLE,   NORMAL,       NORMAL
+	db JIGGLYPUFF, NORMAL,       NORMAL
+	db WIGGLYTUFF, NORMAL,       NORMAL
+	db MR_MIME,    PSYCHIC_TYPE, PSYCHIC_TYPE
+	db MAGNEMITE,  ELECTRIC,     ELECTRIC
+	db MAGNETON,   ELECTRIC,     ELECTRIC
+	db -1
+
+; hl = a party struct. If its species is in LinkGen1Types its two types become the Gen 1 ones. Keeps hl, bc and de.
+LinkGen1MonTypes:
+	push bc
+	push de
+	push hl
+	ld e, l
+	ld d, h
+	ld a, [de] ; MON_SPECIES
+	ld b, a
+	ld hl, LinkGen1Types
+.find
+	ld a, [hli]
+	cp -1
+	jr z, .done
+	cp b
+	jr z, .found
+	inc hl
+	inc hl
+	jr .find
+.found
+	ld a, e
+	add MON_TYPE1
+	ld e, a
+	jr nc, .noCarry
+	inc d
+.noCarry
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+.done
+	pop hl
+	pop de
+	pop bc
+	ret
+
+; The Colosseum, once both parties are exchanged and accepted: our own Pokémon take the Gen 1 types too, the ones the partner
+; read on the wire, so that STAB and the type chart give the same damage on both Game Boys. RefreshPartyTypes undoes it when the
+; battle is over. Clobbers a, bc, de, hl.
+LinkBattleGen1Types::
+	ld a, [wPartyCount]
+	call LinkMonCount
+	ld hl, wPartyMons
+	ld c, 0 ; the index of the Pokémon
+.mon
+	ld a, b
+	and a
+	ret z
+	ld a, c
+	call IsPartyMonEgg ; an egg is left as it is, as RefreshPartyTypes will
+	call nz, LinkGen1MonTypes
+	ld de, PARTYMON_STRUCT_LENGTH
+	add hl, de
+	dec b
+	inc c
+	jr .mon
 
 ; CheckLinkTradeMon: carry if the Pokémon [wTradingWhichPlayerMon] knows a move the partner's build does not
 ; (above wLinkSharedLastMove: Hidden Power for a 7.0 or Red / Blue / Yellow partner, the weather moves for an 8.0), or holds
 ; an item it does not know (above wLinkSharedLastItem: any item for a partner older than 9.0), after the refusal text,
 ; which names the move or the Pokémon. The Trade Center then goes back to the party menu without sending anything.
 CheckLinkTradeMon::
+	ld a, [wTradingWhichPlayerMon]
+	ld c, a
+	ld b, 0
+	ld hl, wPartySpecies
+	add hl, bc
+	ld a, [hl]
+	call LinkSpeciesUnknownGen1 ; a species a Gen 1 game does not have: refused, by name
+	jr nc, .speciesKnown
+	ld hl, LinkTradeRefusedText
+	jp PrintLinkRefusal
+.speciesKnown
 	ld a, [wTradingWhichPlayerMon]
 	ld hl, wPartyMon1Moves
 	ld bc, PARTYMON_STRUCT_LENGTH
@@ -605,6 +713,13 @@ LinkMovesUnknown:
 ; refusal text. The Colosseum then does not start the battle: the partner's game would read a move it does not
 ; have (a desync).
 CheckLinkBattleParty::
+	call LinkPartySpeciesUnknownGen1
+	jr nc, .speciesKnown
+	call ClearScreen
+	ld hl, LinkBattleRefusedText
+	call PrintLinkRefusal
+	jr .refused
+.speciesKnown
 	call LinkPartyMovesUnknown
 	ret nc
 	push af
@@ -612,6 +727,7 @@ CheckLinkBattleParty::
 	pop af
 	ld hl, LinkBattleRefusedText
 	call PrintLinkMoveRefusal
+.refused
 	; The exchange stopped the music. Back in the room, CableClub_Run fades the current music into the Pokémon
 	; Center's, which needs one playing (silent, the game froze there in the tests): the trade menu's, as after a trade.
 	ld c, 0 ; BANK(Music_GameCorner)
@@ -619,6 +735,47 @@ CheckLinkBattleParty::
 	call PlayMusic
 	scf
 	ret
+
+; a = a species. Carry if the partner is a Gen 1 game (wLinkGXPartner 0) and has no such species: not one of the 151 (a GX species, or an
+; egg: no Pokédex number 1-151), wNameBuffer = its name. Every other partner knows what we send (GX builds share their species). A cable
+; to a Red / Blue / Yellow with a species it does not have would give it a Pokémon of another kind, with types it has no name for.
+; Clobbers a, bc, de, hl.
+LinkSpeciesUnknownGen1:
+	ld b, a
+	ld a, [wLinkGXPartner]
+	and a
+	ret nz ; no carry
+	ld a, b
+	ld [wNamedObjectIndex], a
+	ld [wPokedexNum], a
+	predef IndexToPokedex
+	ld a, [wPokedexNum]
+	dec a
+	cp 151 ; the Pokémon of Red / Blue / Yellow
+	ccf
+	ret nc
+	call GetMonName ; of [wNamedObjectIndex]
+	scf
+	ret
+
+; CheckLinkBattleParty's species test: carry for the first Pokémon of the party that LinkSpeciesUnknownGen1 refuses.
+LinkPartySpeciesUnknownGen1:
+	ld a, [wPartyCount]
+	call LinkMonCount
+	ld hl, wPartySpecies
+.mon
+	ld a, b
+	and a
+	ret z ; no carry
+	ld a, [hli]
+	push hl
+	push bc
+	call LinkSpeciesUnknownGen1
+	pop bc
+	pop hl
+	ret c
+	dec b
+	jr .mon
 
 ; hl = a text of this bank, printed in a Cable Club box at the bottom of the screen, after the "denied" sound.
 ; Returns with carry after its last button press.

@@ -233,7 +233,7 @@ FollowerTrack:
 	ret z
 	call IsUnitStep
 	ret z
-FollowerSnapToPlayer:
+FollowerSnapToPlayer::
 	ld a, [wYCoord]
 	ld [wFollowerY], a
 	ld a, [wXCoord]

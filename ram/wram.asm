@@ -296,8 +296,6 @@ wPlayerMonNumber:: db
 ; the address of the menu cursor's current location within wTileMap
 wMenuCursorLocation:: dw
 
-	ds 2
-
 ; how many times should HandleMenuInput poll the joypad state before it returns?
 wMenuJoypadPollCount:: db
 
@@ -315,8 +313,6 @@ wListScrollOffset:: db
 wMenuWatchMovingOutOfBounds:: db
 
 wTradeCenterPointerTableIndex:: db
-
-	ds 1
 
 ; destination pointer for text output
 ; this variable is written to, but is never read from
@@ -371,8 +367,6 @@ wMenuWrappingEnabled:: db
 ; whether to check for 180-degree turn (0 = don't, 1 = do)
 wCheckFor180DegreeTurn:: db
 
-	ds 1
-
 wToggleableObjectIndex:: db
 
 wPredefID:: db
@@ -382,16 +376,12 @@ wPredefBC:: dw
 
 wTrainerHeaderFlagBit:: db
 
-	ds 1
-
 ; which NPC movement script pointer is being used
 ; 0 if an NPC movement script is not running
 wNPCMovementScriptPointerTableNum:: db
 
 ; ROM bank of current NPC movement script
 wNPCMovementScriptBank:: db
-
-	ds 2
 
 ; This union spans 180 bytes.
 UNION
@@ -657,8 +647,6 @@ wEngagedTrainerClass:: db
 wEngagedTrainerSet:: db
 ENDU
 
-	ds 1
-
 wNPCMovementDirections2Index::
 wUnusedLinkMenuByte::
 ; number of items in wFilteredBagItems list
@@ -674,8 +662,6 @@ wUnusedOverrideSimulatedJoypadStatesIndex:: db
 ; mask indicating which real button presses can override simulated ones
 ; XXX is it ever not 0?
 wOverrideSimulatedJoypadStatesMask:: db
-
-	ds 1
 
 ; This union spans 30 bytes.
 UNION
@@ -968,8 +954,6 @@ wRightGBMonSpecies:: db
 
 wMiscFlags:: db
 
-	ds 9
-
 ; This has overlapping related uses.
 ; When the player tries to use an item or use certain field moves, 0 is stored
 ; when the attempt fails and 1 is stored when the attempt succeeds.
@@ -1130,14 +1114,10 @@ wSpriteIndex:: db
 ; movement byte 2 of current sprite
 wCurSpriteMovement2:: db
 
-	ds 2
-
 ; sprite offset of sprite being controlled by NPC movement script
 wNPCMovementScriptSpriteOffset:: db
 
 wScriptedNPCWalkCounter:: db
-
-	ds 1
 
 ; always 0 since full CGB support was not implemented
 wOnCGB:: db
@@ -1164,7 +1144,7 @@ wPartyMenuHPBarColors:: ds PARTY_LENGTH
 
 wStatusScreenHPBarColor:: db
 
-	ds 7
+wPartyMenuHPBarColorsPad:: ds 2 ; read by the 9-row loop of color.asm: wPartyMenuHPBarColors (6), wStatusScreenHPBarColor, these 2
 
 wCopyingSGBTileData::
 wWhichPartyMenuHPBar::
@@ -1199,9 +1179,10 @@ NEXTU
 wItemList:: ds MAX_ITEM_LIST_LENGTH
 ENDU
 
-; GX (B8.6): 1 when the partner of the Cable Club exchange sent a valid GX side channel (a GX v4
-; build), 0 otherwise. Cleared by EncodeLinkParty, set by DecodeLinkParties; _AddEnemyMonToPlayerParty
-; keeps the received happiness byte only when it is 1. Not saved. Outside the union: the trade menus
+; GX (B8.6): non-zero when the partner of the Cable Club exchange sent a valid GX side channel (a GX v4
+; build), 0 otherwise: 1 = LINK_PARTNER_GX, 2 = LINK_PARTNER_MODERN (10.0 I2: its extension block carries a data level of 1, so
+; both Game Boys use the modern types and base Speed in a link battle, docs/link-protocol.md). Cleared by EncodeLinkParty,
+; set by DecodeLinkParties; _AddEnemyMonToPlayerParty keeps the received happiness byte for any non-zero value. Not saved. Outside the union: the trade menus
 ; run between the exchange and the trade and reuse the union that holds the side channel.
 wLinkGXPartner:: db
 ; GX (8.0): the last move ID both builds of the Cable Club exchange know: min(ours, the partner's), from its
@@ -1226,7 +1207,6 @@ wCaptureBall:: db        ; B9.7: the ball ItemUseBall threw; wCurItem does not s
 wBattleWeather:: db      ; B9.13 (docs/batch9-abilities-complete.md): the weather, its turns; cleared at battle start
 wBattleGXFlags3:: db     ; B9.13: bit 0-1 the side's Pokémon came in after the start of the turn (weather); cleared at battle start
 wBattleGXFlags4:: db     ; B9.14: bounce in progress, GAZ INHIBIT. announced (each side); cleared at battle start
-	ds 3 ; free (GX): left for Johto
 
 wListPointer:: dw
 
@@ -1343,11 +1323,7 @@ wBattleMon:: battle_struct wBattleMon
 
 wTrainerClass:: db
 
-	ds 1
-
 wTrainerPicPointer:: dw
-
-	ds 1
 
 UNION
 wTempMoveNameBuffer:: ds MOVE_NAME_LENGTH
@@ -1356,14 +1332,10 @@ NEXTU
 wLearnMoveMonName:: ds NAME_LENGTH
 ENDU
 
-	ds 2
-
 ; money received after battle = base money × level of last enemy mon
 wTrainerBaseMoney:: dw ; BCD
 
 wToggleableObjectCounter:: db
-
-	ds 1
 
 ; 13 bytes for the letters of the opposing trainer
 ; the name is terminated with $50 with possible
@@ -1797,7 +1769,30 @@ wSavedSpriteScreenX:: db
 wSavedSpriteMapY:: db
 wSavedSpriteMapX:: db
 
-	ds 5
+; GX (Lot 10.1b, docs/johto-engine-plan.md W5): the unnamed bytes of this section that nothing reads or writes, gathered
+; here (39 bytes: 31 from 15 gaps elsewhere, 5 from the gap that was here, 3 reserved by 9.0). Not saved. Free for the Johto trials (script VM state,
+; step 10.5c); unused and never cleared in the release. Placed here so that every label after it (down to wPlayerName,
+; and so the link block, Party Data and Main Data) keeps its address.
+wGXScriptState::
+; The script VM (Lot 10.5c, docs/script-vm.md). The VM state proper is the first 22 bytes (up to wGXScriptMap); no script runs across a save, so
+; none of it is saved. All of it is zero at boot (WRAM0 is cleared) and the spike never needs a clear on a map load.
+wGXScriptBank:: db     ; bank of the next command
+wGXScriptPos:: dw      ; its address
+wGXScriptVar:: db      ; Crystal's wScriptVar: the result of the last check
+wGXScriptFlags:: db    ; bit 0 running, bit 1 text box open, bit 2 closed but still on screen (a talk), bits 3-5 what it waits for, bit 6 run from a talk
+wGXScriptWait:: db     ; the turn an object makes when its movement ends (bit 7 set)
+wGXScriptTalked:: db   ; the sprite the player talked to (faceplayer)
+wGXScriptDepth:: db    ; the scall frames in use, 0-4
+wGXScriptStack:: ds 12 ; 4 frames: bank, address
+wGXScriptTrainer:: db  ; loadtrainer's class + 1 (0 = none): startbattle sets wCurOpponent, so no frame starts the battle early
+wGXScriptMap:: db      ; the map the script started on: a script does not go on across a map change it did not make
+wGXScriptTextFar:: ds 5 ; not VM state: text_far bank:address, text_end, the buffer writetext prints through
+wGXScriptScene:: db     ; not VM state: the scene byte of the spike (Johto keeps one per map in the Johto block)
+wGXScriptCoordMap:: db  ; not VM state: the (map, x, y) a coord event was last looked up for (a step fires them once)
+wGXScriptCoordX:: db
+wGXScriptCoordY:: db
+wGXScriptSpare:: ds 8
+wGXScriptStateEnd::
 
 wWhichPrize:: db
 
@@ -1815,7 +1810,7 @@ wPrize1:: db
 wPrize2:: db
 wPrize3:: db
 
-	ds 1
+	ds 1 ; the $ff that ends the list CopyString writes at wPrize1 (PrizeMenu): not free
 
 ; This union spans 17 bytes.
 UNION
@@ -1842,7 +1837,7 @@ wPseudoItemID:: db
 
 wUnusedAlreadyOwnedFlag:: db
 
-	ds 2
+	ds 2 ; with the 4 bytes around it, the 6-byte preamble of wSerialPlayerDataBlock: the link block puts wPlayerName at +6
 
 wEvoStoneItemID:: db
 
@@ -2384,7 +2379,10 @@ wCurTimeOfDay:: db
 ; in-game day wDailyFlagsDay; RefreshDailyFlags clears them when wCurDay differs
 wDailyFlags:: db
 wDailyFlagsDay:: db
-	ds 1 ; reserved
+; The region of the map the player is in: 0 = Kanto, 1 = Johto (Lot 10.1b, W3; read and written from step 10.5b).
+; It is the last byte of the 3 that B5.11 reserved, never written before, so it is 0 in every save so far and in every
+; new game (PrepareOakSpeech zeroes wPlayerName to wBoxDataEnd): naming it changes no save format.
+wCurRegion:: db
 
 wPlayTimeHours:: db
 wPlayTimeMaxed:: db

@@ -7,7 +7,7 @@
 ;
 ; - SavedMapStash (the first line of LoadMapHeader, before anything reads wCurMap): SavedMapGuard first (a map id the
 ;   build does not have, or a map without warps whose size changed, where warp 1 would not exist: the player goes to
-;   the last heal point, REDS_HOUSE_2F if that is not a map either), then it keeps the saved size, header and NPCs
+;   warp 1 of the last blackout town, REDS_HOUSE_2F if that is not a map either), then it keeps the saved size, header and NPCs
 ;   (their state, and the fields that come from the ROM) aside in wOverworldMap, which LoadTileBlockMap only fills later;
 ; - SavedMapPlace (at .finishUp, before LoadTilesetHeader): if the header is the saved one, nothing moved: the cell
 ;   stays as it was (a map script may have opened it: Victory Road's barriers, a cut tree). Otherwise, if the size
@@ -29,11 +29,33 @@ DEF MAP_HEADER_MAX EQU 10 + 4 * 11 + 2 ; the header, four connections, the point
 ASSERT SAVED_MAP_SCRATCH + MAP_HEADER_MAX + 1 <= wOverworldMapEnd, "the stash and the scratch fit wOverworldMap"
 
 ; A save of a map this build does not have, or of a map without warps whose size changed (the player could not be
-; placed), goes to the last heal point (wLastBlackoutMap: the town or route of the last Pokémon Center healed at, or Red's
-; house), at that map's warp 1: wCurMapWidth = $ff is a size no map has, so SavedMapPlace sends the player to warp 1.
-; The script step of the lost map means nothing in the new one: only the scratch byte wCurMapScript is cleared. A map with warps whose size changed is left to SavedMapPlace (warp 1 of the same map).
+; placed), goes to warp 1 of the last blackout town (wLastBlackoutMap: a town or Red's house, not a Pokémon Center): wCurMapWidth = $ff is a size no
+; map has, so SavedMapPlace sends the player to warp 1. The scratch wCurMapScript of the lost map means nothing in the new one:
+; back to 0. A map with warps whose size changed is left to SavedMapPlace (warp 1 of the same map).
 SavedMapGuard:
+IF DEF(_DEBUG)
+; 10.5b: the id is looked up in the table set of the saved region (docs/regions.md): an id region 1 does not have
+; is as lost as one Kanto does not have, and goes to Kanto's last heal point
+	ld a, [wCurRegion]
+	cp REGION_JOHTO
+	jr z, .regionKnown
+	xor a ; any other value is Kanto: keep it that way when a region 2 exists
+	ld [wCurRegion], a
+.regionKnown
+	ld a, [wCurRegion]
+	dec a
 	ld a, [wCurMap]
+	jr nz, .kantoMap
+	ld d, a
+	farcall RegionMapHeader ; hl = the header, e = its bank (the farcall clobbers a, b, c and hl)
+	jr c, .lost
+	ld a, e
+	ld [SAVED_MAP_SCRATCH + MAP_HEADER_MAX], a
+	jr .haveHeader
+.kantoMap
+ELSE
+	ld a, [wCurMap]
+ENDC
 	cp NUM_MAPS
 	jr nc, .lost
 	ld c, a
@@ -49,6 +71,9 @@ SavedMapGuard:
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
+IF DEF(_DEBUG)
+.haveHeader
+ENDC
 	ld de, SAVED_MAP_SCRATCH
 	ld bc, MAP_HEADER_MAX
 	ld a, [SAVED_MAP_SCRATCH + MAP_HEADER_MAX]
@@ -92,6 +117,10 @@ SavedMapGuard:
 	cp b
 	ret c
 .lost
+IF DEF(_DEBUG)
+	xor a ; Kanto: wLastBlackoutMap has no region byte yet (v6)
+	ld [wCurRegion], a
+ENDC
 	ld a, [wLastBlackoutMap]
 	cp NUM_MAPS
 	jr c, .map
@@ -244,7 +273,26 @@ SavedMapPlace::
 	ld b, 0
 	add hl, bc
 	push hl ; the offset of the tile in the block set
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; 10.5b: region 1's own tileset rows
+	dec a
 	ld a, [wCurMapTileset]
+	jr nz, .kantoTileset
+	ld d, a
+	farcall RegionTilesetRowFar
+	jr nc, .regionRow
+	ld a, [wCurMapTileset] ; no such tileset in region 1: Kanto's row, as RegionTilesetHook does
+	jr .kantoTileset
+.regionRow
+	ld de, SAVED_MAP_SCRATCH
+	ld bc, 7 ; bank, blocks, graphics, walkable tiles
+	ld a, BANK(Region1TilesetRows)
+	call FarCopyData
+	jr .tilesetRow
+.kantoTileset
+ELSE
+	ld a, [wCurMapTileset]
+ENDC
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -259,6 +307,9 @@ SavedMapPlace::
 	ld bc, 7 ; bank, blocks, graphics, walkable tiles
 	ld a, BANK(Tilesets)
 	call FarCopyData
+IF DEF(_DEBUG)
+.tilesetRow
+ENDC
 	pop hl
 	ld a, [SAVED_MAP_SCRATCH + 1]
 	ld e, a

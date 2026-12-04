@@ -244,6 +244,7 @@ TrainerPalettes: ; Gen II trainer sprites are given their own palettes
 	db PAL_CHANNELER
 	db PAL_AGATHA
 	db PAL_LANCE
+	db PAL_ROCKET ; JESSIE_JAMES (the palette table is full: no new id)
 	assert_table_length NUM_POKEMON + 1 + NUM_TRAINERS + 1
 
 ; Gen 1 palettes of pokered-gbc, used at runtime with the RED and YELLOW

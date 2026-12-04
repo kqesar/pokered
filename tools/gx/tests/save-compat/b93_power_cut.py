@@ -99,12 +99,21 @@ for name, slot in (("v4_gx80", 1), ("v4_gx80_slot2", 2)):
     stoned = bytearray(S.ext_saved(orig))
     if slot == 2:
         stoned[dc2_item - S.fpos(1, A("sGXExtSaved"))] = EVERSTONE
+    # B10.6c: the party that FinishMigration saves is the refreshed one (the species' types, the stats of the base data)
+    party_at = S.fpos(1, A("sPartyData"))
+    mons_at = party_at + A("wPartyMons") - A("wPartyDataStart")
+    refreshed = bytearray(orig)
+    base = N.rom_base_stats(gx)
+    for k in range(orig[party_at]):
+        refreshed[mons_at + k * 44:mons_at + k * 44 + 44] = N.recalc_party_struct(bytes(orig[mons_at + k * 44:mons_at + k * 44 + 44]), base, egg=orig[party_at + 1 + k] == gx.const("EGG"))
+    S.fix_main_sum(refreshed, keyed=True)  # the party differs, so the main checksum does
     for key in ("MigrateToV5#1", "SavePartyAndDexData#1", "SaveGXExtData#1"):
         d = bytearray(caps[key])
         want_saved = S.ext_saved(orig) if key == "MigrateToV5#1" else bytes(stoned)
+        file_orig = refreshed if key == "SaveGXExtData#1" else orig  # (the party is saved after SavePartyAndDexData's entry)
         check(f"{name} {key}: the 8.0 file but the block (version 4, main data, boxes; the saved copy "
               f"{'as it was' if want_saved == S.ext_saved(orig) else 'with the stone of slot 2'}, its checksum right)",
-              S.version(d) == 4 and S.main_sum_kind(d) == "keyed" and all(d[o] == orig[o] for o in range(len(d)) if o not in BLOCK)
+              S.version(d) == 4 and S.main_sum_kind(d) == "keyed" and all(d[o] == file_orig[o] for o in range(len(d)) if o not in BLOCK)
               and S.ext_saved(d) == want_saved and S.ext_sum_ok(d))
     if slot == 2:
         d = bytearray(caps["MigrateToV5.sealSaved#1"])

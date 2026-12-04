@@ -167,14 +167,69 @@ town map's `up_arrow.1bpp`, copied to BG tile `$01`; ▼ is the font's.
 | Hour edges | `MORN_HOUR` 4, `DAY_HOUR` 10, `NITE_HOUR` 18 |
 | Wild grass (B5.8) | `wGrassRate` / `wGrassMons` hold the current period's table: see Encounters below |
 
-## Colors (B5.7)
+## Colors (B5.7, Crystal's own nights since 10.6b)
 
-Outdoor maps are tinted by a **computed filter**, not by hand-drawn palettes: morning a
-little warm, day unchanged, night dark and blue, as in Crystal. One mechanism covers the 3
-PALETTE COULEURS styles (GBC, RED, YELLOW), every object palette (so the follower's, OBJ 6,
-and the emotes) and the 7 map palettes (BG 0-6); BG palette 7, the text box, is never
-touched (RED / YELLOW copy the town's palette into it, so the text keeps the day colours
-there too). Code: `color/time_of_day.asm`, in `bank2C` next to the palette refresh.
+Outdoor maps follow the time of day with two mechanisms, chosen by the COLOR PALETTE option:
+
+| Style | Outdoor BG palettes 0-6, objects | Follower (object palette 6) |
+|-------|----------------------------------|-----------------------------|
+| GBC (default) | **Crystal's own rows** of the period, written as palette data by the map loader | computed filter |
+| RED, YELLOW | one palette copied everywhere, then the computed filter (Crystal has no colours for them) | computed filter |
+
+BG palette 7 (the text box) is never touched. Code: `color/time_of_day.asm` (the selector, the filter, the fade), the data in
+`color/data/period_palettes.asm`, `roofpalettes.asm` and `spritepalettes.asm`, all in `bank2C`. No ROM0 byte, no saved byte.
+
+### GBC style: Crystal's rows
+
+`tools/gx/gen_period_palettes.py` lifts the rows from pokecrystal's `gfx/tilesets/bg_tiles.pal` (credit: pret/pokecrystal; a test runs
+it with `--check` against the clone and compares the ROM with the files). GX's day colours already were Crystal's day rows (5 of the
+6 overworld rows equal, the water row is Crystal's "overworld water"), so **the day is unchanged** (the palette data of 15 outdoor
+maps at noon is byte-identical to the 9.0.1 build's).
+
+| Period | Gray, red, yellow, brown, roof: colour 0 | Green | Water | Colour 3 |
+|--------|------------------------------------------|-------|-------|----------|
+| Morning | (28,31,16), a pale yellow-green | day's | day's | day's (7,7,7) |
+| Day | (27,31,27), the old data | | | |
+| Night | (15,14,24), blue-grey (yellow: (30,30,11)) | Crystal's night green | Crystal's "overworld water" night row | (0,0,0) |
+
+- **Lit windows and doors.** The YELLOW row's night colour 0 is (30,30,11). The window glass (tile `$0a`) and the door's upper half (tiles
+  `$0b-$0c`) are on YELLOW in `color/tilesets/overworld.asm`, so they glow with no new palette slot. Real Crystal lights a door's glass
+  pane only, with a dim frame (compare `b106b_contact_sheet`). GX's door art drew the highlight line down both sides of the frame in
+  colour 0, the lit colour, so the door had two bright yellow strips Crystal does not have. The 8 highlight pixels of `$0b-$0c`
+  (`gfx/tilesets/overworld.png`: column 1 and column 6, rows 4-7) are now colour 1: dim grey-violet at night, and by day the same
+  yellow as the window reflections instead of the pale it was (the only day or morning change: 8 pixels per door, checked by diffing
+  all 12 places at every period). A test checks every door in view is on YELLOW and shows no more lit pixels than its pane has
+  (10 + 4). New Bark Town draws with Crystal's own tiles, so its doors already match.
+- **Roofs.** `RoofPalettes` points at a struct of two pairs per town: the day pair (GX's own, unchanged), then Crystal's night pair of
+  the same town (Pallet 13, Viridian 23, Pewter 14, Cerulean 7, Lavender 18, Vermilion 12, Celadon 21, Fuchsia 17, Cinnabar 6,
+  Indigo 16, Saffron 25; New Bark 24 in the debug ROM). The morning keeps the day pair (Crystal's morning pair is the day's). Where
+  GX's roof hue differs from Crystal's (Vermilion, Indigo), the night pair is still Crystal's pair for that town.
+- **Objects.** Object colour 0 is transparent, so Crystal's morning changes nothing visible on an NPC; at night `SpritePalettesNite`
+  (Crystal's night rows, already in the ROM for caves) is loaded, which only changes the tree and rock palettes.
+- **Viridian Forest** (its palettes 1 and 6 are green-topped brown and green) has its own tables: at night they take Crystal's brown
+  and green night rows, in the morning they stay as by day.
+- **Plateau** (Route 23, Indigo Plateau) uses the standard tables.
+- **Caves and interiors** keep their colours at every hour, as in Crystal: caves always use the dark cave rows, houses the indoor rows.
+
+How it is wired (`W2_PeriodRows`, in WRAM bank 2: 0 = the day's, 1 morning, 2 night, 3 and 4 the same in Viridian Forest):
+
+```mermaid
+flowchart LR
+    ow[SetPal_Overworld] --> sot[SetOverworldTint<br/>UpdateTime, SetPeriodState]
+    sot -->|W2_PeriodRows, W2_TintPalMask,<br/>W2_TintOn + tables| st[(WRAM bank 2)]
+    ow --> sp[LoadOverworldSpritePalettes<br/>SpritePalettesNite when the rows say night]
+    ow --> ltp[LoadTilesetPalette]
+    ltp --> apr[ApplyPeriodRows: BG 0-6 = the period's rows]
+    ltp --> roof[LoadTownPalette: roof pair, night pair when the rows say night]
+    cmd[any other palette command] -->|ClearTimeTint| st
+```
+
+`SetPeriodState` (a period in, the state of this map out) is the one place that decides. Untinted map or day: nothing. GBC style: the
+rows number and a mask that reaches only the follower's palette. RED / YELLOW: no rows, a mask that reaches every palette but the
+text. The loaders then write the colours; nothing runs per frame. `SetColor` reads `W2_TintPalMask` (16 bytes, one per BG / object
+palette) instead of testing "not palette 7", so the same hook serves both mechanisms.
+
+### Computed filter (RED and YELLOW styles, the follower)
 
 ```
 new = ((old * k) >> 5) + o        per channel, on the 5-bit RGB555 value, one (k, o) per channel
@@ -186,33 +241,21 @@ new = ((old * k) >> 5) + o        per channel, on the 5-bit RGB555 value, one (k
 | Day | 32, 0 | 32, 0 | 32, 0 | unchanged (the tint is off) |
 | Night | 17, 0 | 16, 0 | 21, 5 | 16,15,25 |
 
-The night is calibrated on pokecrystal's `gfx/tilesets/bg_tiles.pal` (white 27,31,27 ->
-15,14,24; grey 21 -> 11,11,19; dark grey 13 -> 7,7,12): red and green halved, blue kept
-and lifted by 5 (a black becomes 0,0,5, a night-blue ink). Our filter gives 16,15,25 /
-11,10,18 / 6,6,13 on those inputs. The morning is deliberately slighter than Crystal's
-(which drops blue to 16): the blue only goes to 84 %.
+Calibrated on Crystal's night (white 27,31,27 -> 15,14,24, grey 21 -> 11,11,19, dark grey 13 -> 7,7,12) before 10.6b used the rows
+themselves; it stays for the styles and the follower that Crystal has no colours for. The palette data is never modified: `SetColor`
+runs the colours of the palettes named by the mask through three 32-byte tables (`W2_TintTables`) only when something asks for a
+refresh (a map load, a fade), so anything that reloads colours later (the follower's, the shiny palette,
+`LoadClassicOverworldPalettes`) is tinted for free and the 60 fps overworld pays nothing.
 
 ```mermaid
 flowchart LR
-    data[W2_BgPaletteData / W2_SprPaletteData<br/>never modified] --> sc[SetColor<br/>pre-VBlank, only on a refresh]
-    tab[W2_TintTables<br/>3 x 32 bytes] -.->|W2_TintOn, BG 0-6 + OBJ| sc
+    data[W2_BgPaletteData / W2_SprPaletteData] --> sc[SetColor<br/>pre-VBlank, only on a refresh]
+    tab[W2_TintTables<br/>3 x 32 bytes] -.->|W2_TintOn and W2_TintPalMask| sc
     sc --> buf[W2_*PaletteDataBuffer] --> hw[BGPD / OBPD in VBlank]
-    cmd[_RunPaletteCommand] -->|any command but<br/>SET_PAL_OVERWORLD| off[ClearTimeTint: W2_TintOn = 0]
-    ow[SetPal_Overworld] -->|SetOverworldTint| tab
-    loop[OverworldLoopDelay<br/>UpdateTimeAndPals] -->|period changed,<br/>standing, outdoors| fade[7 steps, 4 frames each]
-    fade --> tab
 ```
 
-**Where it hooks, and why there.** `SetColor` builds the hardware palette buffers from
-the palette data, **only when something asks for a refresh** (a map load, a fade, a
-`W2_Force*Update`). Tinting there means the data is never rewritten, so anything that
-reloads colours later (the follower's palette, the shiny palette, `LoadClassicOverworldPalettes`)
-is tinted for free, and a fade only has to rebuild 96 bytes of tables and ask for a
-refresh. In the steady state (walking at 30 or 60 fps, standing) **nothing runs**: no
-refresh is requested, so the 60 fps overworld pays nothing. The white / black fades of
-`rBGP` (warps, battle start) bypass `SetColor`'s colour path (`SetWhiteColor` /
-`SetBlackColor`), so they still end on pure white / black, and their steps use the
-tinted colours of the screen they leave or enter.
+The white / black fades of `rBGP` (warps, battle start) bypass `SetColor`'s colour path (`SetWhiteColor` / `SetBlackColor`), so they
+still end on pure white / black, and their steps use the colours of the screen they leave or enter.
 
 **Which maps.** `IsTintedMap`: tileset `OVERWORLD` (towns and routes), `FOREST` (Viridian
 Forest, which is open air) and `PLATEAU` (Route 23, Indigo Plateau). `CheckIfInOutsideMap`
@@ -237,23 +280,30 @@ night the screen never shows the street in day colours nor the house in night co
 frame by frame, `b57_transitions.py`). Map connections (walking from Viridian City to Route 1)
 reload the palette without a white fade and stay tinted all along.
 
-**The fade.** `UpdateTimeAndPals` replaces `UpdateTime` in `OverworldLoopDelay`. When
-`wTimeOfDay != wCurTimeOfDay` it fades if the player stands (`wWalkCounter` = 0, so
-between two steps, never mid-step) on a tinted map: 7 steps, each the filter `step / 8` of
-the way from the old period to the new (`TintFadeRows`, built by the assembler:
-`(old * (8 - step) + new * step) / 8` per parameter), 4 frames per step, then the new
-filter itself (the day turns the tint off): 32 frames, about half a second, as Crystal
-(7 steps). It blocks the loop, as Crystal's (it calls `UpdateTime` after each step, so the clock and `wTimeOfDay` stay fresh and a second change of period is picked up at the end). On an untinted map the new period is just
-noted (`wCurTimeOfDay`), nothing is faded, and the street is right when the player comes
-out. Several steps can be equal when two filters are close (morning to day moves only the
-blue); that is rounding, not a missing step.
+**The fade.** `UpdateTimeAndPals` replaces `UpdateTime` in `OverworldLoopDelay`. When `wTimeOfDay != wCurTimeOfDay` it fades if the
+player stands (`wWalkCounter` = 0, so between two steps, never mid-step) on a tinted map: 7 steps of 4 frames, then the new state: 32
+frames, about half a second, as Crystal. It blocks the loop (it calls `UpdateTime` after each step; a second change of period is picked
+up by the next call, `wCurTimeOfDay` being set to the period faded to). Each step does two things:
+
+- the computed filter moves `step / 8` of the way (`TintFadeRows`, built by the assembler: `(old * (8 - step) + new * step) / 8` per
+  parameter): the whole fade in the RED and YELLOW styles, and the follower's fade in every style;
+- in the GBC style, `BlendPalettes` sets the 128 bytes of palette data to the blend of two snapshots, per colour and per 5-bit channel,
+  with the same integer average: `W2_FadeFrom` (the palette data on screen when the fade begins) and `W2_FadeTo` (the data the loaders
+  write for the new period, which `BeginPeriodFade` obtains by running `LoadTilesetPalette` itself and copying the object list). Colours
+  equal in both are copied, so only the changed ones cost time (about 20 BG colours); a step finishes well inside its 4 frames. The
+  follower's palette 6 is taken from the screen in both snapshots (it is filtered, not blended). Step 8 is the exact target.
+
+On an untinted map the new period is just noted (`wCurTimeOfDay`), nothing is faded, and the street is right when the player comes out.
+Several steps can be equal when two periods are close (day to morning moves colour 0 only: red rises by one at the last step, because
+the average rounds down); that is rounding, not a missing step.
 
 | Cost | |
 |------|---|
-| Steady state | 0: `UpdateTimeAndPals` adds a 2-byte compare to the clock refresh already done each iteration |
-| Tinting one colour | ~160 cycles (`TintColor`), only while a refresh runs: up to 64 colours, ~10 k cycles, inside the pre-VBlank time that the refresh already uses |
-| A fade step | rebuilding the tables: ~3 k cycles, 8 times per period change |
-| ROM / WRAM | ~740 bytes in `bank2C` (378 of them the fade rows; the bank has room), 1 + 96 bytes in WRAM bank 2 (`$d800`, `$d900`) |
+| Steady state | 0: `UpdateTimeAndPals` adds a 2-byte compare to the clock refresh already done each iteration; no VBlank code changed in 10.6b |
+| VBlank headroom | measured as 10.5e did (`git show f6370595:docs/t1-spike.md`, `vblank_meter.py`; the VBlank is 2,280 M-cycles): Pallet Town walking, day or night, the worst frame ends its VRAM work at 1,827 (30 fps, 453 free) and 1,632 (60 fps, 648 free), identical to the base commit; walking across the day-to-night boundary: 1,632 (648 free) at 60 fps, against 2,053 (227 free) before 10.6b, whose filter pushed palettes in VBlank; no overrun anywhere |
+| A refresh with the tint on | `SetColor` looks up the mask (~45 cycles a colour, 64 colours, ~3 k cycles); `TintColor` (~160 cycles) runs only for the palettes the mask names: the follower's 4 colours in the GBC style (it ran for all 64, ~10 k cycles, before 10.6b), every colour in RED / YELLOW |
+| A fade step | rebuilding the tables: ~3 k cycles, 9 times per period change (the new state, 7 steps, the final state); GBC style: `BlendPalettes`, up to ~25 k cycles, outside any VBlank |
+| ROM / WRAM | ~740 bytes in `bank2C` for the filter (378 the fade rows), +0.8 KiB for 10.6b (data 0.27 KiB, code 0.53 KiB; `bank2C` has 2.6 KiB left in the debug ROM); 0 B of ROM0; WRAM bank 2: `$d800`, `$d900-$d95f` (filter), `$d801-$d82f` (rows, flags, mask, scratch), `$db00-$dc7f` (the two fade snapshots), none saved |
 
 **Pitfall: the stack lives in switchable WRAM** (see `docs/options.md`). `ApplyTintParams`
 pushes `bc` after mapping bank 2 and pops it before mapping the caller's bank back, and
@@ -263,7 +313,7 @@ pushes `bc` after mapping bank 2 and pops it before mapping the caller's bank ba
 `tools/gx/tint.py`): `b57_filter` (ROM = formula, buffers, palette 7, data), `b57_styles`,
 `b57_fade` (per-frame sampling, every boundary and period pair), `b57_transitions`,
 `b57_menus`, `b57_follower`, `b57_fps60`, `b57_maps`, `b57_palette_commands`,
-`b57_showcase` (45 captures and a contact sheet in `~/Images/pokemon-gx-tests/day-night/`).
+`b57_showcase` (45 captures and a contact sheet in `~/Images/pokemon-gx-tests/day-night/`). 10.6b adds `b106b_crystal_nights` (every period on Pallet, Viridian, Celadon, a route, the Plateau, Viridian Forest, a cave, an interior; the styles; the follower; walking across a boundary; a battle), `b106b_crystal_data` (the rows against pokecrystal and the ROM; the day against the 9.0.1 build), `b106b_old_save` (real 9.0.1 saves, saved-region layout) and `b106b_contact_sheet` (twelve places, GX against real Crystal, morning / day / night plus a 3x night-only sheet of each half; no door tile on the lit-window palette; `tools/gx/crystal_shots.py`). The model of the GBC style is in `tools/gx/tint.py`; the filter test that needs the formula everywhere (`b57_filter`) runs in the RED style.
 
 **Left out.** Crystal's `DARKNESS` palette (Flash caves), a fade when the time changes
 under a text box or a menu (it happens when the loop resumes), and tinting during a battle

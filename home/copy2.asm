@@ -13,27 +13,6 @@ FarCopyData2::
 	ld [rROMB], a
 	ret
 
-FarCopyData3::
-; Copy bc bytes from a:de to hl.
-	ldh [hROMBankTemp], a
-	ldh a, [hLoadedROMBank]
-	push af
-	ldh a, [hROMBankTemp]
-	ldh [hLoadedROMBank], a
-	ld [rROMB], a
-	push hl
-	push de
-	push de
-	ld d, h
-	ld e, l
-	pop hl
-	call CopyData
-	pop de
-	pop hl
-	pop af
-	ldh [hLoadedROMBank], a
-	ld [rROMB], a
-	ret
 
 FarCopyDataDouble::
 ; Expand bc bytes of 1bpp image data

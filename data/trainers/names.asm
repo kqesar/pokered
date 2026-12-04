@@ -47,4 +47,5 @@ TrainerNames::
 	li "EXORCISTE"
 	li "AGATHA"
 	li "PETER"
+	li "JESSIE JAMES"
 	assert_list_length NUM_TRAINERS

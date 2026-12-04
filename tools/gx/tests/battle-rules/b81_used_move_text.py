@@ -206,8 +206,10 @@ for i in range(16):
     if not gx.in_battle():
         print("   metronome: the battle ended", stored)
         continue      # not counted: the next turn runs in a new battle
-    # a charge move (RAZOR_WIND...) is named on its second turn only: Metronome picks at random, so skip those turns
-    if stored and stored not in gx.const("RAZOR_WIND", "FLY", "SOLARBEAM", "DIG", "SKULL_BASH", "SKY_ATTACK"):
+    # a charge move (RAZOR_WIND...) is named on its second turn only, and RAGE, THRASH and PETAL_DANCE lock the user
+    # into the move for several turns (the lines repeat): Metronome picks at random, so skip those turns
+    if stored and stored not in gx.const("RAZOR_WIND", "FLY", "SOLARBEAM", "DIG", "SKULL_BASH", "SKY_ATTACK",
+                                         "RAGE", "THRASH", "PETAL_DANCE"):
         acted += 1
         picked = used(gx, stored, 0)[2]
         good += (stored != gx.const("METRONOME") and lines[:2] == ["lance METRONOME", "lance " + picked])

@@ -59,8 +59,9 @@ jobs:
           make -j$(nproc)
           .github/checkdiff.sh
 
-      # GX: text width linter (fails on a text wider than its box) and ROM space
-      # report (warnings only), see docs/tooling.md
+      # GX: text width linter (fails on a text wider than its box), Johto budget
+      # (fails when the projection no longer fits), ROM space and unreferenced-label
+      # reports (warnings only), see docs/tooling.md
       - name: GX checks
         if: ${{ github.repository_owner != 'pret' }}
         run: make check

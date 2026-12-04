@@ -342,6 +342,14 @@ _AddEnemyMonToPlayerParty::
 	ld a, [de]
 	ld c, NEW_MON_LINK
 	gxhook HOOK_INIT_MON_GX_BYTES ; GX (save v5): the GX bytes of the received Pokémon (B9.9 fills the item and ball)
+	ld hl, wPartyMons ; GX (B10.6c): the partner sent the types and stats of its own tables (Gen 1 types, older stats):
+	ld a, [wPartyCount] ; the new member gets this build's, like a Pokémon of a loaded save (docs/types.md)
+	dec a
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld d, h
+	ld e, l
+	callfar RefreshPartyMonDE ; (callfar replaces hl: the struct goes in de)
 	ld hl, wPartyMonOT
 	ld a, [wPartyCount]
 	dec a
@@ -550,6 +558,7 @@ _MoveMon::
 	ld a, d
 	ld [wCurEnemyLevel], a
 	pop hl
+	push hl ; GX (B10.6c): the struct, for its types below
 	ld bc, BOXMON_STRUCT_LENGTH
 	add hl, bc ; hl = wPartyMon*Level
 	ld [hli], a
@@ -559,6 +568,17 @@ _MoveMon::
 	add hl, bc ; hl = wPartyMon*HPEV - 1
 	ld b, $1
 	call CalcStats
+	pop hl ; GX (B10.6c): the types of the species' header (loaded for CalcStats): a Pokémon stored by an older build
+	ld a, [wCurPartySpecies] ; comes back with the modern ones, as with the stats just computed (docs/types.md); an egg
+	dec a ; (the list says EGG) and a glitch species keep the types they have: the header is not theirs
+	cp NUM_POKEMON_INDEXES
+	jr nc, .done
+	ld bc, MON_TYPE1
+	add hl, bc
+	ld a, [wMonHType1]
+	ld [hli], a
+	ld a, [wMonHType2]
+	ld [hl], a
 .done
 	and a
 	ret

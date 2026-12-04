@@ -73,7 +73,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
         gx.set_evs(i, evs)
         gx.set_mem(gx.mon_addr(i) + C("MON_NATURE"), N.V4_MARK | rng.randrange(25))
     gx.set_mem(gx.mon_addr(0) + 36, 0xFE)  # a stat byte: patched to $ff on the wire
-    gx.set_mem(gx.mon_addr(1) + 5, 0xFE)  # a byte before the EVs
+    gx.set_mem(gx.mon_addr(1) + 16, 0xFE)  # a byte before the EVs (B10.6c: not byte 5, a type, which DecodeLinkParties puts back by species)
     gx.set_mem(gx.mon_addr(1) + 28, 0xFE)  # a byte after them (DVs low: still a valid struct)
     if hp:  # our first Pokemon knows Hidden Power (move $C0), the second does not
         gx.set_mem(gx.mon_addr(0) + C("MON_MOVES") + 1, C("HIDDEN_POWER"))
@@ -158,7 +158,7 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
     want_patched, want_list = L.patch_lists([e[0] for e in enc_own])
     want_list = bytearray(want_list)
     want_list[150:185] = L.side_channel([e[1] for e in enc_own[:n_own_cap]])
-    want_list[185:185 + L.EXT_LEN] = L.EXT_90
+    want_list[185:185 + L.EXT_LEN] = L.EXT_10
     got_structs = sent_block[25:25 + 6 * S]
     check(f"{label}: our structs on the wire = squares in 17-26, $FE patched to $FF (bytes 1-2, 5, 28, 36)", got_structs == want_patched,
           [i for i in range(6 * S) if got_structs[i] != want_patched[i]][:6])
@@ -251,7 +251,8 @@ def scenario(label, kind, rng, shift=0, list_shift=0, trade=True, hp=False):
     count = gx.r8("wPartyCount")
     post = party_snapshot(gx)
     new = post[8 + (count - 1) * S:8 + count * S]
-    want_new = bytearray(expect[1])
+    # B10.6c: a received Pokemon gets this build's types and stats (RefreshPartyMon); every other byte is the partner's
+    want_new = bytearray(N.recalc_party_struct(bytes(expect[1]), N.rom_base_stats(gx)))
     want_new[7] = expect[1][7] if is_gx else 70  # a GX partner: its happiness; another version: BASE_HAPPINESS (a catch rate)
     check(f"{label}: the Pokemon received is the partner's second struct (happiness {want_new[7]})", new == bytes(want_new), [j for j in range(S) if new[j] != want_new[j]])
     check(f"{label}: wLinkGXPartner still {int(is_gx)} after the trade and the second exchange", gx.r8("wLinkGXPartner") == int(is_gx), gx.r8("wLinkGXPartner"))

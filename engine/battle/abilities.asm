@@ -758,6 +758,10 @@ AbilityCanInflict:
 	ld c, b
 	jr .byAbility
 .paralysis
+	ld b, ELECTRIC ; M1: an Electric type cannot be paralysed (STATIK, SYNCHRO, POSE SPORE...)
+	ld a, d
+	call AbilityHasType
+	jr c, .no
 	ld b, ABILITY_LIMBER
 	ld c, b
 .byAbility

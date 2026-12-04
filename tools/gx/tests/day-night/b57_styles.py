@@ -1,4 +1,4 @@
-"""B5.7: the filter in the 3 COLOR PALETTE styles (GBC tile-based, RED and YELLOW, which
+"""B5.7, 10.6b: the 3 COLOR PALETTE styles (GBC: Crystal's rows; RED and YELLOW: the filter) (GBC tile-based, RED and YELLOW, which
 copy one palette to all 8 BG and 8 object palettes) in Pallet Town, at morning, day and
 night: palette buffers = the formula on the style's data, BG palette 7 (the text box)
 untouched, the data identical whatever the hour, night darker on screen, and a style
@@ -39,7 +39,13 @@ for style, sname in enumerate(CLASSIC):
         data.setdefault(style, []).append((P.bg_data(), P.spr_data()))
         lum[(style, tod)] = P.screen_luma()
         gx.snap(f"{sname.lower()}_{NAMES[tod]}")
-    check(f"{sname}: the data is the same at every hour", data[style][0] == data[style][1] == data[style][2])
+    if style:
+        check(f"{sname}: the data is the same at every hour (the filter never writes it)",
+              data[style][0] == data[style][1] == data[style][2])
+    else:
+        check("GBC: the data is Crystal's rows of the period, the text palette and the day's are untouched",
+              all(data[0][i][0][28:] == data[0][0][0][28:] for i in range(3)) and
+              data[0][0][0][:28] != data[0][2][0][:28] and data[0][0][0][:28] != data[0][1][0][:28])
     check(f"{sname}: on screen night < morning <= day",
           lum[(style, NITE)] < lum[(style, MORN)] <= lum[(style, DAY)] + 0.01,
           {NAMES[t]: round(lum[(style, t)], 1) for t in (DAY, MORN, NITE)})

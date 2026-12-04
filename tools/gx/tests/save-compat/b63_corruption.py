@@ -24,6 +24,7 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 import save_tools as S
+import nature_tools as N
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 V2 = (FIX / "v2_205ed4d4.sav").read_bytes()
@@ -97,9 +98,17 @@ def run(kind):
     else:
         check(f"{kind}: both copies cleared, checksum $ff", not any(play) and not any(saved) and csum == 0xFF,
               (play.hex()[:16], saved.hex()[:16], csum))
+    base_stats = N.rom_base_stats(gx)
+    party_n = next(r["bytes"][0] for r in EXP["regions"] if r["name"] == "party count + species")
     for r in EXP["regions"]:
         got = [gx.mem(gx.addr(r["sym"]) + i) for i in range(len(r["bytes"]))]
-        check(f"{kind}: {r['name']}", got == r["bytes"])
+        want = r["bytes"]
+        if r["name"] == "party structs":  # B10.6c: CONTINUE gives the party the species' types and the stats of the base data
+            want = bytearray(want)
+            for k in range(party_n):
+                want[k * 44:k * 44 + 44] = N.recalc_party_struct(bytes(want[k * 44:k * 44 + 44]), base_stats)
+            want = list(want)
+        check(f"{kind}: {r['name']}", got == want)
     # the game goes on: save a new block, reload it
     blk = S.block(21)
     gx.set_sram(1, S.A("sGXExtPlay"), blk)

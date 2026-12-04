@@ -76,10 +76,12 @@ tidy:
 compare: $(roms)
 	@$(SHA1) -c roms.sha1
 
-# GX: text widths and ROM space (docs/tooling.md)
+# GX: text widths, ROM space, Johto budget, unreferenced labels (docs/tooling.md)
 check: $(roms)
 	python3 tools/gx/check_text.py
 	python3 tools/gx/bank_space.py
+	RGBASM="$(RGBASM)" python3 tools/gx/johto_budget.py
+	python3 tools/gx/unreferenced_labels.py
 
 tools:
 	$(MAKE) -C tools/

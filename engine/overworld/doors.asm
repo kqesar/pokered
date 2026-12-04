@@ -2,6 +2,13 @@
 IsPlayerStandingOnDoorTile:
 	push de
 	ld hl, DoorTileIDPointers
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: region 1's tilesets have their own door tiles
+	dec a
+	jr nz, .doorTilesChosen
+	ld hl, Region1DoorTileIDPointers
+.doorTilesChosen
+ENDC
 	ld a, [wCurMapTileset]
 	ld de, $3
 	call IsInArray
@@ -26,3 +33,17 @@ IsPlayerStandingOnDoorTile:
 	ret
 
 INCLUDE "data/tilesets/door_tile_ids.asm"
+
+IF DEF(_DEBUG)
+; Region 1 (10.5b): the tiles of the converter's subsets whose Crystal class is a door or a staircase
+; (gfx/tilesets/johto/*_coll.asm, _CollClass $71 only: the player steps out of a door), by the tileset id the subset
+; borrows. Staircases (class $7a) are warp tiles, like Kanto's (Region1WarpTileIDPointers in warp_tile_ids.asm): a door
+; makes the player walk one step down after the warp, through whatever is there. The mats at the edge of an interior
+; (WARP_CARPET_*) are neither: the player presses toward the edge, like in Kanto's houses.
+Region1DoorTileIDPointers:
+	dbw OVERWORLD, .NewBarkDoorTileIDs
+	db -1 ; end
+
+.NewBarkDoorTileIDs:
+	door_tiles $1d
+ENDC

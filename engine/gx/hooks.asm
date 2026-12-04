@@ -89,11 +89,22 @@ GXHookTable::
 	hook_target HOOK_ABILITY_PRE_STAGE_I, AbilityEffectPre
 	hook_target HOOK_ABILITY_ENTRY_RERUN, AbilityEntry
 	hook_target HOOK_SPECIES_WEIGHT, GetSpeciesWeight
+	hook_target HOOK_STATUS_TYPE_IMMUNE, ModernStatusTypeImmune ; M1
+	hook_target HOOK_LINK_GEN1_MOVE, LinkGen1MoveHook
+	hook_target HOOK_LINK_GEN1_CHART, LinkGen1Chart
+	hook_target HOOK_LINK_GEN1_EXPLODE, LinkGen1Explode
 	hook_target HOOK_SAVED_MAP_STASH, SavedMapStash
 	hook_target HOOK_SAVED_MAP_PLACE, SavedMapPlace
 IF DEF(_DEBUG)
+	hook_target HOOK_REGION_BANK, RegionBankHook
+	hook_target HOOK_REGION_HEADER, RegionHeaderHook
+	hook_target HOOK_REGION_SONG, RegionSongHook
+	hook_target HOOK_REGION_GATEWAY, RegionGatewayHook
+	hook_target HOOK_REGION_TILESET, RegionTilesetHook
 	hook_target HOOK_TEST_REGS, GXHookTestRegs
 	hook_target HOOK_TEST_NESTED, GXHookTestNested
+	hook_target HOOK_GX_SCRIPT_TICK, GXScriptTick
+	hook_target HOOK_GX_SCRIPT_TALK, GXScriptTalkHook
 ENDC
 GXHookTableEnd::
 

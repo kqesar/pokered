@@ -14,6 +14,9 @@ LoadTilesetHeader:
 	ld e, a
 	ld hl, Tilesets
 	add hl, de
+IF DEF(_DEBUG)
+	gxhook HOOK_REGION_TILESET ; GX 10.5b: the row of a tileset of region 1
+ENDC
 	ld de, wTilesetBank
 	ld c, $b
 .copyTilesetHeaderLoop
@@ -36,6 +39,11 @@ LoadTilesetHeader:
 	pop de
 	pop hl
 	jr c, .dungeon
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: in region 1 the player is always placed: two maps often share a tileset
+	dec a
+	jr z, .dungeon
+ENDC
 	ld a, [wCurMapTileset]
 	ld b, a
 	ldh a, [hPreviousTileset]

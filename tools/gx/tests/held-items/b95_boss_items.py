@@ -31,7 +31,7 @@ def check(name, cond, detail=""):
 
 HELD = {"LEFTOVERS", "BERRY", "GOLD_BERRY", "MIRACLEBERRY", "FOCUS_BAND", "QUICK_CLAW", "SCOPE_LENS", "BRIGHTPOWDER",
         "EXPERT_BELT", "LIFE_ORB", "SHELL_BELL", "LIGHT_BALL", "LUCKY_PUNCH", "STICK", "THICK_CLUB", "METAL_POWDER",
-        "METAL_COAT"}
+        "METAL_COAT", "AMULET_COIN"}  # AMULET_COIN (PIECE RUNE): Meowth of Jessie and James (B10.3)
 ITEMS = (REPO / "data/trainers/boss_items.asm").read_text()
 RECORDS = []  # (class, no, [items], [species])
 for m in re.finditer(r"^\tboss_items (\w+), (\d+), ([A-Z0-9_, ]+?) ; ([A-Z0-9_, ]+)$", ITEMS, re.M):

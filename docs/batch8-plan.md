@@ -232,7 +232,7 @@ release 8.0 (`31cd4f91`, [release.md](release.md)). The figures of [Budgets as b
   toggle flag first because `ShowObject` redraws the sprites. His dialogue calls the new `GiovanniRematch`
   (`engine/events/gym_leader_rematch.asm`), which shares `StartGymLeaderRematch` with `GymLeaderRematch` but passes its own challenge and end
   texts (a retired boss, not a leader who trained). The party is trainer number 4, the strongest of his four records; no badge or TM is
-  given again and he stays in the gym.
+  given again. B10.4 ([plan](johto-engine-plan.md#104-as-built)) then has him say goodbye and leave for good after this fight.
 - **Enemy Mega lines.** `MegaEvolveEnemy` prints `MegaLanceText` ("PETER: Voici la vraie puissance des dragons! MEGA-EVOLUTION!") or
   `MegaChampionText` (the rival's taunt) before "réagit à la GEMME SESAME!". The test is `cp LANCE`: `MegaTrainers` lists only Lance's
   Salamence and the Champion's three starters, so anything else is the Champion.

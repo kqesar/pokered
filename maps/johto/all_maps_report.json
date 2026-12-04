@@ -1,0 +1,3637 @@
+{
+ "errors": {},
+ "maps": {
+  "AzaleaGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 29,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "elite_four_room"
+  },
+  "AzaleaMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "AzaleaPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "AzaleaTown": {
+   "duplicated_for_collision": 6,
+   "graphics": 71,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 77,
+   "tileset": "johto_modern"
+  },
+  "BattleTower1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 62,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 63,
+   "tileset": "battle_tower_inside"
+  },
+  "BattleTowerBattleRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 26,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 26,
+   "tileset": "battle_tower_inside"
+  },
+  "BattleTowerElevator": {
+   "duplicated_for_collision": 0,
+   "graphics": 10,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 10,
+   "tileset": "battle_tower_inside"
+  },
+  "BattleTowerHallway": {
+   "duplicated_for_collision": 0,
+   "graphics": 16,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 16,
+   "tileset": "battle_tower_inside"
+  },
+  "BattleTowerOutside": {
+   "duplicated_for_collision": 2,
+   "graphics": 121,
+   "hard_conflicts": 2,
+   "over_budget": 27,
+   "strips": 0,
+   "tiles": 123,
+   "tileset": "battle_tower_outside"
+  },
+  "BillsFamilysHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "BillsHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "BillsOlderSistersHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "BlackthornCity": {
+   "duplicated_for_collision": 5,
+   "graphics": 49,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 54,
+   "tileset": "johto"
+  },
+  "BlackthornDragonSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "BlackthornEmysHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "BlackthornGym1F": {
+   "changeblock_tiles": 4,
+   "duplicated_for_collision": 0,
+   "graphics": 28,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 28,
+   "tiles_without_changeblock": 24,
+   "tileset": "elite_four_room"
+  },
+  "BlackthornGym2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 12,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 12,
+   "tileset": "elite_four_room"
+  },
+  "BlackthornMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "BlackthornPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "BluesHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "BrunosRoom": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 33,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 33,
+   "tiles_without_changeblock": 33,
+   "tileset": "elite_four_room"
+  },
+  "BurnedTower1F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 1,
+   "graphics": 31,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 32,
+   "tiles_without_changeblock": 32,
+   "tileset": "tower"
+  },
+  "BurnedTowerB1F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 2,
+   "graphics": 22,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tiles_without_changeblock": 24,
+   "tileset": "cave"
+  },
+  "CeladonCafe": {
+   "duplicated_for_collision": 0,
+   "graphics": 53,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "game_corner"
+  },
+  "CeladonCity": {
+   "duplicated_for_collision": 3,
+   "graphics": 76,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 79,
+   "tileset": "kanto"
+  },
+  "CeladonDeptStore1F": {
+   "duplicated_for_collision": 0,
+   "graphics": 52,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 52,
+   "tileset": "mart"
+  },
+  "CeladonDeptStore2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 57,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 57,
+   "tileset": "mart"
+  },
+  "CeladonDeptStore3F": {
+   "duplicated_for_collision": 0,
+   "graphics": 62,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 62,
+   "tileset": "mart"
+  },
+  "CeladonDeptStore4F": {
+   "duplicated_for_collision": 0,
+   "graphics": 56,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 56,
+   "tileset": "mart"
+  },
+  "CeladonDeptStore5F": {
+   "duplicated_for_collision": 1,
+   "graphics": 44,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "mart"
+  },
+  "CeladonDeptStore6F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 47,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 47,
+   "tiles_without_changeblock": 47,
+   "tileset": "mart"
+  },
+  "CeladonDeptStoreElevator": {
+   "duplicated_for_collision": 0,
+   "graphics": 11,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 11,
+   "tileset": "mart"
+  },
+  "CeladonGameCorner": {
+   "duplicated_for_collision": 2,
+   "graphics": 73,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 75,
+   "tileset": "game_corner"
+  },
+  "CeladonGameCornerPrizeRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 16,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 16,
+   "tileset": "game_corner"
+  },
+  "CeladonGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 24,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "train_station"
+  },
+  "CeladonMansion1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 48,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "mansion"
+  },
+  "CeladonMansion2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 55,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "mansion"
+  },
+  "CeladonMansion3F": {
+   "duplicated_for_collision": 0,
+   "graphics": 45,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "mansion"
+  },
+  "CeladonMansionRoof": {
+   "duplicated_for_collision": 2,
+   "graphics": 48,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mansion"
+  },
+  "CeladonMansionRoofHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CeladonPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "CeladonPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "CeruleanCity": {
+   "duplicated_for_collision": 5,
+   "graphics": 83,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 4,
+   "tiles": 88,
+   "tileset": "kanto"
+  },
+  "CeruleanGym": {
+   "duplicated_for_collision": 1,
+   "graphics": 20,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 21,
+   "tileset": "port"
+  },
+  "CeruleanGymBadgeSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CeruleanMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "CeruleanPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "CeruleanPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "CeruleanPoliceStation": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CeruleanTradeSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CharcoalKiln": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CherrygroveCity": {
+   "duplicated_for_collision": 2,
+   "graphics": 51,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 53,
+   "tileset": "johto"
+  },
+  "CherrygroveEvolutionSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CherrygroveGymSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CherrygroveMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "CherrygrovePokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "CianwoodCity": {
+   "duplicated_for_collision": 3,
+   "graphics": 42,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 45,
+   "tileset": "johto"
+  },
+  "CianwoodGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 34,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 34,
+   "tileset": "tower"
+  },
+  "CianwoodLugiaSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CianwoodPharmacy": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CianwoodPhotoStudio": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "CianwoodPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "CinnabarIsland": {
+   "duplicated_for_collision": 2,
+   "graphics": 49,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 51,
+   "tileset": "kanto"
+  },
+  "CinnabarPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "CinnabarPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "Colosseum": {
+   "duplicated_for_collision": 1,
+   "graphics": 29,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 30,
+   "tileset": "gate"
+  },
+  "CopycatsHouse1F": {
+   "duplicated_for_collision": 2,
+   "graphics": 43,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "players_house"
+  },
+  "CopycatsHouse2F": {
+   "duplicated_for_collision": 1,
+   "graphics": 39,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 40,
+   "tileset": "players_house"
+  },
+  "DanceTheater": {
+   "duplicated_for_collision": 1,
+   "graphics": 33,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 34,
+   "tileset": "traditional_house"
+  },
+  "DarkCaveBlackthornEntrance": {
+   "duplicated_for_collision": 6,
+   "graphics": 21,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 27,
+   "tileset": "dark_cave"
+  },
+  "DarkCaveVioletEntrance": {
+   "duplicated_for_collision": 6,
+   "graphics": 23,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "dark_cave"
+  },
+  "DayCare": {
+   "duplicated_for_collision": 2,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 54,
+   "tileset": "house"
+  },
+  "DayOfWeekSiblingsHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "DiglettsCave": {
+   "duplicated_for_collision": 3,
+   "graphics": 24,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 27,
+   "tileset": "cave"
+  },
+  "DragonShrine": {
+   "duplicated_for_collision": 1,
+   "graphics": 84,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 85,
+   "tileset": "lab"
+  },
+  "DragonsDen1F": {
+   "duplicated_for_collision": 3,
+   "graphics": 22,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 25,
+   "tileset": "cave"
+  },
+  "DragonsDenB1F": {
+   "duplicated_for_collision": 4,
+   "graphics": 53,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 57,
+   "tileset": "johto"
+  },
+  "EarlsPokemonAcademy": {
+   "duplicated_for_collision": 0,
+   "graphics": 29,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "lab"
+  },
+  "EcruteakCity": {
+   "duplicated_for_collision": 9,
+   "graphics": 116,
+   "hard_conflicts": 6,
+   "over_budget": 29,
+   "strips": 3,
+   "tiles": 125,
+   "tileset": "johto"
+  },
+  "EcruteakGym": {
+   "duplicated_for_collision": 2,
+   "graphics": 30,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 32,
+   "tileset": "tower"
+  },
+  "EcruteakItemfinderHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 47,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "traditional_house"
+  },
+  "EcruteakLugiaSpeechHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 47,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "traditional_house"
+  },
+  "EcruteakMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "EcruteakPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "EcruteakTinTowerEntrance": {
+   "duplicated_for_collision": 0,
+   "graphics": 30,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 30,
+   "tileset": "tower"
+  },
+  "ElmsHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 45,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 47,
+   "tileset": "players_house"
+  },
+  "ElmsLab": {
+   "duplicated_for_collision": 0,
+   "graphics": 67,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 67,
+   "tileset": "lab"
+  },
+  "FastShip1F": {
+   "duplicated_for_collision": 0,
+   "graphics": 29,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "lighthouse"
+  },
+  "FastShipB1F": {
+   "duplicated_for_collision": 0,
+   "graphics": 62,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 62,
+   "tileset": "lighthouse"
+  },
+  "FastShipCabins_NNW_NNE_NE": {
+   "duplicated_for_collision": 1,
+   "graphics": 50,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 51,
+   "tileset": "lighthouse"
+  },
+  "FastShipCabins_SE_SSE_CaptainsCabin": {
+   "duplicated_for_collision": 2,
+   "graphics": 54,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 56,
+   "tileset": "lighthouse"
+  },
+  "FastShipCabins_SW_SSW_NW": {
+   "duplicated_for_collision": 0,
+   "graphics": 54,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 54,
+   "tileset": "lighthouse"
+  },
+  "FightingDojo": {
+   "duplicated_for_collision": 0,
+   "graphics": 17,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 17,
+   "tileset": "train_station"
+  },
+  "FuchsiaCity": {
+   "duplicated_for_collision": 10,
+   "graphics": 83,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 93,
+   "tileset": "kanto"
+  },
+  "FuchsiaGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 15,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 15,
+   "tileset": "lab"
+  },
+  "FuchsiaMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "FuchsiaPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "FuchsiaPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "GoldenrodBikeShop": {
+   "duplicated_for_collision": 0,
+   "graphics": 51,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 51,
+   "tileset": "champions_room"
+  },
+  "GoldenrodCity": {
+   "duplicated_for_collision": 3,
+   "graphics": 87,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 90,
+   "tileset": "johto_modern"
+  },
+  "GoldenrodDeptStore1F": {
+   "duplicated_for_collision": 0,
+   "graphics": 52,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 52,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStore2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 57,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 57,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStore3F": {
+   "duplicated_for_collision": 0,
+   "graphics": 62,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 62,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStore4F": {
+   "duplicated_for_collision": 0,
+   "graphics": 56,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 56,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStore5F": {
+   "duplicated_for_collision": 1,
+   "graphics": 44,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStore6F": {
+   "duplicated_for_collision": 0,
+   "graphics": 47,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 47,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStoreB1F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 20,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 20,
+   "tiles_without_changeblock": 20,
+   "tileset": "underground"
+  },
+  "GoldenrodDeptStoreElevator": {
+   "duplicated_for_collision": 0,
+   "graphics": 11,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 11,
+   "tileset": "mart"
+  },
+  "GoldenrodDeptStoreRoof": {
+   "changeblock_tiles": 14,
+   "duplicated_for_collision": 2,
+   "graphics": 79,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 81,
+   "tiles_without_changeblock": 67,
+   "tileset": "mart"
+  },
+  "GoldenrodFlowerShop": {
+   "duplicated_for_collision": 0,
+   "graphics": 40,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 40,
+   "tileset": "house"
+  },
+  "GoldenrodGameCorner": {
+   "duplicated_for_collision": 2,
+   "graphics": 91,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 93,
+   "tileset": "game_corner"
+  },
+  "GoldenrodGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 18,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 18,
+   "tileset": "elite_four_room"
+  },
+  "GoldenrodHappinessRater": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "GoldenrodMagnetTrainStation": {
+   "duplicated_for_collision": 1,
+   "graphics": 69,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 70,
+   "tileset": "train_station"
+  },
+  "GoldenrodNameRater": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "GoldenrodPPSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "GoldenrodPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "GoldenrodUnderground": {
+   "changeblock_tiles": 1,
+   "duplicated_for_collision": 2,
+   "graphics": 39,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 41,
+   "tiles_without_changeblock": 40,
+   "tileset": "gate"
+  },
+  "GoldenrodUndergroundSwitchRoomEntrances": {
+   "changeblock_lines_not_counted": 1,
+   "duplicated_for_collision": 0,
+   "graphics": 38,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 38,
+   "tileset": "elite_four_room"
+  },
+  "GoldenrodUndergroundWarehouse": {
+   "duplicated_for_collision": 0,
+   "graphics": 20,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 20,
+   "tileset": "underground"
+  },
+  "GuideGentsHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "HallOfFame": {
+   "duplicated_for_collision": 1,
+   "graphics": 48,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "ice_path"
+  },
+  "IcePath1F": {
+   "duplicated_for_collision": 7,
+   "graphics": 92,
+   "hard_conflicts": 4,
+   "over_budget": 3,
+   "strips": 0,
+   "tiles": 99,
+   "tileset": "ice_path"
+  },
+  "IcePathB1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 94,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 95,
+   "tileset": "ice_path"
+  },
+  "IcePathB2FBlackthornSide": {
+   "duplicated_for_collision": 4,
+   "graphics": 86,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 90,
+   "tileset": "ice_path"
+  },
+  "IcePathB2FMahoganySide": {
+   "duplicated_for_collision": 0,
+   "graphics": 45,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "ice_path"
+  },
+  "IcePathB3F": {
+   "duplicated_for_collision": 4,
+   "graphics": 75,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 79,
+   "tileset": "ice_path"
+  },
+  "IlexForest": {
+   "duplicated_for_collision": 5,
+   "graphics": 59,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 64,
+   "tileset": "forest"
+  },
+  "IlexForestAzaleaGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "IndigoPlateauPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 54,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "pokecenter"
+  },
+  "KarensRoom": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 29,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tiles_without_changeblock": 29,
+   "tileset": "elite_four_room"
+  },
+  "KogasRoom": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 41,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 41,
+   "tiles_without_changeblock": 41,
+   "tileset": "elite_four_room"
+  },
+  "KurtsHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 59,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 61,
+   "tileset": "traditional_house"
+  },
+  "LakeOfRage": {
+   "duplicated_for_collision": 3,
+   "graphics": 59,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 62,
+   "tileset": "johto"
+  },
+  "LakeOfRageHiddenPowerHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "LakeOfRageMagikarpHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "LancesRoom": {
+   "changeblock_tiles": 8,
+   "duplicated_for_collision": 4,
+   "graphics": 102,
+   "hard_conflicts": 4,
+   "over_budget": 10,
+   "strips": 0,
+   "tiles": 106,
+   "tiles_without_changeblock": 98,
+   "tileset": "champions_room"
+  },
+  "LavRadioTower1F": {
+   "duplicated_for_collision": 2,
+   "graphics": 83,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 85,
+   "tileset": "radio_tower"
+  },
+  "LavenderMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "LavenderNameRater": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "LavenderPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "LavenderPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "LavenderSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "LavenderTown": {
+   "duplicated_for_collision": 3,
+   "graphics": 73,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 76,
+   "tileset": "kanto"
+  },
+  "MahoganyGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 24,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "elite_four_room"
+  },
+  "MahoganyMart1F": {
+   "changeblock_tiles": 4,
+   "duplicated_for_collision": 0,
+   "graphics": 51,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 51,
+   "tiles_without_changeblock": 47,
+   "tileset": "traditional_house"
+  },
+  "MahoganyPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "MahoganyRedGyaradosSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "MahoganyTown": {
+   "duplicated_for_collision": 6,
+   "graphics": 60,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 66,
+   "tileset": "johto"
+  },
+  "ManiasHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "MobileBattleRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 71,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 71,
+   "tileset": "mansion"
+  },
+  "MobileTradeRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 72,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 72,
+   "tileset": "mansion"
+  },
+  "MountMoon": {
+   "duplicated_for_collision": 4,
+   "graphics": 26,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 30,
+   "tileset": "cave"
+  },
+  "MountMoonGiftShop": {
+   "duplicated_for_collision": 0,
+   "graphics": 47,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 47,
+   "tileset": "traditional_house"
+  },
+  "MountMoonSquare": {
+   "duplicated_for_collision": 2,
+   "graphics": 56,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 58,
+   "tileset": "kanto"
+  },
+  "MountMortar1FInside": {
+   "duplicated_for_collision": 9,
+   "graphics": 32,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 41,
+   "tileset": "dark_cave"
+  },
+  "MountMortar1FOutside": {
+   "duplicated_for_collision": 4,
+   "graphics": 30,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 34,
+   "tileset": "dark_cave"
+  },
+  "MountMortar2FInside": {
+   "duplicated_for_collision": 5,
+   "graphics": 25,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 30,
+   "tileset": "dark_cave"
+  },
+  "MountMortarB1F": {
+   "duplicated_for_collision": 5,
+   "graphics": 27,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 32,
+   "tileset": "dark_cave"
+  },
+  "MoveDeletersHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "MrFujisHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 48,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "house"
+  },
+  "MrPokemonsHouse": {
+   "duplicated_for_collision": 1,
+   "graphics": 57,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 58,
+   "tileset": "facility"
+  },
+  "MrPsychicsHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "NationalPark": {
+   "duplicated_for_collision": 4,
+   "graphics": 95,
+   "hard_conflicts": 4,
+   "over_budget": 3,
+   "strips": 0,
+   "tiles": 99,
+   "tileset": "park"
+  },
+  "NationalParkBugContest": {
+   "duplicated_for_collision": 4,
+   "graphics": 95,
+   "hard_conflicts": 4,
+   "over_budget": 3,
+   "strips": 0,
+   "tiles": 99,
+   "tileset": "park"
+  },
+  "NewBarkTown": {
+   "duplicated_for_collision": 1,
+   "graphics": 44,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 45,
+   "tileset": "johto"
+  },
+  "OaksLab": {
+   "duplicated_for_collision": 0,
+   "graphics": 39,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 39,
+   "tileset": "lab"
+  },
+  "OlivineCafe": {
+   "duplicated_for_collision": 0,
+   "graphics": 41,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 41,
+   "tileset": "game_corner"
+  },
+  "OlivineCity": {
+   "duplicated_for_collision": 2,
+   "graphics": 87,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 89,
+   "tileset": "johto"
+  },
+  "OlivineGoodRodHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "OlivineGym": {
+   "duplicated_for_collision": 1,
+   "graphics": 32,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 33,
+   "tileset": "champions_room"
+  },
+  "OlivineHouseBeta": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "OlivineLighthouse1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 18,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 19,
+   "tileset": "lighthouse"
+  },
+  "OlivineLighthouse2F": {
+   "duplicated_for_collision": 2,
+   "graphics": 20,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 22,
+   "tileset": "lighthouse"
+  },
+  "OlivineLighthouse3F": {
+   "duplicated_for_collision": 2,
+   "graphics": 20,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 22,
+   "tileset": "lighthouse"
+  },
+  "OlivineLighthouse4F": {
+   "duplicated_for_collision": 2,
+   "graphics": 20,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 22,
+   "tileset": "lighthouse"
+  },
+  "OlivineLighthouse5F": {
+   "duplicated_for_collision": 2,
+   "graphics": 20,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 22,
+   "tileset": "lighthouse"
+  },
+  "OlivineLighthouse6F": {
+   "duplicated_for_collision": 2,
+   "graphics": 47,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "lighthouse"
+  },
+  "OlivineMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "OlivinePokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "OlivinePort": {
+   "duplicated_for_collision": 3,
+   "graphics": 73,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 76,
+   "tileset": "port"
+  },
+  "OlivinePortPassage": {
+   "duplicated_for_collision": 1,
+   "graphics": 26,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 27,
+   "tileset": "underground"
+  },
+  "OlivinePunishmentSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "OlivineTimsHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "PalletTown": {
+   "duplicated_for_collision": 0,
+   "graphics": 57,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 57,
+   "tileset": "kanto"
+  },
+  "PewterCity": {
+   "duplicated_for_collision": 3,
+   "graphics": 75,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 78,
+   "tileset": "kanto"
+  },
+  "PewterGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 20,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 20,
+   "tileset": "tower"
+  },
+  "PewterMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "PewterNidoranSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "PewterPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "PewterPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "PewterSnoozeSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "PlayersHouse1F": {
+   "duplicated_for_collision": 0,
+   "graphics": 49,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "players_house"
+  },
+  "PlayersHouse2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 40,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 40,
+   "tileset": "players_room"
+  },
+  "PlayersNeighborsHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "PokeSeersHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Pokecenter2F": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "PokecomCenterAdminOfficeMobile": {
+   "duplicated_for_collision": 2,
+   "graphics": 179,
+   "hard_conflicts": 2,
+   "over_budget": 85,
+   "strips": 0,
+   "tiles": 181,
+   "tileset": "pokecom_center"
+  },
+  "PokemonFanClub": {
+   "duplicated_for_collision": 1,
+   "graphics": 44,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "house"
+  },
+  "PowerPlant": {
+   "duplicated_for_collision": 1,
+   "graphics": 70,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 71,
+   "tileset": "facility"
+  },
+  "RadioTower1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 47,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 48,
+   "tileset": "radio_tower"
+  },
+  "RadioTower2F": {
+   "duplicated_for_collision": 1,
+   "graphics": 93,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 94,
+   "tileset": "radio_tower"
+  },
+  "RadioTower3F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 1,
+   "graphics": 45,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 46,
+   "tiles_without_changeblock": 46,
+   "tileset": "radio_tower"
+  },
+  "RadioTower4F": {
+   "duplicated_for_collision": 1,
+   "graphics": 64,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 65,
+   "tileset": "radio_tower"
+  },
+  "RadioTower5F": {
+   "duplicated_for_collision": 4,
+   "graphics": 73,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 77,
+   "tileset": "radio_tower"
+  },
+  "RedsHouse1F": {
+   "duplicated_for_collision": 2,
+   "graphics": 43,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "players_house"
+  },
+  "RedsHouse2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "players_house"
+  },
+  "RockTunnel1F": {
+   "duplicated_for_collision": 3,
+   "graphics": 24,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 27,
+   "tileset": "dark_cave"
+  },
+  "RockTunnelB1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 20,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 21,
+   "tileset": "dark_cave"
+  },
+  "Route1": {
+   "duplicated_for_collision": 2,
+   "graphics": 50,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 52,
+   "tileset": "kanto"
+  },
+  "Route10North": {
+   "duplicated_for_collision": 2,
+   "graphics": 56,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 58,
+   "tileset": "kanto"
+  },
+  "Route10Pokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "Route10Pokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "Route10South": {
+   "duplicated_for_collision": 2,
+   "graphics": 53,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 55,
+   "tileset": "kanto"
+  },
+  "Route11": {
+   "duplicated_for_collision": 1,
+   "graphics": 34,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 35,
+   "tileset": "kanto"
+  },
+  "Route12": {
+   "duplicated_for_collision": 3,
+   "graphics": 60,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 63,
+   "tileset": "kanto"
+  },
+  "Route12SuperRodHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route13": {
+   "duplicated_for_collision": 4,
+   "graphics": 30,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 34,
+   "tileset": "kanto"
+  },
+  "Route14": {
+   "duplicated_for_collision": 1,
+   "graphics": 27,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 28,
+   "tileset": "kanto"
+  },
+  "Route15": {
+   "duplicated_for_collision": 4,
+   "graphics": 44,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 48,
+   "tileset": "kanto"
+  },
+  "Route15FuchsiaGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route16": {
+   "duplicated_for_collision": 2,
+   "graphics": 66,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 68,
+   "tileset": "kanto"
+  },
+  "Route16FuchsiaSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route16Gate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route17": {
+   "duplicated_for_collision": 3,
+   "graphics": 41,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 44,
+   "tileset": "kanto"
+  },
+  "Route17Route18Gate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route18": {
+   "duplicated_for_collision": 5,
+   "graphics": 65,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 70,
+   "tileset": "kanto"
+  },
+  "Route19": {
+   "changeblock_tiles": 1,
+   "duplicated_for_collision": 7,
+   "graphics": 50,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 57,
+   "tiles_without_changeblock": 56,
+   "tileset": "kanto"
+  },
+  "Route19FuchsiaGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route2": {
+   "duplicated_for_collision": 3,
+   "graphics": 77,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 80,
+   "tileset": "kanto"
+  },
+  "Route20": {
+   "duplicated_for_collision": 1,
+   "graphics": 28,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 29,
+   "tileset": "kanto"
+  },
+  "Route21": {
+   "duplicated_for_collision": 1,
+   "graphics": 29,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 30,
+   "tileset": "kanto"
+  },
+  "Route22": {
+   "duplicated_for_collision": 3,
+   "graphics": 50,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 53,
+   "tileset": "kanto"
+  },
+  "Route23": {
+   "duplicated_for_collision": 1,
+   "graphics": 32,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 33,
+   "tileset": "kanto"
+  },
+  "Route24": {
+   "duplicated_for_collision": 2,
+   "graphics": 25,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 27,
+   "tileset": "kanto"
+  },
+  "Route25": {
+   "duplicated_for_collision": 7,
+   "graphics": 68,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 75,
+   "tileset": "kanto"
+  },
+  "Route26": {
+   "duplicated_for_collision": 7,
+   "graphics": 49,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 56,
+   "tileset": "johto"
+  },
+  "Route26HealHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route27": {
+   "duplicated_for_collision": 6,
+   "graphics": 55,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 61,
+   "tileset": "johto"
+  },
+  "Route27SandstormHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route28": {
+   "duplicated_for_collision": 6,
+   "graphics": 64,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 70,
+   "tileset": "kanto"
+  },
+  "Route28SteelWingHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route29": {
+   "duplicated_for_collision": 7,
+   "graphics": 56,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 63,
+   "tileset": "johto"
+  },
+  "Route29Route46Gate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route2Gate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route2NuggetHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route3": {
+   "duplicated_for_collision": 2,
+   "graphics": 35,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 37,
+   "tileset": "kanto"
+  },
+  "Route30": {
+   "duplicated_for_collision": 3,
+   "graphics": 55,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 58,
+   "tileset": "johto"
+  },
+  "Route30BerryHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route31": {
+   "duplicated_for_collision": 9,
+   "graphics": 59,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 68,
+   "tileset": "johto"
+  },
+  "Route31VioletGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route32": {
+   "duplicated_for_collision": 11,
+   "graphics": 68,
+   "hard_conflicts": 6,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 79,
+   "tileset": "johto"
+  },
+  "Route32Pokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "Route32RuinsOfAlphGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route33": {
+   "duplicated_for_collision": 6,
+   "graphics": 27,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 33,
+   "tileset": "johto_modern"
+  },
+  "Route34": {
+   "duplicated_for_collision": 4,
+   "graphics": 62,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 66,
+   "tileset": "johto_modern"
+  },
+  "Route34IlexForestGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route35": {
+   "duplicated_for_collision": 3,
+   "graphics": 76,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 79,
+   "tileset": "johto"
+  },
+  "Route35GoldenrodGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route35NationalParkGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 35,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 35,
+   "tileset": "gate"
+  },
+  "Route36": {
+   "duplicated_for_collision": 4,
+   "graphics": 56,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 60,
+   "tileset": "johto"
+  },
+  "Route36NationalParkGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 27,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 28,
+   "tileset": "gate"
+  },
+  "Route36RuinsOfAlphGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route37": {
+   "duplicated_for_collision": 2,
+   "graphics": 15,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 17,
+   "tileset": "johto"
+  },
+  "Route38": {
+   "duplicated_for_collision": 11,
+   "graphics": 71,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 82,
+   "tileset": "johto"
+  },
+  "Route38EcruteakGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route39": {
+   "duplicated_for_collision": 6,
+   "graphics": 41,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 47,
+   "tileset": "johto"
+  },
+  "Route39Barn": {
+   "duplicated_for_collision": 0,
+   "graphics": 7,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 7,
+   "tileset": "traditional_house"
+  },
+  "Route39Farmhouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route4": {
+   "duplicated_for_collision": 8,
+   "graphics": 34,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 42,
+   "tileset": "kanto"
+  },
+  "Route40": {
+   "duplicated_for_collision": 2,
+   "graphics": 46,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 48,
+   "tileset": "johto"
+  },
+  "Route40BattleTowerGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route41": {
+   "duplicated_for_collision": 2,
+   "graphics": 33,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 35,
+   "tileset": "johto"
+  },
+  "Route42": {
+   "duplicated_for_collision": 7,
+   "graphics": 56,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 63,
+   "tileset": "johto"
+  },
+  "Route42EcruteakGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route43": {
+   "duplicated_for_collision": 6,
+   "graphics": 61,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 67,
+   "tileset": "johto"
+  },
+  "Route43Gate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route43MahoganyGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route44": {
+   "duplicated_for_collision": 8,
+   "graphics": 51,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 59,
+   "tileset": "johto"
+  },
+  "Route45": {
+   "duplicated_for_collision": 14,
+   "graphics": 39,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 53,
+   "tileset": "johto"
+  },
+  "Route46": {
+   "duplicated_for_collision": 8,
+   "graphics": 49,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 57,
+   "tileset": "johto"
+  },
+  "Route5": {
+   "duplicated_for_collision": 2,
+   "graphics": 62,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 64,
+   "tileset": "kanto"
+  },
+  "Route5CleanseTagHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "Route5SaffronGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route5UndergroundPathEntrance": {
+   "duplicated_for_collision": 0,
+   "graphics": 19,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 19,
+   "tileset": "gate"
+  },
+  "Route6": {
+   "duplicated_for_collision": 2,
+   "graphics": 53,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 55,
+   "tileset": "kanto"
+  },
+  "Route6SaffronGate": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "Route6UndergroundPathEntrance": {
+   "duplicated_for_collision": 0,
+   "graphics": 19,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 19,
+   "tileset": "gate"
+  },
+  "Route7": {
+   "duplicated_for_collision": 6,
+   "graphics": 63,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 69,
+   "tileset": "kanto"
+  },
+  "Route7SaffronGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route8": {
+   "duplicated_for_collision": 4,
+   "graphics": 80,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 84,
+   "tileset": "kanto"
+  },
+  "Route8SaffronGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "Route9": {
+   "duplicated_for_collision": 3,
+   "graphics": 80,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 83,
+   "tileset": "kanto"
+  },
+  "RuinsOfAlphAerodactylChamber": {
+   "changeblock_tiles": 8,
+   "duplicated_for_collision": 2,
+   "graphics": 46,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 48,
+   "tiles_without_changeblock": 40,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphAerodactylItemRoom": {
+   "duplicated_for_collision": 2,
+   "graphics": 42,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 44,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphAerodactylWordRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 92,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 92,
+   "tileset": "aerodactyl_word_room"
+  },
+  "RuinsOfAlphHoOhChamber": {
+   "changeblock_tiles": 8,
+   "duplicated_for_collision": 2,
+   "graphics": 46,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 48,
+   "tiles_without_changeblock": 40,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphHoOhItemRoom": {
+   "duplicated_for_collision": 2,
+   "graphics": 42,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 44,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphHoOhWordRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 95,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 95,
+   "tileset": "ho_oh_word_room"
+  },
+  "RuinsOfAlphInnerChamber": {
+   "duplicated_for_collision": 0,
+   "graphics": 44,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 44,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphKabutoChamber": {
+   "changeblock_tiles": 8,
+   "duplicated_for_collision": 2,
+   "graphics": 46,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 48,
+   "tiles_without_changeblock": 40,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphKabutoItemRoom": {
+   "duplicated_for_collision": 2,
+   "graphics": 42,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 44,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphKabutoWordRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 92,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 92,
+   "tileset": "kabuto_word_room"
+  },
+  "RuinsOfAlphOmanyteChamber": {
+   "changeblock_tiles": 8,
+   "duplicated_for_collision": 2,
+   "graphics": 46,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 48,
+   "tiles_without_changeblock": 40,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphOmanyteItemRoom": {
+   "duplicated_for_collision": 2,
+   "graphics": 42,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 44,
+   "tileset": "ruins_of_alph"
+  },
+  "RuinsOfAlphOmanyteWordRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 93,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 93,
+   "tileset": "omanyte_word_room"
+  },
+  "RuinsOfAlphOutside": {
+   "duplicated_for_collision": 9,
+   "graphics": 58,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 67,
+   "tileset": "johto"
+  },
+  "RuinsOfAlphResearchCenter": {
+   "duplicated_for_collision": 1,
+   "graphics": 47,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 48,
+   "tileset": "facility"
+  },
+  "SafariZoneBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 48,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "park"
+  },
+  "SafariZoneFuchsiaGateBeta": {
+   "duplicated_for_collision": 0,
+   "graphics": 23,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "gate"
+  },
+  "SafariZoneMainOffice": {
+   "duplicated_for_collision": 0,
+   "graphics": 41,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 41,
+   "tileset": "game_corner"
+  },
+  "SafariZoneWardensHome": {
+   "duplicated_for_collision": 1,
+   "graphics": 44,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 45,
+   "tileset": "house"
+  },
+  "SaffronCity": {
+   "duplicated_for_collision": 5,
+   "graphics": 77,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 4,
+   "tiles": 82,
+   "tileset": "kanto"
+  },
+  "SaffronGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 24,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "underground"
+  },
+  "SaffronMagnetTrainStation": {
+   "duplicated_for_collision": 1,
+   "graphics": 61,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 62,
+   "tileset": "train_station"
+  },
+  "SaffronMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "SaffronPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "SaffronPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "SeafoamGym": {
+   "duplicated_for_collision": 3,
+   "graphics": 14,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 17,
+   "tileset": "cave"
+  },
+  "SilphCo1F": {
+   "duplicated_for_collision": 2,
+   "graphics": 41,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 43,
+   "tileset": "facility"
+  },
+  "SilverCaveItemRooms": {
+   "duplicated_for_collision": 3,
+   "graphics": 11,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 14,
+   "tileset": "cave"
+  },
+  "SilverCaveOutside": {
+   "duplicated_for_collision": 7,
+   "graphics": 57,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 1,
+   "tiles": 64,
+   "tileset": "kanto"
+  },
+  "SilverCavePokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "SilverCaveRoom1": {
+   "duplicated_for_collision": 6,
+   "graphics": 24,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 30,
+   "tileset": "dark_cave"
+  },
+  "SilverCaveRoom2": {
+   "duplicated_for_collision": 3,
+   "graphics": 26,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "cave"
+  },
+  "SilverCaveRoom3": {
+   "duplicated_for_collision": 3,
+   "graphics": 17,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 20,
+   "tileset": "cave"
+  },
+  "SlowpokeWellB1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 27,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 28,
+   "tileset": "cave"
+  },
+  "SlowpokeWellB2F": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "cave"
+  },
+  "SoulHouse": {
+   "duplicated_for_collision": 0,
+   "graphics": 15,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 15,
+   "tileset": "house"
+  },
+  "SproutTower1F": {
+   "duplicated_for_collision": 0,
+   "graphics": 38,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 38,
+   "tileset": "tower"
+  },
+  "SproutTower2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 40,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 40,
+   "tileset": "tower"
+  },
+  "SproutTower3F": {
+   "duplicated_for_collision": 0,
+   "graphics": 42,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 42,
+   "tileset": "tower"
+  },
+  "TeamRocketBaseB1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 62,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 63,
+   "tileset": "underground"
+  },
+  "TeamRocketBaseB2F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 4,
+   "graphics": 46,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tiles_without_changeblock": 50,
+   "tileset": "facility"
+  },
+  "TeamRocketBaseB3F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 4,
+   "graphics": 54,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 58,
+   "tiles_without_changeblock": 58,
+   "tileset": "facility"
+  },
+  "TimeCapsule": {
+   "duplicated_for_collision": 0,
+   "graphics": 29,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "gate"
+  },
+  "TinTower1F": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 38,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 38,
+   "tiles_without_changeblock": 38,
+   "tileset": "tower"
+  },
+  "TinTower2F": {
+   "duplicated_for_collision": 0,
+   "graphics": 40,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 40,
+   "tileset": "tower"
+  },
+  "TinTower3F": {
+   "duplicated_for_collision": 3,
+   "graphics": 40,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 43,
+   "tileset": "tower"
+  },
+  "TinTower4F": {
+   "duplicated_for_collision": 3,
+   "graphics": 40,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 43,
+   "tileset": "tower"
+  },
+  "TinTower5F": {
+   "duplicated_for_collision": 5,
+   "graphics": 32,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 37,
+   "tileset": "tower"
+  },
+  "TinTower6F": {
+   "duplicated_for_collision": 2,
+   "graphics": 32,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 34,
+   "tileset": "tower"
+  },
+  "TinTower7F": {
+   "duplicated_for_collision": 3,
+   "graphics": 41,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 44,
+   "tileset": "tower"
+  },
+  "TinTower8F": {
+   "duplicated_for_collision": 2,
+   "graphics": 40,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 42,
+   "tileset": "tower"
+  },
+  "TinTower9F": {
+   "duplicated_for_collision": 2,
+   "graphics": 40,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 42,
+   "tileset": "tower"
+  },
+  "TinTowerRoof": {
+   "duplicated_for_collision": 0,
+   "graphics": 15,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 15,
+   "tileset": "tower"
+  },
+  "TohjoFalls": {
+   "duplicated_for_collision": 3,
+   "graphics": 20,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 23,
+   "tileset": "cave"
+  },
+  "TradeCenter": {
+   "duplicated_for_collision": 0,
+   "graphics": 29,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "gate"
+  },
+  "TrainerHouse1F": {
+   "duplicated_for_collision": 2,
+   "graphics": 55,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 57,
+   "tileset": "house"
+  },
+  "TrainerHouseB1F": {
+   "duplicated_for_collision": 4,
+   "graphics": 28,
+   "hard_conflicts": 4,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 32,
+   "tileset": "facility"
+  },
+  "UndergroundPath": {
+   "duplicated_for_collision": 0,
+   "graphics": 14,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 14,
+   "tileset": "underground"
+  },
+  "UnionCave1F": {
+   "duplicated_for_collision": 4,
+   "graphics": 29,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 33,
+   "tileset": "cave"
+  },
+  "UnionCaveB1F": {
+   "duplicated_for_collision": 6,
+   "graphics": 33,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 39,
+   "tileset": "cave"
+  },
+  "UnionCaveB2F": {
+   "duplicated_for_collision": 3,
+   "graphics": 23,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 26,
+   "tileset": "cave"
+  },
+  "VermilionCity": {
+   "duplicated_for_collision": 1,
+   "graphics": 87,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 2,
+   "tiles": 88,
+   "tileset": "kanto"
+  },
+  "VermilionDiglettsCaveSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "VermilionFishingSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "VermilionGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 33,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 33,
+   "tileset": "game_corner"
+  },
+  "VermilionMagnetTrainSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "VermilionMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "VermilionPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "VermilionPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "VermilionPort": {
+   "duplicated_for_collision": 3,
+   "graphics": 74,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 77,
+   "tileset": "port"
+  },
+  "VermilionPortPassage": {
+   "duplicated_for_collision": 1,
+   "graphics": 26,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 27,
+   "tileset": "underground"
+  },
+  "VictoryRoad": {
+   "duplicated_for_collision": 7,
+   "graphics": 33,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 40,
+   "tileset": "cave"
+  },
+  "VictoryRoadGate": {
+   "duplicated_for_collision": 1,
+   "graphics": 23,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 24,
+   "tileset": "gate"
+  },
+  "VioletCity": {
+   "duplicated_for_collision": 5,
+   "graphics": 82,
+   "hard_conflicts": 5,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 87,
+   "tileset": "johto"
+  },
+  "VioletGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 20,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 20,
+   "tileset": "elite_four_room"
+  },
+  "VioletKylesHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 47,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "traditional_house"
+  },
+  "VioletMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "VioletNicknameSpeechHouse": {
+   "duplicated_for_collision": 2,
+   "graphics": 47,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 49,
+   "tileset": "traditional_house"
+  },
+  "VioletPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "ViridianCity": {
+   "duplicated_for_collision": 3,
+   "graphics": 82,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 3,
+   "tiles": 85,
+   "tileset": "kanto"
+  },
+  "ViridianGym": {
+   "duplicated_for_collision": 0,
+   "graphics": 17,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 17,
+   "tileset": "train_station"
+  },
+  "ViridianMart": {
+   "duplicated_for_collision": 0,
+   "graphics": 50,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 50,
+   "tileset": "mart"
+  },
+  "ViridianNicknameSpeechHouse": {
+   "duplicated_for_collision": 3,
+   "graphics": 52,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 55,
+   "tileset": "house"
+  },
+  "ViridianPokecenter1F": {
+   "duplicated_for_collision": 1,
+   "graphics": 52,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 53,
+   "tileset": "pokecenter"
+  },
+  "ViridianPokecenter2FBeta": {
+   "duplicated_for_collision": 1,
+   "graphics": 58,
+   "hard_conflicts": 1,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 59,
+   "tileset": "pokecenter"
+  },
+  "WhirlIslandB1F": {
+   "duplicated_for_collision": 7,
+   "graphics": 34,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 41,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandB2F": {
+   "duplicated_for_collision": 3,
+   "graphics": 29,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 32,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandCave": {
+   "duplicated_for_collision": 3,
+   "graphics": 22,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 25,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandLugiaChamber": {
+   "duplicated_for_collision": 4,
+   "graphics": 15,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 19,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandNE": {
+   "duplicated_for_collision": 5,
+   "graphics": 28,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 33,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandNW": {
+   "duplicated_for_collision": 3,
+   "graphics": 26,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 29,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandSE": {
+   "duplicated_for_collision": 3,
+   "graphics": 19,
+   "hard_conflicts": 2,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 22,
+   "tileset": "dark_cave"
+  },
+  "WhirlIslandSW": {
+   "duplicated_for_collision": 4,
+   "graphics": 27,
+   "hard_conflicts": 3,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 31,
+   "tileset": "dark_cave"
+  },
+  "WillsRoom": {
+   "changeblock_tiles": 0,
+   "duplicated_for_collision": 0,
+   "graphics": 39,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 39,
+   "tiles_without_changeblock": 39,
+   "tileset": "elite_four_room"
+  },
+  "WiseTriosRoom": {
+   "duplicated_for_collision": 0,
+   "graphics": 12,
+   "hard_conflicts": 0,
+   "over_budget": 0,
+   "strips": 0,
+   "tiles": 12,
+   "tileset": "traditional_house"
+  }
+ },
+ "maps_built": 388,
+ "maps_failed": 0,
+ "near_limit": [
+  {
+   "map": "IcePathB1F",
+   "tiles": 95
+  },
+  {
+   "map": "RuinsOfAlphHoOhWordRoom",
+   "tiles": 95
+  },
+  {
+   "map": "RadioTower2F",
+   "tiles": 94
+  },
+  {
+   "map": "FuchsiaCity",
+   "tiles": 93
+  },
+  {
+   "map": "GoldenrodGameCorner",
+   "tiles": 93
+  },
+  {
+   "map": "RuinsOfAlphOmanyteWordRoom",
+   "tiles": 93
+  },
+  {
+   "map": "RuinsOfAlphAerodactylWordRoom",
+   "tiles": 92
+  },
+  {
+   "map": "RuinsOfAlphKabutoWordRoom",
+   "tiles": 92
+  },
+  {
+   "map": "GoldenrodCity",
+   "tiles": 90
+  },
+  {
+   "map": "IcePathB2FBlackthornSide",
+   "tiles": 90
+  },
+  {
+   "map": "OlivineCity",
+   "tiles": 89
+  },
+  {
+   "map": "CeruleanCity",
+   "tiles": 88
+  },
+  {
+   "map": "VermilionCity",
+   "tiles": 88
+  }
+ ],
+ "note": "each map alone, every strip, group roof, changeblock blocks; report only",
+ "over_budget": [
+  {
+   "map": "PokecomCenterAdminOfficeMobile",
+   "over": 85,
+   "tiles": 181
+  },
+  {
+   "map": "EcruteakCity",
+   "over": 29,
+   "tiles": 125
+  },
+  {
+   "map": "BattleTowerOutside",
+   "over": 27,
+   "tiles": 123
+  },
+  {
+   "map": "LancesRoom",
+   "over": 10,
+   "tiles": 106
+  },
+  {
+   "map": "IcePath1F",
+   "over": 3,
+   "tiles": 99
+  },
+  {
+   "map": "NationalPark",
+   "over": 3,
+   "tiles": 99
+  },
+  {
+   "map": "NationalParkBugContest",
+   "over": 3,
+   "tiles": 99
+  }
+ ],
+ "tile_budget": 96
+}

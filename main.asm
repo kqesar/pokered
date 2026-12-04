@@ -221,6 +221,12 @@ SECTION "Used Move Text", ROMX
 INCLUDE "engine/battle/used_move_text.asm"
 
 
+; Gen 1 move data, type chart and Explosion rule while linked with Red / Blue / Yellow (reached through rst $30 hooks).
+SECTION "Link Gen 1", ROMX
+
+INCLUDE "engine/link/link_gen1.asm"
+
+
 ; B9.2: rarely used move effects out of Battle Core, to make room for the Batch 9 hook sites.
 ; Their stubs in effects.asm reach them through the rst $30 hook (docs/hooks.md).
 SECTION "Battle Effects GX", ROMX
@@ -661,6 +667,10 @@ INCLUDE "engine/gx/hooks.asm"
 
 IF DEF(_DEBUG)
 INCLUDE "engine/gx/hook_tests.asm" ; its own sections, pinned to banks $7c-$7e
+
+; The script VM spike (10.5c, docs/script-vm.md): debug build only. The VM floats; its test content is pinned to $79-$7a.
+INCLUDE "engine/gx/script_vm.asm"
+INCLUDE "engine/gx/script_vm_test.asm"
 ENDC
 
 
@@ -674,3 +684,11 @@ SECTION "ROM size", ROMX[$7ff0], BANK[$7f]
 Rom2MBCheck::
 	ldh a, [hLoadedROMBank]
 	ret
+
+
+; GX 10.5b: the region switch (docs/regions.md), debug ROM only
+IF DEF(_DEBUG)
+SECTION "Region", ROMX
+
+INCLUDE "engine/overworld/region.asm"
+ENDC

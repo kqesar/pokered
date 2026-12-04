@@ -139,7 +139,7 @@ in the enemy party struct before the battle and `HeldLoadEnemy` only copies it. 
 - species items first (PIKACHU BALLE LUMIERE, CUBONE and MAROWAK MASSE OS, CHANSEY POING CHANCE, FARFETCH'D BATON, DITTO
   POUDRE METAL, Steel types PEAU METAL, SNORLAX RESTES), then a fixed rotation.
 
-152 Pokémon hold an item. (The ghost MAROWAK of the Pokémon Tower rolls MASSE OS like any wild MAROWAK: kept.) Any other trainer holds nothing, and a boss party with no record (a number without a row) gets 0.
+164 Pokémon hold an item (152 before Jessie and James, B10.3: their 4 parties of 3 hold one each, by hand in `gen_boss_items.py`; MIAOUSS holds PIECE RUNE). (The ghost MAROWAK of the Pokémon Tower rolls MASSE OS like any wild MAROWAK: kept.) Any other trainer holds nothing, and a boss party with no record (a number without a row) gets 0.
 
 ### Mirror match (review N4)
 

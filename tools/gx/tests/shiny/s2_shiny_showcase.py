@@ -52,6 +52,10 @@ check("shiny colors loaded", gx.hits["LoadShinyColors"] > colors)
 gx.pb.hook_deregister(bank, addr)
 
 gx.caption = "One turn"
+# Pinned: a critical hit of Mewtwo can faint the level 100 Gyarados in this turn (and then there is no party menu to show):
+# which turn it is depends on the frames the boot took. The enemy's bar only shows the share of its HP, so more HP changes nothing on screen.
+gx.w16("wEnemyMonMaxHP", 900)
+gx.w16("wEnemyMonHP", 900)
 gx.battle_turn()
 gx.hold_still(1)
 

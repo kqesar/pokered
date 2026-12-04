@@ -1,10 +1,16 @@
-"""Reference model of the time-of-day colour filter (B5.7, color/time_of_day.asm) and
-readers of the palette buffers, for tools/gx/tests/day-night/b57_*.py.
+"""Reference model of the time-of-day colours (B5.7, color/time_of_day.asm; 10.6b) and
+readers of the palette buffers, for tools/gx/tests/day-night/.
 
-The filter is per channel, on 5-bit values:  new = ((old * k) >> 5) + o, with one
-(k, o) pair per channel (R, G, B) and per period. A fade between two periods uses the
-filter at step / 8 of the way, step 1-7 (integer average, truncated), then the new
-period's own filter.
+RED / YELLOW colour styles, and the follower's object palette 6 in every style: a filter,
+per channel, on 5-bit values:  new = ((old * k) >> 5) + o, with one (k, o) pair per
+channel (R, G, B) and per period. A fade between two periods uses the filter at step / 8
+of the way, step 1-7 (integer average, truncated), then the new period's own filter.
+
+GBC colour style (10.6b): Crystal's own rows. The model reads them from the source files
+(color/data/period_palettes.asm, the night pair of roofpalettes.asm, SpritePalettesNite),
+not from the ROM, and tests/day-night/b106b_crystal_data.py checks those files against
+pokecrystal. A fade blends the palette data of the two periods per 5-bit channel:
+(from * (8 - step) + to * step) // 8.
 """
 import sys
 from pathlib import Path
@@ -53,6 +59,68 @@ def blend(a, b, step):
 def fade(src, dst):
     """The 7 intermediate filters from period src to dst, then dst's own."""
     return [blend(FILTERS[src], FILTERS[dst], s) for s in range(1, FADE_STEPS + 1)] + [FILTERS[dst]]
+
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def _rgb_words(text):
+    """The RGB macro lines of an asm block as GBC colour words, in order."""
+    import re
+    out = []
+    for line in text.splitlines():
+        line = line.split(";")[0].strip()
+        if line.startswith("RGB"):
+            nums = [int(x) for x in re.findall(r"\d+", line)]
+            out += [pack(*nums[i:i + 3]) for i in range(0, len(nums), 3)]
+    return out
+
+
+def _block(text, label):
+    """The text after `label:` up to the next label line."""
+    import re
+    m = re.search(rf"^{label}:[^\n]*\n(.*?)(?=^\w+:|\Z)", text, re.M | re.S)
+    return m.group(1)
+
+
+def period_rows():
+    """{'Morn', 'Nite', 'MornForest', 'NiteForest'}: 28 colour words each (7 palettes x 4)."""
+    text = (REPO / "color/data/period_palettes.asm").read_text()
+    return {n: _rgb_words(_block(text, "PeriodRows" + n)) for n in ("Morn", "Nite", "MornForest", "NiteForest")}
+
+
+def roof_labels():
+    """Roof label of each map id (RoofPalettes) and {label: [day1, day2, nite1, nite2]}."""
+    import re
+    text = (REPO / "color/data/roofpalettes.asm").read_text()
+    table = _block(text, "RoofPalettes")
+    labels = [m.group(1) for m in re.finditer(r"^\tdw (\w+)", table, re.M)]
+    roofs = {m.group(1): _rgb_words(_block(text, m.group(1))) for m in re.finditer(r"^(\w+Roof):", text, re.M)}
+    return labels, roofs
+
+
+def sprite_lists():
+    """(SpritePalettes, SpritePalettesNite): 32 colour words each."""
+    text = (REPO / "color/data/spritepalettes.asm").read_text()
+    return _rgb_words(_block(text, "SpritePalettes")), _rgb_words(_block(text, "SpritePalettesNite"))
+
+
+def day_rows(set_label):
+    """The 8 palettes (32 colour words) of a palette set of color/data/map_palette_sets.asm, from
+    MapPalettes (map_palettes.asm): the day's colours before any roof."""
+    import re
+    pal_text = (REPO / "color/data/map_palettes.asm").read_text()
+    pals = {m.group(1): _rgb_words(m.group(2)) for m in
+            re.finditer(r"^; 0x[0-9a-f]+: (\w+)\n(.*?)(?=^; 0x|\Z)", pal_text, re.M | re.S)}
+    sets = (REPO / "color/data/map_palette_sets.asm").read_text()
+    m = re.search(rf"^{set_label}:\n(?:\w+PalSet:\n)*((?:\tdb \w+[^\n]*\n){{8}})", sets, re.M)
+    names = re.findall(r"db (\w+)", m.group(1))
+    return [w for n in names for w in pals[n]]
+
+
+def blend_word(a, b, step):
+    """Colour `step`/8 of the way from a to b, per channel, integer average."""
+    return pack(*((x * (8 - step) + y * step) // 8 for x, y in zip(split(a), split(b))))
 
 
 def rgb(word):
@@ -106,12 +174,51 @@ class Pal:
         m = self.gx.pb.memory
         return any(m[2, a] for a in self.force)
 
+    def gbc_style(self):
+        return self.gx.r8("wOptions2") >> 2 & 3 in (0, 3)
+
+    def period_of(self, params):
+        return next(k for k, v in FILTERS.items() if v == params)
+
+    def target_bg_data(self, period):
+        """BG data the loaders write for `period` on the current map, GBC colour style (the
+        day: what the map loaded; palette 7 is the text box's, the same at every hour)."""
+        gx = self.gx
+        tileset = gx.r8("wCurMapTileset")
+        forest = tileset == gx.const("FOREST")
+        out = day_rows("ForestPalSet" if forest else "OverworldPalSet")
+        if period != DAY:
+            out[:28] = period_rows()[("Nite" if period == NITE else "Morn") + ("Forest" if forest else "")]
+        if tileset in gx.const("OVERWORLD", "PLATEAU"):
+            labels, roofs = roof_labels()
+            roof = roofs[labels[gx.r8("wCurMap")]]
+            out[25:27] = roof[2:] if period == NITE else roof[:2]
+        return out
+
+    def target_spr_data(self, period):
+        """Object data for `period`, GBC style: the day's list (object colour 0 is transparent, so the
+        morning needs none) or SpritePalettesNite; palette 6 = what is loaded (the follower's)."""
+        day, nite = sprite_lists()
+        out = list(nite if period == NITE else day)
+        if self.gx.r8("wFollowerTilesSpecies"):
+            out[24:28] = self.spr_data()[24:28]
+        return out
+
     def expect_bg(self, params):
-        """What bg() must be for a filter: palettes 0-6 filtered, palette 7 (text) not."""
-        data = self.bg_data()
-        return [tint(w, params) if i < 28 else w for i, w in enumerate(data)]
+        """What bg() must be for a period's filter. Classic styles: palettes 0-6 filtered, palette 7
+        (text) not. GBC style: the loaders' data of the period, nothing filtered."""
+        period = self.period_of(params)
+        if self.gbc_style():
+            return self.target_bg_data(period)
+        return [tint(w, params) if i < 28 else w for i, w in enumerate(self.bg_data())]
 
     def expect_spr(self, params):
+        period = self.period_of(params)
+        if self.gbc_style():
+            data = self.target_spr_data(period)
+            if period != DAY and self.gx.r8("wFollowerTilesSpecies"):
+                data[24:28] = [tint(w, params) for w in data[24:28]]
+            return data
         return [tint(w, params) for w in self.spr_data()]
 
     def screen_colors(self):
@@ -158,20 +265,32 @@ def fade_checks(P, trace, src, dst, label):
     if flip is None or flip + 36 >= len(trace):
         out.append((f"{label}: enough frames sampled", False, (flip, len(trace))))
         return out
-    data_bg, data_spr = P.bg_data(), P.spr_data()
+    gbc = P.gbc_style()
+    follower = bool(P.gx.r8("wFollowerTilesSpecies"))
+    if gbc:
+        a_bg, b_bg = P.target_bg_data(src), P.target_bg_data(dst)
+        a_spr, b_spr = P.target_spr_data(src), P.target_spr_data(dst)
+    else:
+        data_bg, data_spr = P.bg_data(), P.spr_data()
     bad_tab, bad_buf = [], []
     for j, f in enumerate(fade(src, dst), 1):
         s = trace[flip + 4 * (j - 1) + 3]
         final_day = j == 8 and dst == DAY
         if (s["on"] != 0) if final_day else (s["on"] != 1 or list(s["tables"]) != tables(f)):
             bad_tab.append(j)
-        exp_bg = list(data_bg) if final_day else [tint(w, f) if k < 28 else w for k, w in enumerate(data_bg)]
-        exp_spr = list(data_spr) if final_day else [tint(w, f) for w in data_spr]
+        if gbc:
+            exp_bg = [blend_word(x, y, j) for x, y in zip(a_bg, b_bg)]
+            exp_spr = [blend_word(x, y, j) for x, y in zip(a_spr, b_spr)]
+            if follower and not final_day:  # the follower's palette 6 is filtered, not blended
+                exp_spr[24:28] = [tint(w, f) for w in a_spr[24:28]]
+        else:
+            exp_bg = list(data_bg) if final_day else [tint(w, f) if k < 28 else w for k, w in enumerate(data_bg)]
+            exp_spr = list(data_spr) if final_day else [tint(w, f) for w in data_spr]
         if list(s["bg"]) != exp_bg or list(s["spr"]) != exp_spr:
             bad_buf.append(j)
     out.append((f"{label}: 7 steps then the new filter, one per 4 frames, tables = the formula at each",
                 not bad_tab, bad_tab or "8 steps"))
-    out.append((f"{label}: palette buffers (BG 0-6, objects) = the filter at each step, text palette untouched",
+    out.append((f"{label}: palette buffers = {'Crystal rows blended' if gbc else 'the filter'} at each step, text palette untouched",
                 not bad_buf, bad_buf or "8 steps"))
     last = trace[flip + 32]
     out.append((f"{label}: stable after the 8th step (36 frames on)", all(
@@ -182,7 +301,8 @@ def fade_checks(P, trace, src, dst, label):
     lumas = [trace[flip + 4 * (j - 1) + 3]["luma"] for j in range(1, 9)]
     darker = dst == NITE or (src == DAY and dst == MORN) or (src == MORN and dst == NITE)
     # 0.1: an animated tile or sprite (the flowers) moves the mean by a few hundredths with the frame timing of the build
-    mono = all(a >= b - 0.1 for a, b in zip(lumas, lumas[1:])) if darker else all(a <= b + 0.1 for a, b in zip(lumas, lumas[1:]))
+    tol = 2.0 if gbc else 0.1  # Crystal's morning moves red up by one, at the last step only (floor): 0.3 * 8 on the screen scale
+    mono = all(a >= b - tol for a, b in zip(lumas, lumas[1:])) if darker else all(a <= b + tol for a, b in zip(lumas, lumas[1:]))
     out.append((f"{label}: the screen gets steadily {'darker' if darker else 'lighter'}", mono and lumas[0] != lumas[-1],
                 [round(x) for x in lumas]))
     out.append((f"{label}: no refresh left pending", not P.pending(), ""))

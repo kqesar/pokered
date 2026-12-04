@@ -21,6 +21,8 @@ ViridianGym_Script:
 ; his first defeat). ShowObject resets his "removed" flag once; the flag is tested here first
 ; because this script runs every frame (ShowObject redraws the sprites).
 ViridianGymShowGiovanni:
+	CheckEvent EVENT_GIOVANNI_LEFT_GYM
+	ret nz ; B10.4: he left for good after the rematch
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	ret z
 	CheckEvent EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI
@@ -46,6 +48,7 @@ ViridianGym_ScriptPointers:
 	dw_const EndTrainerBattle,                      SCRIPT_VIRIDIANGYM_END_BATTLE
 	dw_const ViridianGymGiovanniPostBattle,         SCRIPT_VIRIDIANGYM_GIOVANNI_POST_BATTLE
 	dw_const ViridianGymPlayerSpinningScript,       SCRIPT_VIRIDIANGYM_PLAYER_SPINNING
+	dw_const ViridianGymGiovanniLeavesScript,       SCRIPT_VIRIDIANGYM_GIOVANNI_LEAVES
 
 ViridianGymDefaultScript:
 	ld a, [wYCoord]
@@ -144,6 +147,27 @@ ViridianGymPlayerSpinningScript:
 .ViridianGymLoadSpinnerArrow
 	farjp LoadSpinnerArrowTiles
 
+; B10.4: after the rematch is won (end text first, from the battle), Giovanni says goodbye, the screen fades, his object goes and
+; the event is set for good. The gym stays leaderless (his spot empty, no new object). A lost rematch changes nothing.
+ViridianGymGiovanniLeavesScript:
+	ld a, [wIsInBattle]
+	cp LOST_BATTLE
+	jp z, ViridianGymResetScripts
+	ld a, PAD_CTRL_PAD
+	ld [wJoyIgnore], a
+	ld a, TEXT_VIRIDIANGYM_GIOVANNI_FAREWELL
+	ldh [hTextID], a
+	call DisplayTextID
+	call GBFadeOutToBlack
+	ld a, TOGGLE_VIRIDIAN_GYM_GIOVANNI
+	ld [wToggleableObjectIndex], a
+	predef HideObject
+	SetEvent EVENT_GIOVANNI_LEFT_GYM
+	call UpdateSprites
+	call Delay3
+	call GBFadeInFromBlack
+	jp ViridianGymResetScripts
+
 ViridianGymGiovanniPostBattle:
 	ld a, [wIsInBattle]
 	cp LOST_BATTLE
@@ -199,6 +223,7 @@ ViridianGym_TextPointers:
 	dw_const ViridianGymGiovanniEarthBadgeInfoText, TEXT_VIRIDIANGYM_GIOVANNI_EARTH_BADGE_INFO
 	dw_const ViridianGymGiovanniReceivedTM27Text,   TEXT_VIRIDIANGYM_GIOVANNI_RECEIVED_TM27
 	dw_const ViridianGymGiovanniTM27NoRoomText,     TEXT_VIRIDIANGYM_GIOVANNI_TM27_NO_ROOM
+	dw_const ViridianGymGiovanniFarewellText,       TEXT_VIRIDIANGYM_GIOVANNI_FAREWELL
 
 ViridianGymTrainerHeaders:
 	def_trainers 2
@@ -250,9 +275,11 @@ ViridianGymGiovanniText:
 	callfar GiovanniRematch
 	ld a, $8
 	ld [wGymLeaderNo], a
+	ld a, SCRIPT_VIRIDIANGYM_GIOVANNI_LEAVES ; B10.4: won, he says goodbye and leaves (no badge nor TM again)
+	ld [wViridianGymCurScript], a
 	xor a
 	ldh [hJoyHeld], a
-	jp TextScriptEnd ; the map script stays the default one: no badge nor TM again
+	jp TextScriptEnd
 .beforeBeat
 	ld hl, .PreBattleText
 	call PrintText
@@ -301,6 +328,10 @@ ViridianGymGiovanniTM27ExplanationText:
 
 ViridianGymGiovanniTM27NoRoomText:
 	text_far _ViridianGymGiovanniTM27NoRoomText
+	text_end
+
+ViridianGymGiovanniFarewellText:
+	text_far _ViridianGymGiovanniFarewellText
 	text_end
 
 ViridianGymCooltrainerM1Text:
@@ -449,9 +480,15 @@ ViridianGymCooltrainerM3AfterBattleText:
 
 ViridianGymGymGuideText:
 	text_asm
+	CheckEvent EVENT_GIOVANNI_LEFT_GYM
+	jr nz, .giovanniLeft
 	CheckEvent EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI
 	jr nz, .afterBeat
 	ld hl, ViridianGymGuidePreBattleText
+	call PrintText
+	jr .done
+.giovanniLeft
+	ld hl, ViridianGymGuideGiovanniLeftText
 	call PrintText
 	jr .done
 .afterBeat
@@ -466,4 +503,8 @@ ViridianGymGuidePreBattleText:
 
 ViridianGymGuidePostBattleText:
 	text_far _ViridianGymGuidePostBattleText
+	text_end
+
+ViridianGymGuideGiovanniLeftText:
+	text_far _ViridianGymGuideGiovanniLeftText
 	text_end

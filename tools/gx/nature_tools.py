@@ -134,18 +134,44 @@ def party_stats(raw, base_stats):
     return [stat(base[1 + i], dvs[i], raw[MON_EVS + 1 + i], level, False, nat, i) for i in range(4)]
 
 
+class BaseTable:
+    """base_stats(species index) -> (hp, atk, def, spd, spc) of the ROM the harness runs; .types(species index) -> its two type bytes."""
+
+    def __init__(self, rom):
+        self.rom = rom
+
+    def __call__(self, idx):
+        return self.rom.base_stats(idx)
+
+    def valid(self, idx):
+        """True for a species index that has base data (what IsRealSpecies tests): 1 to NUM_POKEMON_INDEXES with a Pokédex number."""
+        return 1 <= idx <= self.rom.c("NUM_POKEMON_INDEXES") and self.rom.dex(idx) > 0
+
+    def types(self, idx):
+        r = self.rom
+        o = r.off("BaseStats", (r.dex(idx) - 1) * r.c("BASE_DATA_SIZE") + r.c("BASE_TYPES"))
+        return tuple(r.rom[o:o + 2])
+
+
 def rom_base_stats(gx):
-    """base_stats(species index) -> (hp, atk, def, spd, spc) read from the ROM the harness `gx` runs (breeding_tools.Rom)."""
+    """base_stats(species index) -> (hp, atk, def, spd, spc) read from the ROM the harness `gx` runs (breeding_tools.Rom); the
+    result also has `.types(species index)`, which recalc_party_struct uses (B10.6c: a loaded party gets the species' types)."""
     import breeding_tools as B
-    return B.Rom(gx, rom=str(gx.rom_path)).base_stats
+    return BaseTable(B.Rom(gx, rom=str(gx.rom_path)))
 
 
-def recalc_party_struct(raw, base_stats):
-    """A v4 party struct (44 bytes) as RecalcPartyStats leaves it: Attack, Defense, Speed and Special recomputed with
-    the nature; HP, max HP and every other byte untouched."""
+def recalc_party_struct(raw, base_stats, egg=False):
+    """A party struct (44 bytes) as RecalcPartyStats / RefreshPartyMon leaves it: Attack, Defense, Speed and Special recomputed with
+    the nature, the two types the species' (B10.6c, when `base_stats` has `.types`); HP, max HP and every other byte untouched.
+    Left byte for byte as it is: an `egg` (the species list says EGG) and a struct whose species has no base data (0, past the
+    last species, $FF, the egg's own index: `base_stats.valid`), as a Pokémon received by trade or loaded by CONTINUE."""
+    if egg or (hasattr(base_stats, "valid") and not base_stats.valid(raw[0])):
+        return bytes(raw)
     raw = bytearray(raw)
     for i, v in enumerate(party_stats(raw, base_stats)):
         raw[MON_MAXHP + 2 + 2 * i], raw[MON_MAXHP + 3 + 2 * i] = v >> 8, v & 255
+    if hasattr(base_stats, "types"):
+        raw[5], raw[6] = base_stats.types(raw[0])
     return bytes(raw)
 
 
@@ -185,6 +211,27 @@ def run_in_wram(gx, source, where, name="prog"):
     for i, byte in enumerate(binf.read_bytes().rstrip(b"\0")):
         gx.pb.memory[where + i] = byte
     gx.sym[f"Prog_{name}"] = (0, where)
+
+
+def refreshed_regions(regions, base_stats):
+    """B10.6c: the `regions` of a fixtures/*.json made by a v4 / v5 build (no conversion needed) as this build holds them after CONTINUE:
+    the party structs with the species' types and the stats of the base data (recalc_party_struct), the rest as it was.
+    Returns [(region, bytes)]."""
+    by = {r["name"]: r["bytes"] for r in regions}
+    head = by.get("party count + species", [0])
+    n = head[0]
+    egg = getattr(base_stats, "rom", None) and base_stats.rom.c("EGG")
+    out = []
+    for r in regions:
+        data = bytearray(r["bytes"])
+        start = {"party structs": 0, "party (whole area)": 8}.get(r["name"])  # (count, 7 species, then the structs)
+        if start is not None:
+            for k in range(min(n, 6)):
+                o = start + k * 44
+                # a party egg (its list entry is EGG) stays as it is after CONTINUE
+                data[o:o + 44] = recalc_party_struct(bytes(data[o:o + 44]), base_stats, egg=bool(egg) and head[1 + k] == egg)
+        out.append((r, bytes(data)))
+    return out
 
 
 def converted_regions(regions, base_stats=None):

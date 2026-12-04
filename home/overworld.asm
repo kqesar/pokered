@@ -498,6 +498,9 @@ WarpFound1::
 	ldh [hWarpDestinationMap], a
 
 WarpFound2::
+IF DEF(_DEBUG)
+	gxhook HOOK_REGION_GATEWAY ; GX 10.5b: a warp to GATEWAY changes region (engine/overworld/region.asm)
+ENDC
 	ld a, [wNumberOfWarps]
 	sub c
 	ld [wWarpedFromWhichWarp], a ; save ID of used warp
@@ -735,6 +738,11 @@ CheckIfInOutsideMap::
 ; "function 2" passes when the the tile in front of the player is among a certain set
 ; sets carry if the check passes, otherwise clears carry
 ExtraWarpCheck::
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: in region 1 a warp is a door tile or the edge of the map, even outdoors
+	dec a
+	jr z, .useFunction1
+ENDC
 	ld a, [wCurMap]
 	cp SS_ANNE_3F
 	jr z, .useFunction1
@@ -1986,6 +1994,9 @@ RunMapScript::
 	pop de
 	pop hl
 	call RunNPCMovementScript
+IF DEF(_DEBUG)
+	gxhook HOOK_GX_SCRIPT_TICK ; the script VM spike (10.5c): not in the release ROM
+ENDC
 	ld a, [wCurMap]
 	call SwitchToMapRomBank
 	ld hl, wCurMapScriptPtr
@@ -2056,6 +2067,9 @@ LoadMapHeader::
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a ; hl = base of map header
+IF DEF(_DEBUG)
+	gxhook HOOK_REGION_HEADER ; GX 10.5b: the header of a map of region 1
+ENDC
 	ld de, wCurMapHeader
 	ld c, wCurMapHeaderEnd - wCurMapHeader
 .copyFixedHeaderLoop
@@ -2299,6 +2313,9 @@ LoadMapHeader::
 	add hl, bc
 	ld a, [hli]
 	ld [wMapMusicSoundID], a ; music 1
+IF DEF(_DEBUG)
+	gxhook HOOK_REGION_SONG ; GX 10.5b: the song of a map of region 1
+ENDC
 	ld a, [hl]
 
 ; give vanilla red a fair shot at running our savs
@@ -2383,6 +2400,9 @@ SwitchToMapRomBank::
 	ld hl, MapHeaderBanks
 	add hl, bc
 	ld a, [hl]
+IF DEF(_DEBUG)
+	gxhook HOOK_REGION_BANK ; GX 10.5b: a map of region 1 has its own bank table (engine/overworld/region.asm)
+ENDC
 	ldh [hMapROMBank], a
 	call BankswitchBack
 	ldh a, [hMapROMBank]

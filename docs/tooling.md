@@ -4,8 +4,11 @@ Checks that run without an emulator, and the headless test harness. Everything i
 Python 3 with no dependency except the harness (PyBoy, Pillow, NumPy).
 
 ```sh
-make check        # builds the ROMs, then check_text.py and bank_space.py
+make check        # builds the ROMs, then check_text.py, bank_space.py, johto_budget.py, unreferenced_labels.py
 ```
+
+Only two of them can fail the build: a text wider than its box (`check_text.py`) and a Johto projection that no
+longer fits in the free ROM (`johto_budget.py`). The others are reports.
 
 ## Text width linter — `tools/gx/check_text.py`
 
@@ -70,8 +73,77 @@ with the header size byte it gives (`$06` = 2 MB).
 
 `--threshold N` (default 64) sets the warning level, `--all` lists every bank. The
 report never fails the build: it says where the next addition will break first
-(on 2026-11-17: the tilesets banks and `bank31`, the GBC color data, are full, and Battle Core
+(on 2026-11-17: the tilesets banks and `bank31`, the GBC color data, were full; `bank31` was a dead blob, removed in Lot 10.1; and Battle Core
 has 14 bytes of room: hooks there stay `callfar`s into their own sections).
+
+## Johto budget — `tools/gx/johto_budget.py` (Lot 10.0)
+
+Keeps the space audit of [johto-engine-plan.md §1](johto-engine-plan.md#1-space-audit) measurable: every
+`make check` re-measures the room left and compares it with what Johto still costs.
+
+```mermaid
+flowchart LR
+    B[pokered.map / .sym<br>layout.link] --> R[room: floating ROMX, ROM0,<br>pinned banks, WRAM0, WRAMX, HRAM, SRAM]
+    S[ram/*.asm, color/wram.asm,<br>rgbasm state of includes.asm] --> R
+    S --> I[free ids: events, toggles,<br>hooks, items, moves, species]
+    J[johto_budget.json<br>rates per map, per species, per lot] --> P[projection: what is not built yet]
+    R & P --> M["margin = free ROMX - projection - 96 KiB reserve"]
+    M -->|central < 0| X[exit 1]
+    C[--crystal: read-only clones<br>pokecrystal, pokecrystal-mobile-fra] -.->|--write| J
+```
+
+- **Room.** Floating ROMX and ROM0 as `bank_space.py` counts them (the module is imported, so the two never
+  disagree); the Battle Core (`$0F`) room; WRAM0's empty bytes, the `free (GX)` bytes and the size of `wGXScriptState` (Lot 10.1b); the unnamed top-level `ds`
+  runs of each WRAM0 / HRAM section (bytes no code names: a label alone on its line names the `ds` under it, and a
+  `ds` inside a `UNION` is padding of a branch, not free); each WRAMX bank from the table in the tool, checked
+  against `color/wram.asm` (a mismatch is printed); SRAM per bank and the reserved gaps. Constants come from an
+  rgbasm state file (`-s equ,var:`) of `includes.asm`, so every `const_next` and `DEF` is resolved by the assembler
+  itself (`RGBASM` overrides the assembler; `make check` passes the Makefile's).
+- **Projection.** `johto_budget.json` holds the plan's §4 rates, low / central / high. An item is a fixed cost
+  (Lot 10's content), a per-unit cost (`per`: 94 species, 223 maps, with a `built` count), or a gain. A step that
+  lands Johto content marks its item `built` (or raises the count), because the bytes are then inside the measured
+  room; forgetting it only makes the margin smaller. A gain needs a probe instead (`built_if: "nosection:bank31"`):
+  R1's 16 KiB count until the section is really gone, and never twice.
+- **Rule.** The only failure: the central projection plus the 96 KiB reserve does not fit in the free floating
+  ROMX (`FAIL`, exit 1). A worst case that does not fit is a `WARNING`. The 96 KiB is the reserve of the 10.6
+  go/no-go criterion: room for the content that no rate covers yet.
+- **Crystal** (`--crystal`, not run by `make check`, skips when the clones are missing): re-measures Johto in
+  `~/wd/pokecrystal` and `~/wd/pokecrystal-mobile-fra` without building them: maps (Johto landmarks without the
+  Battle Tower, plus Routes 26-28, Tohjo Falls, the Victory Road Gate and the five Elite Four rooms, minus the mobile
+  room: 223), `.blk` bytes, events at Crystal's encoded sizes, script and movement bytes (macro sizes read from
+  Crystal's macros, the larger branch of an `if`), French text bytes, tilesets. `--write` stores it in the JSON;
+  `tooling/b100_johto_budget.py` checks that the stored copy is current.
+
+`make check` prints three lines; `--full` adds the projection per item, the pinned banks under 1 KiB, the WRAM runs,
+each WRAMX bank's holes, SRAM, and the hook blocks. The ROM0 floor shown (300 B) is the one
+`natures/b72_calcstat_golden.py` enforces.
+
+## Unreferenced labels — `tools/gx/unreferenced_labels.py` (Lot 10.0)
+
+Lists the labels of the release build that no source names: dead code or data, the reclaim candidates of
+[johto-engine-plan.md §1.6](johto-engine-plan.md#16-reclaim-list). It reads `pokered.sym` (the debug `.sym` tells
+debug-only code apart), `pokered.map` for the sizes (a label runs to the next global label of its bank), and the
+tokens of every `.asm` / `.inc` file and of the Python in `tools/gx/`.
+
+| Kind | Meaning |
+|---|---|
+| referenced | named anywhere but its own definition (an `assert` does not count), or run into by the code above it (an instruction that is not an unconditional `ret` / `jp` / `jr`; in the audio data of `crysaudio/`, a stream not ended by `sound_ret`, `sound_jump` or `sound_loop 0`) |
+| tests only | named only by `tools/gx/*.py`: a test entry point, kept |
+| built | a name a macro or an interpolation makes (`\1_Blocks`, `ToggleData_{...}`): the tool cannot tell, so it never reports it |
+| allowed | matches `tools/gx/unreferenced_allowlist.txt` (regex, then `#` and the reason): tables reached by pointer arithmetic |
+| candidate | defined and never named again |
+| reached | named, but only by dead code: no root reaches it (roots: allowed, tests only, built, names written outside any label). Cycles of dead labels are dead too (the channels of a song nobody plays) |
+| debug only | named only under code that only the debug ROM links |
+| alias | dead by name, but a live label starts at the same address, so the bytes are live |
+
+`make check` prints two lines: counts and bytes, then the largest dead directories. `--list` prints every candidate
+and reached label with its file, size and address. The report never fails the build; an allowlist line that
+matches no label prints a `WARNING` (stale). What it cannot see:
+- a label reached by a computed address from another label (a table indexed past its first entry): allowlist it;
+- a table entry that is named but never used: every Crystal song is in `crysaudio/music_pointers.asm`, so an unplayed
+  song is "referenced". Songs nobody plays stay a manual audit (R2 of the plan);
+- code that runs into the next label through a macro the fall-through rule does not know (`falls_through` lists
+  the code macros it knows).
 
 ## ROM size — 2 MB (Batch 6, B6.0c)
 
@@ -275,7 +347,7 @@ flowchart LR
 
 | Piece | Why |
 |-------|-----|
-| `make check` in `build` | The text width linter fails the job on a text wider than its box; the ROM space report only warns. Both need the `.map` / `.sym` files the build just wrote. |
+| `make check` in `build` | The text width linter fails the job on a text wider than its box, and the Johto budget on a projection that no longer fits; the ROM space and unreferenced-label reports only warn. All need the `.map` / `.sym` files the build just wrote. |
 | artifact `roms` | The tests run on the ROMs the build job produced, not on a second build: *build once, test what was built*. Jobs run on separate machines, so files pass between them as artifacts (kept 7 days). |
 | `needs: build` | The tests job waits for the build and is skipped when it fails. |
 | rgbds release binaries in `tests` | The harness resolves constants with `rgbasm` (`GX.const`). Building rgbds again would cost a minute; the official Linux binaries of the same version are downloaded instead, and their SHA-256 is compared with the one pinned in the workflow (`rgbds_linux_sha256`), so a replaced file on the release page fails the job instead of running. |
@@ -329,3 +401,9 @@ Pillow 12.3.0, NumPy 2.5.4. To update an action, take the commit of its new rele
 tag (`gh api repos/<owner>/<action>/commits/<tag> --jq .sha`) and change the SHA and
 the comment together. Dependabot can open these pull requests by itself (it
 understands SHA pins with a version comment) with a `.github/dependabot.yml`.
+
+## Crystal map converter — `tools/gx/crystal_import/` (Lot 10.5a)
+
+Not part of `make check` or the build: a developer tool that reads `~/wd/pokecrystal` and writes committed sources
+under `gfx/tilesets/johto/` and `maps/johto/`. Pipeline, format and collision mapping, limits and its two tests
+(`tests/johto/b105a_converter.py`, `b105a_johto_render.py`): [crystal-import.md](crystal-import.md).

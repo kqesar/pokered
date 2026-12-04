@@ -1,3 +1,29 @@
+; Jessie, James and Meowth (B10.3): the official French text of Pokémon Jaune (Narishma-gb/pokeyellow-fr)
+_MtMoonJessieJamesText1::
+	text "Hop là!"
+	line "On ne bouge plus!@"
+	text_end
+
+_MtMoonJessieJamesText2::
+	text "Ce fossile est à"
+	line "la TEAM ROCKET!"
+
+	para "Rends-toi ou"
+	line "mange ta baffe!"
+	done
+
+_MtMoonJessieJamesText3::
+	text "???"
+	line "Ce mioche a"
+	cont "gagné?"
+	prompt
+
+_MtMoonJessieJamesText4::
+	text "La TEAM ROCKET..."
+	line "A la vitesse de"
+	cont "la lumière...@"
+	text_end
+
 _MtMoonB2FDomeFossilYouWantText::
 	text "Tu veux le"
 	line "fossile DOME?"

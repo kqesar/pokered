@@ -391,4 +391,21 @@ ENDM
 	const TOGGLE_SEAFOAM_ISLANDS_B4F_BOULDER_2 ; E2
 	const TOGGLE_ARTICUNO                      ; E3 X
 
+; Appended after the 9.0 list (GX): a save keeps the bits BY INDEX, so a toggle is never inserted in the middle. These
+; belong to maps whose own run above ended long before; their entries are at the end of ToggleableObjectStates
+; (ToggleableObjectAppendedStates) and name their map one by one. A Lot that needs more toggles appends here.
+DEF FIRST_APPENDED_TOGGLE EQU const_value
+	const TOGGLE_MT_MOON_B2F_JESSIE            ; E4 (B10.3)
+	const TOGGLE_MT_MOON_B2F_JAMES             ; E5
+	const TOGGLE_MT_MOON_B2F_MEOWTH            ; E6
+	const TOGGLE_ROCKET_HIDEOUT_B4F_JESSIE     ; E7
+	const TOGGLE_ROCKET_HIDEOUT_B4F_JAMES      ; E8
+	const TOGGLE_ROCKET_HIDEOUT_B4F_MEOWTH     ; E9
+	const TOGGLE_POKEMON_TOWER_7F_JESSIE       ; EA
+	const TOGGLE_POKEMON_TOWER_7F_JAMES        ; EB
+	const TOGGLE_POKEMON_TOWER_7F_MEOWTH       ; EC
+	const TOGGLE_SILPH_CO_11F_JESSIE           ; ED
+	const TOGGLE_SILPH_CO_11F_JAMES            ; EE
+	const TOGGLE_SILPH_CO_11F_MEOWTH           ; EF
+
 DEF NUM_TOGGLEABLE_OBJECTS EQU const_value

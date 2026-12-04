@@ -63,6 +63,7 @@ ENDM
 	trainer_const CHANNELER      ; $2D
 	trainer_const AGATHA         ; $2E
 	trainer_const LANCE          ; $2F
+	trainer_const JESSIE_JAMES   ; $30 (GX, B10.3: the four fights of Jessie, James and Meowth)
 DEF NUM_TRAINERS EQU const_value - 1
 
 ; trainer numbers whose party is generated, not read from the class's list (GX,

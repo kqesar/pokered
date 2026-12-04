@@ -3,7 +3,8 @@
 Same method as b76_link_trade.py: link_tools.Partner scripts the partner's side of the three exchanges and the menu
 choices, the real game code runs the rest (patching, trade menus, the trade, the save). Three partners:
 
-  v9   a 9.0 partner (model): items, balls and slots travel both ways. Our Pokemon that holds an item is traded without
+  v10  a 10.0 partner (model): as v9, with the block of n = 5 (data level 1): wLinkGXPartner is 2 (I2)
+  v9   a 9.0 / 9.0.1 partner (model, n = 4): items, balls and slots travel both ways. Our Pokemon that holds an item is traded without
        a refusal; the one we get has the item, ball and slot its partner sent (the key item and the ball code 9 it
        also sent are dropped); our own party is byte for byte what it was after each exchange (slots, items, balls);
   v80  the 8.0 release build (link_tools.ref80_dir, built outside the repo): its real EncodeLinkParty makes the side
@@ -111,7 +112,7 @@ def scenario(label, kind, rng, ref80):
         s[1:3] = bytes([0x00, 0x14])
         s[7] = 213 if i == 1 else 0xA1
         structs.append(bytes(s))
-    if kind == "v9":  # the second Pokemon (the one we get) holds LEFTOVERS in ball 2, hidden ability; the first a key item
+    if kind in ("v9", "v10"):  # the second Pokemon (the one we get) holds LEFTOVERS in ball 2, hidden ability; the first a key item
         for i, (it, ball, sl) in enumerate(((C("BICYCLE"), 9, 2), (C("LEFTOVERS"), 2, 3), (C("SOOTHE_BELL"), 4, 1))):
             b = bytearray(structs[i])
             b[23] |= sl << 5
@@ -130,11 +131,14 @@ def scenario(label, kind, rng, ref80):
         enc = [L.encode_struct(s) for s in structs]
         wire = [e[0] for e in enc]
         slots = [L.slot_of(s) for s in structs]
-        lst_tail = L.side_channel([e[1] for e in enc]) + L.ext90(slots)
+        lst_tail = L.side_channel([e[1] for e in enc]) + (L.ext10(slots) if kind == "v10" else L.ext90(slots))
         expect = [L.decode_struct(w, e[1], v9=(L.slot_of(s), L.LAST_ITEM_90)) for w, e, s in zip(wire, enc, structs)]
+    if kind == "v10":  # a partner of data level 1: its party has its species' types (RefreshEnemyTypes), the rest as sent
+        expect = L.refresh_enemy_types(expect, N.rom_base_stats(gx))
     is_gx = kind != "red"
-    last_move = {"v9": L.LAST_MOVE_90, "v80": 0xC0, "red": 0xBF}[kind]
-    shared_item = 0xA1 if kind == "v9" else 0
+    want_partner = {"v10": 2, "v9": 1, "v80": 1, "red": 0}[kind]  # wLinkGXPartner: 2 = the partner sent a data level of 1 (I2)
+    last_move = {"v9": L.LAST_MOVE_90, "v10": L.LAST_MOVE_90, "v80": 0xC0, "red": 0xBF}[kind]
+    shared_item = 0xA1 if kind in ("v9", "v10") else 0
     name = bytes([0x91, 0x84, 0x83, 0x50])
     ots = [bytes([0x81 + i, 0x50]) for i in range(3)]
     nicks = [bytes([0x90 + i, 0x50]) for i in range(3)]
@@ -147,7 +151,7 @@ def scenario(label, kind, rng, ref80):
     gx.w8("wGXSaveVersion", gx.r8("wGXSaveVersion") | 0x80)
     gx.w8("wHappinessStepCount", 0x5A)
     saved_bytes = gx.r8("wGXSaveVersion"), 0x5A
-    refused = kind != "v9"  # our first Pokemon holds an item: refused unless the partner is a 9.0
+    refused = kind not in ("v9", "v10")  # our first Pokemon holds an item: refused unless the partner is a 9.0
     partner = L.Partner(gx, block, lst, choices=[0, 1, 2, 0, 0, 15])
     gx.watch("TradeCenter_SelectMon", "TradeCenter_Trade", "CableClub_DoBattleOrTradeAgain")
     gx.w8("wLinkSharedLastItem", 0x77)
@@ -168,15 +172,15 @@ def scenario(label, kind, rng, ref80):
     gx.tick(30)
     sent_block, sent_list = partner.blocks()
     enc_own = [L.encode_struct(s) for s in own_structs[:n_own]]
-    want_ext = L.ext90([L.slot_of(s) for s in own_structs[:n_own]])
-    check(f"{label}: we send the 9.0 block (n = 4, last item $A1, our slots {[L.slot_of(s) for s in own_structs[:n_own]]})",
-          sent_list[185:194] == want_ext and sent_list[150:185] == L.side_channel([e[1] for e in enc_own]),
-          (sent_list[185:194].hex(), want_ext.hex()))
+    want_ext = L.ext10([L.slot_of(s) for s in own_structs[:n_own]])
+    check(f"{label}: we send the 10.0 block (n = 5, last item $A1, our slots {[L.slot_of(s) for s in own_structs[:n_own]]}, data level 1)",
+          sent_list[185:195] == want_ext and sent_list[150:185] == L.side_channel([e[1] for e in enc_own]),
+          (sent_list[185:195].hex(), want_ext.hex()))
     check(f"{label}: our items and balls are in the channel (byte 24 and 25 of each entry), the nature bytes without slot",
           all(sent_list[154 + 5 * i + 2:154 + 5 * i + 5] == bytes([own_structs[i][24], own_structs[i][25], 0]) and
               0x80 <= sent_list[154 + 5 * i + 1] <= 0x98 for i in range(n_own)),
           sent_list[150:185].hex())
-    check(f"{label}: no $FD-$FF in the channel and the block sent", max(sent_list[150:194]) < 0xFD)
+    check(f"{label}: no $FD-$FF in the channel and the block sent", max(sent_list[150:195]) < 0xFD)
     check(f"{label}: wLinkSharedLastMove = ${last_move:02X}, wLinkSharedLastItem = ${shared_item:02X} after the exchange",
           (gx.r8("wLinkSharedLastMove"), gx.r8("wLinkSharedLastItem")) == (last_move, shared_item),
           (hex(gx.r8("wLinkSharedLastMove")), hex(gx.r8("wLinkSharedLastItem"))))
@@ -187,14 +191,14 @@ def scenario(label, kind, rng, ref80):
     for i in range(3):
         got = enemy[i * S:(i + 1) * S]
         check(f"{label}: partner struct {i} = the model's (item, ball, slot as the rules say)", got == expect[i], [j for j in range(S) if got[j] != expect[i][j]])
-    if kind == "v9":
+    if kind in ("v9", "v10"):
         check(f"{label}: BICYCLE (key item) and ball code 9 dropped, LEFTOVERS / ball 2 / slot 3 and SOOTHE_BELL / ball 4 / slot 1 kept",
               [(enemy[i * S + 24], enemy[i * S + 25], L.slot_of(enemy[i * S:(i + 1) * S])) for i in range(3)] ==
               [(0, 0, 2), (C("LEFTOVERS"), 2, 3), (C("SOOTHE_BELL"), 4, 1)], [(enemy[i * S + 24], enemy[i * S + 25]) for i in range(3)])
     else:
         check(f"{label}: item 0, ball 0, slot 0 on every partner struct (an older build)",
               all(enemy[i * S + 24:i * S + 27] == bytes(3) and L.slot_of(enemy[i * S:(i + 1) * S]) == 0 for i in range(3)))
-    check(f"{label}: wLinkGXPartner = {int(is_gx)}", gx.r8("wLinkGXPartner") == int(is_gx), gx.r8("wLinkGXPartner"))
+    check(f"{label}: wLinkGXPartner = {want_partner}", gx.r8("wLinkGXPartner") == want_partner, gx.r8("wLinkGXPartner"))
 
     # trade our first Pokemon (it holds LEFTOVERS): A, RIGHT (ECHANGE), A
     own0 = own_structs[0]
@@ -242,7 +246,8 @@ def scenario(label, kind, rng, ref80):
     count = gx.r8("wPartyCount")
     post = party_snapshot(gx)
     new = post[8 + (count - 1) * S:8 + count * S]
-    want_new = bytearray(expect[1])
+    # B10.6c: a received Pokemon gets this build's types and stats (RefreshPartyMon); every other byte is the partner's
+    want_new = bytearray(N.recalc_party_struct(bytes(expect[1]), N.rom_base_stats(gx)))
     want_new[7] = expect[1][7] if is_gx else 70
     check(f"{label}: the Pokemon received = the partner's second struct as the rules say (item {want_new[24]:#04x}, ball {want_new[25]}, slot {L.slot_of(bytes(want_new))})",
           new == bytes(want_new), [j for j in range(S) if new[j] != want_new[j]])
@@ -253,7 +258,7 @@ def scenario(label, kind, rng, ref80):
     enc2 = [L.encode_struct(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)]
     check(f"{label}: the second exchange sends the party after the trade with its items and slots",
           sent_list2[150:185] == L.side_channel([e[1] for e in enc2]) and
-          sent_list2[185:194] == L.ext90([L.slot_of(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)]), "")
+          sent_list2[185:195] == L.ext10([L.slot_of(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)]), "")
     if kind == "v80":  # what the real 8.0 makes of what we sent (first exchange): our party before the trade
         g80 = GX("b99_link_trade_8.0_receives", rom_dir=ref80, video=False, feature=FEATURE)
         g80.boot_debug()
@@ -287,7 +292,7 @@ def scenario(label, kind, rng, ref80):
 
 rng = random.Random(0x9909)
 ref80 = L.ref80_dir()
-for name in (sys.argv[1:] or ("v9", "v80", "red")):  # a scenario name picks it alone (while iterating)
+for name in (sys.argv[1:] or ("v9", "v10", "v80", "red")):  # a scenario name picks it alone (while iterating)
     if name == "v80" and ref80 is None:  # CI checks out without tags: only the real-8.0 scenario needs the build
         print("SKIP v80: the gx-8.0 build cannot be had here (tag missing, build failed or SHA1 not 8.0's)")
         continue

@@ -161,6 +161,10 @@ gx.caption = "a plain trainer"
 H.set_all_happy(gx, 150)
 gx.w8("wTrainerNo", 1)
 gx.w8("wCurOpponent", C("OPP_YOUNGSTER"))
+# Pinned: the foe may move before the KO'd enemy goes down, and a hit (or a crit) that faints the Level 5 lead costs 1
+# happiness, so the result depended on the frames the boot took. A lead that cannot faint leaves only what the test is about.
+gx.w16("wPartyMon1MaxHP", 300)
+gx.w16("wPartyMon1HP", 300)
 need(gx.battle_menu(), "youngster")
 check("a Youngster battle: nothing", H.all_happy(gx) == [150] * 6, H.all_happy(gx))
 finish_battle()

@@ -44,10 +44,15 @@ DEF LINK_SIDE_OFFSET         EQU 150
 ; the length and the payload. Payload byte 0: the last move ID the sender knows. Later builds append their fields.
 ; 9.0 (B9.9, docs/link-protocol.md) sends n = 4: byte 1 the last item ID it knows, bytes 2-3 the ability slots of the
 ; Pokemon 1-3 and 4-6 (2 bits each, from bit 0). An 8.0 reads byte 0 only; a 9.0 reads 4 bytes when n >= 4.
+; 10.0 (I2 of the 10.0 review) sends n = 5: byte 4 the data level (1: modern types and base stats).
 DEF LINK_EXT_HEADER          EQU 4  ; magic (3 bytes) and length
-DEF LINK_EXT_PAYLOAD_LENGTH  EQU 4  ; 9.0: last move, last item, the slots of Pokemon 1-3 and 4-6 (8.0 sent 1)
+DEF LINK_EXT_PAYLOAD_LENGTH  EQU 5  ; 10.0: last move, last item, the slots of Pokemon 1-3 and 4-6, data level (9.0 sent 4, 8.0 sent 1)
 DEF LINK_EXT_MIN_V9          EQU 4  ; a block of at least this many payload bytes is read as 9.0 (a later build may send more)
+DEF LINK_EXT_MIN_V10         EQU 5  ; a block of at least this many payload bytes carries a data level (10.0)
 DEF LINK_EXT_LENGTH          EQU LINK_EXT_HEADER + LINK_EXT_PAYLOAD_LENGTH + 1 ; and a 7-bit sum
+DEF LINK_DATA_LEVEL          EQU 1  ; 10.0 (payload byte 4): 1 = modern types and base stats, 0 (never sent) = Gen 1 data. docs/link-protocol.md
+DEF LINK_PARTNER_GX          EQU 1  ; wLinkGXPartner: a GX 7.0-9.0.1 partner (a valid side channel)
+DEF LINK_PARTNER_MODERN      EQU 2  ; wLinkGXPartner: a partner whose data level is 1, so min(ours, theirs) = 1 (10.0 and later)
 DEF LINK_ITEMS_TRUSTED      EQU $ff ; wLinkSharedLastItem while our own party is decoded: its item and ball are not checked
 DEF LINK_EXT_SLOTS           EQU 2  ; payload byte of the ability slots of the first 3 Pokemon
 DEF LINK_OLD_LAST_MOVE       EQU $bf ; FRUSTRATION: the last move of a partner without the block (GX 7.0 and older, Red / Blue / Yellow)

@@ -20,6 +20,7 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import GX
 import save_tools as S
+import nature_tools as N
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 SAV, RTC = FIX / "v4_gx70.sav", FIX / "v4_gx70.rtc"
@@ -42,10 +43,10 @@ def load(label, sav, rtc):
           (gx.cur_map(), gx.r8("wXCoord"), gx.r8("wYCoord")))
     check(f"{label}: version byte 5, every struct passes the migration's test", gx.r8("wGXSaveVersion") & 0x7F == 5 and gx.assert_v4_structs(),
           gx.r8("wGXSaveVersion"))
-    for r in EXP["regions"]:
+    for r, want in N.refreshed_regions(EXP["regions"], N.rom_base_stats(gx)):  # B10.6c: the party gets the modern types and stats
         a = gx.addr(r["sym"])
         got = [gx.mem(a + i) for i in range(len(r["bytes"]))]
-        bad = [i for i, (g, w) in enumerate(zip(got, r["bytes"])) if g != w]
+        bad = [i for i, (g, w) in enumerate(zip(got, want)) if g != w]
         check(f"{label}: {r['name']} identical to 7.0's ({len(got)} bytes)", not bad, f"diffs at {bad[:6]}" if bad else "")
     return gx
 

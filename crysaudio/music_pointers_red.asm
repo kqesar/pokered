@@ -51,6 +51,7 @@ IF GEN_2_MUSIC
 	dba Music_LookHiker
 	dba Music_LookLass
 	dba Music_LookOfficer
+	dba Music_MeetJessieJames
 ELSE
 	dba Music_Nothing
 	dba Music_RBYPalletTown
@@ -98,6 +99,11 @@ ELSE
 	dba Music_MeetEvilTrainer
 	dba Music_MeetFemaleTrainer
 	dba Music_MeetMaleTrainer
+	dba Music_MeetJessieJames
 ENDC
 
 	assert_table_length NUM_MUSIC_SONGS
+IF DEF(_DEBUG)
+	dba Music_NewBarkTown ; MUSIC_NEW_BARK_TOWN (10.5b)
+	dba Music_ElmsLab     ; MUSIC_ELMS_LAB
+ENDC

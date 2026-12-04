@@ -92,3 +92,18 @@ ENDM
 .ShipPortWarpTileIDs:
 .ClubWarpTileIDs:
 	warp_tiles ; end
+
+IF DEF(_DEBUG)
+; Region 1 (10.5b): the staircases of the converter's subsets (Crystal class $7a), by the tileset id the subset borrows
+; (read by IsPlayerStandingOnDoorTileOrWarpTile: the warp is taken at once, with no step out of a door afterwards).
+Region1WarpTileIDPointers:
+	dbw HOUSE,        .House1FWarpTileIDs
+	dbw REDS_HOUSE_2, .Room2FWarpTileIDs
+	db -1 ; end
+
+.House1FWarpTileIDs:
+	warp_tiles $2f
+
+.Room2FWarpTileIDs:
+	warp_tiles $2c
+ENDC

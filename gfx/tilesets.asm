@@ -61,3 +61,18 @@ Club_GFX::          INCBIN "gfx/tilesets/club.2bpp"
 Club_Block::        INCBIN "gfx/blocksets/club.bst"
 Underground_GFX::   INCBIN "gfx/tilesets/underground.2bpp"
 Underground_Block:: INCBIN "gfx/blocksets/underground.bst"
+
+
+; GX 10.5b: the converter's tilesets of region 1 (docs/regions.md): debug ROM only. Their passable lists are in ROM0 (home.asm).
+IF DEF(_DEBUG)
+SECTION "Region 1 Tilesets", ROMX
+
+JohtoNewBark_GFX::   INCBIN "gfx/tilesets/johto/johto_newbark.2bpp"
+JohtoNewBark_Block:: INCBIN "gfx/tilesets/johto/johto_newbark.bst"
+LabElm_GFX::         INCBIN "gfx/tilesets/johto/lab_elm.2bpp"
+LabElm_Block::       INCBIN "gfx/tilesets/johto/lab_elm.bst"
+HousePlayers1F_GFX:: INCBIN "gfx/tilesets/johto/house_players_1f.2bpp"
+HousePlayers1F_Block:: INCBIN "gfx/tilesets/johto/house_players_1f.bst"
+RoomPlayers2F_GFX::  INCBIN "gfx/tilesets/johto/room_players_2f.2bpp"
+RoomPlayers2F_Block:: INCBIN "gfx/tilesets/johto/room_players_2f.bst"
+ENDC

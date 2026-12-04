@@ -2,9 +2,12 @@
 
 Design for the engine path to Johto in Pokémon GX: what room is left, what can be reclaimed, how species become
 16-bit, how Johto maps, tilesets and scripts get in, what each lot costs, and the detailed plan of Lots 10 to 12.
-Status: **design only** (2026-12-02, written on `feat-gx-expansion` at `a2b2e6f0`, release 8.0). Nothing here is
-built yet. Batch 9 (held items, abilities, save v5) is designed in parallel in `docs/batch9-plan.md`; Johto starts
-after it, and the assumptions this plan makes about Batch 9 are listed in [Interfaces with Batch 9](#interfaces-with-batch-9).
+Status: **Lot 10 in progress; the go/no-go (10.6) is decided: GO for complete Johto on option E**, see
+[the decision record](#106-gono-go-decided-2026-12-03). Written on 2026-12-02 at `a2b2e6f0` (release 8.0). **Step 10.0 is done**
+(2026-12-03, at `bae161fa`, release 9.0): the room is re-measured in [§1.0](#10-as-measured-after-90), Lot 10 is
+re-planned in [§5.1](#51-lot-10-jessie-and-james-the-route-22-hub-giovanni-leaves-technical-trials), and
+`tools/gx/johto_budget.py` and `tools/gx/unreferenced_labels.py` run in `make check`. Batch 9 shipped as 9.0;
+[Interfaces with Batch 9](#interfaces-with-batch-9) records what it changed.
 
 Companion pages: [batch8-plan.md](batch8-plan.md) (roadmap and standing rules), [natures.md](natures.md) (save v4,
 link side channel), [breeding.md](breeding.md) (GX extension block in SRAM), [options.md](options.md) (stack in
@@ -15,27 +18,143 @@ MBC30), reclaim unused data before cutting content, a PC port only as a last res
 
 ## Contents
 
-1. [Verdict](#verdict)
+0. [10.6 go/no-go (decided 2026-12-03)](#106-gono-go-decided-2026-12-03), including [Parked (not now)](#parked-not-now)
+1. [Verdict](#verdict) (written before the trials; superseded where the decision record says so)
 2. [Space audit](#1-space-audit)
 3. [16-bit species](#2-16-bit-species)
 4. [Map system](#3-map-system)
 5. [Budget per lot](#4-budget-per-lot)
-6. [Lots 10 to 12](#5-lots-10-to-12)
-7. [Decisions for the user](#6-decisions-for-the-user)
+6. [Lots 10 to 16](#5-lots-10-to-16)
+7. [Decisions for the user](#6-decisions-for-the-user) (all decided)
 8. [Sources and credits](#7-sources-and-credits)
+
+## 10.6 go/no-go (decided 2026-12-03)
+
+**Decision: GO for complete Johto, on option E.** The GX engine stays and owns every system (battle, party, Pokédex,
+items, save, cable, options, follower, clock). Crystal's map layer is attached to it: Johto's maps and tilesets stay in
+Crystal's own 192-tile format (**T1**), drawn by the renderer of spike 10.5e, with collision fed by a converter that
+renumbers the tiles. Johto scripts run on the Crystal-compatible VM of 10.5c. The region layer of 10.5b switches
+between Kanto and Johto. In short, "Gen 2 in reverse": Crystal is a Johto engine that carries Kanto as data, and GX
+becomes a Kanto engine that carries Johto as data. The user validated all eleven recommendations of the study with
+"OK pour tout". The full reasoning, tables and sources are in the study `engine-strategy-10.6.md` (kept in the author's
+`~/Pokemon-GX/reviews/`, not in the repository). This section is the in-repo record; §5.4 and §6 carry the rest.
+
+### Why E
+
+| | A: T2 + fixes for 7 maps | B: T1 + quadrant collision | C: rebase on pokecrystal | D: rebase on Polished Crystal | **E: GX + Crystal map layer** |
+|---|---|---|---|---|---|
+| 2 MiB MBC3 + RTC | yes | yes | only without RED/YELLOW styles and the TCG/Pinball songs, no reserve | **no**: 13,288 B of ROMX free | yes: about 210 KiB central / 90 KiB worst margin |
+| The 7 overflow maps drawn like Crystal | 3 by override, Lance by a tile swap, 2-3 only through a T1 path built anyway | all | all | all | **all** |
+| Cable with Red/Blue/Yellow and GX 7-10 | unchanged | unchanged | **trades only**; link battles lost | n/a | **unchanged** |
+| 9.0.x saves | in-game v6, lossless | same | offline converter, lossy | n/a | **in-game v6, lossless** |
+| Effort, Lots 11-16 (agent-steps) | 50-56 | 49-56 | 85-110, tests rewritten | blocked | **47-53** |
+| Lifted / new code | 55 / 45 | 55 / 45 | 30 / 70 | n/a | **60 / 40** |
+| Verdict | viable, more parts | fallback for one tileset | no-go | no-go (also no licence, English only) | **chosen** |
+
+1. **It is the only option that keeps both the players' saves and the cable, and still draws all of Johto like
+   Crystal.** C would lose link battles with Gen 1 and GX <= 10 (each Game Boy computes the battle itself, so both must
+   run the same engine) and would re-port 28,384 lines of Kanto asm scripts.
+2. **It fits.** T1 costs about 125 KiB raw of tilesets, against the plan's 100 KiB for T2. The central margin goes from
+   235.0 KiB (after 10.3) to **about 210 KiB**, worst case about 90 KiB, after the 96 KiB reserve. Crystal's LZ
+   decompressor on Johto's tiles (R5: 45.4 KiB compressed against 79.9 KiB raw) would give about 34 KiB back if needed.
+3. **It is the cheapest in quota.** 16-bit species are needed in every option, so Lot 11 is the same everywhere; E
+   avoids the rebuilt Kanto and the rebuilt feature set (26,800 added lines of engine asm).
+
+### The measured numbers that drove it
+
+| Question | Measured | Source |
+|---|---|---|
+| Does T1 draw a 192-tile map safely? | yes: Ecruteak (125 tiles with its roof) is drawn identical to Crystal at 30 and 60 fps, under text boxes, menus, battle, evolution and hatching. VBlank headroom **680** M-cycles (T2 640, Kanto 521-640), no lag frame. One overrun was found (text boxes, 1,192 M-cycles past VBlank) and fixed by precomputing the attributes outside VBlank | spike 10.5e |
+| What does T1 cost? | **+3,062 M-cycles per step** (8.7 % of a double-speed frame), map load +0.7 frame; ROM0 21 B; ROMX about 1.3 KiB of code; WRAM bank 2: 360 + 5 B in the hole at `$d083` and 40 B at `$d960`; VRAM bank 1 `$9000-$95ff` (free) | 10.5e |
+| Can pokered's per-tile collision survive T1? | a plain stripped-number scheme conflicts on 154 of 388 maps. A converter that **renumbers** tiles (a probe tile with k collision classes is duplicated k - 1 times) fits **all 35 Crystal tilesets** in 192 slots (largest: `lab`, 189) and in at most 96 VRAM numbers per probe set. This is a counting bound, not yet a build: pins (animated tiles, roof tiles `$0a-$12`) and the numbering across connections are 12.4's work | study §2.3 |
+| Do converted maps walk like Crystal's? | 0 of 608 cells differ (T2 converter, scripted walk through the region loader) | 10.5a, 10.5b |
+| How many maps overflow T2? | 7 over 96 tiles: Ecruteak 125, Battle Tower Outside 123, Lance's Room 106, Ice Path 1F 99, National Park 99 (and its contest copy), the mobile admin office 181 | 10.5a |
+| Region switch | 14 B of ROM0 code, 17 B of lists, 0 B of WRAM; the gateway costs 0-1 frame; 82 readers of `wCurMap` in 36 files to audit | 10.5b |
+| Script VM | core **1,393 B** for 48 commands (criterion 2 KiB), **20 B** of state (criterion 24 B), bytecode **0.98 x** Crystal's (criterion 1.3 x); 58.2 % of 2,003 scripts convert now, about 25 more commands reach 88 % | 10.5c |
+| 16-bit species | model H (high byte in struct byte 26) costs **0 B of saved WRAM0**; 746 sites in 139 files, 464 left to convert; ROM0 -156 B (to 244, **below the 300 B floor**), Battle Core -140 B for a third of its sites; 15 B of `wGXScriptState` (21-23 B in full); 7-8 steps | 10.5d |
+| Ids (D6) | Johto needs 70 moves and about 70 items that GX lacks. M1 would free 57 move ids (13 short). Code that reads a move id: about 300 sites (746 for species). I1 + TM bits free 89 item ids | 10.5d, study §6.2 |
+| Transient WRAM0 | the two spikes both claimed the 39-B `wGXScriptState`: 10.5c uses 26 B, 10.5d 15 B (21-23 in full), 9-bit moves 6-10 B. **53-59 B needed, 39 available** | study §6.5 |
+| Room after 10.3 | free floating ROMX 944.9 KiB; margin 235.0 / 115.9 KiB (T2 rates); ROM0 400 B free (floor 300); WRAM0 4 B free; HRAM 0 | `johto_budget.py` |
+| Alternatives, measured | pokecrystal `96e5274`: ROMX 454,934 B free, WRAM0 53 B, ROM0 289 B. Polished Crystal 3.2.3: **13,288 B** of ROMX free, no licence, English only | linker maps of throw-away builds |
+
+### Go/no-go criteria: outcome
+
+| Area (criteria of §5.1) | Outcome |
+|---|---|
+| Space | met: 227 KiB, then 235 KiB central margin on T2 rates; about 210 KiB with T1 |
+| Ids (D6) | met by 9-bit moves and I1 + TM bits (no 16-bit ids, no W2) |
+| Map conversion | met by T2 on the four trial maps; **T1 chosen** because 7 maps cannot be identical under T2, and a T1 path would be built anyway |
+| Script VM | met on all three limits |
+| Region | met (gateway, save/load, blackout inside region 1, follower, day/night); the blackout region byte comes with v6 |
+| 16-bit | met: model H passes party, PC, battle, Pokédex and save with id 272; **full** Johto, not the reduced one |
+
+### Decisions of the user (all validated 2026-12-03)
+
+| Topic | Decision |
+|---|---|
+| Scope | **Complete Johto**: about 223 maps, about 94 species, the story up to Mt. Silver. **Every map identical to Crystal's**, the 7 overflow maps included |
+| Engine | **Option E** (above). Rebasing on pokecrystal or Polished Crystal is rejected |
+| Moves | **9-bit moves**: the high bit of each of the four move slots in struct byte 25, bits 4-7. New moves sit at `$100-$145`; animation ids stay where they are, so M1 is not needed |
+| Items | **TMs and HMs become bits** (7 B) and the 14 elevator floors leave the item list: 89 free ids for 70 needed, all 8-bit |
+| Nights | **Crystal-style nights on Kanto too, shipped in release 10.0** (step 10.6b). **Crystal's morning**. The RED and YELLOW palette styles and the follower keep GX's computed darkening |
+| Interiors | Johto interiors in Crystal's colours (BROWN colour 0 `(26,24,17)`, GREEN `(18,24,9)`); Kanto interiors unchanged |
+| Blackout | in Johto, a blackout returns to the **last Johto Pokémon Center where the nurse healed**. GX's rule in both regions; a saved region byte names the point |
+| Battle Tower, Pokécom | Battle Tower Outside is drawn (a normal map) **without the Tower challenge**. **No Pokécom office** (mobile only) |
+| Save | **W1** (PC items to SRAM) in v6; **P1** (at least 1 KiB of HOME moved to ROMX) **before** Lot 11. A save-layout break is acceptable **only with a migration**: in-game at first boot preferred, otherwise an offline converter in the web page |
+| Phone, radio | **not now** (parked, not rejected): see [Parked](#parked-not-now) |
+| Method | **Reuse first**: lift code and data from the `~/wd` clones, and credit them (README and release credits) |
+
+### What this changes in the plan below
+
+- D1 is settled to T1 for all of Johto. The T2 subsets, the 7 clusters, strip renumbering and the per-map overrides of
+  §3.3-§3.4 are not built. 10.5a's converter stays as the Crystal reader and the reference renderer.
+- D6 is settled to 9-bit moves and I1 + TM bits; W2 is not needed.
+- W1 and P1 become prerequisites of the species conversion (§5.4).
+- The species model is **H** (high byte in struct byte 26), not the shifted struct of §2.3. The save is described in
+  [save-v6-plan.md](save-v6-plan.md).
+- A new Lot 10 step, **10.6b Kanto nights**, runs before 10.7.
+- Text that this decision supersedes keeps a "Superseded at 10.6" note where it stands, so that the history stays readable.
+
+Spikes. They are measurements and are never merged; Lots 11 and 12 redo the work cleanly from their numbers.
+
+| Spike | Branch and commit | Document | Note |
+|---|---|---|---|
+| 10.5d 16-bit species | `worktree-agent-a82ecb5b0c75a5a74`, `9c1c57c0` | `git show 9c1c57c0:docs/species16-spike.md` | model H, the 746 sites, the room numbers above |
+| 10.5e T1 tilesets | `worktree-agent-a2d529ba5f0a186e4`, `f6370595` | `git show f6370595:docs/t1-spike.md` | debug ROM only. Its own recommendation (T2, T1 as a fallback) was overruled by the "identical maps" decision |
+| 10.5c script VM | commit `253d394f` (branch `worktree-agent-aa15c4a92cf03f652`) | `docs/script-vm.md` | the only one of the three that merges (§5.4) |
+
+### Parked (not now)
+
+Decided with the user on 2026-12-03: not rejected, to be proposed again later. Nothing in Lots 11-16 depends on them.
+
+| Feature | Cost | What it would take |
+|---|---|---|
+| **Phone and radio** (Crystal's Pokégear: rematch calls, Elm's and Mom's calls, radio shows) | about 45-55 KiB of ROM, 3-4 agent-steps, SRAM for the contact list | lift the Pokégear, phone and radio code from pokecrystal; the commands `phonecall`, `addcellnum`, ... join the VM. Until then Elm's calls are events, the Radio Tower stays a plot location and the Lake of Rage signal is story text (§3.8) |
+| **Battle Tower challenge** | about 20 KiB plus trainer data | the outside map is drawn anyway; the inside, the rules and the rosters are the cost |
+
+Not parked, simply out: the **Pokécom Center admin office** (mobile only, 181 tiles, unreachable in international Crystal).
 
 ## Verdict
 
-- **Johto fits in 2 MiB.** The ROM has 983,123 free bytes (960 KiB), measured on 8.0. Batch 9 should take about
-  25 KiB (an assumption), which leaves about 935 KiB. Johto is estimated at **about 615 KiB, range 515-760 KiB**,
-  so the margin is 175-420 KiB before any reclaim. The estimate is built from measured Crystal data (French text) and
-  measured GX per-species costs.
-- **ROM size is not the binding constraint. These are:**
-  - WRAM0 and WRAM bank 1: 4 bytes free and 14 reserved.
-  - ROM0: 376 bytes free.
-  - The Battle Core bank `$0F`: 239 bytes of room.
+> **Superseded at 10.6 on three points:** tilesets are T1, not the pokered format with a converter
+> (D1); 16-bit species use model H, not the shifted struct (§2.3); and D6 is 9-bit moves with I1 and TM bits.
+> The rest of this page is as measured before the trials.
+
+- **Johto fits in 2 MiB.** After 9.0 the floating ROMX has 955,786 free bytes (933 KiB; 983,123 on 8.0, so
+  Batch 9 took 26.7 KiB against the 25 assumed). `johto_budget.py` projects what Johto still costs at
+  **610 KiB, range 496-733 KiB**. After the 96 KiB reserve, the margin is **227 KiB (central) and 105 KiB (worst
+  case)**, with no reclaim but R1. On 8.0 the estimate was about 615 KiB (515-760). The projection uses measured
+  Crystal data (French text) and measured GX per-species costs. 10.6 re-bases it on the trials.
+- **ROM size is not the binding constraint. These are (after 9.0):**
+  - WRAM0 and WRAM bank 1: 4 bytes free and 3 reserved. On 8.0, 14 were reserved; Batch 9 took 11.
+  - ROM0: 302 bytes free (376 on 8.0). That is 2 bytes above the 300-byte floor that
+    `natures/b72_calcstat_golden.py` enforces.
+  - The 8-bit id spaces: 20 free item ids and 20 free move ids. Crystal's Johto uses about 70 items and
+    71 moves that GX does not have (new, [D6](#6-decisions-for-the-user)).
   - The cost of converting about 700 code sites to 16-bit species.
   - GX's colour pipeline, which cannot show a 192-tile tileset without being reworked.
+
+  The Battle Core bank `$0F` is no longer one of them: it has 587 bytes of room (239 on 8.0).
 - **Recommended path:**
   - Map identity: regions (Kanto = region 0, Johto = region 1) with gateway warps, not Crystal's map groups everywhere.
   - Tilesets: keep the **pokered tileset format**, with a converter that builds tile subsets of at most 96 tiles.
@@ -46,12 +165,53 @@ MBC30), reclaim unused data before cutting content, a PC port only as a last res
     then add no v7.
 - **Biggest risks:**
   1. The 16-bit conversion breadth: `wCurPartySpecies` alone has 157 references in 55 files.
-  2. WRAM0 room, which needs the reclaim steps W1 and W2.
+  2. WRAM0 room: 7 bytes after 9.0. Step 10.1b compacts transient bytes for the trials. W1 and W2 change the save
+     format, so they can only come with v6.
   3. The 192-tile colour rework, if the user picks it (D1).
   4. Map-ID comparisons in shared Kanto code that would wrongly match Johto maps.
   5. The save v6 migration, with its power-cut safety.
+  6. The item and move id room (D6). It must be decided before 11.0 freezes the v6 layout.
 
 ## 1. Space audit
+
+### 1.0 As measured after 9.0
+
+Lot 10.0 re-measured the build of `bae161fa` (release 9.0) with `python3 tools/gx/johto_budget.py --full` and
+`tools/gx/unreferenced_labels.py` ([tooling.md](tooling.md)). `make check` repeats the measure on every build.
+Sections 1.2 to 1.5 keep the 8.0 measurement (`a2b2e6f0`) for history.
+
+| Item | 8.0 (§1.2-1.5) | After 9.0 | Note |
+|---|---:|---:|---|
+| Floating ROMX free | 983,123 B | **955,786 B** (933.4 KiB) | Batch 9: −27,337 B |
+| … in banks `$01-$3F` | 8,662 B | 3,813 B | the old 1 MB is nearly full; new data goes to `$40-$7F` |
+| Empty banks | `$45-$7E` (58) | `$46-$7E` (57) | |
+| ROM0 free | 376 B (334 at the end) | **302 B** (263 at the end) | 2 B above the 300-B floor of `natures/b72_calcstat_golden.py` |
+| `$0F` Battle Core room | 239 B | **587 B** | P2 is less urgent |
+| Other pinned rooms | `$01` 357, `$05` 121, `$13` 947, `$1E` 178 | `$01` 2,435, `$05` 121, `$13` 947, `$1E` 153, `$32` 537; `$19`/`$1A`/`$1B`/`$31` 32/1/0/0 | |
+| WRAM0/1 free | 4 B + 14 reserved | **4 B + 3 reserved** (`ds 3 ; free (GX)`) | Batch 9 took 11 of the 14 |
+| WRAM0 unnamed bytes, transient `WRAM` section | — | 57 B in 28 runs (largest 9), plus the 3 reserved | not saved: free to move (W5) |
+| WRAM0 unnamed bytes, saved Main Data | about 70 B | 71 B in 33 runs (largest 10) | moving them changes the save format; naming one does not (W3) |
+| HRAM free | 0 B | 0 B; 10 unnamed bytes in 6 runs (largest 4) | H1 |
+| WRAMX banks 2-7 | 16,725 B + 4,992 B scratch | unchanged | bank 2's hole `$D083-$D1FF` (381 B) is still free for T1's attribute buffer |
+| SRAM free | 9,065 B | unchanged | the GX extension block has 69 reserved bytes per copy |
+| Event flags free | 2,048 of 2,560 | 2,044 | |
+| Toggle bits free | — | 16 of 256 (240 used) | 10.3 took 12 (done) |
+| `rst $30` hook ids | — | Johto block `$E0-$EF`: 16 free; debug block `$F0-$FF`: 16 free | |
+| Item ids free | — | **20** (`$B0-$C3`: 161 items and 14 elevator floors, then HM01 at `$C4`) | D6 |
+| Move ids free | — | **20** (197 moves, then 37 battle-animation ids up to `$EA`; `$FF` is `CANNOT_MOVE`) | D6 |
+| 8-bit species ids free | — | 2 (`$C6-$C7`, between `EGG` and `OPP_ID_OFFSET`) | 16-bit in Lot 11 |
+| Johto projection (`johto_budget.json`) | ≈ 616 KiB (515-760) | **610 KiB** (496-733) | 223 maps; R1's −16 counted until `bank31` is gone |
+| Margin after the 96 KiB reserve | — | **227 KiB** central, 105 KiB worst case | `make check` fails below 0 (central) |
+
+What changed for Johto:
+- **ROM** is not a concern: the margin is wider than the 10.6 criterion asks for.
+- **WRAM0.** Batch 9 used 11 of the 14 reserved bytes. That triggers point 3 of
+  [Interfaces with Batch 9](#interfaces-with-batch-9). §5.1 decides how Lot 10 copes: step 10.1b, without W1.
+- **ROM0** is 2 bytes from failing a test. No release step of Lot 10 may grow HOME until 10.1b removes the 94 dead
+  bytes the label report finds there.
+- **Id spaces.** Crystal's Johto needs more items and moves than the 8-bit spaces have free. Compared by
+  constant name, 71 of Crystal's 251 moves and 87 of its 167 items have no GX constant. Of those 87 items, 10 are
+  mail and a few are only spelled differently. This is D6.
 
 ### 1.1 Method
 
@@ -68,9 +228,26 @@ The scripts measure:
 - text characters per `text`/`line`/`cont`/`para` line plus one command byte;
 - tileset PNG tile counts, `*_metatiles.bin` and `*_collision.asm`.
 
-Lot 10.0 turns these scratch scripts into `tools/gx/johto_budget.py`, so that `make check` can re-measure.
+Lot 10.0 turned these scratch scripts into `tools/gx/johto_budget.py --crystal`, with a written map rule: Johto
+landmarks without the Battle Tower, plus Routes 26-28, Tohjo Falls and the Victory Road Gate, plus the five Elite
+Four rooms, minus the mobile room. Its re-measure differs from the 8.0 scratch numbers that §3.1 keeps:
+
+| | 8.0 scratch | `--crystal` (stored in `johto_budget.json`) | Why |
+|---|---:|---:|---|
+| Maps | 218 | 223 | the five Elite Four rooms are counted one by one |
+| `.blk` bytes | 23,698 | 22,042 | a `.blk` shared by several maps is counted once |
+| Events | 21,447 B | 20,769 B | |
+| Scripts + movement | about 34.5 + 1.7 KiB | 29.3 + 1.3 KiB | macro sizes are read from Crystal's macros (the larger branch of an `if`), not estimated |
+| Map text (FR) | 152,686 B | 163,536 B | 5 more maps, and every text command form counted |
+| Tilesets | 30 | 31 | |
+
+The per-map rate in `johto_budget.json` (1.826 KiB central) is the one from §4. Applied to 223 maps instead of 218,
+it adds 9 KiB to the projection. That direction is safe. The text measure (+7 %) is a reason for 10.6 to re-base
+the rate on the 10.5a maps.
 
 ### 1.2 ROM (2,048 KiB, 128 banks, header `-m MBC3+TIMER+RAM+BATTERY -r 03`)
+
+Sections 1.2 to 1.5 are the 8.0 measurement. See §1.0 for the numbers after 9.0.
 
 | Category (sections) | KiB | Note |
 |---|---:|---|
@@ -87,7 +264,7 @@ Lot 10.0 turns these scratch scripts into `tools/gx/johto_budget.py`, so that `m
 | Sound effects + audio engine | 22.2 | |
 | NPC sprites | 21.2 | |
 | Pokédex text | 16.6 | |
-| `bank31` | 16.0 | **dead**, see R1 |
+| `bank31` | 16.0 | **dead**, see R1 (removed by 10.1) |
 | Trainer pics | 14.4 | |
 | Mega pics | 14.2 | |
 | Hidden events | 5.1 | |
@@ -106,7 +283,7 @@ The table above counts total ROM space. The pinned sections below are the places
 | `$01` | 357 B | |
 | `$13` Trainer Pics, Maps 9, Predefs | 947 B | |
 | `$19`/`$1A`/`$1B` Tilesets | 32 / 1 / 0 B | New tilesets do not have to go here: a tileset header carries its own bank. |
-| `$31` `bank31` | 0 B | It is a full bank of dead data (R1). |
+| `$31` `bank31` | 0 B | It was a full bank of dead data (R1). Removed by 10.1: the bank is a floating bank again. |
 
 ### 1.3 WRAM
 
@@ -188,7 +365,7 @@ ROM, ordered by risk, then by gain:
 
 | # | What | Bytes | Evidence | Risk | When |
 |---|---|---:|---|---|---|
-| R1 | `bank31` blob (`color/data/bank31.bin`): the "DMG jingle" audio copy. The jingle call in `color/dmg.asm` is commented out and nothing reads the bank | 16,384 | only `INCBIN` refers to it | none; the "Game Boy Color only" screen stays | Lot 10.1 |
+| R1 | `bank31` blob (`color/data/bank31.bin`): the "DMG jingle" audio copy. The jingle call in `color/dmg.asm` is commented out and nothing reads the bank | 16,384 | only `INCBIN` refers to it | none; the "Game Boy Color only" screen stays | Lot 10.1 (**done**) |
 | R2 | Unreferenced Crystal songs that Johto does not need: mobile / Battle Tower / printer (3,063), radio and Pokégear (2,179, if radio stays out), openings and Yellow leftovers (4,829) | about 10,000 | label scan: no `Music_*` reference outside `crysaudio/music/` | low | when needed |
 | R3 | TCG, TCG2 and Pinball songs (no `MUSIC_*` id, no reference) | 94,322 | same scan: TCG/TCG2 68,425, Pinball 25,897 | none technically. **User decision** (a jukebox idea exists in the proposals) | only if the budget gets tight |
 | R4 | SGB code on a CGB-only cartridge (`PrepareSuperNintendoVRAMTransfer`, 1,799 B, and the SGB packet senders) | about 2,000-3,000 | header `-C`. Needs a call-graph proof, because pokered-gbc colourizes through the SGB palette commands | medium | Lot 11 audit |
@@ -207,10 +384,38 @@ WRAM, ROM0 and pinned banks:
 |---|---|---:|---|---|
 | W1 | PC item box (`wNumBoxItems` + `wBoxItems`, 101 B of saved WRAM0; 14 references in 7 files) moves to a play copy in SRAM, the pattern of `sGXExtPlay` | 101 B WRAM0 | medium: SRAM stays open during the PC item menus, and the RTC register select must not be left on | Lot 11.1 |
 | W2 | Current box (1,133 B) accessed in SRAM directly, as in Crystal | 1,133 B WRAM0 | medium-high (82 references in 18 files) | plan B if W1 + W3 fall short |
-| W3 | Spare saved bytes and the three `wUnused*` saved bytes | single bytes | low | as needed |
+| W3 | Spare saved bytes and the three `wUnused*` saved bytes. **10.1b named one: `wCurRegion`** | single bytes | low | as needed |
 | W4 | `wBeatGymFlags` becomes the Johto badge byte, once its 9 references (7 Kanto gym scripts) read `wObtainedBadges` instead | 1 B, no layout change | low | Lot 12.5 |
 | P1 | Move at least 1 KiB of non-time-critical HOME code to ROMX (call-graph audit) | ≥ 1 KiB ROM0 | medium | Lot 11.1 |
 | P2 | Battle Core diet: move at least 1 KiB out of bank `$0F`, as B8.1 did | ≥ 1 KiB in `$0F` | medium | Lot 11.1 |
+
+**Checked after 9.0 (Lot 10.0).** Every item above still exists. `unreferenced_labels.py` now measures the ones
+that are dead code or data. It counts a label's bytes up to the next global label, and the labels that only dead
+labels name are dead too:
+
+| # | After 9.0 |
+|---|---|
+| R1 | still there: section `bank31`, 0 B of room in `$31`, and only the `INCBIN` names it. Step 10.1 |
+| R2 | cannot be measured by name. `crysaudio/music_pointers.asm` lists every Crystal song, so a song no script plays is still "referenced". R2 stays a manual audit of the `MUSIC_*` ids |
+| R3 | dead with their channels: TCG and TCG2 68,425 B (24,006 + 44,419), Pinball 26,451 B. Also dead: 5 Yellow songs (2,410 B), one of them `Music_MeetJessieJames` (361 B), which 10.3 gives a `MUSIC_*` id |
+| R4 | 1,183 B of bank `$1C` are dead by name (36 labels: the SGB `BlkPacket_*` tables, `CopyGfxToSuperNintendoVRAM`, …). The rest of R4 still needs the call-graph proof |
+| R5-R8 | unchanged |
+| W1 | still there: 17 references in 9 files (14 in 7 on 8.0) |
+| W2 | unchanged (1,133 B) |
+| W3 | code writes the three `wUnused*` saved bytes (pret names a byte that is written but never read `wUnused*`), so they are not free. The free saved bytes are the 71 unnamed ones (§1.0) |
+| W4 | 13 occurrences of `wBeatGymFlags` |
+| P1 | 94 B of HOME are dead by name (10 labels: `FarCopyData3` 30, `SetSpriteMovementBytesToFE` 14, `OverwritewMoves` 10, `GetwMoves` 9, `PrintLevelFull` 8, `UnusedMartClerkText` 8, …). Step 10.1b took them (done: ROM0 302 to 400 B) |
+| P2 | `$0F` has 587 B of room; 14 B are dead by name |
+
+New items from the 10.0 audit:
+
+| # | What | Gain | Risk | When |
+|---|---|---:|---|---|
+| R9 | `CryData` (`data/pokemon/cries.asm`), pokered's cry table: crysaudio's cry headers replaced it, and only commented-out code names it | 588 B in `$0E` | low; first check the generators that write the file | when needed |
+| W5 | **Done in 10.1b** (39 B, [as built](#101b-as-built-w5-w3-p1-done)). Compact the transient `WRAM` section: gather its unnamed bytes (57, plus the 3 reserved) into one named block. Transient bytes are never saved, so moving them changes no save format | one run of ≥ 24 B | low-medium: code that walks across a gap with `hli` | **10.1b** |
+| H1 | HRAM: 10 unnamed bytes in 6 runs | up to 10 B | medium, little gain | when a step needs HRAM (none in Lots 10-11) |
+| I1 | Item ids: the 14 elevator-floor ids leave the item id space (the elevator menu gets its own list) | 14 ids | medium | with D6 |
+| M1 | Move ids: the 37 battle-animation ids that follow the moves get their own space, so moves can use every id up to `$FE` | 37 ids (57 free) | medium: every writer of `wAnimationID` | with D6 |
 
 ## 2. 16-bit species
 
@@ -250,6 +455,10 @@ the cable (§2.7). The conversion-table model is rejected for three reasons:
 - GX already has save-migration machinery (v3→v4), so widening the structs costs a migration, not a rewrite.
 
 ### 2.3 GX design
+
+> **Superseded at 10.6:** the struct is **not** widened. Species use **model H**: the high byte lives in struct byte 26,
+> with 0 B of saved WRAM0 ([save-v6-plan.md](save-v6-plan.md), spike `9c1c57c0`). The id space (`$0100` and up), the test
+> species and the table helpers below still hold; the struct table and the "saved growth" figures do not.
 
 **ID space.**
 - Existing species keep their IDs `$01-$C4`, and `EGG` keeps `$C5`.
@@ -362,6 +571,9 @@ the same magic/version/sum pattern.
 
 ### 2.8 Save v6 (Lot 11)
 
+> **Superseded at 10.6** by [save-v6-plan.md](save-v6-plan.md): no struct growth, 9-bit moves, a region byte for the
+> blackout, Pokédex flags 201-296, W1. The table below is the pre-trial design.
+
 | Area | v4 / v5 | v6 |
 |---|---|---|
 | Party (bank 1) | 404 B | 417 B |
@@ -444,6 +656,9 @@ Johto Elite Four. They exclude the Battle Tower, mobile rooms, link rooms and th
 | Tiles per map, including 3-block connection strips | median 47, max 116 | ≤ 96 by design |
 | Distinct NPC sprites | 89; at most 9 per outdoor map, 15 with neighbours | sprite sets of 11 |
 
+These are the 8.0 scratch numbers. `johto_budget.py --crystal` (10.0) re-measures them with a written map rule:
+223 maps, 163,536 B of French text, 31 tilesets. §1.1 explains the differences.
+
 ### 3.2 Map identity: regions and gateway warps
 
 `NUM_MAPS` is `$F8`, which leaves 29 free IDs: 22 `UNUSED_MAP_*` and `$F8-$FE`. Johto needs 218, so one 8-bit
@@ -502,12 +717,13 @@ VRAM1 cannot be told apart from a letter.
 | | T1: Crystal format | T2: pokered format + converter |
 |---|---|---|
 | Tiles per map | 192 | 96 |
-| Johto maps that fit | all 218 | **214/218**. Ecruteak needs 115 distinct graphics (none duplicated), so it needs a 19-tile trim. The 3 Unown word rooms need 98-102 (see §3.9) |
+| Johto maps that fit | all 218 | **214/218**. Ecruteak needs 115 distinct graphics (none duplicated), so it needs a 19-tile trim. The 3 Unown word rooms need 98-102 (see §3.9). *10.5a measured all 388 maps with the final converter: 7 are over 96 tiles, see "10.5a as built"* |
 | Engine change | an attribute-map buffer (360 B, fits the 381-B hole `$D083-$D1FF` of WRAM bank 2), kept by map drawing, scrolling and text boxes; VBlank budget re-checked in the 60 fps mode | none for graphics; animated tiles read a per-tileset table |
 | Outdoor data | shared `johto` and `johto_modern` | 33 outdoor maps → **7 clusters of at most 96 tiles** (greedy), about +20-30 KiB in all |
 | Risk | **high**: the most fragile GX code (stack in WRAMX, VBlank thirds, follower OAM, day/night tint, the evolution and hatching screens that borrow the BG maps) | low engine, medium tooling |
 
-**Recommendation: T2** (decision D1).
+**Recommendation: T2** (decision D1). **Superseded at 10.6: T1 was chosen for all of Johto** (the 7 overflow maps cannot be
+identical under T2). Collision stays pokered's, fed by a converter that renumbers tiles ([record](#106-gono-go-decided-2026-12-03)).
 
 The trial in Lot 10 measures T2 on New Bark Town. T1 is worth it only if the user wants Ecruteak and the word
 rooms 1:1 at any engine cost.
@@ -516,6 +732,10 @@ Connection strips are drawn with the current map's tileset, in Crystal and in po
 therefore keeps each neighbour's 3-block edge strip inside every subset (already counted in the 96).
 
 ### 3.4 Collision
+
+> **Superseded at 10.6:** no subsets, so no duplication under a 96-tile limit and no override table. The converter
+> renumbers each 192-tile tileset so that every (probe tile, collision class) pair has its own tile; all 35 tilesets fit
+> (12.4 builds it, with Crystal's quadrant collision as the fallback).
 
 - **Crystal's model:** one collision byte per 2×2 quadrant of a block, 4 B per block.
 - **pokered's model:** per-tile lists (passable tiles, grass, water, warps, doors, ledges, counters, bookshelves).
@@ -677,6 +897,28 @@ Confidence reflects how much of the figure was measured rather than inferred.
 | after Johto, central | ≈ 320 |
 | after Johto, worst case | ≈ 175 |
 
+**Correction (10.0).** The total ≈ 616 adds up the rows with Lot 10 at +15. It leaves out the R1 gain (−16) that
+the Lot 10 row lists, so the net total is ≈ 600. `johto_budget.py` counts R1 as a gain until the `bank31` section
+is gone, and never twice.
+
+**After 9.0, measured** (`johto_budget.py`):
+
+| | KiB |
+|---|---:|
+| Free floating ROMX | 933 |
+| Johto still to build: central (low-high) | 610 (496-733) |
+| Reserve (10.6 criterion) | 96 |
+| Margin: central / worst case | **227 / 105** |
+
+The rates are this table's. The map rate is applied to 223 maps, and the species rate is §2.4's 1.19-1.56 KiB.
+`make check` fails if the central margin drops below 0. Each step that lands Johto content marks its item `built`
+in `tools/gx/johto_budget.json`.
+
+**Re-based at 10.6.** T1 costs about 125 KiB of tilesets per the study, against the 100 KiB that the T2 plan assumed, so
+the central margin is **about 210 KiB** (235.0 after 10.3) and the worst case about 90 KiB. With Crystal's LZ
+decompressor on Johto's tiles (R5) about 245 / 125 KiB. `johto_budget.json` still carries the T2 rates until 11.0
+re-bases it; the 96 KiB reserve rule is unchanged.
+
 **If a lot goes over its budget, cut in this order** (least loss first):
 1. Zero-loss reclaim: R1 (16 KiB, already in Lot 10), R2 (about 10 KiB), R4 (2-3 KiB).
 2. Compression, which costs CPU but no content: R5 tilesets (15-20 KiB, plus about 35 % of Johto tile gfx),
@@ -690,24 +932,24 @@ Confidence reflects how much of the figure was measured rather than inferred.
 5. R8: the RED/YELLOW sprite styles (131 KiB). **Removes an option. User decision.**
 6. PC port: excluded unless every step above fails.
 
-## 5. Lots 10 to 12
+## 5. Lots 10 to 16
 
 ### 5.0 Dependencies and lanes
 
-At most 3 agents run at once. Writers are Sonnet at high effort, and reviews are Opus. There is one worktree per
+At most 3 agents run at once (3-4 for Lots 11-16, see §5.4). Writers are Sonnet at high effort, and reviews are Opus. There is one worktree per
 step, and lane A merges first in each lot.
 
 ```mermaid
 flowchart TB
     B9["Batch 9 / 9.0<br/>save v5"] --> L10
     subgraph L10["Lot 10 / 10.0"]
-        A10["A: 10.1 reclaim -> 10.2 hub -> 10.4 Giovanni"]
+        A10["A: 10.1 R1 -> 10.1b WRAM + ROM0 room -> 10.2 hub -> 10.4 Giovanni"]
         B10["B: 10.3 Jessie, James, Meowth"]
-        C10["C: 10.5a converter -> 10.5b region spike -> 10.5c mini VM -> 10.5d 16-bit spike"]
+        C10["C: 10.5a converter -> (10.1b merged) 10.5b region spike -> 10.5c mini VM<br/>spikes, not merged: 10.5d 16-bit, 10.5e T1"]
     end
-    L10 --> GO{"10.6 go / no-go<br/>(user)"}
-    GO -->|"full Johto"| L11
-    GO -->|"reduced Johto: 8-bit, max 56 species"| L11
+    L10 --> GO{"10.6 go / no-go<br/>DECIDED 2026-12-03"}
+    GO -->|"full Johto, option E"| L11
+    GO -.->|"reduced Johto: not taken"| L11
     subgraph L11["Lot 11 / 11.0, save v6"]
         A11["A: 11.1 reclaim -> 11.2 trainers"]
         B11["B: 11.3 RGB palettes"]
@@ -730,96 +972,659 @@ flowchart TB
 
 ### 5.1 Lot 10: Jessie and James, the Route 22 hub, Giovanni leaves, technical trials
 
-The save **stays v5**: events and toggles use free bits. Trial code is built only into `pokered_debug.gbc`
-(`IF DEF(_DEBUG)`), so release 10.0 carries only the player-facing content.
+The save **stays v5**: events use free bits, toggles are **appended** after the last 9.0 one (never inserted: a save keeps the
+toggle bits, the picture ids of the map objects and the event flags by index, see [jessie-james.md](jessie-james.md#ids), which the
+10.3 review made a rule for every step), and 10.1b only names a spare saved byte. Trial code is
+built only into `pokered_debug.gbc` (`IF DEF(_DEBUG)`), so release 10.0 carries only the player-facing content.
+
+**What Lot 10 needs, and where it comes from after 9.0** (re-planned in 10.0):
+
+| Need | Step | Source |
+|---|---|---|
+| 12 toggles (Jessie, James and Meowth at 4 places; the plan counted 8, Meowth is an object too) | 10.3, done | 28 free → 16 |
+| 8 event flags: pokeyellow uses 4 "beaten" and 4 "which side" flags, not the 4 this plan first counted (10.3 done: 2,036 free). Giovanni adds 1 (10.4 done: 2,034 free) | 10.3, 10.4 | 2,034 free |
+| `wCurRegion`: 1 byte, saved, 0 = Kanto | 10.5b | an unnamed saved byte of Main Data, named by 10.1b (W3). It is 0 in every existing save, so v3-v5 saves load in Kanto, with no format change |
+| VM state, ≤ 24 B (10.6 criterion): transient, because no script runs across a save | 10.5c | the block 10.1b compacts out of the transient `WRAM` section (W5) |
+| Attribute-map buffer, 360 B | 10.5e | WRAM bank 2, hole `$D083-$D1FF` (381 B), unchanged by 9.0 |
+| HOME bytes for the trials | 10.5b, 10.5c | debug ROM only: 271 B free in its ROM0. The trial code itself lives in ROMX, behind the debug hook block `$F0-$FF` |
+| HOME bytes in the release | none planned | 302 B, floor 300. 10.1b frees 94 B, so that an incidental change does not break `b72` |
+| HRAM | none | H1 is not needed |
+
+W1 does **not** move into Lot 10, although Batch 9 took the reserved bytes (Interfaces point 3). Moving the PC
+items to SRAM changes the save format, while Lot 10 keeps v5, and W5 + W3 cover what Lot 10 needs. W2 stays plan
+B. 10.6 decides on it, with the WRAM0 bytes that the 16-bit spike (10.5d) counts.
 
 | # | Step | Files | Tests | Review | Lane |
 |---|---|---|---|---|---|
-| 10.0 | This plan. `tools/gx/johto_budget.py` (the measurement scripts of §1.1) and an unreferenced-label report join `make check` | `docs/`, `tools/gx/` | `tooling/` | — | — |
-| 10.1 | **R1**: remove the `bank31` blob and keep the DMG error screen. List every `ResetEvents`/`ResetEventRange` window for the allocator | `color/color.asm`, `color/data/bank31.bin`, `layout.link` | bank `$31` empty in the map; DMG-mode boot (PyBoy `cgb=False`) shows the message; full suite | Sonnet | A |
-| 10.2 | **Route 22 hub**: `ROUTE_22_GATE` becomes a 10×9-block gate with 4 doors, laid out like Crystal's `VICTORY_ROAD_GATE`, drawn with the GX `GATE` tileset. South: Route 22. North: Route 23, badge check unchanged. East (Route 26) and west (Route 28) are guarded, closed until Lots 14 and 16. French text | `maps/Route22Gate.blk`, `constants/map_constants.asm` (dims), `data/maps/headers/` and `objects/Route22Gate.asm`, `scripts/Route22Gate.asm`, `text/Route22Gate.asm`, Route 22/23 warps | new overworld test: every door, guards block, the follower crosses, 60 fps on/off, night tint; contact sheet | Opus high | A |
-| 10.3 | **Jessie, James and Meowth** at Yellow's 4 places: Mt. Moon B2F, Rocket Hideout B4F, Pokémon Tower 7F, Silph Co. 11F, placed as in pokeyellow's scripts. Text from pokeyellow-fr, `Music_MeetJessieJames` (already in ROM), 4 `ROCKET` parties at GX levels with natures. Jessie and James sprites from pokeyellow; a Meowth NPC sprite built from its GX follower view | the 4 maps' scripts, text and objects; `constants/toggle_constants.asm` (+8); `data/maps/toggleable_objects.asm`; `constants/event_constants.asm` (+4); `data/trainers/parties.asm`; `gfx/sprites/`; `constants/sprite_constants.asm` | per encounter: triggers once, music, battle, hidden afterwards, save/reload, follower during the cutscene; contact sheet | Opus high | B |
-| 10.4 | **Giovanni leaves** after his rematch (B8.5): a closing line, a fade, his toggle off, an event. The gym stays leaderless, with a hint about Silver | `scripts/ViridianGym.asm`, `text/ViridianGym.asm`, event constants | `post-game-battles/` extended | Sonnet | A, after B's constants merge |
-| 10.5a | **Converter v0** with the T2 subset builder (T1 output too if D1 = T1): New Bark Town, Elm's Lab, the player's house, Route 29's edge strip | `tools/gx/crystal_import/`, `gfx/tilesets/johto/`, `maps/johto/` | tool tests (tile counts, collision conflicts, bytes); screenshot against a Crystal reference capture | Opus high | C |
-| 10.5b | **Region spike**: `wCurRegion`, region-1 tables for these maps, one gateway from the hub's east door (debug ROM only). Save, load and blackout inside region 1 | `home/overworld.asm`, `engine/overworld/region.asm` (new), `data/maps/johto/` | debug-ROM tests: in and out, save/load, blackout, follower, day/night | Opus xhigh | C |
-| 10.5c | **Mini VM** (about 35 commands, §3.6). New Bark's scripts converted: Silver at the lab window, Elm's intro up to a starter-choice stub | `engine/overworld/gx_script.asm`, `macros/scripts/gx_script.asm` (new) | one harness test per command; New Bark scripted walk-through | Opus xhigh | C |
-| 10.5d | **16-bit spike** in a throwaway worktree, not merged: Chikorita as species `$0110` (272) with its real data, through party, PC, battle, Pokédex and save. Sites converted and hours are logged | spike branch only | spike tests | Opus xhigh on the findings | C |
-| 10.5e | **T1 spike** (user decision 2026-12-02): New Bark Town in Crystal's 192-tile format on the debug ROM only, with the attribute-map buffer in WRAM bank 2, map drawing, scrolling, text boxes and the 60 fps mode. Measured against 10.5a (T2): VBlank headroom at 30 and 60 fps, map load time, ROM and WRAM cost, regressions in follower, day/night tint, evolution/hatch screens, menus | spike branch only (not merged) | the overworld, follower, day/night and evolution suites on the spike ROM; side-by-side screenshots T1 / T2 / Crystal | Opus xhigh on the findings | C |
-| 10.6 | **Go/no-go report** against the criteria below; then the user decides | this file, "as measured" section | — | Opus xhigh | — |
+| 10.0 | **Done** ([as built](#100-as-built)). This plan re-measured after 9.0 and re-planned; `tools/gx/johto_budget.py` and `tools/gx/unreferenced_labels.py` join `make check` | `docs/`, `tools/gx/`, `Makefile` | `tooling/b100_johto_budget.py`, `tooling/b100_unreferenced_labels.py` | — | — |
+| 10.1 (**done**) | **R1**: remove the `bank31` blob and keep the DMG error screen. Probe `nosection:bank31` in `johto_budget.json` then takes the 16 KiB. List every `ResetEvents`/`ResetEventRange` window for the allocator | `color/color.asm`, `color/data/bank31.bin`, `layout.link` | bank `$31` empty in the map; DMG-mode boot (PyBoy `cgb=False`) shows the message; full suite | Sonnet | A |
+| 10.1b (**done**, [as built](#101b-as-built-w5-w3-p1-done)) | **Room for the trials** (new in 10.0). (1) **W5**: the transient `WRAM` section's unnamed bytes gathered into one named block, `wGXScriptState` (≥ 24 B, unused in the release until 12.3). (2) **W3**: `wCurRegion` names an unnamed saved byte of Main Data, one that git history never named. (3) **P1-lite**: the 10 dead HOME labels of the label report (94 B) removed | `ram/wram.asm`, `home/copy2.asm`, `home/map_objects.asm`, `home/overworld_text.asm`, `home/pokemon.asm`, `home/vcopy.asm`, `data/items/marts.asm` | new tooling test: the block is ≥ 24 B and in the `WRAM` section, `wCurRegion` is in Main Data, and the transient bytes moved are none of the saved ones; `wCurRegion` = 0 after loading each `save-compat/` fixture (v3, v4, v5); `johto_budget.py` shows ROM0 ≥ 390 B; the label report no longer lists them; full suite | Opus high | A |
+| 10.2 (**done**) | **Route 22 hub**: `ROUTE_22_GATE` becomes a 10×9-block gate with 4 doors, laid out like Crystal's `VICTORY_ROAD_GATE`, drawn with the GX `GATE` tileset. South: Route 22. North: Route 23, badge check unchanged. East (Route 26) and west (Route 28) are guarded, closed until Lots 14 and 16. French text | `maps/Route22Gate.blk`, `constants/map_constants.asm` (dims), `data/maps/headers/` and `objects/Route22Gate.asm`, `scripts/Route22Gate.asm`, `text/Route22Gate.asm`, Route 22/23 warps | new overworld test: every door, guards block, the follower crosses, 60 fps on/off, night tint; contact sheet | Opus high | A |
+| 10.3 (**done**, [as built](#103-as-built)) | **Jessie, James and Meowth** at Yellow's 4 places: Mt. Moon B2F, Rocket Hideout B4F, Pokémon Tower 7F, Silph Co. 11F, placed as in pokeyellow's scripts. Text from pokeyellow-fr. `Music_MeetJessieJames` is in the ROM but dead (no pointer entry): it gets a `MUSIC_*` id. 4 `ROCKET` parties at GX levels with natures. Jessie and James sprites from pokeyellow; a Meowth NPC sprite built from its GX follower view. Marks its `johto_budget.json` item built | the 4 maps' scripts, text and objects; `constants/toggle_constants.asm` (+8); `data/maps/toggleable_objects.asm`; `constants/event_constants.asm` (+8, as pokeyellow); `data/trainers/parties.asm`; `gfx/sprites/`; `constants/sprite_constants.asm`; `crysaudio/music_pointers*.asm`, `constants/music_constants.asm` | per encounter: triggers once, music, battle, hidden afterwards, save/reload, follower during the cutscene; contact sheet | Opus high | B |
+| 10.4 (**done**, [as built](#104-as-built)) | **Giovanni leaves** after his rematch (B8.5): a closing line (a son who went west: a seed, no name), a fade, his toggle off, an event. The gym stays leaderless; the guide says he left for good | `scripts/ViridianGym.asm`, `text/ViridianGym.asm`, `constants/event_constants.asm` | `post-game-battles/b104_giovanni_leaves.py` (+ b512 adjusted) | Sonnet | A, after B's constants merge |
+| 10.5a (**done**) | **Converter v0** with the T2 subset builder (T1 output too if D1 = T1): New Bark Town, Elm's Lab, the player's house, Route 29's edge strip | `tools/gx/crystal_import/`, `gfx/tilesets/johto/`, `maps/johto/` | tool tests (tile counts, collision conflicts, bytes); screenshot against a Crystal reference capture | Opus high | C |
+| 10.5b (**done**) | **Region spike** ([regions.md](regions.md); after 10.1b): `wCurRegion` (the byte 10.1b names), region-1 tables for these maps, one gateway from the hub's east door (debug ROM only). Save, load and blackout inside region 1 | `home/overworld.asm`, `engine/overworld/region.asm` (new), `data/maps/johto/` | debug-ROM tests: in and out, save/load, blackout, follower, day/night | Opus xhigh | C |
+| 10.5c (**done**, [as built](#105c-as-built)) | **Mini VM** (about 35 commands, §3.6), with its state in 10.1b's `wGXScriptState`. New Bark's scripts converted: Silver at the lab window, Elm's intro up to a starter-choice stub | `engine/gx/script_vm*.asm`, `macros/scripts/gx_script.asm` (new) | one harness test per command; New Bark scripted walk-through | Opus xhigh | C |
+| 10.5d (**done as a spike, not merged**: branch `worktree-agent-a82ecb5b0c75a5a74`, commit `9c1c57c0`, `docs/species16-spike.md` there) | **16-bit spike** in a throwaway worktree, not merged: Chikorita as species `$0110` (272) with its real data, through party, PC, battle, Pokédex and save. The log records the sites converted, the hours, and the WRAM0 bytes the conversion needs (input for W2) | spike branch only | spike tests | Opus xhigh on the findings | C |
+| 10.5e (**done as a spike, not merged**: branch `worktree-agent-a2d529ba5f0a186e4`, commit `f6370595`, `docs/t1-spike.md` there) | **T1 spike** (user decision 2026-12-02): New Bark Town in Crystal's 192-tile format on the debug ROM only, with the attribute-map buffer in WRAM bank 2 (hole `$D083-$D1FF`, still free after 9.0), map drawing, scrolling, text boxes and the 60 fps mode. Measured against 10.5a (T2): VBlank headroom at 30 and 60 fps, map load time, ROM and WRAM cost, regressions in follower, day/night tint, evolution/hatch screens, menus | spike branch only (not merged) | the overworld, follower, day/night and evolution suites on the spike ROM; side-by-side screenshots T1 / T2 / Crystal | Opus xhigh on the findings | C |
+| 10.6 (**done**, 2026-12-03) | **Go/no-go record** against the criteria below, from the engine-strategy study and the spikes: GO for complete Johto on option E ([record](#106-gono-go-decided-2026-12-03)) | this file, `docs/save-v6-plan.md` | — | Opus xhigh (study) | — |
+| 10.6b (**done**, 2026-12-03) | **Crystal-style nights on Kanto** (user decision 2026-12-03), shipped in release 10.0. Scope: [10.6b scope](#106b-scope-crystal-style-nights-on-kanto). Starts after 10.5c merges (both touch `color/time_of_day.asm`) | `color/time_of_day.asm`, `color/` palette data, the `b57_*` tests | the `b57_*` day/night tests with new expectations; a night contact sheet of every outdoor Kanto map, looked at before release | Sonnet, Opus review | A |
+| 10.6c (**done**, [as built](#106c-as-built)) | **Modern types and base stats for every Pokémon** (user decision 2026-12-03), shipped in release 10.0 | `tools/gx/gen_modern_stats.py`, `data/pokemon/base_stats/`, `engine/pokemon/natures.asm`, `add_mon.asm`, `engine/link/`, `engine/menus/save.asm` | `type-chart/b106c_*`, real 9.0.1 save fixture | Sonnet | A |
 | 10.7 | Docs, full suite, **release 10.0** (BPS, page, `~/pokemon-gx.gbc`, BGB/mGBA/RetroArch launch) | docs, `tools/gx/release/` | full suite; `save-compat/` unchanged | Opus xhigh | — |
+
+#### 10.6b scope: Crystal-style nights on Kanto
+
+Decided on 2026-12-03 (study §6.3). It is Kanto-only and independent of the engine choice, which is why it ships in
+10.0 and not with Johto. One Sonnet step plus an Opus review; about 0.3 KiB of data and about 0.3 KiB of code in
+`bank2C`, none in ROM0.
+
+- **Mechanism.** GX's day colours for outdoor maps already equal Crystal's day row (10.5a: New Bark's 7 colour
+  palettes are identical). The computed night filter is replaced by Crystal's own rows, selected by period: the morn,
+  day and nite rows of `bg_tiles.pal` for the outdoor environment (plus the "overworld water" night row), the nite roof
+  pair of `roofs.pal` for each map group (Crystal has entries for the Kanto towns), and the nite rows of
+  `npc_sprites.pal` for NPCs. The 7-step fade stays, interpolating between two rows instead of two filters.
+- **Lit windows come almost free.** GX's `color/tilesets/overworld.asm` descends from Crystal's
+  `kanto_palette_map.asm`: 5 of its 12 rows are identical, among them the row that puts tiles `$0a-$0c` (house windows,
+  and the door at `$0b`) on YELLOW. Crystal lights windows exactly that way, since its night YELLOW row has colour 0 =
+  (30,30,11). Crystal's Kanto palette *maps* do not apply (they index Crystal's redrawn tiles); its *colours* do.
+- **To look at on the night contact sheet:** the door `$0b`, which glows if it stays YELLOW; tile `$01` of FOREST
+  (YELLOW); PLATEAU, which has no YELLOW tile, so the Indigo Plateau windows stay dark unless re-mapped.
+- **Decided details.** Day is unchanged. Morning is Crystal's morn row (only colour 0 changes, to (28,31,16), a pale
+  yellow-green). The RED and YELLOW palette styles keep the computed tint (Crystal has no rows for them). The follower
+  and shiny palettes keep a computed night tint on OBJ 6 only. Interiors and caves are unchanged, as in Crystal.
+  Johto interiors' colour 0 is not part of this step: it comes with 12.6.
+- **Tests.** The `b57_*` expectations change on purpose. The contact sheet covers every outdoor Kanto map at night and is
+  reviewed before the release (risk 8 of the study).
+
+#### 10.6b as built (Kanto nights, done)
+
+Docs: [day-night.md](day-night.md#colors-b57-crystals-own-nights-since-106b). Deviations from the scope above are listed last.
+
+- **Lifted from pokecrystal:** `gfx/tilesets/bg_tiles.pal` (morn / nite rows, "overworld water") and `roofs.pal` (night pair of the 11 Kanto
+  towns and New Bark), by `tools/gx/gen_period_palettes.py` into `color/data/period_palettes.asm`; the object night rows were already in
+  `SpritePalettesNite`. The generator also checks the roof pairs written by hand in `roofpalettes.asm` and `johto_newbark_palmap.asm`.
+  Credited in the README and `CREDITS_FR`. `tools/gx/crystal_shots.py` captures real Crystal for the contact sheet.
+- **Mechanism.** GBC style: the map loader writes Crystal's rows as palette data (`ApplyPeriodRows`, `LoadTownPalette`'s night roof pair,
+  `SpritePalettesNite`), selected by `W2_PeriodRows` (set by `SetPeriodState`); nothing runs per frame. RED / YELLOW and the follower's
+  object palette 6 keep the computed filter, reached through `W2_TintPalMask` (one byte per palette, read by `SetColor`). The fade blends
+  two palette snapshots per 5-bit channel (`BlendPalettes`) next to the unchanged filter fade. Caves and interiors never change.
+- **Costs.** ROM0: **0 B** (400 free, as before: every hook already existed). `bank2C` +0.8 KiB (data 0.27, code 0.53); WRAM bank 2: 16 B
+  of mask, 6 B of flags and scratch, 256 B of fade snapshots (`$db00-$dc7f`), none saved, clear of 10.5e's `$d960` and `$d083` areas.
+  VBlank: no VBlank code changed (the diff is `SetColor`, pre-VBlank); a refresh with the tint on costs about 3 k cycles instead of
+  about 10 k in the GBC style (the filter now reaches 4 follower colours, not 64); the fade's blend runs outside VBlank.
+- **Day unchanged:** the palette data of 15 outdoor maps at noon equals the 9.0.1 build's (`b106b_crystal_data`). **Saves:** no saved
+  byte; the saved-region labels sit at the 9.0.1 addresses; real saves made by the 9.0.1 release ROM (Celadon at night, Pallet in the
+  morning) CONTINUE on the same cell with Crystal's rows (`b106b_old_save`).
+- **Looked at:** `~/Images/pokemon-gx-tests/day-night/b106b_contact_sheet.png` and `b106b_contact_sheet_more.png` (twelve places, morning / day /
+  night, GX beside real Crystal), `b106b_night_zoom.png` and `b106b_night_zoom_more.png` (night only, 3x) and `b106b_styles_night.png`. Review fix:
+  Crystal lights a door's glass pane only, so GX's door art lost the bright highlight strips beside the door (8 pixels of `$0b-$0c`, colour 0 to 1 in
+  `gfx/tilesets/overworld.png`; see [day-night.md](day-night.md#gbc-style-crystals-rows)); day and morning differ by those 8 pixels per door and nothing else
+  (all 12 places diffed). `b106b_night_zoom*.png` also have `b106b_day_zoom.png`. Tile by tile against Crystal (roofs, fences, flowers, water, trees, signs, ledges, Poke Center and Mart roofs): the
+  palette data are Crystal's rows, every remaining difference is tile art or GX's day hue (Vermilion's red roof turns olive at night: Crystal's pair
+  for that town).
+- **VBlank headroom** (measured as 10.5e did, 2,280 M-cycles of VBlank): Pallet Town walking, worst frame ends at 1,827 (30 fps) / 1,632 (60 fps),
+  453 / 648 free, identical to the base commit; across the day-to-night boundary 1,632 (648 free) at 60 fps against 2,053 (227 free) before.
+- **Deviations / findings.** (1) The base commit did not link its debug ROM: `NewBarkTownSignText` was defined by both 10.5b's New Bark
+  and 10.5c's VM test; the VM test's copy is renamed `VmTestSignText`. (2) The fade rebuilds the tables 9 times, not 8 (one more at the
+  start, from `SetPeriodState`); `b57_fps60` says 9. (3) Day to morning shows red rising by one at the last step (floor average);
+  the fade test tolerates it. (4) `b57_filter` runs in the RED style (its formula is the RED / YELLOW and follower mechanism now);
+  the other `b57_*` tests keep their checks through `Pal.expect_bg`, which knows both styles. (5) Johto interiors' colour 0 stays 12.6's.
+
+#### 10.6c as built
+
+Decision and design in [types.md](types.md). What was built:
+
+- **Data.** `gen_modern_stats.py` (PokeAPI at the `gen_ev_yields.py` pin) rewrote 61 of 193 base files: 7 species change types, 57 change a stat (never HP);
+  the Special slot is the modern Sp. Atk. Mega forms and the 42 GX species already matched PokeAPI (asserted). No catch rate, base exp or growth rate
+  changed (asserted against the 9.0.1 build). GEN 1 rules keep modern types and the modern Sp. Atk as the one Special.
+- **Saves, no version bump.** Types and the four stats are derived data. `RecalcPartyStats` (now `RefreshPartyMon` per struct, also writing the types) runs
+  at every CONTINUE; `_MoveMon` copies the header's types on every box or Day Care withdrawal (it already recomputed the stats); a Pokémon received by trade is
+  refreshed in `_AddEnemyMonToPlayerParty`. SRAM boxes are left alone. HP is never written: no base HP changed. Proved with a save made by the real 9.0.1 ROM.
+- **Cable.** The seven species go on the wire with Gen 1 types (`LinkGen1Types`); our own party gets the modern types back after the exchange, wears the Gen 1
+  ones during a Colosseum battle (`LinkBattleGen1Types`, `RefreshPartyTypes`); in a link battle the critical hit rate uses the pre-10.0 base Speed of Pidgeot,
+  Raichu, Dodrio and Electrode (`LinkGen1BaseSpeed`). Checked against Red-style structs and the real 9.0.1 `EncodeLinkParty`.
+- **Deviations from the brief.** No separate Day Care slot 2 fixture: both slots end in `_MoveMon` (tested through slot 1). The Gen 1 mapping covers the 7 species,
+  not every STEEL / FAIRY byte, because GX-only species cannot exist in a Gen 1 game. Steel poison immunity and Electric paralysis immunity landed afterwards (M1 of the 10.0 review, [battle-rules.md](battle-rules.md#modern-type-immunities-of-status-and-fixed-damage-moves-m1)).
+- **Room.** Battle Core 587 to 553 bytes free, ROM0 untouched, `make check` clean. Risky spots for the reviewer: `RefreshPartyTypes` runs after `InitOpponent` (a link that
+  dies mid-battle returns through the same line); `callfar` replaces hl, hence `RefreshPartyMonDE`.
+
+#### 10.1 as built (R1, done)
+
+Nothing in the blob was in use, so nothing of it is kept. The DMG error screen never read bank `$31`:
+
+- `RunDmgError` (`color/dmg.asm`, included at the end of the pinned section `bank2C`) copies a 5-byte wait loop to `$d000`, loads `FontCopy`
+  (`gfx/font/font.1bpp`, in the same section) and prints `DmgText` (4 lines, French "Ce jeu ne marche que sur la
+  Game Boy Color ou la GBA"), then idles in the loop. The jingle that used the blob was commented out in pokered-gbc
+  and nothing else referenced it: the map had `bank31` as one 16,384-byte section, `INCBIN`ed and unreferenced.
+- Removed: `SECTION "bank31"` and its `INCBIN` (`color/color.asm`), `color/data/bank31.bin`, the pinned `ROMX $31` line
+  of `layout.link`, and the commented-out jingle code in `color/dmg.asm` (the header comment says what it was).
+  The screen code, font and text stay where they were (about 1.1 KiB at `$2c:6c3d-$70db`, in the pinned section `bank2C`, bank `$2c`): no move was needed and no section was added.
+- Measured with `tools/gx/bank_space.py`: floating ROMX free 955,786 B before, 972,170 B after (**+16,384 B**, exactly
+  the blob); empty banks `$46-$7e` become `$45-$7e`. Bank `$31` is no longer pinned, so the linker fills it with
+  floating sections (now `Mon Icons 3` and `Mon Icons 2`): the gain shows as the free space and as one more empty
+  bank at the top, not as an empty `$31`. The "bank `$31` is full" warning is gone from the report.
+- Tests: `tools/gx/tests/tooling/b101_dmg_error.py` boots a copy of the release ROM in PyBoy with `cgb=False`: the
+  background map holds `DmgText` at rows 7-10 and nothing elsewhere, the screen has ink in those 32 pixel rows only,
+  the CPU idles at `$d000`, still so 5 s later; the screenshot is looked at (`~/Images/pokemon-gx-tests/tooling/`).
+  A CGB boot does not enter the loop and a ROM bank is loaded; a one-off run showed 4 screenshots (300-2400 frames)
+  pixel-identical to the 9.0 build. `b60c_rom_size.py` (used banks `$40-$7e` contiguous) passes unchanged.
+
+#### 10.2 as built (Route 22 hub, done)
+
+Detail and the hook for Lots 14 and 16: [route22-hub.md](route22-hub.md). Summary:
+
+- `ROUTE_22_GATE` is 10 × 9 blocks (`maps/Route22Gate.blk`, `constants/map_constants.asm`): a floor-filled hall (stripe
+  wall, statues, lockers, plants) with a carpet corridor and two walled two-cell aisles, four new blocks `$75-$78` in
+  `gfx/blocksets/gate.bst` (free slots). 12 warps: 4 south, 4 north, 2 + 2 mats for the side doors (placeholders,
+  `LAST_MAP`, to be replaced by gateway warps). Warp ids 1-4 keep their 9.0 meaning (south, south, north, north), so
+  Routes 22 and 23 keep their vanilla warps.
+- **Saves of older builds** (review C1): the gate's growth moved Bill's house in bank 7, and a save holds the map header
+  and its ROM pointers. A load from a save now reloads the map from the ROM and keeps the player's cell (always when the saved header is the ROM's, so
+  script-opened cells stay), or sends him to warp 1 when the map moved and the size changed or the cell is a wall
+  ([save-v5.md](save-v5.md#rom-derived-fields-refreshed-on-load)). An unknown map id, or a map without warps that was resized,
+  goes to the last heal point: **lot 12 (regions) must route that guard and the header lookup through the region tables**
+  (old saves: region 0). The same problem already existed for 8.0 -> 9.0 saves in the 70 maps 9.0 moved.
+- **Deviation from Crystal**: the black void around the cross is a floor-filled hall (the `GATE` look); each side
+  aisle is closed by its guard plus a pillar block, so no push-back script is needed; Route 22 is south (Crystal: east).
+- The north guard keeps its script and texts; the existing check is the BOULDERBADGE only (the 8-badge check is
+  Route 23's guards'). `wLastMap` is set from `y < 9`.
+- Nothing in the tables of town map, fly list, hidden events or signs referenced the gate beyond the map constants;
+  the follower code has no fixed coordinates. ROM0 free space unchanged (302 B, `make check`); the map grew by 70 B and the texts by two short entries.
+- Tests: `tools/gx/tests/route22-hub/b102_route22_hub.py` (every south and north door, 30 and 60 fps, day/night, save/reload, the
+  follower at every crossing, BFS proof that no side door cell is reachable). Existing Route 22 / 23 / Victory Road tests
+  needed no change.
+
+**Event windows for the allocator (§3.7).** Only `ResetEventRange` clears a bit window; `ResetEvents a, b, ...` clears
+the listed events one by one, not the span between them. No other code touches `wEventFlags` outside the macros of
+`macros/scripts/events.asm` (checked by a search of `wEventFlags` over the tree). Numbers are event indices
+(`NUM_EVENTS` = 2,560; byte = index / 8, bit = index % 8).
+
+| Macro | Where | Bits cleared |
+|---|---|---|
+| `ResetEventRange` | `scripts/HallOfFame.asm:45` | `INDIGO_PLATEAU_EVENTS_START..END` = 2272..2310 (bytes 284-288) |
+| `ResetEventRange` | `scripts/IndigoPlateauLobby.asm:22` | `INDIGO_PLATEAU_EVENTS_START..EVENT_LANCES_ROOM_LOCK_DOOR` = 2272..2303 (inside the window above) |
+| `ResetEvents` (listed) | `scripts/CeladonCity.asm:3` | `EVENT_1B8` 440 and `EVENT_1BF` 447 only (**not** the span 440..447: the 6 bits between are not cleared; the allocator may keep them out anyway to be safe) |
+| `ResetEvents` | `scripts/Route22.asm:231`, `:375`, `scripts/PewterGym.asm:76` | `EVENT_1ST_ROUTE22_RIVAL_BATTLE` 1312, `EVENT_2ND_ROUTE22_RIVAL_BATTLE` 1313 (Route22:375 only), `EVENT_ROUTE22_RIVAL_WANTS_BATTLE` 1319 |
+| `ResetEvents` | `scripts/Route23.asm:13-14` | Victory Road 2 switches 1336, 1343; Victory Road 3 switches 1632, 1638 |
+| `ResetEvents` | `scripts/SafariZoneGate.asm:241` | `EVENT_SAFARI_GAME_OVER` 590, `EVENT_IN_SAFARI_ZONE` 591 |
+| `ResetEvents` | `scripts/CinnabarLabFossilRoom.asm:106` | 736, 737, 738 (`GAVE_FOSSIL_TO_LAB`, `LAB_STILL_REVIVING_FOSSIL`, `LAB_HANDING_OVER_FOSSIL_MON`) |
+
+Single `ResetEvent` / `ResetEventReuseHL` / `CheckAndResetEvent` sites clear one bit each; those events are already
+named constants and any new event gets a fresh index, so they matter only to avoid reusing them: `EVENT_2A7` 679,
+`EVENT_67F` 1663, `EVENT_IN_PURIFIED_ZONE` 263, `EVENT_POKEMON_TOWER_RIVAL_ON_LEFT` 238, `EVENT_MANSION_SWITCH_ON` 632,
+`EVENT_FIGHT_ROUTE12_SNORLAX` 1166, `EVENT_FIGHT_ROUTE16_SNORLAX` 1224, `EVENT_BILL_SAID_USE_CELL_SEPARATOR` 1374,
+`EVENT_PIKACHU_FAN_BOAST` 343, `EVENT_SEEL_FAN_BOAST` 342, `EVENT_VICTORY_ROAD_1_BOULDER_ON_SWITCH` 2327,
+`EVENT_IN_SEAFOAM_ISLANDS` 1280, `EVENT_NUGGET_REWARD_AVAILABLE` 1353, `EVENT_BOUGHT_MUSEUM_TICKET` 104,
+`EVENT_1ST_LOCK_OPENED` 353, `EVENT_IN_SAFARI_ZONE` 591. `SetEventRange` (gym trainers, Fighting Dojo) sets bits and
+never clears. The plan's wording "`EVENT_1B8..EVENT_1BF`" in §3.7 is a list of 2 events, not a range.
 
 **Go/no-go criteria (10.6):**
 
 | Area | GO if | Otherwise |
 |---|---|---|
-| Space | `johto_budget.py`, re-based on the trial's real bytes per map and per species, projects Johto ≤ free room after 9.0 minus a 96 KiB reserve | apply R2, R4-R7, then the trims of §4 |
+| Space | `johto_budget.py`, re-based on the trial's real bytes per map and per species, projects Johto ≤ free room after 9.0 minus a 96 KiB reserve (on 10.0's rates: met, 227 KiB central margin) | apply R2, R4, R5-R7, R9, then the trims of §4 |
+| Ids (D6) | the moves and items that Johto's trainers, learnsets and map items use (the converter lists them) fit the id room D6 chose | D6's other option, or Johto trims |
 | Map conversion (T2) | New Bark and Elm's Lab match a Crystal reference capture tile for tile (palette mapping aside); collisions identical on a scripted walk; ≤ 96 tiles including strips | hand fixes per map, or T1 |
 | Script VM | the converted scripts behave as in Crystal for the commands covered; VM core ≤ 2 KiB; ≤ 24 B of WRAM0; script bytes ≤ 1.3 × Crystal's | asm scripts for Johto (+40-70 KiB, much more porting work) |
 | Region | gateway in and out, save/load in region 1, blackout, follower and day/night all correct | none: regions are required |
 | 16-bit | the spike passes party, PC, battle and save with ID 272; the measured rate puts the full conversion within Lot 11's size; no unexplained regression | **reduced Johto**: 8-bit IDs after the trainer decoupling, at most 56 new species |
 
 **File conflicts:**
-- B owns `constants/event_constants.asm`, the toggle files and `data/trainers/parties.asm`. A's Giovanni event is
-  added after B merges.
-- A owns `layout.link` (R1) and the hub's map constant. C adds its debug sections after A merges, and keeps its
-  region-1 constants in a new `constants/johto_map_constants.asm`.
+- B owns `constants/event_constants.asm`, the toggle files, `data/trainers/parties.asm` and the music ids. A's
+  Giovanni event is added after B merges.
+- A owns `layout.link` (R1), `ram/wram.asm` and the dead HOME files (10.1b), and the hub's map constant. C adds its
+  debug sections after A merges, and keeps its region-1 constants in a new `constants/johto_map_constants.asm`.
 - Only C touches `home/overworld.asm`.
-- Merge order: A, then B, then C (C's 10.5d is never merged).
+- Every step that lands content updates `tools/gx/johto_budget.json` (one line each; a conflict there is trivial).
+- Merge order: A (10.1, 10.1b), then B, then C. C's 10.5d and 10.5e are never merged.
+
+**Can start now, from `bae161fa`** (at most 3 agents): **10.1** (A, then 10.1b in the same lane), **10.3** (B),
+**10.5a** (C: tools, tilesets and maps under `johto/` only). 10.5b and 10.5c wait for 10.1b's merge. The spikes
+10.5d and 10.5e need nothing from Lot 10 and take a slot when one frees up. 10.2 follows 10.1b, and 10.4 follows
+B's merge.
+
+#### 10.0 as built
+
+- `tools/gx/johto_budget.py` with `tools/gx/johto_budget.json` (§4 rates, plus the stored Crystal measurement),
+  and `tools/gx/unreferenced_labels.py` with `tools/gx/unreferenced_allowlist.txt`. Both run in `make check` and
+  print 3 lines and 2 lines ([tooling.md](tooling.md)).
+- One rule fails the build: the central projection plus the 96 KiB reserve no longer fits in the free floating
+  ROMX. A worst case that does not fit only warns. The label report never fails; it warns on a stale allowlist
+  line.
+- A cost is projected until its step marks it `built` in the JSON. A gain counts only through a probe
+  (`built_if`), so R1's 16 KiB count once, until `bank31` is gone.
+- Found by the audit: 9.0 left ROM0 2 bytes above a test's floor; the id spaces (D6); dead data R9 (`CryData`);
+  4 extra event flags for 10.3; and a §4 total that left out R1's gain.
+
+#### 10.3 as built
+
+Details, trigger cells and choices: [jessie-james.md](jessie-james.md). Differences from the row above:
+
+- A new trainer class `JESSIE_JAMES` (`$30`) instead of `ROCKET`: its own picture (Yellow's, in "Trainer Pics") and name, no
+  ROM0 hook. It reuses `PAL_ROCKET`: the palette table is full. Parties at Lv 16 / 25 / 27 / 33;
+  4 records in `boss_natures.asm` and `boss_items.asm` (`gen_boss_items.py` knows the class and a hand table).
+- **12 toggles, not 8**: Meowth is a map object on each map. Free toggles 28 → 16. They are appended (`$E4-$EF`) at the end of
+  `ToggleableObjectStates`, which names their map, and a 9.0 save gets them hidden by one `EVENT_APPENDED_TOGGLES_INIT` at its
+  first map load. Event flags 9 (8 as planned, plus that marker): 2,044 → 2,035.
+- `MUSIC_MEET_JESSIE_JAMES` is the last music id, with a pointer in both branches of `music_pointers_red.asm`.
+- Three walking sprites (`SPRITE_JESSIE`, `SPRITE_JAMES`, `SPRITE_MEOWTH`) are appended after the last 9.0 sprite (the 4-tile test of
+  `map_sprites.asm` is by range now); Meowth's sheet is an upright (two-legged) drawing built by `tools/gx/gen_meowth_npc.py`.
+  `constants/sprite_constants.asm` hex comments were off by one and are recomputed.
+- Rocket Hideout B4F: the two grunts at Giovanni's door are replaced (by Jessie and James, in the same object slots, so the third
+  grunt keeps his object and his event flag) and the door opens with the scene (a Red/Yellow merge decision, see the doc); the other
+  three maps keep their grunts. Silph's scene does not play once Giovanni is beaten, nor the Tower's once Mr. Fuji is rescued.
+- Every scene snaps the follower onto the player, so no actor is drawn on it (`FollowerSnapToPlayer` is global).
+- Tests: `b103` (all approach cells), `b103b_stable_ids` (every 9.0 id against the tag), `b103c_old_saves` (real 9.0 saves in the four
+  places). A scene started at the first frame of a CONTINUE needs the CONTINUE fix of the 10.2 lane (it refreshes the saved sprite
+  table and map header): merge it first or together with this step.
+- The shared steps are macros (`macros/scripts/jessie_james.asm`), about a third of the asm pokeyellow needs.
+- Budget item marked `built` in `johto_budget.json`: it leaves the projection (`make check`: 944.9 KiB free, margin 235.0 KiB
+  central, 115.9 KiB worst case, free toggles 16, events 2,035).
+
+#### 10.4 as built
+
+Giovanni's rematch ([B8.5](batch8-plan.md#b85-as-built)) used to leave him standing in his gym, rematchable for ever. Now the first rematch won
+in this build ends his story in Kanto:
+
+```mermaid
+flowchart LR
+    T[talk to Giovanni after the League] --> R[GiovanniRematch: challenge text, battle]
+    R -->|"script step = LEAVES"| W{won?}
+    W -->|lost| L[script reset, blackout: nothing changed]
+    W -->|won| E[end text 'Superbe!...'] --> F[farewell: son who went west]
+    F --> B[GBFadeOutToBlack, HideObject, SetEvent EVENT_GIOVANNI_LEFT_GYM, GBFadeInFromBlack]
+    B --> G[gym leaderless; guide: 'il a quitté JADIELLE pour de bon']
+```
+
+- **Script.** The rematch branch of `ViridianGymGiovanniText` sets `wViridianGymCurScript` to the new step `SCRIPT_VIRIDIANGYM_GIOVANNI_LEAVES`
+  (appended after the last 9.0 step, so every saved step keeps its meaning). It runs after the battle's end text, as the first-win step does:
+  `LOST_BATTLE` resets the script (the blackout leaves everything as it was), otherwise the closing line
+  (`TEXT_VIRIDIANGYM_GIOVANNI_FAREWELL`, appended to the text table), the fade, `HideObject` on his existing toggle, the event, the fade-in,
+  `ViridianGymResetScripts`. `ViridianGymShowGiovanni` returns first when the event is set, else the League test would show him again.
+- **Event.** `EVENT_GIOVANNI_LEFT_GYM` is appended after `EVENT_APPENDED_TOGGLES_INIT`, the last entry of 9.0 and 10.3 (bit 2,524 of 2,560): a free
+  bit in every old save. No toggle, no object, no sprite, no hook is added: the gym keeps its 11 objects, and with Giovanni's spot empty the room
+  stays free for a later scene (Jessie and James). Free events 2,035 → 2,034. `johto_budget.json`: item marked `built`.
+- **The text** (French, 18 columns, the tone of the games; no region or rival name): "Tu m'as vaincu encore une fois. Je n'ai plus rien à
+  prouver ici. / Mon fils... Il est parti vers l'ouest. Il me ressemble trop. / Je ne reviendrai pas. Sois digne de ton titre, <PLAYER>."
+  The son is a seed for Lot 14 and later. The gym guide has a new line once the event is set (his old after-battle line is kept for the
+  player who has not rematched). The trainers of the gym stay as they were: their texts are fixed by their headers, and the guide is enough.
+- **9.0 saves.** A 9.0 save holds no record of a rematch won (9.0 sets no flag), so "made after the rematch" and "made before" are the same
+  file: Giovanni stands in the gym (the League is beaten, `ShowGiovanni` runs on CONTINUE) and the event is clear. The clean choice is no
+  retroactive departure: on CONTINUE he is there, his next rematch is won again and he leaves then. The alternative (guess from the League event
+  and hide him at once) would take away a fight that 9.0 players may never have had, and cannot tell the two cases apart.
+- **No softlock.** The script frees `wJoyIgnore` through `ViridianGymResetScripts` on every exit; `PAD_CTRL_PAD` only while the text runs.
+  The tile he stood on and the one he was talked from are plain floor (test), and a hidden object never blocks.
+- **Tests.** `post-game-battles/b104_giovanni_leaves.py`: on the debug ROM, with the player placed next to him through a hook on
+  `LoadDestinationWarpPosition` (the arrow tiles stop the harness walking there), the texts in order, the fade after the last line and not
+  before, toggle and event, script 0, the player free, no added object, free tiles, the guide, a menu save reloaded by the release ROM (he
+  stays away), a lost rematch (nothing changes); and two real 9.0 saves (before the rematch; after a rematch really won in 9.0) loaded here:
+  he stands there, the rematch is replayed, he leaves, the guide's line. `b512_gym_rematch.py` expects the new ending. The text check
+  rejects any Johto / Silver name. Contact sheet: `~/Images/pokemon-gx-tests/post-game-battles/sheet_giovanni_leaves.png`.
+
+#### 10.5a as built
+
+Converter in `tools/gx/crystal_import/`, outputs in `gfx/tilesets/johto/` and `maps/johto/`, documented in
+[crystal-import.md](crystal-import.md). Nothing is built into any ROM and `pokered.gbc` is unchanged (same SHA-1 as
+the base): the game test loads the data through the harness and runs the engine's own `LoadCurrentMapView` and
+`SetPal_Overworld`. A follow-up commit corrected the first version after an Opus review (palettes, coverage,
+collision, all-maps run); the numbers below are the corrected ones.
+
+**Measured, for 10.6** (T2, 96-tile limit, roof and strip tiles included):
+
+| Subset (Crystal tileset) | Blocks | Graphics | Tiles | Hard collision conflicts | Bytes (gfx, blockset, coll list + class table, palmap, maps) | Total |
+|---|---:|---:|---:|---:|---|---:|
+| New Bark Town + strips of Route 29 (west) and Route 27 (east) (`johto`) | 22 | 44 | **45** | 1 (tree trunk: headbutt tree vs wall, +1 tile) | 720, 352, 4 + 45, 96, 90 + 2 x 27 strips, roof pair 4 | 1,365 |
+| Elm's Lab (`lab`) | 14 | 67 | **67** | 0 | 1,072, 224, 5 + 67, 96, 30 | 1,494 |
+| Player's house 1F (`players_house`) | 13 | 49 | **49** | 0 | 784, 208, 5 + 49, 96, 20 | 1,162 |
+| Player's room 2F (`players_room`), with the new-game decorations | 10 | 52 | **52** (40 raw + 12) | 0 | 832, 160, 3 + 52, 96, 12 | 1,155 |
+
+- **Match with Crystal:** the converter's reference renderer was validated against **real pokecrystal** (built in a copy
+  under `/var/tmp`, SHA-1 equals `roms.sha1`, run in PyBoy, `tests/johto/b105a_crystal_capture.py`): 9 spots in the
+  four maps, BG tiles, palette numbers and palette RAM equal, no flip or priority bit. The game then equals the
+  reference on all pixels and palette numbers of 10 screens (6 of the town incl. both strips and the border, 2 of the lab,
+  1 + 1 of the house; the 2F with its decorations); the first version compared against a reference that used the outdoor
+  palette rows for interiors (found by the review, fixed).
+- **Palette colours, for 10.6 (decision):** Crystal picks palette rows by map *environment* and time of day. Outdoor
+  New Bark matches GX's `OVERWORLD` set exactly. Indoors, GX's `INDOOR_BROWN` and `INDOOR_GREEN` have colour 0
+  `(30,28,26)`, Crystal's `(26,24,17)` and `(18,24,9)`: Johto interiors drawn with GX's sets look lighter than in
+  Crystal. Options: keep GX's indoor sets (no work, Kanto look) or a per-region palette set copied from Crystal's indoor
+  rows. Not decided here; pinned in the test so a choice shows up as a changed expectation.
+- **Coverage:** New Bark carries both 3-block strips (Route 27's east edge costs 7 tiles: 38 alone, 45 with it); with all
+  of Route 29 as well it is 50 graphics, 57 tiles, 2 conflicts. The 2F room needs Crystal's decoration blocks: the
+  new game's bed (block `$1b`) and town-map poster (`$1f`) cost +12 tiles (a scripted layer, listed in the manifest
+  per map); the whole catalogue (4 beds, carpets, posters, plants) would be 94 tiles.
+- **Collision:** all quadrants of the four maps checked, no class differs. Conflicts cost 1 tile per extra hard class;
+  soft ones (door, stair) cost nothing. Ledges (`HOP_*`) and one-way walls (`*_WALL`) are LAND in Crystal but are
+  **not** in any passable list (pokered's ledge jump needs a non-passable tile): each direction has its own slot and
+  class byte, and `_coll.asm` lists them for the ledge table. Warp carpets keep one slot per direction. Route 29, the
+  real test: its ledge graphic costs 6 duplicates. The *scripted walk* go/no-go (walk every tile of the converted
+  map) was done in 10.5b, which owns the region loader it needs: 0 of 608 cells differ (see "10.5b as built"). No coordinate override table was needed.
+- **All maps, report only** (`maps/johto/all_maps_report.json`, 388 maps built, 0 failed; each map alone, every strip,
+  group roof, `changeblock` blocks): **over 96 tiles, for 10.6 and 12.4:** Pokecom Center Admin Office Mobile 181
+  (Mobile-only), **Ecruteak City 125** (29 over; 124 without the roof; the plan assumed a 19-tile trim, so the number
+  to cut is 29), **Battle Tower Outside 123** (27 over), **Lance's Room 106** (98 + 8 for its `changeblock`s), Ice Path
+  1F 99, National Park 99 (also the Bug Contest copy). Within 8 of the limit: Ice Path B1F 95, Ho-Oh word room 95, Radio
+  Tower 2F 94, Fuchsia 93, Goldenrod Game Corner 93, Omanyte word room 93, Aerodactyl and Kabuto word rooms 92, Goldenrod
+  City 90, Ice Path B2F Blackthorn side 90, Olivine City 89, Cerulean 88, Vermilion 88. 283 maps have at least one
+  hard conflict (810 duplicate slots in all). This replaces "10.6 should use 28": **use this list**, not Ecruteak alone.
+- **12.4 input collected:** map-to-`.blk` mapping from `data/maps/blocks.asm` (436 labels, 302 files: 153 of 388 maps
+  failed with the first version), `changeblock` blocks in 22 maps (79 blocks, in the report; `GoldenrodUndergroundSwitchRoomEntrances`
+  has one macro line the converter flags instead of guessing), maps with roofs by `MapGroupRoofs`.
+- **Pinned tiles:** Crystal animates `$14` (water) and `$03` (flower) like pokered, so those ids are kept and
+  `TILEANIM_WATER_FLOWER` needs no change; the frames are Kanto's, so Johto water and flowers animate differently. A
+  pinned graphic duplicated for collision does not animate in its second slot (counted in the manifest).
+- **Palette numbers:** Crystal's 8 tile palette names are GX's `PAL_BG_*`, so the mapping is the identity by name; only the
+  town roof pair is Crystal's. Palette set per subset: `OVERWORLD`, `LAB`, `HOUSE`, `REDS_HOUSE_2`.
+- **Risks left for 10.5b / 12.2:** a neighbour's strip is renumbered for one subset, so neighbouring maps must share a
+  cluster (edge renumbering and the tileset swap on crossing are the engine's job); `LoadTilesetPalette` reads 96 palette
+  bytes per tileset (the palmap is always 96 B); `tools/gfx --trim-whitespace` trims trailing blank tiles (the `.2bpp`
+  is the tile count; a warning fires when the last slot is blank); the debug test hides the time of day by setting the
+  clock to noon.
+- **Tests:** `tests/johto/b105a_converter.py` (tool, 85+ checks), `b105a_johto_render.py` (game) and the optional
+  `b105a_crystal_capture.py` (real Crystal, needs a built ROM).
+
+#### 10.5b as built (region spike, debug ROM only; done)
+
+Design, hooks and the table of Lot 12 consequences: [regions.md](regions.md). The release ROM is byte-identical to the
+base (SHA-1 `ee6f57a4...`); everything is under `IF DEF(_DEBUG)` or in sections the release does not link.
+
+- **Built:** `wCurRegion` selects region-1 tables (banks, headers, songs, tilesets, door tiles, sprite sets, palette
+  maps, roof) read through five `rst $30` hooks; New Bark Town, Elm's Lab and the player's house 1F/2F from 10.5a's
+  outputs; one gateway pair (Route 22 hub east door <-> New Bark's west edge); warps inside region 1 and back; save,
+  CONTINUE and blackout; the follower; a villager, two signs and an aide with the official French text; Crystal's New
+  Bark and Elm's Lab songs.
+- **Blackout (decision for the user, recorded):** a blackout, Fly, Escape Rope, Teleport or new game resets the region
+  to Kanto and uses Kanto's last heal point. `wLastBlackoutMap` has no region byte, so a Johto center cannot be a heal
+  point before v6 adds one (Lot 12).
+- **CONTINUE guard:** the saved id is looked up in the saved region's tables. An id region 1 does not have, or a
+  Kanto-only id read in region 1, goes to Kanto's last heal point (then `REDS_HOUSE_2F`), region reset to 0.
+- **Measured:** ROM0 14 B of code (4 `gxhook` sites, 8 B, plus 6 B in `ExtraWarpCheck`) and 17 B of passable lists:
+  369 B free before, 338 after in the debug ROM, 400 in the release (floor 300). WRAM 0 new bytes. ROMX: region code and
+  tables 231 B, maps 565 B (one bank), tilesets 4,352 B, palette maps 4 x 96 B. Per map 38 to 298 B (header, objects,
+  texts, blocks). The gateway warp is 34 frames away from the overworld loop (33 back), an ordinary Kanto door 33: the
+  region switch costs 0 to 1 frame.
+- **Scripted walk (10.5a's deferred go/no-go): GO.** The game's own collision test (tileset passable list on the tile it
+  probes) against Crystal's class of the same quadrant, on all 608 cells of the four maps: 0 differ (8 cells of the
+  room's bed and poster belong to the scripted layer and are left out). All 326 reachable walkable cells were walked.
+- **Broke, for Lot 12.1 (details in regions.md):**
+  - a hook that returns a pointer must return one into the *caller's* bank (the tileset row was copied from the wrong bank
+    and gave garbage);
+  - a `farcall` clobbers `a`, `b`, `c` and `hl` on the way in: arguments go in `d` or `e`;
+  - the region byte must change inside a warp, never before: flipping it on a map makes that map's script run from the
+    other region's bank;
+  - the colour code cannot read `wCurRegion` (WRAM bank 2 window; `hColorHackTmp` is clobbered by the VBlank): the region
+    rides in bit 7 of the tileset id *in a register* of `LoadTilesetPalette` (never stored) and in the roof index
+    (`+ FIRST_INDOOR_MAP`);
+  - a Crystal staircase is a *warp tile*, not a door tile: a door makes the player step down after the warp (review fix);
+  - `LoadTilesetHeader` does not place the player when the tileset is unchanged: region 1 always places it;
+  - not touched and still Kanto-indexed: the town map and the fly list (`NUM_CITY_MAPS`), `GetClassicOverworldPalette`,
+    `wLastMap`, trades, marts and Pokédex areas; Kanto `MapHeaderBanks/Pointers` are 678 B of ROM0, so region tables go to ROMX.
+- **Test:** `tools/gx/tests/johto/b105b_region.py` (debug ROM, 60 checks). The harness gained `GX.boot_main_menu()` (the
+  debug ROM boots into the debug new game: CONTINUE was out of reach) and `const()` assembles with `-D _DEBUG` for a debug ROM.
+
+#### 10.5c as built
+
+Debug ROM only; `pokered.gbc` is byte-identical to the base (SHA-1 unchanged). Full description, diagrams and the
+per-command table: [script-vm.md](script-vm.md). Hook block `$F8-$F9` (`HOOK_GX_SCRIPT_TICK` in `RunMapScript`,
+`HOOK_GX_SCRIPT_TALK` in `DisplayTextID`); the bridge to a map is a debug table (talk and coord event), no map file.
+
+**Measured, for 10.6** (criteria in italics):
+
+| Item | Measured | Criterion |
+|---|---|---|
+| VM core, 48 commands, bank `$14` | **1,492 B** (+224 B debug bridge and tables) | *at most 2 KiB: met* |
+| VM state | **22 B** in `wGXScriptState` (bank, pos, var, flags, wait, talked, depth, 12 B stack, trainer, map) | *at most 24 B: met* |
+| HOME / ROM0 | release **0 B**; debug 4 B (two `gxhook` sites) | debug ROM0 has 365 B free |
+| Script bytes vs Crystal's | **0.98 x** over the corpus' shared commands (28,995 vs 29,696 B) | *at most 1.3 x: met* |
+| Script bytes vs pokered asm | 44 vs 40 B (event chain), 3 vs 5 B (text), 57 vs 99 B (movement, emote, yes/no) | no criterion |
+| Cost per command | 218-410 M-cycles (50-80 per frame); `gxhook` dispatch 182; idle tick 70 | no criterion |
+| Pokecrystal corpus (388 maps, 2,003 scripts) | **58.2 %** fully convertible as is; 69 % with `jumpstd`; 80 % with 8 more; about 25 commands reach 88 % | no criterion |
+| Movement data | 88.7 % of 391 blocks use the VM's five macros | no criterion |
+
+The Script VM criterion is **met on every number**; what is open is coverage (the ladder in script-vm.md: `jumpstd`,
+`sdefer`, `cry`, `pokemart`, `fruittree`, `endcallback`, `checkflag`/`setflag`, `changeblock`, `moveobject`,
+`winlosstext`, `setmapscene`), and the converter's real work (event and scene numbering, `trainer` headers, per-map scenes
+in the Johto save block, `warp` by id). The 2 KiB budget covers about 70 commands at the measured 29 B each.
+
+**Fixes after the Opus review** (commit after the merge of 10.4, 10.5b and 10.6): the bridge hooks do nothing in region 1
+(`wCurRegion != 0`: region 1's `NEW_BARK_TOWN` is `$00` like `PALLET_TOWN`); `scall` / `farscall` nested 5 deep stop the
+script instead of returning to a bad address; `pause n` lasts `2n` frames like Crystal's; `jumptext` ends with `end`
+(returns to the caller of an `scall`); coord events fire once per cell; the talk path closes the box once; `Begin` clears
+the talked-to sprite; a waiting script ends when the map changes under it; `startbattle` (not `loadtrainer`) sets
+`wCurOpponent`, and the var holds the battle result. Details in script-vm.md.
+
+**Deviations from the plan's text.** 48 commands, not 35 (Crystal's names and arguments kept). `warp` takes a pokered
+warp id. `showemote` ignores its frame count. Route 29's `follow`, `stopfollow`, `loadwildmon` and `catchtutorial` were
+dropped from the port (no VM equivalent). New Bark's lab-window Silver and Elm's starter choice were not ported: the
+ported set is the New Bark teacher, fisher and signs, Route 29's tutorial and Elm's intro whole, on Pallet Town's sprites
+with adapted walks (no map file is touched while 10.5b works on the maps). `writetext` takes a near pointer in the
+script's bank.
+
+**What the tests found** (both fixed): `ifequal` stopped the script when the variable was below the value (`cp` left
+carry set, and carry set means "stop"); a battle wait kept `wJoyIgnore` set, so the player could not press A in the battle
+menu. Also learned: a script placed in `wOverworldMap` is wiped by the map reload after a battle; a sprite held in the
+"waiting" state never refreshes its screen position (a test trap, not a game one); the `step` movement macro collides
+with a `FOR step` loop variable (renamed in `color/time_of_day.asm`).
+
+**Tooling.** `tools/gx/gxvm_measure.py` (cycles by `DIV`), `tools/gx/gxvm_tools.py` (micro-script assembler for tests),
+`tools/gx/crystal_import/scripts.py` (corpus survey, report only). Test: `tools/gx/tests/johto/b105c_script_vm.py`.
+
+#### 10.1b as built (W5, W3, P1; done)
+
+**Result.** WRAM0 free is unchanged (4 B at the end of WRAM0). The transient `WRAM` section now holds
+`wGXScriptState` (**39 B**, `$d112-$d138`) in place of 29 unnamed runs (60 B, 3 of them the bytes 9.0 reserved).
+ROM0 free went from 302 to **400 B** (+98: the 94 dead bytes, plus 2 + 2 for the `jr` to the next instruction that
+removing `FillBgMap` and `PrintLevelFull` left in `ClearBgMap` and `PrintLevel`). `make check`: 0 too wide;
+`johto_budget` prints `ROM0 400 ... WRAM0 0+4 (+39 in wGXScriptState)`.
+
+**W5: which gaps moved, and which did not.** The block sits where the last movable gap was (before `wWhichPrize`), so
+every label from there to `wPlayerName`, and so Party Data, Main Data and the link block, keeps its address: 672 labels
+of the section moved down by 2 to 34 B, none after `wSavedSpriteMapX`. The 39 B are: 14 gaps (26 B), the 3 reserved
+bytes, 5 of the 7 bytes after `wStatusScreenHPBarColor`, and the 5 B that were before `wWhichPrize`.
+Moved: the `ds` after `wMenuCursorLocation` (2), `wTradeCenterPointerTableIndex` (1), `wCheckFor180DegreeTurn` (1),
+`wTrainerHeaderFlagBit` (1), `wNPCMovementScriptBank` (2), the union before `wNPCMovementDirections2Index` (1),
+`wOverrideSimulatedJoypadStatesMask` (1), `wMiscFlags` (9), `wCurSpriteMovement2` (2), `wScriptedNPCWalkCounter` (1),
+`wTrainerClass` (1), `wTrainerPicPointer` (1), the union before `wTrainerBaseMoney` (2), `wToggleableObjectCounter` (1).
+
+Kept in place, each for a reason the audit found (the first three carry a comment in `ram/wram.asm` and an assertion
+in the test; they are traps for any later compaction):
+- the byte after `wPrize3`: `CopyString` writes the prize list `wPrize1..3` with its `$ff` terminator there;
+- the 2 bytes after `wUnusedAlreadyOwnedFlag`: with the 4 named bytes around them they are the 6-byte preamble of
+  `wSerialPlayerDataBlock`, so `wPlayerName` must stay at `+6` (the link block spans this section's tail, Party Data
+  and Main Data, and `cable_club.asm` asserts that its end is `wGXSaveVersion`);
+- 2 of the 7 bytes after `wStatusScreenHPBarColor`: `color/color.asm` reads 9 bytes from `wPartyMenuHPBarColors` (6
+  colours, the status screen colour, then these 2), now named `wPartyMenuHPBarColorsPad`;
+- not taken, 16 B in 10 gaps of 1-2 B: those inside the battle status structs, the animation and sprite temporaries,
+  and `wSavedTileAnimations`..`wDamage`. They are the best candidates if a trial needs more than 39 B; each needs the
+  same walk-across check first.
+
+Method (no gap moved on a hunch): for every gap, every `ld hl|de|bc, <label>` whose label lies within 48 B before it,
+with the `hli` / `inc hl` count and the constant byte counts that follow; every `label - label` range (clears and
+copies: a range that spans a moved gap only shrinks and still covers every named byte); every `HIGH()` / `LOW()` of a
+label of the section (`wBuffer`, `wStringBuffer`, `wPlayerAbility`: each compares with a label of its own union or is
+asserted); `ram/sram.asm` and `engine/menus/save.asm` (only `wPlayerName` of this section is saved, and it did not
+move); fixed addresses in the harness and tests (only WRAMX ones, in `color/wram.asm`); every `ASSERT` (all hold).
+The transient bytes are not saved.
+
+**W3: `wCurRegion`.** It names the last of the 3 bytes B5.11 reserved between `wDailyFlagsDay` and `wPlayTimeHours`
+(the other two became `wDailyFlags` and `wDailyFlagsDay`): nothing ever wrote it and no label pointed at it. No saved
+byte moved: Main Data is still 1,941 B and `wCurRegion` is at the offset of the `ds 1` it replaces. It is 0 in the raw
+file of all 7 fixtures (three v2, v3, v4 from 7.0, v4 from 8.0 and its slot-2 twin), 0 after CONTINUE on each, 0 after
+CONTINUE on the v5 file the migration wrote, and a New Game writes 0 (`PrepareOakSpeech` zeroes `wPlayerName` to
+`wBoxDataEnd`; the test sets 7 at the main menu first).
+
+**P1.** Removed from HOME: `FarCopyData3`, `SetSpriteMovementBytesToFE`, `OverwritewMoves`, `GetwMoves`,
+`PrintLevelFull`, `FillBgMap`, `ExclamationText`, `GroundRoseText`, `UnusedBikeShopClerkText`, `UnusedMartClerkText`.
+Each name appears only at its definition in the whole tree (sources, macros, pointer tables, `tools/`, tests, docs).
+`FillBgMap` and `PrintLevelFull` fell through into `FillBgMapCommon` / `PrintLevelCommon`, so the routine before each
+now falls through instead of using a `jr` to the next line. Not taken (ROMX, not ROM0): `_ExclamationText` (3 B) and
+`_GroundRoseText` (32 B) in `data/text/text_1.asm` are dead too now.
+
+**Tests changed because the layout moved (full suite otherwise unchanged and green).** `b93_layout.py` no longer pins
+`wListPointer` at 8.0's address (it checks the 11 named bytes are followed by `wListPointer`, and that the distance from
+`wLinkSharedLastMove` is 3 less than in 8.0). `b92_moved_effects.py` compared WRAM deltas with the 8.0 build by absolute
+address: it now names each byte from the nearest label both builds have. The same run showed two timing effects of
+removing the `jr`s (the cycle count before boot changes `Random`, so the debug party's DVs and the Metronome picks
+change; the base commit passed by luck): `b92` pins the player's stats like the foe's, `b81` skips the turns where
+Metronome picks RAGE, THRASH or PETAL_DANCE, whose lock repeats the lines.
+
+**Tooling.** `johto_budget.py` reports the block (`wram_script_block`). The label report's allowlist names
+`wGXScriptState`, `wCurRegion` and `wPartyMenuHPBarColorsPad` (no code names them yet; drop the first two lines when
+10.5b and 10.5c use them). Test: `tools/gx/tests/tooling/b101b_room.py`: block size and place, no overlap with saved
+ranges, the three kept layouts, `wCurRegion` place, size of Main Data and values in every fixture and after a New Game,
+the dead labels gone from both builds, ROM0 at least 390 B.
 
 ### 5.2 Lot 11: Engine I, invisible (release 11.0, save v6)
 
+> **Rewritten at 10.6** (2026-12-03). The earlier table assumed T2 and a shifted 16-bit struct. The steps below follow
+> the study's §8 and the decisions of the [10.6 section](#106-gono-go-decided-2026-12-03). The save is detailed in
+> [save-v6-plan.md](save-v6-plan.md).
+
+**Prerequisites, before 11.1 starts.** Both are invisible and neither adds content.
+
+| # | What | Why it must come first | Size |
+|---|---|---|---|
+| **P1** | Move at least 1 KiB of non-time-critical HOME code to ROMX, after a call-graph audit. A step of its own, merged after release 10.0 and before 11.0 | ROM0 has 400 B free and a 300 B floor (`b72_calcstat_golden.py`). The 16-bit helpers and wider lookups cost 156 B in the spike (to 244 B), the region hooks 15 B, the VM 4 B, the T1 hooks 13-21 B. Without P1 the floor breaks inside 11.4 | 0.5-1 step, Sonnet, Opus review |
+| **W1** | The PC item box (`wNumBoxItems` + `wBoxItems`, 101 B of saved WRAM0, 17 references in 9 files) moves to a play copy in SRAM, the pattern of `sGXExtPlay`. First step of 11.1 | frees 101 B of saved Main Data. This is what resolves the transient shortage below, and it needs the v6 migration to carry the items (101 B copied once) | inside 11.1 |
+
+**The 10.5c / 10.5d conflict over `wGXScriptState`.** 10.1b compacted 39 transient bytes into `wGXScriptState`. Both spikes
+claimed it, and together they do not fit:
+
+| Consumer | Bytes |
+|---|---:|
+| Script VM (10.5c): 20 of state, 5 of text stub, 1 scene | 26 |
+| Species high bytes (10.5d model H): 15 in the spike, 21-23 in full | 21-23 |
+| Move high bits for battle (9-bit moves) | 6-10 |
+| **Need** | **53-59** |
+| Available in the block | 39 |
+
+Resolution, in order:
+1. **10.5c merges first, as built** (26 B of the 39, 13 B spare). It runs only in the debug ROM until 12.3.
+2. **10.5d is never merged.** Lot 11 re-implements model H from its numbers, and allocates its bytes in 11.0 on paper.
+3. **After W1** the 101 B it frees are the overflow area for the 14-20 B that do not fit. They are plain WRAM0 bytes: a
+   byte placed there that is transient must be cleared at load, since Main Data is saved with the file. 11.0 chooses
+   which fields go where and freezes the map in `ram/wram.asm`; nobody edits that file in parallel afterwards.
+4. Fallbacks, only if 11.0 finds the numbers worse: the 16 B in 10 small gaps that 10.1b left (each needs its
+   walk-across audit), or H1 (10 B of HRAM).
+
 | # | Step | Tests | Review | Lane |
 |---|---|---|---|---|
-| 11.0 | Read Batch 9 as built; freeze the v6 layout (§2.8), the v6 link block and the Johto block | — | Opus xhigh | — |
-| 11.1 | **W1** (PC items to SRAM), **P1** (≥ 1 KiB of HOME to ROMX), **P2** (≥ 1 KiB out of `$0F`), R4 audit | PC item tests, `bank_space.py` thresholds, full suite | Opus high | A |
+| 11.0 | Read Batch 9 and the spikes as built. **Freeze** the v6 layout ([save-v6-plan.md](save-v6-plan.md)), the v6 link block, the transient allocation above, and the id plans (9-bit moves: count the move sites; I1 and the TM bit list). Re-base `johto_budget.json` from T2 to T1 rates (about +25 KiB of tilesets) | `make check` | Opus xhigh | none |
+| 11.1 | **W1**, **P2** (at least 1 KiB out of Battle Core `$0F`), the R4 audit (SGB code), the static checkers (`species_width.py`, and its twin for move ids) | PC item tests, `bank_space.py` thresholds, full suite | Opus high | A |
 | 11.2 | **Trainers decoupled**: `wCurOpponentSpecies` (word) + `wEngagedTrainerClass`; `OPP_ID_OFFSET` removed; classes up to 254; new party format and conversion tool | parity: every Kanto trainer's enemy party unchanged; generated trainers; statics; Giovanni and boss natures | Opus xhigh | A |
-| 11.3 | **Per-species RGB colours** (normal + shiny, 8 B, indexed by 16-bit species). The `PAL_*` species entries are retired, and the classic styles are kept for the 151 | shiny and palette tests, contact sheets in every style | Opus high + sheets | B |
-| 11.4 | **16-bit species**: storage, then sub-steps (a)-(g) of §2.9, each with test species of 256 and above in the debug ROM | static checker at 0, full suite, Kanto parity replays | Opus xhigh per sub-step | sequential |
-| 11.5 | **Save v6** + migration from v4 and v5 (power-cut safe), Johto block reserved | `save-compat/` v3, v4, v5 → v6 fixtures; power cut; downgrade refused; full boxes | Opus xhigh | sequential |
-| 11.6 | **Link v6**: species guard (D4 for Gen 1), v6 block | link fixtures: Gen 1, 8.0, 9.0, 11.0 | Opus xhigh | sequential |
-| 11.7 | Docs, release 11.0 | full suite + emulator matrix | Opus xhigh | — |
+| 11.3 | **Per-species RGB colours** (normal + shiny, 8 B), indexed by 16-bit species from the start. The `PAL_*` species entries are retired; the classic styles are kept for the 151 | shiny and palette tests, contact sheets in every style | Opus high + sheets | B |
+| 11.4 | **16-bit species, model H**, sub-steps (a)-(g) of §2.9, each with test species of 256 and above in the debug ROM | checker at 0, full suite, Kanto parity replays | Opus xhigh per sub-step | sequential |
+| 11.5 | **9-bit moves, I1, TM bits**: move high bits in struct byte 25, bits 4-7; about 300 sites; `$100-$145` for the 70 new moves; the elevator floors get their own list; TMs and HMs become bits | move checker at 0, battle, tutor, TM case and link suites, Kanto parity | Opus xhigh | sequential |
+| 11.6 | **Save v6 + link v6 + fixtures**: the migration (in-game, power-cut safe), the Johto block, the downgrade rule, the species and move guards for older partners (D4), the v6 block | `save-compat/` fixtures from every release (see the plan), power cut, downgrade, link fixtures (Gen 1, 8.0, 9.0, 11.0) | Opus xhigh | sequential |
+| 11.7 | Docs, full suite, emulator matrix, **release 11.0** | full suite | Opus xhigh | none |
 
-**Conflicts:**
-- 11.2 and 11.4 both touch the battle core and `wCurOpponent`, so 11.2 merges first.
+**Conflicts.**
+- 11.2 and 11.4 both touch the battle core and `wCurOpponent`: 11.2 merges first.
 - 11.3 builds its table with a 16-bit index from the start, so that 11.4 does not redo it.
-- Lane C (`species_width.py`, the v6 fixture builders, the link fixtures) touches only `tools/gx/`.
+- 11.4 and 11.5 both widen Battle Core. Species (about -350 to -450 B) and moves (about +300-500 B) against the 587 B of
+  room is why P2 is mandatory in 11.1; the two steps run one after the other.
+- Lane C work (`species_width.py`, its move twin, the v6 fixture builders, the link fixtures) touches only `tools/gx/`.
 
 ### 5.3 Lot 12: Engine II, invisible (no release; feeds 14.0)
 
 | # | Step | Tests | Review | Lane |
 |---|---|---|---|---|
-| 12.0 | **Johto map header v2 spec**: object flags and scripts, coord/bg events, scenes, callbacks, region tables, gateway table, per-map sprite lists | — | Opus xhigh | — |
-| 12.1 | **Regions, complete**: every map-indexed table, Fly, Teleport, Dig, Escape Rope, blackout; audit of the 81 `wCurMap` references in shared code | region test folder; Kanto full suite unchanged | Opus xhigh | A |
-| 12.2 | **Tileset pipeline** (D1), animated tiles per tileset, the collision classes of §3.4 | converter tests on all 30 tilesets; screenshot comparisons; ice, water and ledge walks | Opus high (T2) / xhigh (T1) | B |
-| 12.3 | **Full VM** (about 110 commands), std scripts (nurse, mart, PC, bookshelves…), object visibility by event, coord/bg events, scenes, callbacks, movement conversion | one test per command; nurse, mart and PC in Johto | Opus xhigh | C |
-| 12.4 | **Converter complete**: all 218 maps, events, scripts, French text (charmap mapping, `check_text.py`), wild data by time of day, trainers, items, event allocation. Everything assembles into the debug ROM and nothing is reachable in the release ROM | assemble-all; `check_text` 0 lines too wide; random-walk smoke test over every map (no crash, no warp into void) | Opus high | C |
+| 12.0 | **Johto map header v2 spec**: object flags and scripts, coord and bg events, scenes, callbacks, region tables, the gateway table, per-map sprite lists | none | Opus xhigh | none |
+| 12.1 | **Regions, complete**: every map-indexed table, Fly, Teleport, Dig, Escape Rope; **blackout with the saved region byte** (the nurse sets map and region together); the audit of the 82 `wCurMap` readers in 36 files; the CONTINUE guard of 10.2 routed through the region tables | region test folder; Kanto full suite unchanged | Opus xhigh | A |
+| 12.2 | **T1 in production**: the renderer of spike 10.5e as real code (attribute map in WRAM bank 2, bank-1 tiles at VRAM1 `$9000`, text-box precompute), **tileset reload at a connection** (`johto` to `johto_modern`: Routes 33 and 34, Azalea, Goldenrod), animated tiles per tileset, the **passable range check behind one hook** (the renumbering makes the passable ids contiguous, so 31 Johto lists do not cost 150-400 B of ROM0), the collision classes of §3.4 (ice, whirlpool, waterfall, pits, ledges, headbutt, Rock Smash) | VRAM read-back tests on every screen that touches the BG map, at 30 and 60 fps; frame-by-frame captures across each connection; `vblank_meter.py` | Opus xhigh | B |
+| 12.3 | **Full VM** (about 110 commands; the ladder of 10.5c reaches 88 % of scripts with about 25 more), std scripts (nurse, mart, PC, bookshelves), object visibility by event, coord and bg events, scenes, callbacks, movement conversion | one test per command; nurse, mart and PC in Johto | Opus xhigh | C |
+| 12.4 | **Converter T1-R complete**: all maps, the tile **renumbering for per-tile collision** built for all 35 tilesets (pins, roofs, joint numbering across connections), events, scripts, French text (charmap mapping, `check_text.py`), wild data by time of day, trainers, items, event allocation. Everything assembles into the debug ROM, and nothing is reachable in the release ROM. **Fallback**: B's quadrant collision (about 8-10 hook sites, 0.3-0.5 KiB) for any tileset where the renumbering fails | assemble-all; `check_text` 0 lines too wide; the 10.5b scripted walk (game collision against Crystal's class, every cell) on all maps; random-walk smoke test (no crash, no warp into void) | Opus high | C |
 | 12.5 | **Johto badge byte** (W4), trainer card page 2, badge gating, Johto town map, Fly and landmarks | badge and Fly tests, trainer card sheet | Opus high | A |
+| 12.6 | **Johto palettes**: Crystal's rows by environment and period for Johto, **Crystal's indoor colour 0** for Johto interiors (Kanto unchanged), roofs by map group | contact sheets by period | Opus high | B |
 
-**Conflicts:**
-- Lanes A and C both extend map loading. 12.0 fixes the interface first: A owns `home/overworld.asm`, and C adds
-  new files only.
-- B touches `color/` only for T1. Under T2 it stays inside `tools/` and `gfx/tilesets/johto/`.
-- Lot 13 (species data) runs in parallel once 11.0 has shipped. It touches `data/pokemon/` and `gfx/pokemon/`,
-  so it does not conflict with Lot 12.
+**Conflicts.**
+- Lanes A and C both extend map loading. 12.0 fixes the interface first: A owns `home/overworld.asm`, and C adds new
+  files only.
+- B now owns `color/` changes for T1 (12.2, 12.6); every later colour feature is tested in both regions.
+- Lot 13 (species data) runs in parallel once 11.0 has shipped. It touches `data/pokemon/` and `gfx/pokemon/`, so it
+  does not conflict with Lot 12.
+
+### 5.4 Lots 11-16 roadmap (revised at 10.6)
+
+Option E, effort in agent-steps (one Sonnet session of about 1-1.5 h plus its Opus review). At most 3-4 Sonnet writers
+at once, Opus for review only, one release per lot, resume rather than restart. At an effective parallelism of 2.5-3
+this is about 6-9 five-hour quota windows.
+
+```mermaid
+flowchart LR
+    L10["Lot 10 rest:<br/>10.5c merge, 10.6 (this record),<br/>10.6b Kanto nights, 10.7 release 10.0"] --> P1S["P1<br/>HOME to ROMX"]
+    P1S --> L11["Lot 11 (11.0 release)<br/>W1 in 11.1, species H, 9-bit moves,<br/>save v6"]
+    L11 --> L12["Lot 12<br/>engine II (no release)"]
+    L11 --> L13["Lot 13 species<br/>(parallel with 12)"]
+    L12 --> L14["Lot 14 (14.0)"]
+    L13 --> L14
+    L14 --> L15["Lot 15 (15.0)"] --> L16["Lot 16 (16.0)"]
+```
+
+| Lot | Steps | Content (lane, model) | Mainly lifted from |
+|---|---:|---|---|
+| 10 rest | 3-3.5 | 10.5c merge and finish; **10.6b Kanto night palettes** (Sonnet, Opus review); 10.6 (this record); 10.7 release 10.0 | pokecrystal palettes |
+| P1 | (in 11) | HOME to ROMX, before 11.0 | none |
+| 11 | **13-15** | 11.0 freeze 0.5 · 11.1 **W1, P2**, R4 audit, checkers 1.5-2 · 11.2 trainers 1 · 11.3 RGB palettes 1 · 11.4 species, sub-steps a-g 4-5 · 11.5 moves, I1, TM bits 2-3 · 11.6 save v6 + link v6 + fixtures 1.5 · 11.7 release 1 · P1 0.5-1 | spike `9c1c57c0`, pokered-template |
+| 12 | **13** | 12.0 header v2 0.5 · 12.1 regions, blackout 2 · 12.2 **T1 production**, reload at connections, animated tiles, passable hook 2.5 · 12.3 full VM + std scripts 3 · 12.4 converter T1-R, all maps 3 · 12.5 badges, card, town map, Fly 1.5 · 12.6 Johto palettes 0.5 | spikes `f6370595` and 10.5c; pokecrystal |
+| 13 | 4-5 | about 94 species: data, pics, follower views, icons, cries, French names and Pokédex text; contact sheets | pokecrystal, pokecrystal16 (DanielOlivaw), RHH, mobile-fra |
+| 14 | 8-9 | about 55 % of the maps (New Bark to Olivine and Ecruteak), Johto specials | converter output |
+| 15 | 5-6 | about 30 % (Mahogany, Lake of Rage, Rocket HQ, Radio Tower, Ice Path, Blackthorn, Dragon's Den, roamers, Giovanni and Silver arc). The **true double battle** is costed and presented to the user at this lot's plan (chained battles are the default, decided 2026-12-03) | converter output |
+| 16 | 4-5 | about 15 % (League, Routes 26-28, Mt. Silver, post-game, rematches by map, since phone calls are parked) | converter output |
+| **11-16** | **47-53** | about 60 % lifted, 40 % new | |
+
+Releases: 11.0 (invisible, save v6), 14.0, 15.0, 16.0. Lot 12 and 13 ship inside them. The options of a new game
+(Nuzlocke, randomizer) stay a proposed **Lot 17**, outside this plan.
+
+Risks carried into the lots (the study's §7, with their steps): ROM0 (P1, the passable hook, the floor in `make check`);
+transient WRAM0 (W1, sized in 11.0); the second colour path of T1 (read-back tests, both regions); renumbering is a
+bound and not yet a build (12.4, with B as fallback); tileset reload at a connection (12.2); map-id aliasing (12.1);
+breadth of the conversions (the two checkers, test ids above 255); Kanto's look at night (10.6b, reviewed before
+release); quota (the pacing above); licences (credit lines, nothing lifted from Polished Crystal without asking).
 
 ### Interfaces with Batch 9
 
-This plan assumes the following about Batch 9. Each point is checked in 11.0.
+The plan's assumptions about Batch 9, checked against 9.0 in 10.0. 11.0 checks them again before it freezes v6.
 
-1. Save v5 uses struct bytes 24-26 and bits 5-6 of the nature byte. v6 moves those fields up by one byte.
-2. Batch 9 adds a new block on the cable. The v6 block uses the same pattern next to it.
-3. Batch 9 takes none of the 14 reserved WRAM0 bytes. If it does, W1 moves into Lot 10 and W2 becomes likely.
-4. Batch 9 costs about 25 KiB of ROM and adds a ball record. Kurt's balls (D3) depend on that record.
+1. **As assumed, with one opening.** Save v5 uses struct bytes 24-26 and bits 5-6 of the nature byte. 9.0 keeps
+   byte 26 and bits 4-7 of byte 25 at 0, "reserved for Batch 11" ([batch9-plan.md](batch9-plan.md)). 11.0 can
+   put the species high byte in byte 26 instead of moving the fields up by one byte (§2.8).
+2. **As assumed.** The 9.0 cable sends item, ball and ability per Pokémon. The bounds `wLinkSharedLastMove` and
+   `wLinkSharedLastItem` decide what is refused ([link-protocol.md](link-protocol.md)). The v6 block follows the
+   same pattern.
+3. **Not as assumed.** Batch 9 took 11 of the 14 reserved WRAM0 bytes. W1 still does **not** move into Lot 10,
+   because it changes the save format and Lot 10 keeps v5. Lot 10's real needs fit in 10.1b (W5 + W3), see §5.1.
+   W2 was plan B, and 10.6 decided it is not needed (9-bit moves, model H): W1 moves into Lot 11 ([§5.2](#52-lot-11-engine-i-invisible-release-110-save-v6)).
+4. **As assumed.** Batch 9 cost 26.7 KiB of floating ROMX (25 assumed). It records the ball in byte 25, bits 0-3
+   (16 values, 5 used), so Kurt's balls (D3) have their record. Their item ids depend on D6.
 
 ## 6. Decisions for the user
 
-| # | Decision | Recommendation |
+**All decided on 2026-12-03** (the 10.6 go/no-go; the user validated the study's §9 with "OK pour tout"). Each row keeps
+the question and records the outcome; details in the [decision record](#106-gono-go-decided-2026-12-03).
+
+| # | Decision | Outcome |
 |---|---|---|
-| D1 | Tileset format: **T2**, pokered format + converter, with Ecruteak trimmed by about 19 tiles and the word rooms by 2-6; or **T1**, Crystal's 192 tiles, which reworks the colour pipeline | **T2**: same look on 214/218 maps, no risk to the colour/VBlank code; +20-30 KiB. **User (2026-12-02): run both T1 and T2 trials in Lot 10 (10.5a + 10.5e) and decide at Lot 12 on the measured numbers** |
-| D2 | 16-bit go/no-go after the Lot 10 trial: full Johto (about 94 species) or reduced Johto (at most 56, 8-bit) | decide on the 10.6 report |
-| D3 | Optional Johto features (§3.9): phone and radio out; Unown reduced; Bug Contest later; fruit trees, roamers, headbutt and Rock Smash kept; Kurt if Batch 9 records balls | as in §3.9 |
-| D4 | Refuse non-Gen-1 species with Red/Blue/Yellow partners. Today a GX-only species would reach a Red cartridge as a glitch ID | refuse, as moves are refused today |
-| D5 | TCG, TCG2 and Pinball songs (94 KiB, unreferenced): keep them for a possible jukebox, or reclaim them | keep; reclaim only if the §4 order reaches step 3 |
+| D1 | Tileset format: T2 (pokered format + converter) or T1 (Crystal's 192 tiles) | **Decided: T1 for all of Johto**, with converter renumbering for per-tile collision (all 35 tilesets fit). Both trials were run (10.5a, 10.5e), as decided on 2026-12-02. Reason: every map must be identical to Crystal's, 7 cannot be under T2, and a T1 path would be built anyway. Kanto keeps pokered's format |
+| D2 | 16-bit go/no-go: full Johto or reduced Johto (at most 56 species, 8-bit) | **Decided: full Johto**, about 94 species, model H (high byte in struct byte 26) |
+| D3 | Optional Johto features (§3.9) | **Decided in part.** Phone and radio: **parked, not now** (not rejected). Battle Tower challenge: **parked**; Battle Tower Outside is drawn. Pokécom admin office: **out**. Kurt and the Apricorn balls are no longer blocked: 89 free item ids against 70 needed. The remaining features (Unown beyond the outer ruins, Bug-Catching Contest, fruit trees, roamers, headbutt and Rock Smash) keep §3.9's recommendations and are confirmed by the plan of the lot that builds them; **Unown forms stay open** |
+| D4 | Refuse non-Gen-1 species with Red/Blue/Yellow partners | **Decided as recommended** (11.6): species and moves above what the partner knows are refused, exactly as moves and items already are. Covered by "cable unchanged" in the study |
+| D5 | TCG, TCG2 and Pinball songs (94 KiB) | **Decided: keep.** Option E leaves a 210 KiB margin, so the §4 order never reaches R3 |
+| D6 | Id room for Johto's items and moves | **Decided: 9-bit moves** (high bit of each move slot in struct byte 25, bits 4-7, new moves at `$100-$145`; M1 not needed) and **I1 + TM bits** (elevator floors leave the item list; TMs and HMs become 7 B of bits): 89 free item ids for 70 needed. 16-bit items and moves are rejected (they would need W2) |
+
+Other open decisions, closed at 10.6:
+
+| Question | Outcome |
+|---|---|
+| W1 (PC items to SRAM) | **In v6**, in 11.1, as a prerequisite of the species conversion |
+| W2 (current box in SRAM) | **Not needed** |
+| P1 (at least 1 KiB of HOME to ROMX) | **Before Lot 11**, as its own step |
+| Johto interiors' colour 0 (10.5a) | **Crystal's exact colours in Johto**; Kanto interiors unchanged (12.6) |
+| Nights (10.5e, study §6.3) | **Crystal-style on Kanto and Johto**, Kanto in 10.0 (10.6b). Crystal's morning. RED/YELLOW styles and the follower keep GX's computed darkening |
+| Blackout (10.5b, study §6.6) | **The last Johto Pokémon Center where the nurse healed**; a saved region byte names the point (v6, 12.1) |
+| The 7 overflow maps (10.5a) | **All drawn identical to Crystal's** by T1. The admin office is left out as mobile-only; Battle Tower Outside is drawn without the Tower challenge |
+| Save-layout break | **Only with a migration**: in-game at first boot preferred, otherwise an offline converter in the web page ([save-v6-plan.md](save-v6-plan.md)) |
+| Rebasing on another engine | **Rejected** (pokecrystal: link battles lost, 85-110 steps; Polished Crystal: no room, no licence, English only) |
 
 ## 7. Sources and credits
 
@@ -833,4 +1638,6 @@ notes, and they are never built or run. See `~/wd/REFERENCE-REPOS.md`.
 - **Iddjy/pokered-template:** the 16-bit species model in a pokered base.
 - **vulcandth/pokecrystal16, DanielOlivaw/pokecrystal16:** the conversion-table model (studied and rejected);
   GSC-style pics of later-generation relatives.
-- **Polished Crystal (Rangi42):** reference only, if a map or tileset fix is needed.
+- **Polished Crystal (Rangi42):** reference only, if a map or tileset fix is needed. Measured at 10.6 as a rebase
+  candidate and rejected: 13,288 B of ROMX free in a real build of 3.2.3, no licence, English only. Nothing is lifted
+  from it without asking its author.

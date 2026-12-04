@@ -22,6 +22,11 @@ CheckForHiddenEvent::
 	ld [hli], a ; [hSavedMapTextPtr]
 	ld [hli], a ; [hSavedMapTextPtr + 1]
 	ld [hl], a  ; [hDidntFindAnyHiddenEvent]
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: region 1 has no hidden events (Johto uses bg_event)
+	dec a
+	jr z, .noMatch
+ENDC
 	ld de, $0
 	ld hl, HiddenEventMaps
 .hiddenMapLoop

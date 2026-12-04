@@ -88,5 +88,5 @@ the battle.
 - Sp. Def is the one stat that a GEN 1-rules player never sees: it is computed all the same (with its EV and
   nature), so switching the option between two battles needs no recalculation. Under those rules the nature's
   Sp. Def column has no label to colour on the status screen.
-- Base Sp. Def values come from the latest games; Gen 1 Special values were kept
-  as Sp. Atk, so some species are not exactly their modern Sp. Atk.
+- Base Sp. Def values come from the latest games. Since B10.6c the base Special slot is the modern Sp. Atk too
+  ([types.md](types.md)); before it, Gen 1 Special values were kept there.

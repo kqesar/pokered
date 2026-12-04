@@ -1,0 +1,1031 @@
+; The GX script VM, mini set (Lot 10, step 10.5c; docs/script-vm.md). Debug build only in the spike.
+;
+; A script is bytecode in any ROM bank (macros/scripts/gx_script.asm). The VM reads it through GetFarByte, runs commands
+; until one yields (applymovement, pause, startbattle) or the script ends, and is resumed from RunMapScript every
+; frame through HOOK_GX_SCRIPT_TICK. A talk with an object that has a script runs the first slice inside DisplayTextID
+; (HOOK_GX_SCRIPT_TALK); the VM state (wGXScript*) is transient WRAM, so a battle in the middle of a script is fine.
+;
+; Handler contract: a command handler is entered with the script position just after its opcode and returns with
+; carry clear to go on with the next command, carry set to stop this slice. It may clobber every register.
+
+SECTION "GX Script VM", ROMX
+
+; ---------------------------------------------------------------------------------------------- fetch
+
+; a = the next script byte (bank wGXScriptBank, address wGXScriptPos); the position moves past it. Keeps bc, de, hl.
+GXScriptByte:
+	push hl
+	ld hl, wGXScriptPos
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, [wGXScriptBank]
+	call GetFarByte
+	inc hl
+	push af
+	ld a, l
+	ld [wGXScriptPos], a
+	ld a, h
+	ld [wGXScriptPos + 1], a
+	pop af
+	pop hl
+	ret
+
+; de = the next two script bytes, little endian. Keeps bc, hl.
+GXScriptWord:
+	call GXScriptByte
+	ld e, a
+	call GXScriptByte
+	ld d, a
+	ret
+
+; a = the byte at hl in the script's bank. Keeps bc, de, hl.
+GXScriptFarRead:
+	ld a, [wGXScriptBank]
+	jp GetFarByte
+
+; ---------------------------------------------------------------------------------------------- the loop
+
+; Starts a script: a = bank, hl = address. Nothing runs yet.
+GXScriptBegin:
+	ld [wGXScriptBank], a
+	ld a, l
+	ld [wGXScriptPos], a
+	ld a, h
+	ld [wGXScriptPos + 1], a
+	xor a
+	ld [wGXScriptDepth], a
+	ld [wGXScriptWait], a
+	ld [wGXScriptTalked], a
+	ld a, [wCurMap]
+	ld [wGXScriptMap], a
+	ld a, 1 << GXS_ACTIVE
+	ld [wGXScriptFlags], a
+	ret
+
+; Runs commands until one yields or the script ends. While the script lives and between slices the player is locked
+; (wJoyIgnore); during a slice the joypad is free, because the text and the yes/no box read it.
+GXScriptRun:
+	xor a
+	ld [wJoyIgnore], a
+.next
+	call GXScriptByte
+	cp NUM_GXS_COMMANDS
+	jr nc, .bad
+	add a
+	ld l, a
+	ld h, 0
+	ld de, GXScriptCommands
+	add hl, de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld de, .return
+	push de
+	jp hl
+.return
+	jr nc, .next
+	ld a, [wGXScriptFlags]
+	bit GXS_ACTIVE, a
+	ret z
+	and GXS_WAIT_MASK
+	cp GXS_WAIT_BATTLE << GXS_WAIT_SHIFT
+	ret z ; the battle that starts reads the joypad: no lock
+	ld a, PAD_BUTTONS | PAD_CTRL_PAD
+	ld [wJoyIgnore], a
+	ret
+.bad ; an opcode that is not a command: the script is broken, stop it
+	call GXSEnd.stop
+	ret
+
+; HOOK_GX_SCRIPT_TICK (RunMapScript, every overworld frame): a script that waits goes on when its wait is over; with no
+; script running, the coord event under the player (debug table) starts one.
+GXScriptTick:
+	ld a, [wGXScriptFlags]
+	bit GXS_ACTIVE, a
+	jp z, GXScriptCoordEvents
+	ld a, [wCurMap]
+	ld hl, wGXScriptMap
+	cp [hl]
+	jp nz, GXSEnd.stop ; the map changed under the script (not by its own warp): it does not go on
+	ld a, [wGXScriptFlags]
+	and GXS_WAIT_MASK
+	jr z, .go
+	cp GXS_WAIT_NPC << GXS_WAIT_SHIFT
+	jr z, .npc
+	cp GXS_WAIT_PLAYER << GXS_WAIT_SHIFT
+	jr z, .player
+; the battle
+	ld a, [wIsInBattle]
+	inc a ; LOST_BATTLE = -1: the player blacked out, the script is over
+	jp z, GXSEnd.stop
+	ld a, [wCurOpponent]
+	and a
+	ret nz ; the battle is about to start
+	ld a, [wBattleResult] ; fought, and the map is back: Crystal's var holds the result
+	ld [wGXScriptVar], a
+	jr .done
+.keep
+	ld a, PAD_BUTTONS | PAD_CTRL_PAD
+	ld [wJoyIgnore], a
+	ret
+.npc
+	ld a, [wStatusFlags5]
+	bit BIT_SCRIPTED_NPC_MOVEMENT, a
+	jr nz, .keep
+	jr .turn
+.player
+	ld a, [wStatusFlags5]
+	bit BIT_SCRIPTED_MOVEMENT_STATE, a
+	jr nz, .keep
+.turn ; the turn_head that ended the movement
+	ld a, [wGXScriptWait]
+	bit 7, a
+	jr z, .done
+	push af
+	and $0f
+	ld b, a
+	pop af
+	swap a
+	and 3
+	ld c, a
+	ld a, b
+	call GXTurnObject
+	xor a
+	ld [wGXScriptWait], a
+	jr .done
+.done
+	ld hl, wGXScriptFlags
+	ld a, [hl]
+	and ~GXS_WAIT_MASK
+	ld [hl], a
+.go
+	jp GXScriptRun
+
+; ---------------------------------------------------------------------------------------------- calls and jumps
+
+; hl = the frame of the scall at depth a (3 bytes: bank, address)
+GXScriptFrame:
+	ld c, a
+	add a
+	add c
+	ld c, a
+	ld b, 0
+	ld hl, wGXScriptStack
+	add hl, bc
+	ret
+
+; Pushes the position and bank (a call frame). Stops the script when the stack is full. Keeps de.
+GXScriptPush:
+	ld a, [wGXScriptDepth]
+	cp GXS_MAX_DEPTH
+	jr nc, .full
+	call GXScriptFrame
+	ld a, [wGXScriptBank]
+	ld [hli], a
+	ld a, [wGXScriptPos]
+	ld [hli], a
+	ld a, [wGXScriptPos + 1]
+	ld [hl], a
+	ld hl, wGXScriptDepth
+	inc [hl]
+	and a
+	ret
+.full ; scall nested too deep: the script is broken, stop it (carry set: the caller returns at once)
+	jp GXSEnd.stop
+
+; the frame of the call that ends: bank and position
+GXScriptPop:
+	ld hl, wGXScriptDepth
+	dec [hl]
+	ld a, [hl]
+	call GXScriptFrame
+	ld a, [hli]
+	ld [wGXScriptBank], a
+	ld a, [hli]
+	ld [wGXScriptPos], a
+	ld a, [hl]
+	ld [wGXScriptPos + 1], a
+	ret
+
+GXSEnd:
+	ld a, [wGXScriptDepth]
+	and a
+	jr nz, GXScriptPop
+.stop ; the end of the outermost script: a box left open is closed, the player is free
+	ld a, [wGXScriptFlags]
+	bit GXS_TEXT, a
+	call nz, GXScriptCloseBox
+	xor a
+	ld [wGXScriptFlags], a
+	ld [wGXScriptDepth], a
+	ld [wJoyIgnore], a
+	scf
+	ret
+
+; de = the new position
+GXScriptSetPos:
+	ld hl, wGXScriptPos
+	ld a, e
+	ld [hli], a
+	ld [hl], d
+	and a
+	ret
+
+GXSJump:
+	call GXScriptWord
+	jr GXScriptSetPos
+
+GXSCall:
+	call GXScriptWord
+	call GXScriptPush
+	ret c
+	jr GXScriptSetPos
+
+GXSFarSJump:
+	call GXScriptWord
+	call GXScriptByte
+	ld [wGXScriptBank], a
+	jr GXScriptSetPos
+
+GXSFarSCall:
+	call GXScriptWord
+	call GXScriptByte
+	push af
+	call GXScriptPush
+	pop hl ; h = the bank (pop leaves the carry of the push)
+	ret c
+	ld a, h
+	ld [wGXScriptBank], a
+	jr GXScriptSetPos
+
+GXSIfFalse:
+	call GXScriptWord
+	ld a, [wGXScriptVar]
+	and a
+	jr z, GXScriptSetPos
+	ret
+
+GXSIfTrue:
+	call GXScriptWord
+	ld a, [wGXScriptVar]
+	and a
+	jr nz, GXScriptSetPos
+	and a
+	ret
+
+GXSIfEqual:
+	call GXScriptByte
+	ld b, a
+	call GXScriptWord
+	ld a, [wGXScriptVar]
+	cp b
+	jr z, GXScriptSetPos
+	and a ; cp can leave carry set (var < value), and carry set stops the script
+	ret
+
+GXSIfNotEqual:
+	call GXScriptByte
+	ld b, a
+	call GXScriptWord
+	ld a, [wGXScriptVar]
+	cp b
+	jr nz, GXScriptSetPos
+	and a
+	ret
+
+GXSIfGreater: ; var > value
+	call GXScriptByte
+	ld b, a
+	call GXScriptWord
+	ld a, [wGXScriptVar]
+	cp b
+	jr z, .no
+	jr nc, GXScriptSetPos
+.no
+	and a
+	ret
+
+GXSIfLess: ; var < value
+	call GXScriptByte
+	ld b, a
+	call GXScriptWord
+	ld a, [wGXScriptVar]
+	cp b
+	jp c, GXScriptSetPos
+	and a
+	ret
+
+; ---------------------------------------------------------------------------------------------- variable, events, scene
+
+GXSSetVal:
+	call GXScriptByte
+GXScriptSetVar:
+	ld [wGXScriptVar], a
+	and a
+	ret
+
+GXSAddVal:
+	call GXScriptByte
+	ld hl, wGXScriptVar
+	add [hl]
+	jr GXScriptSetVar
+
+GXSReadVar:
+	call GXScriptByte
+	cp VAR_FACING
+	jr z, .facing
+	add a
+	ld e, a
+	ld d, 0
+	ld hl, GXScriptVarAddresses
+	add hl, de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, [hl]
+	jr GXScriptSetVar
+.facing ; pokered's facing byte is 0, 4, 8, $c: the direction times 4
+	ld a, [wSpritePlayerStateData1FacingDirection]
+	srl a
+	srl a
+	jr GXScriptSetVar
+
+GXScriptVarAddresses:
+	dw wPartyCount     ; VAR_PARTYCOUNT
+	dw 0               ; VAR_FACING (computed)
+	dw wXCoord         ; VAR_XCOORD
+	dw wYCoord         ; VAR_YCOORD
+	dw wCurMap         ; VAR_MAP
+
+; Reads an event index: hl = its byte of wEventFlags, c = its bit mask. Keeps nothing else.
+GXScriptEventAddress:
+	call GXScriptWord
+	ld a, e
+	and 7
+	ld c, a
+	srl d
+	rr e
+	srl d
+	rr e
+	srl d
+	rr e
+	ld hl, wEventFlags
+	add hl, de
+	ld a, 1
+	inc c
+.shift
+	dec c
+	ret z
+	add a
+	jr .shift
+
+GXSCheckEvent:
+	call GXScriptEventAddress
+	and [hl]
+	jr z, GXScriptSetVar
+	ld a, 1
+	jr GXScriptSetVar
+
+GXSSetEvent:
+	call GXScriptEventAddress
+	or [hl]
+	ld [hl], a
+	and a
+	ret
+
+GXSClearEvent:
+	call GXScriptEventAddress
+	cpl
+	and [hl]
+	ld [hl], a
+	and a
+	ret
+
+GXSCheckScene:
+	ld a, [wGXScriptScene]
+	jr GXScriptSetVar
+
+GXSSetScene:
+	call GXScriptByte
+	ld [wGXScriptScene], a
+	and a
+	ret
+
+; ---------------------------------------------------------------------------------------------- engine calls
+
+; Calls the routine at bank b, address hl, and goes on.
+GXScriptCallFar:
+	ld a, b
+	and a
+	jr nz, .far
+	call .home ; a routine in ROM0: no bank to switch (Bankswitch with 0 would map bank 1)
+	and a
+	ret
+.home
+	jp hl
+.far
+	call Bankswitch
+	and a
+	ret
+
+GXSSpecial:
+	call GXScriptByte
+	ld c, a
+	add a
+	add c
+	ld e, a
+	ld d, 0
+	ld hl, GXScriptSpecials
+	add hl, de
+	ld a, [hli]
+	ld b, a
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jr GXScriptCallFar
+
+GXSCallAsm:
+	call GXScriptWord
+	call GXScriptByte
+	ld b, a
+	ld h, d
+	ld l, e
+	jr GXScriptCallFar
+
+MACRO special_entry
+	db BANK(\1)
+	dw \1
+ENDM
+
+GXScriptSpecials:
+	table_width 3
+	special_entry GXSpecialNop       ; SPECIAL_NOP
+	special_entry PlayDefaultMusic   ; SPECIAL_RESTART_MAP_MUSIC
+	special_entry HealParty          ; SPECIAL_HEAL_PARTY
+	special_entry GBFadeOutToBlack   ; SPECIAL_FADE_BLACK
+	assert_table_length NUM_GX_SPECIALS
+
+GXSpecialNop:
+	ret
+
+; ---------------------------------------------------------------------------------------------- text
+
+; Opens the dialogue box the way DisplayTextID does (its init), and closes it with the tail of DisplayTextID.
+GXScriptOpenBox:
+	ld hl, wGXScriptFlags
+	bit GXS_TEXT, [hl]
+	ret nz ; already open (a talk starts with the box open)
+	bit GXS_CLOSE, [hl]
+	jr z, .open
+	res GXS_CLOSE, [hl] ; closed for the script, still on screen: reopen it as it is
+	set GXS_TEXT, [hl]
+	ret
+.open
+	set GXS_TEXT, [hl]
+	xor a
+	ld [wJoyIgnore], a
+	ld [wAutoTextBoxDrawingControl], a
+	inc a ; any text id but 0 (the start menu): the plain dialogue box
+	ldh [hTextID], a
+	farjp DisplayTextIDInit
+
+GXScriptCloseBox:
+	ld hl, wGXScriptFlags
+	res GXS_TEXT, [hl]
+	bit GXS_TALK, [hl]
+	jr z, GXScriptCloseBoxNow
+	set GXS_CLOSE, [hl] ; a talk: DisplayTextID closes the box when the script is over (once, not twice)
+	ret
+
+GXScriptCloseBoxNow:
+	ldh a, [hLoadedROMBank]
+	push af
+	jp CloseTextDisplay ; pops the bank, and ends in UpdateSprites' ret: back to our caller
+
+; A command that moves the world on (a walk, an emote, a pause) first closes a box that a talk's closetext left on screen.
+GXScriptFlush:
+	ld hl, wGXScriptFlags
+	bit GXS_CLOSE, [hl]
+	ret z
+	res GXS_CLOSE, [hl]
+	jr GXScriptCloseBoxNow
+
+GXSOpenText:
+	call GXScriptOpenBox
+	and a
+	ret
+
+GXSCloseText:
+	ld a, [wGXScriptFlags]
+	bit GXS_TEXT, a
+	call nz, GXScriptCloseBox
+	and a
+	ret
+
+; a = bank, de = address of a text: prints it in the box, which is opened first if need be. The text engine reads
+; it through a text_far in wGXScriptTextFar, so the text may be in any bank and the VM stays mapped.
+GXScriptPrint:
+	push af
+	push de
+	ld a, [wGXScriptFlags]
+	bit GXS_TEXT, a
+	call z, GXScriptOpenBox
+	pop de
+	pop af
+	ld hl, wGXScriptTextFar
+	ld [hl], TX_FAR
+	inc hl
+	ld [hl], e
+	inc hl
+	ld [hl], d
+	inc hl
+	ld [hli], a
+	ld [hl], TX_END
+	ld hl, wGXScriptTextFar
+	call PrintText
+	and a
+	ret
+
+GXSWriteText:
+	call GXScriptWord
+	ld a, [wGXScriptBank]
+	jr GXScriptPrint
+
+GXSFarWriteText:
+	call GXScriptWord
+	call GXScriptByte
+	jr GXScriptPrint
+
+GXSWaitButton:
+	call WaitForTextScrollButtonPress
+	and a
+	ret
+
+GXSPromptButton:
+	call ManualTextScroll
+	and a
+	ret
+
+GXSYesNo: ; the var is 1 for YES
+	call YesNoChoice
+	ld a, [wCurrentMenuItem]
+	xor 1
+	jp GXScriptSetVar
+
+GXSJumpTextFacePlayer:
+	call GXFacePlayer
+GXSJumpText:
+	call GXScriptWord
+	ld a, [wGXScriptBank]
+	call GXScriptPrint
+	call WaitForTextScrollButtonPress
+	ld a, [wGXScriptFlags]
+	bit GXS_TEXT, a
+	call nz, GXScriptCloseBox
+	jp GXSEnd ; Crystal's JumpTextScript ends with `end`: back to the caller of an scall
+
+; ---------------------------------------------------------------------------------------------- objects
+
+; a = the object (0 = the player), c = a direction (0-3): the object faces it, and keeps facing it when a text box
+; closes (CloseTextDisplay puts every sprite's ORIGFACINGDIRECTION back).
+GXTurnObject:
+	swap a
+	add SPRITESTATEDATA1_FACINGDIRECTION
+	ld l, a
+	ld h, HIGH(wSpriteStateData1)
+	ld a, c
+	add a
+	add a
+	ld [hl], a
+	inc h ; wSpriteStateData2: the original facing sits at the same offset
+	ld [hl], a
+	jp UpdateSprites
+
+GXSTurnObject:
+	call GXScriptByte
+	ld b, a
+	call GXScriptByte
+	ld c, a
+	ld a, b
+	call GXTurnObject
+	and a
+	ret
+
+; The talked-to object turns toward the player, the larger axis deciding (ties: vertical).
+GXFacePlayer:
+	ld a, [wGXScriptTalked]
+	and a
+	ret z
+	ld b, a
+	swap a
+	add SPRITESTATEDATA2_MAPY ; offset 4; wSpriteStateData2 holds map y + 4, x + 4
+	ld l, a
+	ld h, HIGH(wSpriteStateData2)
+	ld a, [hli]
+	sub 4
+	ld c, a ; npc y
+	ld a, [hl]
+	sub 4
+	ld d, a ; npc x
+	ld a, [wYCoord]
+	sub c
+	ld c, a ; dy, signed
+	ld a, [wXCoord]
+	sub d
+	ld d, a ; dx, signed
+	ld a, c
+	call .abs
+	ld e, a
+	ld a, d
+	call .abs
+	cp e
+	jr c, .vertical ; |dx| < |dy|
+	jr z, .vertical
+	bit 7, d
+	ld c, RIGHT - DOWN
+	jr z, .turn
+	dec c ; LEFT
+	jr .turn
+.vertical
+	bit 7, c
+	ld c, UP - DOWN
+	jr nz, .turn
+	dec c ; DOWN
+.turn
+	ld a, b
+	jp GXTurnObject
+.abs
+	bit 7, a
+	ret z
+	cpl
+	inc a
+	ret
+
+GXSFacePlayer:
+	call GXFacePlayer
+	and a
+	ret
+
+; hl = the destination list, c = 0 for NPC movement bytes, 1 for joypad masks. Converts the Crystal movement bytes at
+; the script position (the caller points it at the data) up to step_end. Returns b = the number of steps, and the
+; turn_head that ends the movement in wGXScriptWait (bit 7, direction << 4). Slow, normal and big steps all walk one
+; step; any other byte is skipped.
+GXMovementConvert:
+	ld b, 0
+.next
+	call GXScriptByte
+	cp $47 ; step_end
+	ret z
+	cp $14
+	jr nc, .next
+	cp $08
+	jr nc, .step
+	swap a ; turn_head: a direction 0-3
+	or $80
+	ld [wGXScriptWait], a
+	jr .next
+.step
+	and 3
+	bit 0, c
+	jr nz, .pad
+	rrca ; NPC_MOVEMENT_DOWN/UP/LEFT/RIGHT = direction << 6
+	rrca
+	jr .store
+.pad
+	ld e, a
+	ld d, 0
+	push hl
+	ld hl, GXMovementPadMasks
+	add hl, de
+	ld a, [hl]
+	pop hl
+.store
+	ld [hli], a
+	inc b
+	jr .next
+
+GXMovementPadMasks:
+	db PAD_DOWN, PAD_UP, PAD_LEFT, PAD_RIGHT
+
+GXSApplyMovement:
+	call GXScriptFlush
+	call GXScriptByte
+	ld b, a ; the object
+	call GXScriptWord ; de = the movement data
+	ld hl, wGXScriptPos ; the position after the arguments goes to the stack, the data is read as if it were the script
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	push hl
+	ld a, e
+	ld [wGXScriptPos], a
+	ld a, d
+	ld [wGXScriptPos + 1], a
+	xor a
+	ld [wGXScriptWait], a
+	push bc
+	ld a, b
+	and a
+	jr z, .playerList
+	ld c, 0
+	ld hl, wNPCMovementDirections
+	call GXMovementConvert
+	ld [hl], -1
+	jr .converted
+.playerList
+	ld c, 1
+	ld hl, wSimulatedJoypadStatesEnd
+	call GXMovementConvert
+	ld a, b
+	ld [wSimulatedJoypadStatesIndex], a
+	srl a ; the states are read from the last one down: reverse the list
+	jr z, .converted
+	ld c, a
+	ld hl, wSimulatedJoypadStatesEnd
+	ld e, b
+	ld d, 0
+	add hl, de
+	dec hl ; hl = the last state
+	ld de, wSimulatedJoypadStatesEnd
+.swap
+	ld a, [de]
+	ld b, [hl]
+	ld [hl], a
+	ld a, b
+	ld [de], a
+	inc de
+	dec hl
+	dec c
+	jr nz, .swap
+.converted
+	pop bc ; b = the object
+	pop hl
+	ld a, l ; the script goes on after its arguments
+	ld [wGXScriptPos], a
+	ld a, h
+	ld [wGXScriptPos + 1], a
+	ld a, [wGXScriptWait]
+	and a
+	jr z, .noTurn
+	or b ; bit 7, direction << 4, object
+	ld [wGXScriptWait], a
+.noTurn
+	ld a, b
+	and a
+	jr z, .player
+	ldh [hSpriteIndex], a
+	ld de, wNPCMovementDirections
+	call MoveSprite
+	ld a, GXS_WAIT_NPC << GXS_WAIT_SHIFT
+	jr GXScriptYield
+.player
+	call StartSimulatingJoypadStates
+	ld a, GXS_WAIT_PLAYER << GXS_WAIT_SHIFT
+; a = the wait bits: stop this slice, the tick goes on when the wait is over
+GXScriptYield:
+	push af
+	call GXScriptFlush
+	pop af
+	ld hl, wGXScriptFlags
+	or [hl]
+	ld [hl], a
+	scf
+	ret
+
+GXSShowEmote:
+	call GXScriptFlush
+	call GXScriptByte
+	ld [wWhichEmotionBubble], a
+	call GXScriptByte
+	ld [wEmotionBubbleSpriteIndex], a
+	call GXScriptByte ; the frames: EmotionBubble keeps the bubble 60 frames
+	predef EmotionBubble
+	and a
+	ret
+
+; a = the object: its toggle index in wToggleableObjectIndex, carry when it has one
+GXFindToggle:
+	ld b, a ; the list holds the sprite index and the toggle index of each toggleable object of the map
+	ld hl, wToggleableObjectList
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .none
+	cp b
+	ld a, [hli]
+	jr nz, .loop
+	ld [wToggleableObjectIndex], a
+	scf
+	ret
+.none
+	and a
+	ret
+
+GXSAppear:
+	call GXScriptFlush
+	call GXScriptByte
+	call GXFindToggle
+	jr nc, .done
+	predef ShowObject
+.done
+	and a
+	ret
+
+GXSDisappear:
+	call GXScriptFlush
+	call GXScriptByte
+	call GXFindToggle
+	jr nc, .done
+	predef HideObject
+.done
+	and a
+	ret
+
+; ---------------------------------------------------------------------------------------------- sound, time
+
+GXSPlayMusic:
+	ld a, SFX_STOP_ALL_MUSIC
+	call PlaySound
+	call GXScriptByte
+	call PlayMusic
+	and a
+	ret
+
+GXSPlaySound:
+	call GXScriptByte
+	call PlaySound
+	and a
+	ret
+
+GXSWaitSfx:
+	call WaitForSoundToFinish
+	and a
+	ret
+
+GXSPause: ; Crystal's Script_pause: 2 frames per unit (`ld c, 2 / call DelayFrames`), synchronous: the world stands still
+	call GXScriptFlush
+	call GXScriptByte
+	and a
+	ret z
+	ld b, a
+.loop
+	push bc
+	ld c, 2
+	call DelayFrames
+	pop bc
+	dec b
+	jr nz, .loop
+	and a
+	ret
+
+; ---------------------------------------------------------------------------------------------- items, Pokemon, battles, warps
+
+; The var is 1 when it went in. Calls with hl and the carry of the routine.
+GXSGiveItem:
+	call GXScriptByte
+	ld b, a
+	call GXScriptByte
+	ld c, a
+	call GiveItem
+GXScriptVarFromCarry:
+	ld a, 0
+	rla
+	jp GXScriptSetVar
+
+GXSVerboseGiveItem:
+	call GXSGiveItem
+	ret z ; GXScriptSetVar leaves z when nothing went in
+	ld de, GXReceivedItemText
+	ld a, BANK(GXReceivedItemText)
+	call GXScriptPrint
+	ld a, SFX_GET_ITEM_1
+	call PlaySound
+	call WaitForSoundToFinish
+	ld a, 1
+	jp GXScriptSetVar
+
+GXReceivedItemText:
+	text "<PLAYER> reçoit"
+	line "@"
+	text_ram wStringBuffer
+	text "!@"
+	text_end
+
+GXSCheckItem:
+	call GXScriptByte
+	ld b, a
+	call IsItemInBag
+	ld a, 0
+	jp z, GXScriptSetVar
+	inc a
+	jp GXScriptSetVar
+
+GXSGivePoke:
+	call GXScriptByte
+	ld b, a
+	call GXScriptByte
+	ld c, a
+	call GivePokemon
+	jr GXScriptVarFromCarry
+
+; map, x, y. The spike places the player by warp id only: with x = $ff, y is the destination warp id (Kanto's
+; form); any other x is a position, which waits for the header v2 and SavedMapPlace (10.2): warp 0 then.
+GXSWarp:
+	call GXScriptByte
+	ldh [hWarpDestinationMap], a
+	call GXScriptByte
+	ld b, a
+	call GXScriptByte
+	inc b
+	jr z, .id
+	xor a
+.id
+	ld [wDestinationWarpID], a
+	ld hl, wStatusFlags3
+	set BIT_WARP_FROM_CUR_SCRIPT, [hl]
+	jp GXSEnd.stop
+
+GXSLoadTrainer: ; only noted: wCurOpponent starts a battle at the next overworld loop, so startbattle sets it
+	call GXScriptByte
+	inc a
+	ld [wGXScriptTrainer], a
+	call GXScriptByte
+	ld [wTrainerNo], a
+	and a
+	ret
+
+GXSStartBattle:
+	ld a, [wGXScriptTrainer]
+	and a
+	ret z ; no trainer loaded: nothing to fight
+	dec a
+	add OPP_ID_OFFSET
+	ld [wCurOpponent], a
+	xor a
+	ld [wGXScriptTrainer], a
+	ld a, GXS_WAIT_BATTLE << GXS_WAIT_SHIFT
+	jp GXScriptYield
+
+GXSReloadMapAfterBattle:
+	and a
+	ret
+
+; ---------------------------------------------------------------------------------------------- the table
+
+GXScriptCommands:
+	table_width 2
+	dw GXSEnd                 ; gxs_end
+	dw GXSJump                ; gxs_sjump
+	dw GXSCall                ; gxs_scall
+	dw GXSFarSJump            ; gxs_farsjump
+	dw GXSFarSCall            ; gxs_farscall
+	dw GXSIfFalse             ; gxs_iffalse
+	dw GXSIfTrue              ; gxs_iftrue
+	dw GXSIfEqual             ; gxs_ifequal
+	dw GXSIfNotEqual          ; gxs_ifnotequal
+	dw GXSIfGreater           ; gxs_ifgreater
+	dw GXSIfLess              ; gxs_ifless
+	dw GXSSetVal              ; gxs_setval
+	dw GXSAddVal              ; gxs_addval
+	dw GXSReadVar             ; gxs_readvar
+	dw GXSCheckEvent          ; gxs_checkevent
+	dw GXSSetEvent            ; gxs_setevent
+	dw GXSClearEvent          ; gxs_clearevent
+	dw GXSCheckScene          ; gxs_checkscene
+	dw GXSSetScene            ; gxs_setscene
+	dw GXSSpecial             ; gxs_special
+	dw GXSCallAsm             ; gxs_callasm
+	dw GXSOpenText            ; gxs_opentext
+	dw GXSCloseText           ; gxs_closetext
+	dw GXSWriteText           ; gxs_writetext
+	dw GXSFarWriteText        ; gxs_farwritetext
+	dw GXSWaitButton          ; gxs_waitbutton
+	dw GXSPromptButton        ; gxs_promptbutton
+	dw GXSYesNo               ; gxs_yesorno
+	dw GXSJumpText            ; gxs_jumptext
+	dw GXSJumpTextFacePlayer  ; gxs_jumptextfaceplayer
+	dw GXSFacePlayer          ; gxs_faceplayer
+	dw GXSTurnObject          ; gxs_turnobject
+	dw GXSApplyMovement       ; gxs_applymovement
+	dw GXSShowEmote           ; gxs_showemote
+	dw GXSAppear              ; gxs_appear
+	dw GXSDisappear           ; gxs_disappear
+	dw GXSPlayMusic           ; gxs_playmusic
+	dw GXSPlaySound           ; gxs_playsound
+	dw GXSWaitSfx             ; gxs_waitsfx
+	dw GXSPause               ; gxs_pause
+	dw GXSGiveItem            ; gxs_giveitem
+	dw GXSVerboseGiveItem     ; gxs_verbosegiveitem
+	dw GXSCheckItem           ; gxs_checkitem
+	dw GXSGivePoke            ; gxs_givepoke
+	dw GXSWarp                ; gxs_warp
+	dw GXSLoadTrainer         ; gxs_loadtrainer
+	dw GXSStartBattle         ; gxs_startbattle
+	dw GXSReloadMapAfterBattle ; gxs_reloadmapafterbattle
+	assert_table_length NUM_GXS_COMMANDS
+
+
+; ---------------------------------------------------------------------------------------------- the debug bridge
+
+INCLUDE "engine/gx/script_vm_bridge.asm"

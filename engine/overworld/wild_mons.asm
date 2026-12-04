@@ -79,6 +79,12 @@ LoadGrassWildData:
 
 GetMapWildData:
 ; hl = wild data of the current map (bank of NothingWildMons)
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: region 1 has no wild data yet
+	dec a
+	ld hl, NothingWildMons
+	ret z
+ENDC
 	ld hl, WildDataPointers
 	ld a, [wCurMap]
 	ld c, a

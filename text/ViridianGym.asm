@@ -94,6 +94,23 @@ _ViridianGymGiovanniTM27ExplanationText::
 	cont "longtemps..."
 	done
 
+_ViridianGymGiovanniFarewellText::
+	text "Tu m'as vaincu"
+	line "encore une fois."
+	cont "Je n'ai plus rien"
+	cont "à prouver ici."
+
+	para "Mon fils..."
+	line "Il est parti vers"
+	cont "l'ouest. Il me"
+	cont "ressemble trop."
+
+	para "Je ne reviendrai"
+	line "pas. Sois digne"
+	cont "de ton titre,"
+	cont "<PLAYER>."
+	done
+
 _ViridianGymGiovanniTM27NoRoomText::
 	text "Votre inventaire"
 	line "est plein!"
@@ -258,4 +275,15 @@ _ViridianGymGuidePostBattleText::
 	line "GIOVANNI le"
 	cont "CHAMPION?"
 	cont "Ben ça alors!"
+	done
+
+_ViridianGymGuideGiovanniLeftText::
+	text "GIOVANNI a quitté"
+	line "JADIELLE pour de"
+	cont "bon, il paraît!"
+
+	para "Cette ARENE n'a"
+	line "plus de CHAMPION."
+	cont "Elle est bien"
+	cont "silencieuse..."
 	done

@@ -90,7 +90,7 @@ for rom, debug in (("pokered", False), ("pokered_debug", True)):
           end == 3 * (max(order) + 1) and not holes, (end, holes))
     # a block that overflows into the next one does not assemble (const_next cannot go backwards)
     if debug:
-        check(f"{rom}: the test ids are in the debug block ($f0-)", all(ids[h] >= BLOCKS[-1] for h in ids if h.startswith("HOOK_TEST")),
+        check(f"{rom}: the test ids are in the debug block ($f0-$f7, the script VM's are $f8-)", all(0xF0 <= ids[h] < 0xF8 for h in ids if h.startswith("HOOK_TEST")),
               {h: ids[h] for h in ids if h.startswith("HOOK_TEST")})
     site = sym["WriteNewMonNature.trainer"]
     off = site[0] * 0x4000 + site[1] - 0x4000

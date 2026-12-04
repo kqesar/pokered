@@ -1,4 +1,13 @@
 MarkTownVisitedAndLoadToggleableObjects::
+IF DEF(_DEBUG)
+	ld a, [wCurRegion] ; GX 10.5b: region 1 has no toggles and no fly list yet: no Kanto town is marked visited
+	dec a
+	jr nz, .kanto
+	ld a, -1
+	ld [wToggleableObjectList], a
+	ret
+.kanto
+ENDC
 	ld a, [wCurMap]
 	cp FIRST_ROUTE_MAP
 	jr nc, .notInTown
@@ -7,6 +16,8 @@ MarkTownVisitedAndLoadToggleableObjects::
 	ld hl, wTownVisitedFlag   ; mark town as visited (for flying)
 	predef FlagActionPredef
 .notInTown
+	CheckEvent EVENT_APPENDED_TOGGLES_INIT
+	call z, InitAppendedToggleableObjects
 	ld hl, ToggleableObjectMapPointers
 	ld a, [wCurMap]
 	ld b, $0
@@ -61,8 +72,60 @@ MarkTownVisitedAndLoadToggleableObjects::
 	inc de
 	jr .writeToggleableObjectsListLoop
 .done
+; GX: then the toggles appended after the 9.0 list, which belong to this map but sit at the end of the table
+; (data/maps/toggleable_objects.asm): their index is FIRST_APPENDED_TOGGLE + their position, not a running count
+	ld hl, ToggleableObjectAppendedStates
+	ld c, FIRST_APPENDED_TOGGLE
+.appendedLoop
+	ld a, [hli]
+	cp -1
+	jr z, .end         ; end of the table
+	cp b
+	jr nz, .otherMap
+	ld a, [hli]
+	inc hl
+	ld [de], a                 ; write (map-local) sprite ID
+	inc de
+	ld a, c
+	ld [de], a                 ; write (global) toggleable object index
+	inc de
+	inc c
+	jr .appendedLoop
+.otherMap
+	inc hl
+	inc hl
+	inc c
+	jr .appendedLoop
+.end
 	ld a, -1
 	ld [de], a                 ; write sentinel
+	ret
+
+; GX: a save written before the appended toggles existed has their bits clear, which reads "shown". The first map
+; load without EVENT_APPENDED_TOGGLES_INIT sets the bit of each appended toggle whose default is OFF (what
+; InitializeToggleableObjectsFlags did for a new game), then sets the event: from then on the bits are the game's.
+InitAppendedToggleableObjects:
+	ld hl, ToggleableObjectAppendedStates
+	ld d, FIRST_APPENDED_TOGGLE
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .done
+	inc hl
+	ld a, [hli]
+	cp OFF
+	jr nz, .next
+	push hl
+	ld hl, wToggleableObjectFlags
+	ld c, d
+	ld b, FLAG_SET
+	call ToggleableObjectFlagAction ; keeps hl, de, bc but returns in c
+	pop hl
+.next
+	inc d
+	jr .loop
+.done
+	SetEvent EVENT_APPENDED_TOGGLES_INIT
 	ret
 
 InitializeToggleableObjectsFlags:

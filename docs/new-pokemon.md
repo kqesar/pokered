@@ -225,6 +225,8 @@ after the first one):
   time. He has his own texts (`GiovanniRematch`, same battle flow as `GymLeaderRematch`): a retired
   boss who is not "back from training" ("Retiré, mais pas fini!"), and "Superbe! Tu es bien le
   meilleur dresseur que j'aie connu." after his name. His rematch is the 4th party (number 3 + 1).
+  B10.4: the first rematch won ends it: he says goodbye (a son who went west), the screen fades, he is gone for good
+  (`EVENT_GIOVANNI_LEFT_GYM`); see [johto-engine-plan.md](johto-engine-plan.md#104-as-built), test `b104_giovanni_leaves.py`.
   Test: `tools/gx/tests/post-game-battles/b512_gym_rematch.py` (the seven other leaders, then Giovanni: hidden before the League, shown after it, texts, party, no second badge).
 
 ## How the data is generated

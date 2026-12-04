@@ -238,10 +238,14 @@ for egg, twin, was in ((2, 4, 1), (3, 5, 2)):
     level, maxhp = gx.r8("wPartyMon1Level", egg * 44), gx.r16("wPartyMon1MaxHP", egg * 44)
     check(f"withdrawn egg (slot {egg}) = its twin (slot {twin}): the same struct, so the level (6, from the "
           f"exp) and the stats come from the species; 0 HP",
-          e == t and level == 6 and maxhp > 0 and gx.r16("wPartyMon1HP", egg * 44) == 0,
-          f"level {level}, MaxHP {maxhp}, {'equal' if e == t else 'different: ' + e.hex() + ' / ' + t.hex()}")
+          e[:5] + e[7:] == t[:5] + t[7:] and level == 6 and maxhp > 0 and gx.r16("wPartyMon1HP", egg * 44) == 0,
+          f"level {level}, MaxHP {maxhp}, {'equal' if e[:5] + e[7:] == t[:5] + t[7:] else 'different: ' + e.hex() + ' / ' + t.hex()}")
+    # B10.6c: bytes 5-6, the types: the twin gets the species' since the withdrawal copies the header's, the egg keeps what the
+    # box held (an egg is never refreshed; the fixture's are arbitrary)
+    check("... the egg keeps its types as stored, its twin gets the species' (B10.6c)",
+          e[5:7] == orig[was][5:7] and t[5:7] != orig[was][5:7], (e[5:7].hex(), t[5:7].hex(), orig[was][5:7].hex()))
     check("... and what the box keeps: species, counter, moves, ID, exp, DVs, PP",
-          e[:3] + e[4:33] == orig[was][:3] + orig[was][4:33], (e.hex(), orig[was].hex()))
+          e[:3] + e[4:5] + e[7:33] == orig[was][:3] + orig[was][4:5] + orig[was][7:33], (e.hex(), orig[was].hex()))
     check("... name and trainer", (text("wPartyMonNicks", egg), text("wPartyMonOT", egg)) == names[was])
 
 # ---------------------------------------------------------------- full party, full box

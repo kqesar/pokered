@@ -5,14 +5,6 @@ TextScriptEnd::
 	ld hl, TextScriptEndingText
 	ret
 
-ExclamationText::
-	text_far _ExclamationText
-	text_end
-
-GroundRoseText::
-	text_far _GroundRoseText
-	text_end
-
 BoulderText::
 	text_asm
 	farcall BoulderStrengthPrompt

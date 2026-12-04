@@ -1,0 +1,13 @@
+# Labels that tools/gx/unreferenced_labels.py must not report: one regex per line (the whole name must match),
+# then "#" and the reason. Only for labels the code reaches without naming them; dead code or data stays reported
+# (it is a reclaim candidate, see docs/johto-engine-plan.md §1.6). A line that matches no label is reported stale.
+
+# Tables reached by pointer arithmetic: the code names one entry and moves from it.
+FadePal[0-9]                      # home/fade.asm: FadePal1 / FadePal4 plus or minus wMapPalOffset (3 bytes a step)
+w(Player|Enemy)MonUnmodified\w+   # ram/wram.asm: one block copied and indexed from w*MonUnmodifiedLevel
+w(Player|Enemy)Mon\w+Mod          # ram/wram.asm: stat modifiers, indexed from w*MonAttackMod
+wMonH\w+                          # ram/wram.asm: the base data copied whole into wMonHeader, read at offsets
+
+# RAM bytes that code reaches without naming them, or that a later step of Lot 10 takes (remove the line when it does).
+wPartyMenuHPBarColorsPad          # ram/wram.asm: color/color.asm reads 9 bytes from wPartyMenuHPBarColors; these are the last 2
+wGXScript\w+                     # ram/wram.asm: the script VM state and its spare bytes (step 10.5c, debug build only), not read by the release

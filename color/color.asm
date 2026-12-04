@@ -622,6 +622,7 @@ ClearTimeTint:
 	ldh [rWBK], a
 	xor a
 	ld [W2_TintOn], a
+	ld [W2_PeriodRows], a
 	ld a, c
 	ldh [rWBK], a
 	ld a, b
@@ -1124,7 +1125,3 @@ INCLUDE "data/pokemon/follower_palettes.asm"
 INCLUDE "color/data/badgepalettemap.asm"
 
 INCLUDE "color/dmg.asm"
-
-; Copy of sound engine used by dmg-mode to play jingle
-SECTION "bank31", ROMX
-INCBIN "color/data/bank31.bin", $0000, $c8000 - $c4000

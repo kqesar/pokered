@@ -4,6 +4,9 @@
 	const_export SILPHCO11F_GIOVANNI
 	const_export SILPHCO11F_ROCKET1
 	const_export SILPHCO11F_ROCKET2
+	const_export SILPHCO11F_JESSIE
+	const_export SILPHCO11F_JAMES
+	const_export SILPHCO11F_MEOWTH
 
 SilphCo11F_Object:
 	db $d ; border block
@@ -22,5 +25,8 @@ SilphCo11F_Object:
 	object_event  6,  9, SPRITE_GIOVANNI, STAY, DOWN, TEXT_SILPHCO11F_GIOVANNI, OPP_GIOVANNI, 2
 	object_event  3, 16, SPRITE_ROCKET, STAY, UP, TEXT_SILPHCO11F_ROCKET1, OPP_ROCKET, 41
 	object_event 15,  9, SPRITE_ROCKET, STAY, UP, TEXT_SILPHCO11F_ROCKET2, OPP_ROCKET, 40
+	object_event  3,  8, SPRITE_JESSIE, STAY, UP, TEXT_SILPHCO11F_JESSIE ; B10.3: hidden until the scene in the west hall (x < 4, y = 3)
+	object_event  2,  8, SPRITE_JAMES, STAY, UP, TEXT_SILPHCO11F_JAMES
+	object_event  3,  5, SPRITE_MEOWTH, STAY, UP, TEXT_SILPHCO11F_MEOWTH
 
 	def_warps_to SILPH_CO_11F
