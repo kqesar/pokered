@@ -119,6 +119,18 @@ ROM SHA1, and a fresh `git archive` build of the commit gives it too. Batch 10 w
 (pre-squash history: local ref `refs/archive/pre-squash-10.0`, bundle `~/Pokemon-GX/history/pre-squash-10.0.bundle`, which needs `997816fa`; the commit
 hashes cited in the Batch 10 docs resolve through it).
 
+The eighth is **11.0** (commit `d2bae540`: Lot 11, the final review and its four fixes done; annotated tag `gx-11.0`; release ROM SHA1
+`7ef88cfe3b65db37ce111b533527523f2b327d5b`, 2 MiB, save version 6). It ships the per-species colours (normal and shiny, [mon-colors.md](mon-colors.md)),
+the trainer palettes by class ([trainers.md](trainers.md)), Yellow the healer ([yellow.md](yellow.md)), EZ-Flash IV / Goomba support
+([ezflash-goomba.md](ezflash-goomba.md)) and save format v6 ([save-v6-plan.md](save-v6-plan.md)). Its patches: full 802 397 bytes; 10.0 to 11.0 109 014 bytes,
+9.0.1 to 11.0 139 693, 9.0 to 11.0 140 253, 8.0 to 11.0 158 491, 7.0 to 11.0 162 356, 6.9 to 11.0 164 506, 6.8 to 11.0 207 791 and 5.11 to 11.0 279 002 bytes,
+all `upgrade` (`--save-compat upgrade`: the 5 to 6 crossing is one-way, and 10.0 and every older build report the converted file as destroyed, untouched).
+Evidence: the final review (`~/Pokemon-GX/reviews/release-11.0-review.md`): 29 real saves written by the published release ROMs CONTINUE in 11.0 on their own cell
+and the real 10.0 refuses the 11.0 file without writing; the guarded full suite (360 scripts) passes on the candidate (`134eedec` plus a README-only commit).
+Every patch applied to its real or rebuilt source (full patch of each earlier release on Red; 5.11 rebuilt from `ee879cef`) gives the 11.0 ROM SHA1 and is refused on
+every other source. Lot 11 was squashed into that one commit on top of the 10.0 docs commit before the push (pre-squash history: local ref
+`refs/archive/pre-squash-11.0`, bundle `~/Pokemon-GX/history/pre-squash-11.0.bundle`, which needs `997816fa`; the `lot11-int` hashes cited in the 11.x docs resolve through it).
+
 ## History squashed on 2026-12-02
 
 The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push
