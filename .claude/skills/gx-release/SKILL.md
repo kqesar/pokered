@@ -17,13 +17,13 @@ played ROM) follow the private file named in `CLAUDE.local.md`, and only the coo
 ## 1. Gate
 - There is a `gx-reviewer` verdict SHIP (or FIX-THEN-SHIP with every fix applied) on `$candidate`, and the full suite
   has 0 FAIL on that exact commit. If either is missing, stop and say which.
-- `$candidate` contains the PUBLISHED tag of the previous release: `git merge-base --is-ancestor <tag> $candidate`.
+- `$candidate` contains the published tag of the previous release: `git merge-base --is-ancestor <tag> $candidate`.
   If not, stop.
 - `make check` clean, both ROMs build, ROM0 floors hold.
 
 ## 2. Squash
 - Archive the candidate first (a ref plus a bundle), so nothing is lost.
-- ONE squash commit: `git commit-tree <candidate tree> -p <published record commit>` with an English message (short
+- One squash commit: `git commit-tree <candidate tree> -p <published record commit>` with an English message (short
   title, why). Then a record commit (docs: record release `$version`) and an annotated tag `gx-$version`.
 - No attribution lines in any message or in the tag (the bash guard denies them).
 
@@ -40,6 +40,6 @@ played ROM) follow the private file named in `CLAUDE.local.md`, and only the coo
   the save stamp rule of docs/save-v6-plan.md holds.
 - Link: the release talks to the older releases and to pret/master Red.
 
-## 5. Report (10 lines at most)
+## 5. Report (one line per item)
 Squash sha, record sha, tag, patch list with sizes and verification, test counts, and the exact push commands (branch
 and tag) for the coordinator. Anything that blocked the release goes first.

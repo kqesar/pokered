@@ -20,7 +20,7 @@ Integration worktree: `$worktree`. Branches to merge, in order: `$branches`. You
    code (`make`).
 3. Conflicts:
    - Generated files (`data/maps/johto/r1/`, `gen_*` outputs, `*_baseline.*`, `johto_budget.json`): take either
-     side, REGENERATE with the owning script, commit the result. Never hand-merge them.
+     side, regenerate with the owning script, commit the result. Never hand-merge them.
    - Doc status tables (`docs/*plan*.md`): keep the union of both sides' rows and as-built notes.
    - Assembly and data: resolve by lane owner (the branch whose brief owned the file wins structure; keep both
      sides' additions). If unsure, stop and report the options instead of guessing.
@@ -32,6 +32,6 @@ Integration worktree: `$worktree`. Branches to merge, in order: `$branches`. You
 8. Cleanup: remove a merged worktree and its branch only when the branch tip is an ancestor of the integration branch
    (`git merge-base --is-ancestor <tip> HEAD`); otherwise leave it and say so.
 
-## Report (10 lines at most)
+## Report (one line per item)
 Integration HEAD, merges done, conflicts and how each was resolved, regenerated files, `make check` result, suite
 count (pass / FAIL names), ROM0 free, worktrees removed or kept, anything that needs a decision.

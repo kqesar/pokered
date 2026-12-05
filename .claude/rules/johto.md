@@ -15,7 +15,7 @@ paths:
   permissions deny edits). Fix the converter or an overlay, then regenerate.
 - Story overlays live in `data/johto/story/<Map>.asm` and use `;!` directives (`r1_story.py`). A directive whose
   anchor is missing aborts the converter: that is intended, fix the anchor.
-- Story event flags are allocated from the TOP of the free event bits; the converter allocates from the bottom. Prefix
+- Story event flags are allocated from the top of the free event bits; the converter allocates from the bottom. Prefix
   event names per lot when several lots allocate at once, so merges do not collide.
 - After every merge: re-run the converter and commit its output. A conflict in a generated file is resolved by
   regenerating, never by hand-merging.

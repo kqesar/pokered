@@ -75,7 +75,7 @@ for r in sorted((CL / "rules").glob("*.md")):
     pats = re.findall(r'^\s+- "([^"]+)"', front(r), re.M)
     plain = [x for x in pats if not x.startswith(".claude/worktrees/")]
     twins = [x for x in pats if x.startswith(".claude/worktrees/*/")]
-    check(f"rule {r.stem}: paths with worktree twins, 15-30 lines",
+    check(f"rule {r.stem}: paths with worktree twins, 15-35 lines",
           plain and len(twins) >= 1 and 15 <= lines(r) <= 35, (len(plain), len(twins), lines(r)))
 
 settings = json.loads((CL / "settings.json").read_text(encoding="utf-8"))

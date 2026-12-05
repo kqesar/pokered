@@ -7,20 +7,21 @@ disable-model-invocation: true
 # Writing a GX agent brief
 
 A brief is the only context the agent has: it states the task, never restates CLAUDE.md or the rules (they load by
-themselves in the worktree session). Keep it under about 40 lines. Fill every field; write "none" rather than skip.
+themselves in the worktree session). Fill every field of the template and add nothing else; write "none" rather
+than skip.
 
 ```
 STEP     <lot.step name>  |  plan rows: docs/<plan>.md section <n> (the as-built target is the same doc)
 BASE     <commit> on <branch>. First: `git log -1 --oneline`; if HEAD differs, `git reset --hard <commit>`.
 LANE     owned files / directories: <list>. Anything outside the lane: the minimum, and say so in the report.
-SCOPE    in: <bullets>.   out (do NOT do): <bullets>.
+SCOPE    in: <bullets>.   out (not in this step): <bullets>.
 LIFT     sources to port before writing anything: <reference clone paths / converters>; credit them.
 TESTS    new tests to add: tools/gx/tests/<folder>/b<lot>_<name>.py (README row each). Run: yours + touched folders
          + the parity tests <names>. Full suite: no (coordinator).
 ROOM     measure ROM0 / WRAM / bank room first; budget for this step: <bytes>. Floors stay.
 IDS      event flags / ids to allocate and from which end; prefix event names with <lot>_ .
 DOCS     as-built note in docs/<plan>.md, status column updated, English, the why.
-REPORT   one report, 8 lines: branch@sha | tests | room | lifted from | deviations | risky spots.
+REPORT   one report, one line per field: branch@sha | tests | room | lifted from | deviations | risky spots.
 ```
 
 ## Choosing the agent

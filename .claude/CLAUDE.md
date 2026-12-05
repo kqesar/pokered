@@ -7,8 +7,9 @@ patches only (docs/release.md). Private paths, notes and workflow live in `CLAUD
 
 ## Build and checks
 - `make` builds both ROMs; `make pokered.gbc` only the release ROM (`pokered_debug.gbc` is the test ROM).
-- `make check` = text-width linter (must report 0 too-wide lines), ROM space report, Johto budget, dead labels
-  (docs/tooling.md). Run it before every commit that touches text or code.
+- `make check` runs the text-width linter (must report 0 too-wide lines), the ROM space report, the Johto budget,
+  the dead-label report and the width, list-pointer and region audits (docs/tooling.md lists them). Run it before
+  every commit that touches text or code.
 - Tests are headless PyBoy scripts, one folder per feature under `tools/gx/tests/` (its README lists every one).
   How to run them: skill `gx-test`. Where things live: skill `gx-map`.
 - Measured numbers beat plan numbers: free ROM0/WRAM/bank bytes quoted in a plan or an old brief are stale, measure
@@ -20,9 +21,11 @@ patches only (docs/release.md). Private paths, notes and workflow live in `CLAUD
   brief; check `git log -1` first). At most 4 agents at once.
 - Integration happens on `*-int` branches (skill `gx-integrate`). `gx-reviewer` (Opus) reads the risky parts: saves,
   link, migration, interrupts, banking. Skill `gx-brief` is the brief template.
-- Releases are squashed onto the PUBLISHED tag (skill `gx-release`). Only the coordinator merges, pushes or tags.
+- Releases are squashed onto the published tag (skill `gx-release`). Only the coordinator merges, pushes or tags,
+  directly or through the `gx-integrate` / `gx-release` skills it starts.
 - Agents never push, rebase, or edit `.claude/` and `CLAUDE*.md`.
-- One final report per agent, 8 lines at most: `branch@sha | tests | room | lifted from | deviations | risky spots`.
+- One final report per agent, one line per field, details left to the commits and docs:
+  `branch@sha | tests | room | lifted from | deviations | risky spots`.
 
 ## Git
 - Commits and PRs in English: a short title and a short body that says why, not what. Commit in coherent pieces that
@@ -64,8 +67,9 @@ patches only (docs/release.md). Private paths, notes and workflow live in `CLAUD
 
 ## Quota manners
 - Grep for summaries, `tail` for logs, no whole-file dumps; read only `exit` and `FAIL` lines of a test run.
-- Step tests while iterating, the touched test folders at the end of a lot, the FULL suite only at integration or
-  release (coordinator). Never end a turn waiting on a background job.
+- Step tests while iterating, the touched test folders at the end of a lot, the full suite only at integration or
+  release (coordinator). Agents never end a turn while a background job runs (their run ends with it); the
+  coordinator may run the full suite in the background, the finished job wakes its session.
 
 ## Where the rest is
 - `.claude/rules/`: asm, save-link, johto, tests, text-docs (loaded when you open matching files).

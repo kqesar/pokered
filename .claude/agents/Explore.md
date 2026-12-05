@@ -14,5 +14,6 @@ reading only.
 
 - Start from the preloaded map of the tree and the docs index, then grep the exact label or constant.
 - Read excerpts (`Read` with offset and limit), not whole files.
-- Answer as `path:line` entries with one short phrase each, at most 30 lines in total. Say what you could not find.
+- Answer as `path:line` entries with one short phrase each, only those that answer the question. Say what you could
+  not find.
 - Do not guess: if the grep finds nothing, say so and name the patterns you tried.

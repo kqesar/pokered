@@ -22,4 +22,5 @@ paths:
   step and its status column updated. Mermaid when a diagram clarifies a mechanism.
 - README credits and `CREDITS_FR` in `tools/gx/release/make_release.py` stay in step (a test checks it).
 - Release notes and credits follow the spoiler rule (CLAUDE.md): no Johto content named.
-- A doc found wrong while working is corrected in the same commit.
+- A doc found wrong while working is corrected in the same commit and named in the report (here correcting replaces
+  the user rule's "report and propose").
