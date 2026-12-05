@@ -57,7 +57,8 @@ if [ -n "$agent" ] && printf '%s' "$flat" | grep -Eq "${SEP}git([[:space:]]+-C[[
 fi
 
 # 6. test work dirs: not inside a git checkout, not under /tmp (RAM tmpfs)
-wd=$(printf '%s' "$flat" | grep -Eo 'GX_WORKDIR=[^[:space:];&|]+' | head -1 | cut -d= -f2- | tr -d "\"'")
+# only an assignment in command position (start, after a space or ; & | ( ), not the text of a script or string
+wd=$(printf '%s' "$flat" | grep -Eo '(^|[[:space:];&|(])GX_WORKDIR=[^[:space:];&|]+' | head -1 | sed 's/^.*GX_WORKDIR=//' | tr -d "\"'")
 if [ -n "$wd" ]; then
     case "$wd" in
         *'$'*|*'`'*) ;; # unknown at hook time: the run_tests.sh guard checks it

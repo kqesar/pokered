@@ -137,6 +137,8 @@ cases = [
     ("a wait loop under timeout passes", "timeout 600 bash -c 'until [ -s x.out ]; do sleep 5; done'", None, False),
     ("a wait on a PID passes", "while kill -0 123 2>/dev/null; do sleep 5; done", None, False),
     ("a while-read loop without sleep passes", "ps -eo pid | while read p; do echo $p; done", None, False),
+    ("GX_WORKDIR inside a script's string passes", "python3 - <<EOF\nt = f\"GX_WORKDIR={REPO}/w\"\nEOF", None, False),
+    ("env GX_WORKDIR under /tmp denied", "env GX_WORKDIR=/tmp/x tools/gx/run_tests.sh a.py", None, True),
     ("Co-Authored-By in a commit denied", 'git commit -m "x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"', None, True),
     ("Claude-Session in a tag denied", 'git tag -a gx-1 -m "x Claude-Session: y"', None, True),
     ("Generated with in a PR denied", 'gh pr create --body "Generated with [Claude Code](x)"', None, True),
