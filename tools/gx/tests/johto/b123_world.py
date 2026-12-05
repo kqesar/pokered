@@ -58,6 +58,8 @@ s.check("moveobject: the rival is on (3, 10)", s.sprite_xy(2) == (3, 10), s.spri
 run(asm().op("moveobject", 2, 5, 9))
 s.check("moveobject: and back on (5, 9)", s.sprite_xy(2) == (5, 9))
 gx.tick(20)
+gx.w8("wSpriteStateData2", 0xF0, 3 * 16 + 8)  # its STAY delay far from its end: pokered's own random turn of a STAY sprite (a draw that changes
+# with every build) must not fall between the turn and the check (14s: the merge of the sprite loader and the field moves moved the draws)
 run(asm().op("setlasttalked", 3).op("turnobject", "LAST_TALKED", 3))  # the ball: RIGHT
 s.check("setlasttalked + turnobject LAST_TALKED: object 3 faces right", gx.r8("wGXScriptTalked") == 3 and s.facing(3) == 3, s.facing(3))
 # faceobject: the rival (5, 9) turns to the gramps (2, 9): the row, to the left
@@ -148,8 +150,8 @@ for _ in range(12):
     if not s.active():
         break
     gx.press("a", hold=8, after=20)
-s.check("fruittree: the fruit is in the bag (the debug tree 1 bears POTION) and its flag is set (Johto block 87, bit 4)",
-        gx.r8("wNumBagItems") == 1 and gx.r8("wBagItems", 0) == C("POTION") and s.sram_johto(87)[0] & 0x10, (gx.r8("wNumBagItems"), s.sram_johto(87)[0]))
+s.check("fruittree: the fruit is in the bag (tree 1 of Crystal bears BERRY) and its flag is set (Johto block 87, bit 4)",
+        gx.r8("wNumBagItems") == 1 and gx.r8("wBagItems", 0) == C("BERRY") and s.sram_johto(87)[0] & 0x10, (gx.r8("wNumBagItems"), s.sram_johto(87)[0]))
 s.start(asm().op("fruittree", 1))
 gx.until(lambda: gx.on_screen("rien"), max_frames=400)
 for _ in range(12):

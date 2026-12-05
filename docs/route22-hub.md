@@ -79,3 +79,9 @@ The 9.0 gate was 5 x 4 blocks. A 9.0 save made in it (or anywhere else) loads wi
 changed, so the player is put on warp 1 of the new hall, the south door (9, 17), with the follower on him. A save made in
 Bill's house, which the gate's growth moved in ROM, keeps its cell. `save-compat/b102_moved_maps.py` loads real 9.0 saves in
 four cells of the old gate, in Bill's house and on Routes 22 / 23 ([save-v5.md](save-v5.md#rom-derived-fields-refreshed-on-load)).
+
+## The east door in the debug ROM (Lot 14a)
+
+The east guard is the object `ROUTE22GATE_GUARD_EAST`; `TOGGLE_ROUTE_22_GATE_GUARD_EAST` (appended, `$F4`, shown by default) hides him
+once `EVENT_GIOVANNI_LEFT_GYM` is set (a bit test and `HideObject` in `Route22Gate_Script`, every frame, `IF DEF(_DEBUG)`). The pillar at
+(16, 7) stays, row 6 opens to the mat and its gateway to Route 26. The release keeps the guard ([johto-story-a.md](johto-story-a.md)).

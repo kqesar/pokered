@@ -414,5 +414,17 @@ DEF FIRST_YELLOW_TOGGLE EQU const_value
 	const TOGGLE_VERMILION_CITY_FISHING_GURU    ; F1 the uncle, on the quay in the morning
 	const TOGGLE_VERMILION_OLD_ROD_HOUSE_FISHING_GURU ; F2 the same man in his house: out when he is on the quay
 	const TOGGLE_INDIGO_PLATEAU_YELLOW          ; F3 waits at the entrance after a rematch against PETER
+; Lot 14a (docs/johto-story-a.md), debug ROM only until the Johto release: the guard of the Route 22 hub's east door steps away once
+; Giovanni has left his gym (EVENT_GIOVANNI_LEFT_GYM). Shown by default: a save needs no init.
+	const TOGGLE_ROUTE_22_GATE_GUARD_EAST       ; F4
+; Lot 16a (docs/johto-league.md), debug ROM only until Lot 16: Jessie, James and Meowth hold the Viridian gym once Giovanni has left and they
+; have taken it (EVENT_L16A_PAIR_SETTLED). Shown by default, like the Route 22 guard: a save made before has the bits clear and needs no
+; init (bank3 has no room for one); the gym's map script hides them every frame they should not be there (ViridianGymPairSync).
+	const TOGGLE_VIRIDIAN_GYM_JESSIE            ; F5
+	const TOGGLE_VIRIDIAN_GYM_JAMES             ; F6
+	const TOGGLE_VIRIDIAN_GYM_MEOWTH            ; F7
+; Lot 16b (docs/johto-postgame.md), debug ROM only: the guard of the hub's west door (Route 28, Mt. Silver) steps away with the 16 badges and
+; the Johto League won. Shown by default, like the east guard: a save made before needs no init.
+	const TOGGLE_ROUTE_22_GATE_GUARD_WEST       ; F8
 
 DEF NUM_TOGGLEABLE_OBJECTS EQU const_value

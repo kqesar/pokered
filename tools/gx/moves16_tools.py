@@ -7,12 +7,16 @@ from harness import REPO
 
 
 def M(k):
-    """The 9-bit id of the debug move ESSAI<k> (k = 1..70): $100 + k. Its row clones the Kanto move number k."""
+    """The 9-bit id of the k-th new move (k = 1..70): $100 + k (SKETCH is 1, BEAT UP 70). Since Lot 13c these are the real moves; the test
+    moves of 11.5 (ESSAI01-70, clones of the Kanto moves 1-70) are gone, but the ids are the same: M(k) still has the low byte k, so a
+    test that needs "a move whose low byte is CUT's" (k = 15) finds REVERSAL."""
     return 0x100 + k
 
 
 def name_of(k):
-    return f"ESSAI{k:02d}"
+    """The French name of the k-th new move (data/moves/new_names.asm)."""
+    names = re.findall(r'li "([^"]+)"', (REPO / "data/moves/new_names.asm").read_text())
+    return names[k - 1]
 
 
 class Moves16:

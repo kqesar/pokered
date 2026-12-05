@@ -32,9 +32,9 @@ PrizeMenuMon2Cost:
 	db "@"
 
 PrizeMenuTMsEntries:
-	db TM_DRAGON_RAGE
-	db TM_HYPER_BEAM
-	db TM_SUBSTITUTE
+	db DRAGON_RAGE_TMNUM
+	db HYPER_BEAM_TMNUM
+	db SUBSTITUTE_TMNUM
 	db "@"
 
 PrizeMenuTMsCost:

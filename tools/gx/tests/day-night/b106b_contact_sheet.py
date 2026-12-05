@@ -58,7 +58,8 @@ def warp(map_id, warp_id):
 
 def go(how):
     if how == "johto":
-        warp(gx.const("GATEWAY"), gx.const("GATEWAY_TO_NEW_BARK"))
+        warp(gx.const("GATEWAY"), gx.const("GATEWAY_TO_ROUTE_26"))  # (since 12.4 the gateway leads to Route 26: New Bark Town is a script warp away)
+        warp(gx.const("NEW_BARK_TOWN"), 0)
     elif isinstance(how, tuple):
         warp(gx.const(how[1]), how[2])
     else:
@@ -101,9 +102,15 @@ def capture(title, how):
                for t, _, x, y in doors]
         check(f"{title}: doors on the lit-window row, lit by their pane only (no strip beside them)",
               all(pal == YELLOW_PAL for _, pal, _, _ in doors) and all(n <= PANE_PIXELS[t] for t, n in lit) and (bool(doors) or how[0] == "warp"), lit)
+    if how == "johto":
+        # 12.6 gave Johto Crystal's own period palettes (docs/t1-renderer.md): New Bark Town is captured for the sheet, the night is darker
+        # than the day by a wide margin and the morning is close to the day (measured 99 / 185 / 188 on the screen's mean luma)
+        check(f"{title}: Johto draws Crystal's periods (night darker, morning near the day)", lumas[NITE] < lumas[DAY] - 30 and abs(lumas[MORN] - lumas[DAY]) < 20,
+              {NAMES[k]: round(v) for k, v in lumas.items()})
+        return
     check(f"{title}: night < morning <= day on screen", lumas[NITE] < lumas[MORN] <= lumas[DAY] + 0.01, {NAMES[k]: round(v) for k, v in lumas.items()})
     # Route 22 shows no building with windows
-    if how == "johto" or any(c[0] == WINDOW_TILE for c in cells):
+    if any(c[0] == WINDOW_TILE for c in cells):
         check(f"{title}: lit windows at night", rgb(pack(30, 30, 11)) in {c for _, c in gx_img[(key, NITE)].getcolors(1 << 16)})
 
 for title, how, *_ in PLACES + MORE:

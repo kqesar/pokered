@@ -82,7 +82,7 @@ def v6_model(v5, party=None):
     out[JPLAY:JPLAY + JOHTO_SIZE] = JOHTO_NEW
     out[JSAVED:JSAVED + JOHTO_SIZE] = JOHTO_NEW
     out[JSUM] = S.checksum(JOHTO_NEW)
-    S.set_version(out, 6)
+    S.set_version(out, 7)  # Lot 15d: the load of a v5 file ends v7 (MigrateToV7 stamps it right after the v6 step; the bag and PC of these files hold no machine)
     S.fix_main_sum(out, keyed=True)
     return out
 
@@ -98,6 +98,7 @@ def noise():
     chan = [v[1] for n, v in S.SYM.items() if n.startswith("wChannel") and A("wMainDataStart") <= v[1] < A("wMainDataEnd")]
     off = {main_off(a) for a in list(range(min(chan), max(chan) + 0x30)) + list(range(A("wPlayTimeHours"), A("wPlayTimeFrames") + 1))}
     off |= {main_off(a) for a in range(A("wStartDay"), A("wStartSecond") + 1)}  # the clock a CONTINUE of a v0 file asks for
+    off |= {main_off(A("wTimeOfDay")), main_off(A("wCurTimeOfDay"))}  # the period the real clock gives at the load (the fixtures were made by day): transient bytes in saved space
     off |= {main_off(A("wCurMapTileset")), S.fpos(1, A("sMainDataCheckSum")), S.fpos(1, A("sTileAnimations"))}
     return off
 

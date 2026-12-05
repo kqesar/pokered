@@ -4,6 +4,7 @@ an allowlist of strings that are the same in French, and checks the charmap no l
 English contractions or the feet / inches tiles. Prints the offending lines."""
 import re, sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import REPO
+from johto_english import english_lines
 
 ok = True
 
@@ -21,22 +22,28 @@ ENGLISH = re.compile(r"\b(the|you|your|you're|are|is|was|were|will|can't|don't|h
                      r"welcome|okay|yes|nice|good|great|new|very|much|many|some|more|most|only|over|out|"
                      r"now|one|two|too|also|well|if|of|at|by|be|my|we|us|up|he|she)\b", re.I)
 # strings that are the same in French although they contain an English word: the official French
-# credits keep "SPECIAL THANKS", FOR is the French abbreviation of FORCE, "over!" is a ROM-header string
-OFFICIAL = {"over!", "Game Over!", "FOR", "FOR@", "SI FOR@", "SPECIAL THANKS@"}
+# credits keep "SPECIAL THANKS", FOR is the French abbreviation of FORCE (also the first row of JStatNames, 13c, padded to 8 bytes), "over!" is a ROM-header string
+OFFICIAL = {"over!", "Game Over!", "FOR", "FOR@", "SI FOR@", "FOR@@@@@", "SPECIAL THANKS@",
+            "be pour délimiter",
+            # French lines of the converted Johto maps (Lot 12.4) that hold an English-looking word: HE! (the interjection), ARE- (ARENE cut
+            # at the end of a line), for- (forts, cut)
+            "HE! TOI!", "MORTIMER de l'ARE-", "Les combats for-"}  # HOUNDOUR's official Pokédex line cut as "l'au-" / "be" (aube), Lot 13a
 STRING = re.compile(r'"([^"]*)"')
 DIRS = ("text", "data", "engine", "home", "scripts", "color")
 
+EN = english_lines(REPO)  # the Johto blocks without official French (unused, phone, Pokecom): Crystal's English stays
 bad, scanned = [], 0
 for d in DIRS:
     for f in sorted((REPO / d).rglob("*.asm")):
         rel = str(f.relative_to(REPO))
         for n, line in enumerate(open(f, encoding="utf-8"), 1):
             code = line.split(";")[0]
-            if not code.strip():
+            if not code.strip() or (rel, n) in EN:
                 continue
             for s in STRING.findall(code):
                 if (re.search(r"[A-Za-z]", s) and ENGLISH.search(s) and s not in OFFICIAL and not re.search(r"[{`]", s)
-                        and not re.match(r"\s*(assert|ASSERT|FATAL|WARN)", code)):
+                        and not re.match(r"\s*(assert|ASSERT|FATAL|WARN)", code)
+                        and "INCBIN" not in code):  # (a file path, e.g. gfx/sprites/johto/will.2bpp, is not game text)
                     bad.append(f"{rel}:{n}: {s}")
                 scanned += 1
 check("no English word in the game text (upper-case names included)", not bad, f"{scanned} strings scanned")

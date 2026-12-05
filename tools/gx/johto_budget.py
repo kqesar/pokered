@@ -173,6 +173,7 @@ WRAMX_EXTENTS = {
     # 12.2 T1 renderer: the attribute map and its state, the row/column attributes, the animation program of the tileset
     "W2_T1AttrMap": (2, 0xD083, 360, "perm"), "W2_T1Active": (2, 0xD1EB, 1, "perm"), "W2_T1RowCount": (2, 0xD1EC, 1, "perm"),
     "W2_T1Tmp": (2, 0xD1ED, 2, "perm"), "W2_T1AttrPage": (2, 0xD1EF, 1, "perm"), "W2_T1VramTileset": (2, 0xD1F0, 1, "perm"),
+    "W2_T1MapAttr": (2, 0xD1F1, 1, "perm"), "W2_T1PalDst": (2, 0xD1F2, 1, "perm"), "W2_T1PalSrc": (2, 0xD1F3, 2, "perm"),
     "W2_T1AttrSrc": (2, 0xD960, 40, "perm"), "W2_T1AnimCycle": (2, 0xD990, 1, "perm"), "W2_T1AnimTick": (2, 0xD991, 1, "perm"),
     "W2_T1AnimSched": (2, 0xD992, 20, "perm"), "W2_T1AnimEntries": (2, 0xD9A6, 30, "perm"), "W2_T1AnimTimer": (2, 0xD9C4, 1, "perm"),
     "W2_FadeFrom": (2, 0xDB00, 0x80, "scratch"), "W2_FadeTo": (2, 0xDC00, 0x80, "scratch"),
@@ -298,7 +299,7 @@ def measure_room(root=ROOT, mapfile=None, symfile=None):
         bits = 8 * (sym["wToggleableObjectFlagsEnd"][1] - sym["wToggleableObjectFlags"][1])
         r["toggles"] = (bits - consts["NUM_TOGGLEABLE_OBJECTS"], bits)
     r["hooks"] = hook_blocks(root / "constants/gx_hook_constants.asm", consts)
-    r["items_free"] = consts["HM01"] - (consts["NUM_ITEMS"] + 1)  # 11.5 (I1): the elevator floors are no items any more
+    r["items_free"] = consts["ITEM_MACHINE"] - (consts["NUM_ITEMS"] + 1)  # Lot 15d: the machines are no item ids: the free ids end at the ITEM_MACHINE marker
     r["items_floors"], r["items_machines"] = consts["NUM_FLOORS"], consts["NUM_TM_HM"]
     r["moves_free"] = consts["CANNOT_MOVE"] - consts["NUM_ATTACK_ANIMS"] - 1
     r["species_free"] = consts["OPPONENT_TRAINER"] - consts["EGG"] - 1
@@ -670,8 +671,7 @@ def report(room, rates, sym, full=False):
         print(f"Event flags: {room['events'][0]} of {room['events'][1]} free; toggles {tg[0]} of {tg[1]} free")
         if "items_floors" in room:      # the id plan frozen at 11.0 (docs/save-v6-plan.md, "The id plans")
             print(f"Ids: animations {room['moves_free']} free in 8 bits, 9-bit moves add $101-$1ff (70 new: $101-$146); "
-                  f"items {room['items_free']} free after I1 (11.5: the {room['items_floors']} floors left the item ids), {room['items_free'] + room['items_machines']} "
-                  f"once the {room['items_machines']} machine ids are retired (about 63 new items needed)")
+                  f"items {room['items_free']} free (11.5: the {room['items_floors']} floors left the item ids, Lot 15d: the {room['items_machines']} machines are bits of the TM case)")
         print("Hook ids per block (used / size): " + ", ".join(
             f"${a:02x} {s} {u}/{b - a + 1}" for a, b, s, u in room["hooks"]))
     for p in room["wramx_problems"]:

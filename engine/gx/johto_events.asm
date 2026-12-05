@@ -15,24 +15,11 @@
 
 ; ---------------------------------------------------------------------------------------------- reading the block
 
-; a = wCurRegion, except REGION_NO_EVENTS (2) for a region-1 map that has no events block: 12.2's T1 debug maps keep the Kanto
-; header, whose text-pointer field is not a block and whose script is its own (the v2 maps' is Region1NoScript, the stub of the
-; bank). Every hook of this file and of the bridge reads the region through this, so a T1 map is left alone (Kanto's debug tables
-; are keyed by Kanto ids, so it must not reach them either: `and a; ret nz` there). Keeps all but a and the flags.
-DEF REGION_NO_EVENTS EQU 2
+; a = wCurRegion. (12.2's T1 debug maps had a Kanto-style header and no events block: this used to return REGION_NO_EVENTS for them,
+; by their script pointer. 12.4 converted them, so every region-1 map is a v2 map and the test is gone.) Keeps all but a and the flags.
+DEF REGION_NO_EVENTS EQU 2 ; (Lot 12.4: every region-1 map has an events block now, the converted ones included; kept for the tests' constants)
 GXRegion:
 	ld a, [wCurRegion]
-	cp REGION_JOHTO
-	ret nz
-	ld a, [wCurMapScriptPtr]
-	cp LOW(Region1NoScript)
-	jr nz, .noEvents
-	ld a, [wCurMapScriptPtr + 1]
-	cp HIGH(Region1NoScript)
-	ld a, REGION_JOHTO
-	ret z
-.noEvents
-	ld a, REGION_NO_EVENTS
 	ret
 
 ; a = the bank of the current map (region 1). Keeps de. Clobbers bc, hl.
@@ -301,14 +288,46 @@ GXJohtoInitEvents:
 	ld [hl], a
 	ret
 
+; The tick of the field moves (JohtoFieldTick, 12.2b) has work only on the two tilesets with ice (Kanto's ids are all below them) or while a
+; climb is on: wJohtoTickNeeded says so, at every map load. Clobbers a, e.
+GXSetFieldTickFlag:
+	ld a, [wJohtoFieldFlags]
+	ld e, a
+	ld a, [wCurMapTileset]
+	cp TILESET_R1_ICE_PATH
+	jr z, .on
+	cp TILESET_R1_ELITE_FOUR_ROOM ; Mahogany's gym
+	ld a, e
+	jr nz, .store
+.on
+	ld a, 1
+.store
+	ld [wJohtoTickNeeded], a
+	ret
+
 ; HOOK_GX_MAP_LOADED (LoadMapHeader .finishUp, hl = the def_warps_to table: kept). Region 1 only. Crystal's setup order:
 ; the scene cache, the "until map reload" events and the NEWMAP callback (a new map, not CONTINUE, not after a battle), the OBJECTS
 ; callback, the object pass.
 GXMapLoadedHook:
+	call GXSetFieldTickFlag
 	call GXRegion
 	cp REGION_JOHTO
-	ret nz
+	jr z, .johto
 	push hl
+	ld hl, wFollowerFlags ; GX 14s: only a Johto map with fruit trees moves the follower to object palette 7
+	res BIT_FOLLOWER_PAL7, [hl]
+	pop hl
+	ret
+.johto
+	push hl
+	ld hl, wFollowerFlags
+	res BIT_FOLLOWER_PAL7, [hl]
+	ld c, 0
+	call GetR1MapAttr
+	bit R1_FOLLOWER_PAL7, a ; bit 7 of the map's attributes: its fruit trees need palette 6
+	jr z, .noPal7
+	set BIT_FOLLOWER_PAL7, [hl]
+.noPal7
 	ld a, [wCurMap] ; region: aware, region 1 only (the region was tested above), the id of the loaded map
 	ld [wGXScriptCoordMap], a ; the tick of a region-1 map waits until this says the header of wCurMap is the one loaded
 	ld hl, wGXScriptFlags2
@@ -323,10 +342,16 @@ GXMapLoadedHook:
 	jr nz, .continue ; CONTINUE: its saved events, no NEWMAP
 	xor a
 	ld [wEventFlags + GXEVENT_TEMP_BYTE], a
+	farcall JohtoUpdateRoamMons ; Lot 15d: a new map, and the roaming beasts take a step (Crystal's UpdateRoamMons in the map setup)
 	ld a, MAPCALLBACK_NEWMAP
 	call GXRunCallback
 .continue
 	ld a, MAPCALLBACK_OBJECTS
+	call GXRunCallback
+	xor a ; Lot 15d: the map's stone table (Crystal's CMDQUEUE callback), none until the callback writes one
+	ld hl, JOHTO_STONE_TABLE
+	call GXWriteByte
+	ld a, MAPCALLBACK_CMDQUEUE
 	call GXRunCallback
 	call GXObjectPass
 	call GXSceneScriptUpdate ; (a callback may have changed the scene)
@@ -742,3 +767,19 @@ GXBgRunAB:
 	call GXScriptRun
 	scf
 	ret
+
+; Lot 14w (engine/overworld/johto_wild.asm): de = a script of the section "Johto Wild", started like a bg event's. For a far jump or
+; call, which gives back no `a` and no `hl`: the bank is this assembly's, the address is de's.
+GXRunJohtoScript::
+	ld h, d
+	ld l, e
+	ld a, BANK(JWHeadbuttAskScript)
+	jr GXBgRunAB
+
+; The same, armed but not run: the party menu cannot run a script (its text boxes would nest in the menu's DisplayTextID); the script
+; tick of the next overworld frame goes on with it, once the menu is closed.
+GXBeginJohtoScript::
+	ld h, d
+	ld l, e
+	ld a, BANK(JWHeadbuttAskScript)
+	jp GXScriptBegin

@@ -36,16 +36,18 @@ def check(name, cond, detail=""):
 
 FIRST_NEW, NUM_NEW, EGG = C("FIRST_NEW_SPECIES"), C("NUM_NEW_SPECIES"), C("EGG")
 NUM_IDS, NUM_DEX, FIRST_NEW_DEX = C("NUM_POKEMON_INDEXES"), C("NUM_DEX_SLOTS"), C("FIRST_NEW_DEX")
+NJ = C("NUM_JOHTO_SPECIES")  # Lot 13a: the 94 Johto species come first, the 3 test species of the debug ROM after them
+NEWEND = FIRST_NEW + NUM_NEW  # the first id past the last species
 TEST = [C("TEST_MON_1"), C("TEST_MON_2"), C("TEST_MON_3")]
 SRC = ["BULBASAUR", "CHARIZARD", "MEWTWO"]
 SRC_ID = [C(n) for n in SRC]
 SRC_DEX = [C("DEX_" + n) for n in SRC]
 CARRY = 0x10
-check("3 test species at $0101, ids and slots appended after EGG",
-      FIRST_NEW == 0x101 and NUM_NEW == 3 and TEST == [0x101, 0x102, 0x103] and C("NUM_SPECIES_SLOTS") == EGG + 3
-      and FIRST_NEW_DEX == C("NUM_POKEMON") + 1)
-check("the test species' low bytes are Kanto species (RHYDON, KANGASKHAN, NIDORAN_M)",
-      [t & 0xFF for t in TEST] == [C("RHYDON"), C("KANGASKHAN"), C("NIDORAN_M")])
+check("3 test species after the 94 Johto ones, ids and slots appended after EGG",
+      FIRST_NEW == 0x101 and NJ == 94 and NUM_NEW == NJ + 3 and TEST == [FIRST_NEW + NJ, FIRST_NEW + NJ + 1, FIRST_NEW + NJ + 2]
+      and C("NUM_SPECIES_SLOTS") == EGG + NJ + 3 and FIRST_NEW_DEX == C("NUM_POKEMON") + 1)
+check("the test species' low bytes are Kanto species (MAGBY, SANDSHREW, SANDSLASH), none of their clones",
+      [t & 0xFF for t in TEST] == [C("MAGBY"), C("SANDSHREW"), C("SANDSLASH")])
 
 
 def slot_of(sid):
@@ -111,13 +113,13 @@ for size in (1, 2, 3, 6, 8, 28):
             bad.append((size, slot, hex(got), hex(want)))
 check("GetTableEntry16: hl + (slot - 1) * size for slots 1-1000 (above 255 too), bc kept", not bad, bad[:3])
 
-real = set(range(1, NUM_IDS + 1)) | set(TEST)
+real = set(range(1, NUM_IDS + 1)) | set(range(FIRST_NEW, NEWEND))
 bad = []
 for sid in list(range(0, 0x210)) + [0x7FF, 0xFFFF]:
     r = call("SpeciesIsReal", DE=sid)
     if carry(r) != (sid in real) or (r["D"] << 8 | r["E"]) != sid:
         bad.append(hex(sid))
-check("SpeciesIsReal: 1-196 and the 3 test species only (not 0, EGG, 197-255, $0100, $0104+, $01C5, $01FF), de kept", not bad, bad[:5])
+check("SpeciesIsReal: 1-196, the 94 Johto and the 3 test species only (not 0, EGG, 197-255, $0100, $0162+, $01C5, $01FF), de kept", not bad, bad[:5])
 bad = []
 for dex in list(range(0, 0x210)) + [0xFFFF]:
     r = call("DexIsReal", DE=dex)
@@ -158,9 +160,9 @@ for k, sid in enumerate(TEST):
     gx.w8("wPokedexNumHi", d >> 8)
     call("PokedexToIndex")
     back_id = gx.r8("wPokedexNumHi") << 8 | gx.r8("wPokedexNum")
-    if d != FIRST_NEW_DEX + k or back_id != sid:
+    if d != FIRST_NEW_DEX + NJ + k or back_id != sid:
         bad.append((hex(sid), d, hex(back_id)))
-check("test species: IndexToPokedex = 194 + k and back", not bad, bad)
+check("test species: IndexToPokedex = 288 + k and back", not bad, bad)
 # a Pokédex number above 255 (no species has it yet): the arithmetic, id $016B <-> 300
 gx.w8("wPokedexNum", 0x6B)
 gx.w8("wPokedexNumHi", 1)
@@ -171,12 +173,12 @@ check("a number above 255: id $016B -> 300 (high byte 1) -> $016B", n300 == 300 
 
 # SpeciesToDex: de = dex, carry; the wPokedexNum pair is kept
 bad = []
-for sid in list(range(0, EGG + 3)) + TEST + [0x100, 0x104]:
+for sid in list(range(0, EGG + 3)) + TEST + [0x100, NEWEND]:
     gx.w8("wPokedexNum", 0xA5)
     gx.w8("wPokedexNumHi", 0x5A)
     r = call("SpeciesToDex", DE=sid)
     isreal = sid in real and (sid > 0xFF or order[sid - 1] != 0)
-    dex = order[sid - 1] if 1 <= sid <= NUM_IDS else (dex_of_new(sid) if sid in TEST else 0)
+    dex = order[sid - 1] if 1 <= sid <= NUM_IDS else (dex_of_new(sid) if FIRST_NEW <= sid < NEWEND else 0)
     if carry(r) != isreal or (isreal and (r["D"] << 8 | r["E"]) != dex) or (gx.r8("wPokedexNum"), gx.r8("wPokedexNumHi")) != (0xA5, 0x5A):
         bad.append((hex(sid), carry(r), r["D"] << 8 | r["E"]))
 check("SpeciesToDex: the number and carry for a species, nc for the rest, wPokedexNum / Hi kept", not bad, bad[:4])
@@ -204,9 +206,9 @@ def row(label, size, kind, sid=None, dex=None, id_=None):
 bad, same = [], []
 for label, size, kind in TABLES:
     for k in range(3):
-        mine = row(label, size, kind, dex=FIRST_NEW_DEX + k, id_=TEST[k])
+        mine = row(label, size, kind, dex=FIRST_NEW_DEX + NJ + k, id_=TEST[k])
         clone = row(label, size, kind, dex=SRC_DEX[k], id_=SRC_ID[k])
-        trunc = row(label, size, kind, dex=C("DEX_" + ["RHYDON", "KANGASKHAN", "NIDORAN_M"][k]), id_=TEST[k] & 0xFF)
+        trunc = row(label, size, kind, dex=order[(TEST[k] & 0xFF) - 1], id_=TEST[k] & 0xFF)
         if label == "EvosMovesPointerTable":
             # 11.4 d: a test species has its own row (the debug chain across 255, data/pokemon/evos_moves_test.asm); its LEARNSET is its clone's
             def learnset_of(ptr_row):
@@ -223,7 +225,7 @@ for label, size, kind in TABLES:
                 bad.append((label, k))
         elif label != "MonsterNames" and mine != clone:
             bad.append((label, k))
-        if mine == trunc and label not in ("EvosMovesPointerTable", "BaseEggCycles", "WildHeldItems") and size > 1:
+        if mine == trunc and label not in ("EvosMovesPointerTable", "BaseEggCycles", "WildHeldItems", "EggMovePointers") and size > 1:
             same.append((label, k))
 check("every species-indexed table: the row of a test species is its clone's (the name is its own)", not bad, bad)
 check("... and differs from the row of the species its low byte names (an 8-bit read would be seen)", not same, same[:5])
@@ -316,11 +318,11 @@ for k, t in enumerate(TEST):
         bad.append((k, a, b))
 check("GetGenderRatio: the clone's threshold", not bad, bad)
 bad = []
-for sid in (0, EGG, 0xC6, 0xFE, 0xFF, 0x100, 0x104, 0x1FF):
+for sid in (0, EGG, 0xC6, 0xFE, 0xFF, 0x100, NEWEND, 0x1FF):
     r = reg("GetGenderRatio", sid, A=sid & 0xFF)
     if r["A"] != C("GENDER_UNKNOWN") & 0xFF:
         bad.append(sid)
-check("GetGenderRatio: GENDER_UNKNOWN for 0, EGG, the gaps, $0100 and $0104 and above", not bad, bad)
+check("GetGenderRatio: GENDER_UNKNOWN for 0, EGG, the gaps, $0100 and $0162 and above", not bad, bad)
 
 bad = []
 for k, t in enumerate(TEST):
@@ -330,8 +332,8 @@ for k, t in enumerate(TEST):
     if rb(mine) != rb(want) or mine["B"] != (t & 0xFF) or gx.r8("wCurSpeciesHi") != 0:
         bad.append(k)
 egg = reg("AbilityRow", EGG, B=EGG)["HL"]
-check("AbilityRow: the clone's row, the egg's row for $0100 and $0104", not bad and reg("AbilityRow", 0x100, B=0)["HL"] == egg
-      and reg("AbilityRow", 0x104, B=4)["HL"] == egg, bad)
+check("AbilityRow: the clone's row, the egg's row for $0100 and $0162", not bad and reg("AbilityRow", 0x100, B=0)["HL"] == egg
+      and reg("AbilityRow", NEWEND, B=NEWEND & 0xFF)["HL"] == egg, bad)
 
 bad = []
 for k, t in enumerate(TEST):
@@ -340,8 +342,8 @@ for k, t in enumerate(TEST):
     if mine != want or not mine or gx.r8("wCurSpeciesHi") != 0:
         bad.append((k, mine, want))
 check("GetSpeciesWeight: the clone's weight", not bad, bad)
-check("GetSpeciesWeight: 0 for the egg, $0100 and $0104",
-      all(reg("GetSpeciesWeight", s, B=s & 0xFF, C=0)["HL"] == 0 for s in (EGG, 0x100, 0x104)))
+check("GetSpeciesWeight: 0 for the egg, $0100 and $0162",
+      all(reg("GetSpeciesWeight", s, B=s & 0xFF, C=0)["HL"] == 0 for s in (EGG, 0x100, NEWEND)))
 
 bad = []
 for k, t in enumerate(TEST):
@@ -384,7 +386,7 @@ for k, t in enumerate(TEST):
         bad.append((k, g, w))
 check("GetEggGroups: the clone's groups", not bad, bad)
 bad = []
-for sid in (EGG, 0, 0x100, 0x104):
+for sid in (EGG, 0, 0x100, NEWEND):
     if reg("GetEggGroups", sid, A=sid & 0xFF)["A"] != C("EGG_NONE") * 0x11:
         bad.append(sid)
 check("GetEggGroups: Undiscovered for what is not a species", not bad, bad)
@@ -437,7 +439,7 @@ check("the test species learn the 3 universal tutor moves (RETURN, FRUSTRATION, 
 # EVYields / WildHeldItems by the same arithmetic as GainEVs and HeldWildRoll
 bad = []
 for k, t in enumerate(TEST):
-    if rom("EVYields", (FIRST_NEW_DEX + k - 1) * 2, 2) != rom("EVYields", (SRC_DEX[k] - 1) * 2, 2):
+    if rom("EVYields", (FIRST_NEW_DEX + NJ + k - 1) * 2, 2) != rom("EVYields", (SRC_DEX[k] - 1) * 2, 2):
         bad.append(("EVYields", k))
     if rom("WildHeldItems", (slot_of(t) - 1) * 2, 2) != rom("WildHeldItems", (SRC_ID[k] - 1) * 2, 2):
         bad.append(("WildHeldItems", k))
@@ -531,7 +533,9 @@ def dump(g, new_build):
             g.w8("wCurEnemyLevel", 50)
             r = c("CalcSpDef", D=i, E=50, B=0, HL=g.addr("wPartyMon1") + C("MON_EVS") - 1)
             out[("spdef", i)] = r["B"] << 8 | r["C"]
-        r = c("PlayCry", A=i) if i != EGG else {}
+        # the fossils and the ghost have no number: PlayCry reads the 6 bytes before the table (garbage that depends on the build, and that
+        # can be a long cry: the harness gives up). Nothing calls it for them, and the base build's garbage is not this build's (Lot 13a)
+        r = c("PlayCry", A=i) if i not in (EGG, C("FOSSIL_KABUTOPS"), C("FOSSIL_AERODACTYL"), C("MON_GHOST")) else {}
         out[("cry", i)] = (g.r8("wCryPitch"), g.r8("wCryPitch", 1), g.r8("wCryLength"), g.r8("wCryLength", 1))
     for i in range(1, NUM_IDS + 1):
         g.w8("wPokedexNum", out[("dex", i)])

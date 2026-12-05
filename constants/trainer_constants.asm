@@ -66,7 +66,14 @@ ENDM
 	trainer_const LANCE          ; $2F
 	trainer_const JESSIE_JAMES   ; $30 (GX, B10.3: the four fights of Jessie, James and Meowth)
 	trainer_const YELLOW         ; $31 (GX 11.x: Yellow, the straw-hat healer of the manga, docs/yellow.md)
+; GX 14t: the Johto classes, J_* (Crystal's own, tools/gx/crystal_import/r1_classes.py), appended after YELLOW
+INCLUDE "constants/johto_trainer_classes.asm"
 DEF NUM_TRAINERS EQU const_value - 1
+; TrainerPicAndMoneyPointers: a picture of "Trainer Pics" is a plain pointer ($4000-$7fff); the Johto classes' pictures are in two more sections
+; (the first has no room for them): "Johto Trainer Pics 1" = pointer | $8000 (bit 7 set), "Johto Trainer Pics 2" = pointer - $4000 (bit 6 clear).
+; _LoadTrainerPic (engine/battle/core.asm) reads the bits back.
+DEF TRAINER_PIC_JOHTO_1 EQU $8000
+DEF TRAINER_PIC_JOHTO_2 EQU $4000
 
 ; trainer party format (data/trainers/parties.asm): the flags byte of a party, then one record per Pokémon
 ; (level, dw species, then the optional fields in this order), then a 0 level.
@@ -76,11 +83,13 @@ DEF NUM_TRAINERS EQU const_value - 1
 	const BIT_PARTY_MOVES  ; 2: 4 moves per Pokémon, 0 = keep the move the level gives
 	const BIT_PARTY_LONE   ; 3: a gym leader's lone move: LoneMoves, picked by wLoneAttackNo (the gym script)
 	const BIT_PARTY_DVS    ; 4: reserved: 2 DV bytes per Pokémon (not read yet)
+	const BIT_PARTY_MOVES_HI ; 5: with PARTY_MOVES: one more byte a Pokémon, bit j = the high bit (move 256 and above) of move j (GX 14t, the Johto parties)
 DEF PARTY_ITEM   EQU 1 << BIT_PARTY_ITEM
 DEF PARTY_NATURE EQU 1 << BIT_PARTY_NATURE
 DEF PARTY_MOVES  EQU 1 << BIT_PARTY_MOVES
 DEF PARTY_LONE   EQU 1 << BIT_PARTY_LONE
 DEF PARTY_DVS    EQU 1 << BIT_PARTY_DVS
+DEF PARTY_MOVES_HI EQU 1 << BIT_PARTY_MOVES_HI
 DEF BIT_NATURE_STAGED EQU 7 ; wTrainerMonNature: bit 7 set = the record has a nature (the low bits); 0 = none, the hash applies
 
 ; wEngagedTrainerSet of a map object that is a Pokémon (Snorlax-like, the Power Plant), not a trainer: bit 7, the level below it

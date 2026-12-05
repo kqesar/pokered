@@ -72,9 +72,12 @@ check("constants: every 9.0 id keeps its value", not moved, dict(list(moved.item
 for prefix in ("TOGGLE_", "EVENT_", "SPRITE_", "MUSIC_"):
     n = [k for k in v_old if k.startswith(prefix)]
     check(f"constants: {len(n)} {prefix}* ids of 9.0 are the same", all(v_now.get(k) == v_old[k] for k in n))
+# the 12.4 converter's placeholders (constants/johto_aliases.asm) are aliases of ids that exist (MUSIC_NEW_BARK_TOWN = MUSIC_CITIES1 in the
+# release): they are not new ids
+ALIASES = set(re.findall(r"^\s*DEF (\w+)", (REPO / "constants/johto_aliases.asm").read_text(), re.M))
 for prefix in ("TOGGLE_", "EVENT_", "SPRITE_", "MUSIC_"):
     used = {v_old[k] for k in v_old if k.startswith(prefix)}
-    new = {k: v_now[k] for k in v_now if k.startswith(prefix) and k not in v_old}
+    new = {k: v_now[k] for k in v_now if k.startswith(prefix) and k not in v_old and k not in ALIASES}
     # a new event takes a bit no 9.0 name had; a new toggle or sprite is past the last 9.0 one
     clash = {k: v for k, v in new.items() if v in used}
     check(f"constants: the {len(new)} new {prefix}* ids take a value no 9.0 name had", not clash, clash)
@@ -110,8 +113,12 @@ check("toggles: the first 9.0 entries (map, object, default) are the same bytes"
       [i for i in range(n_old) if t_now[3 * i:3 * i + 3] != t_old[3 * i:3 * i + 3]][:8])
 extra = [tuple(t_now[3 * i:3 * i + 3]) for i in range(n_old, len(t_now) // 3)]
 # (the Yellow step appends 4 more: OFF but the old-rod house's uncle, who is ON: shown unless the clock says he is on the quay)
-check("toggles: the appended entries are all OFF (hidden at the start), but the uncle of the old-rod house (Yellow, ON)",
-      extra and all(e[2] == 0x11 for e in extra if e[0] != 0xA3) and [e for e in extra if e[0] == 0xA3] == [(0xA3, 1, 0x15)], extra)
+# Lot 16 (Johto in the release): the entries appended by 14a and 16a/16b are ON by design, "shown by default so a save of before needs no init": the Route 22
+# hub's two guards (map 193, objects 2 and 3) and Jessie, James and Meowth in the Viridian gym (map 45, objects 12-14: hidden by the gym's own script until
+# the pair settles in)
+ON = {(0xA3, 1), (193, 2), (193, 3), (45, 12), (45, 13), (45, 14)}
+check("toggles: the appended entries are all OFF (hidden at the start), but the uncle of the old-rod house (Yellow), the hub's two guards and the Viridian pair (ON by design)",
+      extra and all(e[2] == 0x11 for e in extra if (e[0], e[1]) not in ON) and sorted(e[:2] for e in extra if e[2] == 0x15) == sorted(ON), extra)
 src = (REPO / "constants/toggle_constants.asm").read_text()
 check("toggles: the appended ids come after TOGGLE_ARTICUNO in the constants",
       src.index("FIRST_APPENDED_TOGGLE") > src.index("TOGGLE_ARTICUNO"))

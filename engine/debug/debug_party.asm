@@ -161,7 +161,8 @@ IF DEF(_DEBUG)
 	SetEvent EVENT_GOT_POKEDEX
 	
 	;SetEvent Elite Four
-	SetEvent EVENT_BEAT_ELITE_FOUR	
+	SetEvent EVENT_BEAT_ELITE_FOUR
+	SetEvent EVENT_MOM_JADIELLE_NEWS ; the mother's call (Lot 16) would open a text box at the first frame of every debug session
 
 	; Rival chose Squirtle,
 	; Player chose Charmander.

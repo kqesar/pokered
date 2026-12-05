@@ -47,7 +47,7 @@ CeladonCityGramps3Text:
 	jr nz, .gotTM41
 	ld hl, .Text
 	call PrintText
-	lb bc, TM_SOFTBOILED, 1
+	lb bc, ITEM_MACHINE, SOFTBOILED_TMNUM
 	call GiveItem
 	jr c, .Success
 	ld hl, .TM41NoRoomText

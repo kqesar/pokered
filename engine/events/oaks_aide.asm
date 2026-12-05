@@ -18,6 +18,11 @@ OaksAideScript:
 	ldh a, [hOaksAideRewardItem]
 	ld b, a
 	ld c, 1
+	cp ITEM_MACHINE ; GX (Lot 15d): Route 2's Flash, its number was left in wMachineNum by the script
+	jr nz, .giveIt
+	ld a, [wMachineNum]
+	ld c, a
+.giveIt
 	call GiveItem
 	jr nc, .bagFull
 	ld hl, OaksAideGotItemText

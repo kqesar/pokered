@@ -67,7 +67,7 @@ def guide_says(g):
 g = boot("a", "v5_gx100_gym")
 check("A: the 10.0 file held the badge twice (fixture JSON: wBeatGymFlags 1)",
       (V.FIX / "v5_gx100_gym.json").read_text().count('"wBeatGymFlags": 1') == 1)
-check("A: migrated: version 6, $d736 is 0, BOULDERBADGE kept", g.r8("wGXSaveVersion") & 0x7F == 6 and g.r8("wJohtoBadges") == 0
+check("A: migrated: version 7 (v6 then the Lot 15d stamp), $d736 is 0, BOULDERBADGE kept", g.r8("wGXSaveVersion") & 0x7F == 7 and g.r8("wJohtoBadges") == 0
       and g.r8("wObtainedBadges") == 1, (g.r8("wJohtoBadges"), g.r8("wObtainedBadges")))
 img = V.dump(g)
 check("A: the file after the load: $d736 is 0 and the Kanto badge is there", img[V.JOHTO] == 0 and img[V.main_off(A("wObtainedBadges"))] == 1,
@@ -115,8 +115,8 @@ said = guide_says(g)
 check("B: the guide, reading wObtainedBadges, now says Brock was beaten", "Je le savais" in said, said)
 check("B: START > SAUVER", g.save_game())
 img = V.dump(g)
-check("B: the file: the Kanto badge written, $d736 is 0, version 6, keyed checksum",
-      img[V.main_off(A("wObtainedBadges"))] == 1 and img[V.JOHTO] == 0 and S.version(bytearray(img)) == 6
+check("B: the file: the Kanto badge written, $d736 is 0, version 7, keyed checksum",
+      img[V.main_off(A("wObtainedBadges"))] == 1 and img[V.JOHTO] == 0 and S.version(bytearray(img)) == 7
       and S.main_sum_kind(bytearray(img)) == "keyed")
 g.close()
 shutil.rmtree(TMP, ignore_errors=True)

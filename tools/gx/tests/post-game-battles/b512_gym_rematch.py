@@ -62,6 +62,7 @@ def run(cond, max_frames=6000, press_every=0):
 
 
 gx.set_event("EVENT_BEAT_ELITE_FOUR", True)
+gx.set_event("EVENT_JOHTO_BEAT_ELITE_FOUR", True)  # Lot 16a: the debug ROM unlocks the leaders' rematch with the Johto League (docs/johto-league.md)
 for gym, beat, tm, script, number, opp, team in GYMS:
     gx.caption = f"{gym} rematch"
     gx.set_event(beat, True)
@@ -78,9 +79,8 @@ for gym, beat, tm, script, number, opp, team in GYMS:
     badges = gx.r8("wObtainedBadges")
     seen.clear()
     gx.w8("wEnemyMonSpecies", 0)                       # (set again by the first send-out)
-    gx.w8("hSpriteIndex", 1)                         # talk to the leader (object 1)
-    done = gx.call_async("DisplayTextID")
-    check(f"{gym}: the battle starts", run(gx.in_battle) and done(), seen)
+    gx.talk_to_object(1)                             # talk to the leader (object 1), through the overworld loop
+    check(f"{gym}: the battle starts", run(gx.in_battle), seen)
     check(f"{gym}: the short challenge, nothing of the first speech or the advice", seen == CHALLENGE, seen)
     check(f"{gym}: rematch team, gym leader {number}",
           gx.r8("wCurOpponent") == C("OPPONENT_TRAINER") and gx.r8("wTrainerClass") == C(opp) and gx.r8("wTrainerNo") == team + 1 and gx.r8("wGymLeaderNo") == number,
@@ -157,9 +157,8 @@ check("the tile he is talked to from, (2, 2), is walkable (standing tile)", tile
 gx.snap("giovanni_gym")
 seen.clear()
 gx.w8("wEnemyMonSpecies", 0)
-gx.w8("hSpriteIndex", 1)
-done = gx.call_async("DisplayTextID")
-check("Giovanni: the battle starts", run(gx.in_battle) and done(), seen)
+gx.talk_to_object(1)
+check("Giovanni: the battle starts", run(gx.in_battle), seen)
 check("Giovanni: his own challenge, nothing of the first speech", seen == GIO_CHALLENGE, seen)
 check("Giovanni: rematch team (4th party), gym leader 8",
       gx.r8("wCurOpponent") == C("OPPONENT_TRAINER") and gx.r8("wTrainerClass") == C("GIOVANNI") and gx.r8("wTrainerNo") == 4 and gx.r8("wGymLeaderNo") == 8,
@@ -220,16 +219,15 @@ for gym, beat, got, tm in TM_GYMS:
     byte, bit = gx._machine_bit(tm)
     gx.w8("wTMCaseFlags", gx.r8("wTMCaseFlags", byte) & ~(1 << bit), byte)
     seen.clear()
-    gx.w8("hSpriteIndex", 1)
-    done = gx.call_async("DisplayTextID")
-    run(lambda: done() and gx.ready(), max_frames=3000, press_every=20)
+    gx.talk_to_object(1)
+    run(lambda: gx.event(got) and gx.ready(), max_frames=3000, press_every=20)
     check(f"{gym}: first talk after the League gives the missed TM, no battle",
           gx.has_machine(tm) and gx.event(got) and not gx.in_battle(), (gx.has_machine(tm), gx.event(got), gx.in_battle(), seen))
     seen.clear()
     gx.w8("wEnemyMonSpecies", 0)  # (11.4 g: the previous battle's value would end the wait below at once, and ko_enemy_party would run before the send-out)
-    gx.w8("hSpriteIndex", 1)
-    done = gx.call_async("DisplayTextID")
-    check(f"{gym}: second talk starts the rematch", run(gx.in_battle) and done(), seen)
+    gx.settle()
+    gx.talk_to_object(1)
+    check(f"{gym}: second talk starts the rematch", run(gx.in_battle), seen)
     gx.a_until(lambda: gx.r8("wEnemyMonSpecies") != 0, 30, gap=20)
     gx.tick(60)
     for _ in range(3):                                  # leave the battle: win it

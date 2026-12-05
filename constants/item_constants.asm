@@ -171,6 +171,61 @@ DEF SAFARI_ROCK EQU CASCADEBADGE ; overload
 	const AMULET_COIN   ; $9F
 	const SMOKE_BALL    ; $A0
 	const SOOTHE_BELL   ; $A1
+	const DUSK_STONE    ; $A2 ; Lot 13a: the evolution items of the Johto relatives (HONCHKROW, MISMAGIUS, WEAVILE, GLISCOR, URSALUNA)
+	const PEAT_BLOCK    ; $A3
+	const RAZOR_CLAW    ; $A4
+	const RAZOR_FANG    ; $A5
+	const SQUIRTBOTTLE  ; $A6 ; Lot 14b: two of Crystal's key items the Goldenrod-Olivine story needs real (the converter's placeholder was POTION)
+	const SECRETPOTION  ; $A7 ; the Cianwood pharmacy's medicine for the Lighthouse's sick Ampharos
+	const CLEAR_BELL    ; $A8 ; Lot 14i: the real Johto items the Lot 14 maps use (the converter's placeholder was POTION); docs/johto-items.md
+	const PASS          ; $A9 ; the Magnet Train pass (key item)
+	const RED_APRICORN  ; $AA ; the seven Apricorns of Kurt (trees, ground, gifts): no effect, Kurt's makes balls of them
+	const BLU_APRICORN  ; $AB
+	const YLW_APRICORN  ; $AC
+	const GRN_APRICORN  ; $AD
+	const WHT_APRICORN  ; $AE
+	const BLK_APRICORN  ; $AF
+	const PNK_APRICORN  ; $B0
+	const LURE_BALL     ; $B1 ; the only Apricorn ball a Lot 14 map gives (Kurt's thanks); x3 modern catch rate on Water-type targets
+	const PSNCUREBERRY  ; $B2 ; held berries of Crystal: cure one status when it strikes (HeldCureBerries)
+	const PRZCUREBERRY  ; $B3
+	const BURNT_BERRY   ; $B4 ; cures freeze
+	const ICE_BERRY     ; $B5 ; cures burn
+	const MINT_BERRY    ; $B6 ; cures sleep
+	const BITTER_BERRY  ; $B7 ; cures confusion
+	const MOOMOO_MILK   ; $B8 ; drink: +100 HP from the bag
+	const CHARCOAL      ; $B9 ; type-boost held items of Crystal: +10% damage of a move of the type (HeldTypeBoosts)
+	const HARD_STONE    ; $BA
+	const MAGNET        ; $BB
+	const MIRACLE_SEED  ; $BC
+	const MYSTIC_WATER  ; $BD
+	const POISON_BARB   ; $BE
+	const SHARP_BEAK    ; $BF
+	const SOFT_SAND     ; $C0
+	const PINK_BOW      ; $C1
+	const STAR_PIECE    ; $C2 ; treasures to sell
+	const STARDUST      ; $C3
+	const BLACKBELT_I  ; $C4 ; Lot 15d: the 13 items of Crystal the maps named and GX had no id for (docs/johto-items.md): the type boosters of the Fighting, Dark, Dragon, Ice and Ghost types, a second range of HeldTypeBoostTypes
+	const BLACKGLASSES ; $C5
+	const DRAGON_FANG  ; $C6
+	const NEVERMELTICE ; $C7
+	const SPELL_TAG    ; $C8
+	const BASEMENT_KEY ; $C9
+	const BLUE_CARD    ; $CA
+	const RAINBOW_WING ; $CB
+	const SILVER_WING  ; $CC
+	const RED_SCALE    ; $CD
+	const SLOWPOKETAIL ; $CE
+	const TINYMUSHROOM ; $CF
+	const RAGECANDYBAR ; $D0
+DEF FIRST_TYPE_BOOST_2 EQU BLACKBELT_I ; Lot 15d: the five that come after the treasures
+DEF LAST_TYPE_BOOST_2 EQU SPELL_TAG
+DEF FIRST_STATUS_BERRY EQU PSNCUREBERRY ; Lot 14i
+DEF LAST_STATUS_BERRY EQU BITTER_BERRY
+DEF FIRST_TYPE_BOOST EQU CHARCOAL
+DEF LAST_TYPE_BOOST EQU PINK_BOW
+DEF FIRST_APRICORN EQU RED_APRICORN
+DEF LAST_APRICORN EQU PNK_APRICORN
 DEF FIRST_MINT EQU MINT_LONELY
 DEF LAST_MINT EQU MINT_CAREFUL
 DEF NUM_MINTS EQU LAST_MINT - FIRST_MINT + 1
@@ -183,7 +238,8 @@ DEF NUM_ITEMS EQU const_value - 1
 
 ; I1 (11.5, docs/save-v6-plan.md): the elevator floors are NOT items any more. FLOOR_* is an index (1-14) into FloorNames
 ; (data/items/names.asm), listed by the elevator menu (list type ELEVATORLISTMENU, names from GetFloorName); they were the item ids
-; $A2-$AF, which are free for Johto's items now (the ids below HM01 that no item has: NUM_ITEMS + 1 to HM01 - 1).
+; $A2-$AF, which are free for Johto's items now (the ids below HM01 that no item has: NUM_ITEMS + 1 to HM01 - 1). Lot 13a took
+; $A2-$A5 (DUSK_STONE, PEAT_BLOCK, RAZOR_CLAW, RAZOR_FANG), Lot 14b $A6-$A7 (SQUIRTBOTTLE, SECRETPOTION), Lot 14i $A8-$C3 (the last 28: ids $A8-$C3, none left; docs/johto-items.md).
 	const_def 1
 	const FLOOR_B2F
 	const FLOOR_B1F
@@ -200,112 +256,165 @@ DEF NUM_ITEMS EQU const_value - 1
 	const FLOOR_11F
 	const FLOOR_B4F
 DEF NUM_FLOORS EQU const_value - 1
-	ASSERT NUM_ITEMS < $C4, "the items run into the HMs"
+	ASSERT NUM_ITEMS < ITEM_MACHINE, "the items run into the machine marker"
 
-	const_next $C4
+; Machines (TMs and HMs) are NOT items since Lot 15d (docs/tm-case.md, docs/johto-items.md): owning one is a bit of the TM case
+; (wTMCaseFlags then wTMCaseFlags2), they never sit in a bag, a PC box, a mart list or a hand. A machine is named by its NUMBER
+; (1-NUM_MACHINES), and wherever an item id travels it travels as the pair (ITEM_MACHINE, number): GiveItem takes b = ITEM_MACHINE
+; and the number in c, every other routine reads the number from wMachineNum. TM_* / HM_* are MACHINE_BASE + the number, a value
+; that does not fit a byte on purpose: a site that still uses one as an item id fails to assemble. The macros of data sites
+; (object_event, itemball, giveitem, script_mart...) split it.
+;
+; Machine numbers (also the bit of the TM case and, up to NUM_TM_HM, of BASE_TMHM and wMonHLearnset: bit = number - 1):
+;    1-50 TM01-TM50 (Kanto, the Gen 1 set)    51-55 HM01-HM05    56-88 TM51-TM83 (Crystal's TMs that GX lacked)    89-90 HM06-HM07
+; so that every saved bit and every compatibility bit of Lot 15c-and-before keeps its meaning. The display number is what the
+; player reads (CT01-CT83, CS01-CS07: GetMachineName).
+DEF ITEM_MACHINE EQU $FD
+DEF MACHINE_BASE EQU $100
+DEF NUM_TMS EQU 50 ; the Kanto TMs
+DEF NUM_HMS EQU 5 ; the Kanto HMs
+DEF NUM_TM_HM EQU NUM_TMS + NUM_HMS ; the machines of BASE_TMHM and wMonHLearnset
+DEF NUM_TMS_2 EQU 33 ; TM51-TM83: Crystal's TMs (their moves have no Kanto TM)
+DEF NUM_HMS_2 EQU 2 ; HM06-HM07 (Whirlpool, Waterfall)
+DEF NUM_MACHINES EQU NUM_TM_HM + NUM_TMS_2 + NUM_HMS_2
+DEF FIRST_NEW_MACHINE EQU NUM_TM_HM + 1 ; 56
+DEF TM_CASE_BYTES_1 EQU 7 ; wTMCaseFlags: bits 0-55 (machines 1-56)
+DEF TM_CASE_BYTES_2 EQU 5 ; wTMCaseFlags2: bits 56-95 (machines 57-90 and 6 spare)
+ASSERT TM_CASE_BYTES_1 * 8 >= NUM_TM_HM + 1 && (TM_CASE_BYTES_1 + TM_CASE_BYTES_2) * 8 >= NUM_MACHINES, "the TM case holds every machine"
+DEF LEGACY_HM01 EQU $C4 ; the item ids of the machines before Lot 15d (a file of version 6 and older, MigrateMachinesToBits only)
+DEF LEGACY_TM01 EQU $C9
 
-; HMs are defined before TMs, so the actual number of TM definitions
-; is not yet available. The TM quantity is hard-coded here and must
-; match the actual number below.
-DEF NUM_TMS EQU 50
+DEF __tm__ = 0
+DEF __hm__ = 0
 
-DEF __tmhm_value__ = NUM_TMS + 1
-
-MACRO add_tmnum
-	DEF \1_TMNUM EQU __tmhm_value__
-	DEF __tmhm_value__ += 1
+MACRO add_machine ; \1 TM or HM, \2 the move, \3 the display number, \4 the machine number
+	DEF __disp__ = \3
+	DEF \1_\2 EQU MACHINE_BASE + (\4)
+	DEF \2_TMNUM EQU (\4)
+	DEF \1{02d:__disp__}_MOVE EQU \2
 ENDM
 
-MACRO add_hm
-; Defines three constants:
-; - HM_\1: the item id, starting at $C4
-; - \1_TMNUM: the learnable TM/HM flag, starting at 51
-; - HM##_MOVE: alias for the move id, equal to the value of \1
-	const HM_\1
-	DEF HM_VALUE = __tmhm_value__ - NUM_TMS
-	DEF HM{02d:HM_VALUE}_MOVE EQU \1
-	add_tmnum \1
+MACRO add_tm ; TM01-TM50
+	DEF __tm__ += 1
+	add_machine TM, \1, __tm__, __tm__
 ENDM
 
-DEF HM01 EQU const_value
-	add_hm CUT          ; $C4
-	add_hm FLY          ; $C5
-	add_hm SURF         ; $C6
-	add_hm STRENGTH     ; $C7
-	add_hm FLASH        ; $C8
-DEF NUM_HMS EQU const_value - HM01
-
-DEF __tmhm_value__ = 1
-
-MACRO add_tm
-; Defines three constants:
-; - TM_\1: the item id, starting at $C9
-; - \1_TMNUM: the learnable TM/HM flag, starting at 1
-; - TM##_MOVE: alias for the move id, equal to the value of \1
-	const TM_\1
-	DEF TM{02d:__tmhm_value__}_MOVE EQU \1
-	add_tmnum \1
+MACRO add_hm ; HM01-HM05
+	DEF __hm__ += 1
+	add_machine HM, \1, __hm__, NUM_TMS + __hm__
 ENDM
 
-DEF TM01 EQU const_value
-	add_tm MEGA_PUNCH   ; $C9
-	add_tm RAZOR_WIND   ; $CA
-	add_tm SWORDS_DANCE ; $CB
-	add_tm WHIRLWIND    ; $CC
-	add_tm MEGA_KICK    ; $CD
-	add_tm TOXIC        ; $CE
-	add_tm HORN_DRILL   ; $CF
-	add_tm BODY_SLAM    ; $D0
-	add_tm TAKE_DOWN    ; $D1
-	add_tm DOUBLE_EDGE  ; $D2
-	add_tm BUBBLEBEAM   ; $D3
-	add_tm WATER_GUN    ; $D4
-	add_tm ICE_BEAM     ; $D5
-	add_tm BLIZZARD     ; $D6
-	add_tm HYPER_BEAM   ; $D7
-	add_tm PAY_DAY      ; $D8
-	add_tm SUBMISSION   ; $D9
-	add_tm COUNTER      ; $DA
-	add_tm SEISMIC_TOSS ; $DB
-	add_tm RAGE         ; $DC
-	add_tm MEGA_DRAIN   ; $DD
-	add_tm SOLARBEAM    ; $DE
-	add_tm DRAGON_RAGE  ; $DF
-	add_tm THUNDERBOLT  ; $E0
-	add_tm THUNDER      ; $E1
-	add_tm EARTHQUAKE   ; $E2
-	add_tm FISSURE      ; $E3
-	add_tm DIG          ; $E4
-	add_tm PSYCHIC_M    ; $E5
-	add_tm TELEPORT     ; $E6
-	add_tm MIMIC        ; $E7
-	add_tm DOUBLE_TEAM  ; $E8
-	add_tm REFLECT      ; $E9
-	add_tm BIDE         ; $EA
-	add_tm METRONOME    ; $EB
-	add_tm SELFDESTRUCT ; $EC
-	add_tm EGG_BOMB     ; $ED
-	add_tm FIRE_BLAST   ; $EE
-	add_tm SWIFT        ; $EF
-	add_tm SKULL_BASH   ; $F0
-	add_tm SOFTBOILED   ; $F1
-	add_tm DREAM_EATER  ; $F2
-	add_tm SKY_ATTACK   ; $F3
-	add_tm REST         ; $F4
-	add_tm THUNDER_WAVE ; $F5
-	add_tm PSYWAVE      ; $F6
-	add_tm EXPLOSION    ; $F7
-	add_tm ROCK_SLIDE   ; $F8
-	add_tm TRI_ATTACK   ; $F9
-	add_tm SUBSTITUTE   ; $FA
-ASSERT NUM_TMS == const_value - TM01, "NUM_TMS ({d:NUM_TMS}) does not match the number of add_tm definitions"
+MACRO add_tm2 ; TM51-TM83: machine number = display number + 5 (the five HMs sit between)
+	DEF __tm__ += 1
+	add_machine TM, \1, __tm__, __tm__ + NUM_HMS
+ENDM
 
-DEF NUM_TM_HM EQU NUM_TMS + NUM_HMS
+MACRO add_hm2 ; HM06-HM07
+	DEF __hm__ += 1
+	add_machine HM, \1, __hm__, NUM_TM_HM + NUM_TMS_2 + __hm__ - NUM_HMS
+ENDM
 
-; 50 TMs + 5 HMs = 55 learnable TM/HM flags per Pokémon.
-; These fit in 7 bytes, with one unused bit left over.
-DEF __tmhm_value__ = NUM_TM_HM + 1
-DEF UNUSED_TMNUM EQU __tmhm_value__
+	add_tm MEGA_PUNCH
+	add_tm RAZOR_WIND
+	add_tm SWORDS_DANCE
+	add_tm WHIRLWIND
+	add_tm MEGA_KICK
+	add_tm TOXIC
+	add_tm HORN_DRILL
+	add_tm BODY_SLAM
+	add_tm TAKE_DOWN
+	add_tm DOUBLE_EDGE
+	add_tm BUBBLEBEAM
+	add_tm WATER_GUN
+	add_tm ICE_BEAM
+	add_tm BLIZZARD
+	add_tm HYPER_BEAM
+	add_tm PAY_DAY
+	add_tm SUBMISSION
+	add_tm COUNTER
+	add_tm SEISMIC_TOSS
+	add_tm RAGE
+	add_tm MEGA_DRAIN
+	add_tm SOLARBEAM
+	add_tm DRAGON_RAGE
+	add_tm THUNDERBOLT
+	add_tm THUNDER
+	add_tm EARTHQUAKE
+	add_tm FISSURE
+	add_tm DIG
+	add_tm PSYCHIC_M
+	add_tm TELEPORT
+	add_tm MIMIC
+	add_tm DOUBLE_TEAM
+	add_tm REFLECT
+	add_tm BIDE
+	add_tm METRONOME
+	add_tm SELFDESTRUCT
+	add_tm EGG_BOMB
+	add_tm FIRE_BLAST
+	add_tm SWIFT
+	add_tm SKULL_BASH
+	add_tm SOFTBOILED
+	add_tm DREAM_EATER
+	add_tm SKY_ATTACK
+	add_tm REST
+	add_tm THUNDER_WAVE
+	add_tm PSYWAVE
+	add_tm EXPLOSION
+	add_tm ROCK_SLIDE
+	add_tm TRI_ATTACK
+	add_tm SUBSTITUTE
+ASSERT __tm__ == NUM_TMS, "NUM_TMS ({d:NUM_TMS}) does not match the number of add_tm definitions"
+
+	add_hm CUT
+	add_hm FLY
+	add_hm SURF
+	add_hm STRENGTH
+	add_hm FLASH
+ASSERT __hm__ == NUM_HMS
+
+; Crystal's TMs whose move has no Kanto TM, in the order of Crystal's own numbers (its TM01 is GX's TM51...)
+	add_tm2 DYNAMICPUNCH
+	add_tm2 HEADBUTT
+	add_tm2 ROLLOUT
+	add_tm2 ROAR
+	add_tm2 ROCK_SMASH
+	add_tm2 HIDDEN_POWER
+	add_tm2 SUNNY_DAY
+	add_tm2 SWEET_SCENT
+	add_tm2 SNORE
+	add_tm2 ICY_WIND
+	add_tm2 PROTECT
+	add_tm2 RAIN_DANCE
+	add_tm2 ENDURE
+	add_tm2 FRUSTRATION
+	add_tm2 IRON_TAIL
+	add_tm2 DRAGONBREATH
+	add_tm2 RETURN
+	add_tm2 SHADOW_BALL
+	add_tm2 MUD_SLAP
+	add_tm2 ICE_PUNCH
+	add_tm2 SWAGGER
+	add_tm2 SLEEP_TALK
+	add_tm2 SLUDGE_BOMB
+	add_tm2 SANDSTORM
+	add_tm2 DEFENSE_CURL
+	add_tm2 THUNDERPUNCH
+	add_tm2 DETECT
+	add_tm2 ATTRACT
+	add_tm2 THIEF
+	add_tm2 STEEL_WING
+	add_tm2 FIRE_PUNCH
+	add_tm2 FURY_CUTTER
+	add_tm2 NIGHTMARE
+ASSERT __tm__ == NUM_TMS + NUM_TMS_2
+
+	add_hm2 WHIRLPOOL ; Crystal's HM06
+	add_hm2 WATERFALL ; Crystal's HM07
+ASSERT __hm__ == NUM_HMS + NUM_HMS_2
+
+; 50 + 5 Kanto machines = 55 flags per Pokémon (7 bytes, one bit left over); the 35 new ones have their own table (TMCompat)
+DEF UNUSED_TMNUM EQU NUM_TM_HM + 1
 
 DEF MAX_HIDDEN_ITEMS EQU 112
 DEF MAX_HIDDEN_COINS EQU 16

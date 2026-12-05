@@ -304,7 +304,7 @@ CeruleanCityRocketText:
 .beatRocketThief
 	ld hl, .IllReturnTheTMText
 	call PrintText
-	lb bc, TM_DIG, 1
+	lb bc, ITEM_MACHINE, DIG_TMNUM
 	call GiveItem
 	jr c, .Success
 	ld hl, .TM28NoRoomText

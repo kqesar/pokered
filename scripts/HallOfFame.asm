@@ -44,14 +44,13 @@ HallOfFameResetEventsAndSaveScript:
 	; Elite 4 events
 	ResetEventRange INDIGO_PLATEAU_EVENTS_START, INDIGO_PLATEAU_EVENTS_END, 1
 	SetEvent EVENT_BEAT_ELITE_FOUR
+	callfar HallOfFameLeagueDone ; Lot 16a: the Johto League won, the lairs of Jessie and James open again
 	xor a
 	ld [wHallOfFameCurScript], a
 	ld a, PALLET_TOWN
 	ld [wLastBlackoutMap], a
-IF DEF(_DEBUG)
 	xor a ; GX 12.1: the heal point is Pallet Town of Kanto, whichever region the Hall of Fame was reached from
 	ld [wLastBlackoutRegion], a
-ENDC
 	farcall SaveGameData
 	ld b, 5
 .delayLoop

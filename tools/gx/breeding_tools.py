@@ -180,6 +180,8 @@ class Rom:
 
     # --- tables in Pokédex order
     def dex(self, idx):
+        if idx >= 0x101:   # 13c: a Johto species word ($0101 + k): the Pokédex number is FIRST_NEW_DEX + k
+            return self.c("FIRST_NEW_DEX") + idx - 0x101
         return self.dex_of.get(idx, 0)
 
     def groups(self, idx):
@@ -217,13 +219,18 @@ class Rom:
         bank = self.gx.sym["EggMovePointers"][0]
         o = bank * 0x4000 + ptr - 0x4000
         while self.rom[o] != 0xFF:
-            out.append(self.rom[o])
+            if self.rom[o] == 0:   # 13c: a 0 before the low byte marks a move of 256 and above (`egg_move_hi`)
+                o += 1
+                out.append(0x100 | self.rom[o])
+            else:
+                out.append(self.rom[o])
             o += 1
         return out
 
     def levelup_moves(self, idx):
         """Every move the species learns by level (the evolutions skipped)."""
-        ptr = self.word("EvosMovesPointerTable", (idx - 1) * 2)
+        slot = idx - 1 if idx < 0x101 else self.c("EGG") + idx - 0x101   # 13c: the Johto rows follow EGG in the species tables
+        ptr = self.word("EvosMovesPointerTable", slot * 2)
         bank = self.gx.sym["EvosMovesPointerTable"][0]
         o = bank * 0x4000 + ptr - 0x4000
         while self.rom[o] != 0:   # evolutions
@@ -231,7 +238,7 @@ class Rom:
         o += 1
         out = []
         while self.rom[o] != 0:
-            out.append(self.rom[o + 1])
+            out.append(self.rom[o + 1] | (0x100 if self.rom[o] & 0x80 else 0))   # bit 7 of the level: the high bit of the move
             o += 2
         return out
 

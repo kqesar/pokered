@@ -46,7 +46,10 @@ console the overflow writes VRAM while the picture is drawn: the writes are lost
 emulate the VRAM lock (a write always lands), so the overflow is invisible there, and it is Goomba that pays for the
 double CPU speed. That is why single speed is safe under Goomba and **only** under Goomba: never on hardware, and
 never for another emulator that does model the lock. Cost seen: the CPU-heavy moments (map loads, scripted cutscenes)
-last more frames at single speed, the walking speed does not change.
+last more frames at single speed, and walking is about 6 % slower: the first iteration of each step is CPU-heavy (about
+100-130k cycles against a 70k-cycle frame at single speed), so one frame is held per step (a four-cell walk takes 68-71
+frames instead of 64-66, at 30 and at 60 fps; measured with PyBoy at single speed, not on Goomba itself). It does not
+come from the DelayFrame fix: 11.0 behaves the same.
 
 ## The soft clock
 

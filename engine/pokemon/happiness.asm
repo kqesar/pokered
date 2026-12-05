@@ -105,7 +105,10 @@ SetHappinessMovePower_:
 .gotMon
 	call GetTurnMoveNumHi
 	and a
-	ret nz ; GX 11.5: a move of 256 and above has no happiness power (LOW_KICK, RETURN... are Kanto moves)
+	jr z, .kantoMove
+	gxhook HOOK_J_MOVE_LOAD ; Lot 13c: a move of 256 and above (hl = its number): Flail, Magnitude, Present, Rollout...
+	ret
+.kantoMove
 	ld a, [hli] ; move number
 	inc hl ; hl = the power byte
 	cp HIDDEN_POWER
@@ -314,6 +317,7 @@ HappinessGymBattle::
 HappinessGymLeaders:
 	db BROCK, MISTY, LT_SURGE, ERIKA, KOGA, SABRINA, BLAINE
 	db LORELEI, BRUNO, AGATHA, LANCE, RIVAL3 ; the Elite Four and the Champion
+	johto_happiness_leaders ; GX 14t
 	db -1
 
 ; Called after every step the player walks (ApplyOutOfBattlePoisonDamage). Every 256 steps
@@ -378,7 +382,7 @@ HappinessStep::
 UpgradeGXSave::
 	ld a, [wGXSaveVersion]
 	and GX_SAVE_VERSION_MASK
-	cp GX_SAVE_VERSION
+	cp GX_V6_VERSION ; (MigrateToV7 takes a v6 file to the current version)
 	ret nc
 	cp 1
 	call c, .happinessStep
@@ -402,7 +406,7 @@ UpgradeGXSave::
 .v4Done
 	ld a, [wGXSaveVersion]
 	and 1 << BIT_HAPPINESS_STEP_PHASE
-	or GX_SAVE_VERSION
+	or GX_V6_VERSION
 	ld [wGXSaveVersion], a
 	scf ; the save was migrated: TryLoadSaveFile writes it at once
 	ret

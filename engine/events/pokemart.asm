@@ -72,9 +72,6 @@ DisplayPokemartDialogue_::
 	ld a, [wIsKeyItem]
 	and a
 	jr nz, .unsellableItem
-	ld a, [wCurItem]
-	call IsItemHM
-	jr c, .unsellableItem
 	ld a, PRICEDITEMLISTMENU
 	ld [wListMenuID], a
 	ldh [hHalveItemPrices], a ; halve prices when selling
@@ -137,6 +134,13 @@ DisplayPokemartDialogue_::
 	ld [wTextBoxID], a
 	call DisplayTextBoxID
 	ld hl, wItemList
+	ld d, PRICEDITEMLISTMENU
+	ld a, [hl]
+	cp ITEM_MACHINE ; GX (Lot 15d): a machine mart's list starts with the marker, then the count and the machine numbers
+	jr nz, .itemMart
+	inc hl
+	ld d, MACHINELISTMENU
+.itemMart
 	ld a, l
 	ld [wListPointer], a
 	ld a, h
@@ -145,7 +149,7 @@ DisplayPokemartDialogue_::
 	ld [wCurrentMenuItem], a
 	inc a
 	ld [wPrintItemPrices], a
-	inc a ; a = 2 (PRICEDITEMLISTMENU)
+	ld a, d
 	ld [wListMenuID], a
 	call DisplayListMenuID
 	jp c, .returnToMainPokemartMenu ; if the player closed the menu
@@ -153,8 +157,8 @@ DisplayPokemartDialogue_::
 	ld [wMaxItemQuantity], a
 ; GX: TMs are reusable: one copy, and not a second one
 	ld a, [wCurItem]
-	cp HM01
-	jr c, .notMachine
+	cp ITEM_MACHINE
+	jr nz, .notMachine
 	ld b, a
 	predef GetQuantityOfItemInBag
 	ld a, b
@@ -175,6 +179,8 @@ DisplayPokemartDialogue_::
 .quantityCapped
 	xor a
 	ldh [hHalveItemPrices], a ; don't halve item prices when buying
+	ld a, PRICEDITEMLISTMENU ; (a machine mart's list was a MACHINELISTMENU: the quantity box prints the price for this one)
+	ld [wListMenuID], a
 	call DisplayChooseQuantityMenu
 	inc a
 	jr z, .buyMenuLoop ; if the player closed the choose quantity menu with the B button

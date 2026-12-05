@@ -47,6 +47,7 @@ REVIEWED = {
     "engine/events/yellow.asm": (1, "the Yellow lookup of the party refuses an egg (.egg: its own text, YellowEggText)"),
     "engine/battle/misc.asm": (2, "GetMonSpecies: LoadMonData gets EGG; StatusScreen / the party menu handle it"),
     "engine/battle/generated_trainers.asm": (1, "mirror match skips eggs"),
+    "engine/gx/script_vm_14v.asm": (1, "14v: GXSpecialCheckFirstMonIsEgg (Crystal's CheckFirstMonIsEgg, debug ROM) reads the first list entry to compare it with EGG: that is its whole job (the answer is a script variable); nothing else there reads a list"),
 }
 
 counts = {}
@@ -72,7 +73,7 @@ check("EGG < OPPONENT_TRAINER", "ASSERT EGG < OPPONENT_TRAINER" in src("constant
 for f in ("data/pokemon/names.asm", "data/pokemon/dex_order.asm", "data/pokemon/evos_moves.asm"):
     # 11.4: the length counts the EGG row and the new species after it (NUM_SPECIES_SLOTS = EGG + NUM_NEW_SPECIES)
     check(f"{f} has the EGG entry", "assert_table_length NUM_POKEMON_INDEXES + 1" in src(f) or "assert_table_length NUM_SPECIES_SLOTS" in src(f))
-check("names: OEUF", re.search(r'dname "OEUF" ; EGG\n(IF DEF\(_DEBUG\)[^\n]*\n(\tdname [^\n]*\n)*ENDC\n)?\tassert_table_length', src("data/pokemon/names.asm")) is not None)
+check("names: OEUF", re.search(r'dname "OEUF" ; EGG\n(INCLUDE "[^"]*"\n)?(IF DEF\(_DEBUG\)[^\n]*\n(\tdname [^\n]*\n)*ENDC\n)?\tassert_table_length', src("data/pokemon/names.asm")) is not None)
 check("PlayCry returns for EGG first", re.search(r"PlayCry::\n[^\n]*\n\tcp EGG[^\n]*\n\tjr nz, \.notEgg\n\txor a\n\tld \[wCurSpeciesHi\], a[^\n]*\n\tret\n\.notEgg", src("home/audio.asm")) is not None)
 check("DeterminePaletteID: PAL_EGG", "cp EGG" in src("engine/gfx/palettes.asm") and "ld a, PAL_EGG" in src("engine/gfx/palettes.asm"))
 check("GetMonIconPointer: EggIcon", "ld hl, EggIcon" in src("engine/gfx/mon_icons_gx.asm"))

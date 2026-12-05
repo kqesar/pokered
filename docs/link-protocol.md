@@ -1,6 +1,6 @@
-# Link cable protocol (GX 11.0)
+# Link cable protocol (GX 12.0)
 
-What the Cable Club exchange carries between two Game Boys, from Red / Blue / Yellow up to GX 11.0, and what each build does
+What the Cable Club exchange carries between two Game Boys, from Red / Blue / Yellow up to GX 12.0, and what each build does
 with the part it does not understand. The party is sent as it lies in WRAM, so every extension has to hide in bytes that the
 older builds read as something else or not at all. History: the side channel and its parser are in
 [natures.md](natures.md#link-cable-b76) (B7.6), the extension block in [natures.md](natures.md#extension-block-80) (8.0),
@@ -154,9 +154,8 @@ The new bytes follow it:
 | 5 | highest species id above `$FF` this build knows, minus `$FF` (0 = none; at most `$7F`, so `$17E` is the highest a block can name) |
 | 6 | the same for moves (`$47` for `$146`) |
 
-`n >= 7` (`LINK_EXT_MIN_V11`) is the "I am an 11.0" signal, as `n >= 4` was for 9.0 and `n >= 5` for 10.0; 8.0, 9.0 and 10.0 accept any `n` below 11. The release advertises 0 and 0
-(`NUM_NEW_SPECIES` and `NUM_NEW_MOVES` are 0 until Lot 13: no player owns such a Pokémon, so nothing travels yet); a build that gains them advertises them with no release gate
-(`LINK_LAST_SPECIES_HI`, `LINK_LAST_MOVE_HI`: the debug ROM sends 4 and `$47`). The bounds in play are `min(ours, theirs)`: `wLinkSharedLastSpeciesHi` (the spare byte of W1's species range) and
+`n >= 7` (`LINK_EXT_MIN_V11`) is the "I am an 11.0" signal, as `n >= 4` was for 9.0 and `n >= 5` for 10.0; 8.0, 9.0 and 10.0 accept any `n` below 11. The 12.0 release advertises `$5F` and `$47`
+(`LINK_LAST_SPECIES_HI` = `$0101` + `NUM_NEW_SPECIES` (94) - 1 - `$FF`, and `LINK_LAST_MOVE_HI` for the 70 new moves of Lot 13), so two 12.0 builds trade the new species and moves; an 11.0 partner or Red sends no such block and the bound is 0 (the debug ROM, with its 3 test species, sends 4 and `$47`; the 11.0 and earlier builds advertised 0 and 0). The bounds in play are `min(ours, theirs)`: `wLinkSharedLastSpeciesHi` (the spare byte of W1's species range) and
 `wLinkSharedLastMoveHi`, 0 for every partner without an `n >= 7` block.
 
 | Partner | Species of 256+ | Moves of 256+ | Kanto moves, items, ball, slot |
@@ -272,3 +271,19 @@ data stay as they were). Cost: about 50 B in the link bank, 6 B in Battle Core, 
 `natures/b99_link_trade.py`, and `type-chart/b106d_link_gen1_data.py` (move data, damage pipeline and chart against pret's Red and the real older builds), **`type-chart/b106c_link_pair.py`: two emulated Game Boys**, each running its own build (this tree against
 itself, the real 9.0.1, 9.0, 8.0 and 7.0 release builds and pret's Red), the cable replaced at the game's own exchange points. A Colosseum
 battle (the two views must mirror each other turn by turn, and the types in RAM are the ones the shared level says) and a trade for each pair.
+
+## Item ids and machines (Lot 15d)
+
+`NUM_ITEMS` is `$D0` since Lot 15d (13 items took the ids `$C4-$D0` that the 55 machines had: [johto-items.md](johto-items.md)), and the extension block's "last item" byte
+(`LAST_ITEM_90`) follows: `47 58 45 07 c5 d0 ...`. The rule of the shared bound is unchanged (`wLinkSharedLastItem` = the smaller of both builds' last item, a received
+item byte above it, or 0 for a build with no block, becomes "no item"), and it is what makes the retirement safe on the wire:
+
+| Partner | Item bytes | A machine |
+|---|---|---|
+| 11.0, 10.0, 9.0.1 and 9.0 (`NUM_ITEMS` `$A1`: `PEER_ITEM_90` of `link_tools.py`) | at most their own last item: the shared bound is theirs | an old build never held a machine (it was in the case), and a byte above their bound would be dropped anyway: no machine id crosses, in either direction |
+| 8.0 and older, Red | none (item 0) | none |
+| this build with this build | up to `$D0` | `ITEM_MACHINE` (`$FD`) is never a held item (`IsItemHoldable`), and `$FD-$FF` never appear on the wire |
+
+A 11.0 partner holds nothing above its own table (`$A1` at most) and this build never sends it an id above `$A1`, so the ids `$C4-$D0` that this build gave to new items are never read by it as machines: the shared
+bound cuts them. The trade and the Colosseum tests (`b99_link_unit`, `b116_link_unit`, `b116_link_pair`, `b106c_link_pair`) pin the byte and the cases.
+

@@ -265,7 +265,7 @@ def run_all(fps):
     hold("up", 60)
     check(f"{tag}: column 11 is the guard's: blocked", gx.pos() == (11, 3) and gx.cur_map() == GATE, gx.pos())
     # ---- side guards
-    side_guard("right", 15, f"{tag} east", ["ROUTE 26", "JOHTO", "LIGUE"])
+    side_guard("right", 15, f"{tag} east", ["ROUTE 26", "JOHTO", "JADIELLE"])
     side_guard("left", 4, f"{tag} west", ["MONT ARGENT", "les 16", "BADGES", "LIGUE", "JOHTO"])
     # ---- north, with the 8 badges: every north door to Route 23 and back
     reset()
@@ -305,7 +305,7 @@ shot("arrival")
 gx.walk_to(9, 5)
 gx.tick(10)
 shot("cross")
-side_guard("right", 15, "east (first look)", ["ROUTE 26", "JOHTO", "LIGUE"])
+side_guard("right", 15, "east (first look)", ["ROUTE 26", "JOHTO", "JADIELLE"])  # (Lot 16: the League is won in this session, Giovanni is still in his gym: the guard says so)
 side_guard("left", 4, "west (first look)", ["MONT ARGENT", "les 16", "BADGES", "LIGUE", "JOHTO"])
 gx.walk_to(10, 1)
 gx.tick(10)

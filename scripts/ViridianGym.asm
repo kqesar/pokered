@@ -4,6 +4,7 @@ ViridianGym_Script:
 	call LoadGymLeaderAndCityName
 	call EnableAutoTextBoxDrawing
 	call ViridianGymShowGiovanni
+	farcall ViridianGymPairSync ; Lot 16a: Jessie, James and Meowth hold the empty gym (docs/johto-league.md)
 	ld hl, ViridianGymTrainerHeaders
 	ld de, ViridianGym_ScriptPointers
 	ld a, [wViridianGymCurScript]
@@ -49,6 +50,7 @@ ViridianGym_ScriptPointers:
 	dw_const ViridianGymGiovanniPostBattle,         SCRIPT_VIRIDIANGYM_GIOVANNI_POST_BATTLE
 	dw_const ViridianGymPlayerSpinningScript,       SCRIPT_VIRIDIANGYM_PLAYER_SPINNING
 	dw_const ViridianGymGiovanniLeavesScript,       SCRIPT_VIRIDIANGYM_GIOVANNI_LEAVES
+	dw_const ViridianGymPairLairEndScript,          SCRIPT_VIRIDIANGYM_PAIR_LAIR_END
 
 ViridianGymDefaultScript:
 	ld a, [wYCoord]
@@ -168,6 +170,15 @@ ViridianGymGiovanniLeavesScript:
 	call GBFadeInFromBlack
 	jp ViridianGymResetScripts
 
+; Lot 16a: the fight against the pair in their lair is over (it has no trainer header: nothing else clears its flags). A win is
+; recorded until the next League won (the Hall of Fame script resets it); a loss is the blackout, the script just starts over.
+ViridianGymPairLairEndScript:
+	ld a, [wIsInBattle]
+	cp LOST_BATTLE
+	jp z, ViridianGymResetScripts
+	farcall ViridianGymPairLairEnd
+	jp ViridianGymResetScripts
+
 ViridianGymGiovanniPostBattle:
 	ld a, [wIsInBattle]
 	cp LOST_BATTLE
@@ -180,7 +191,7 @@ ViridianGymReceiveTM27:
 	ldh [hTextID], a
 	call DisplayTextID
 	SetEvent EVENT_BEAT_VIRIDIAN_GYM_GIOVANNI
-	lb bc, TM_FISSURE, 1
+	lb bc, ITEM_MACHINE, FISSURE_TMNUM
 	call GiveItem
 	jr nc, .bag_full
 	ld a, TEXT_VIRIDIANGYM_GIOVANNI_RECEIVED_TM27
@@ -222,6 +233,27 @@ ViridianGym_TextPointers:
 	dw_const ViridianGymGiovanniReceivedTM27Text,   TEXT_VIRIDIANGYM_GIOVANNI_RECEIVED_TM27
 	dw_const ViridianGymGiovanniTM27NoRoomText,     TEXT_VIRIDIANGYM_GIOVANNI_TM27_NO_ROOM
 	dw_const ViridianGymGiovanniFarewellText,       TEXT_VIRIDIANGYM_GIOVANNI_FAREWELL
+	dw_const ViridianGymJessieText,                 TEXT_VIRIDIANGYM_JESSIE
+	dw_const ViridianGymJamesText,                  TEXT_VIRIDIANGYM_JAMES
+	dw_const ViridianGymMeowthText,                 TEXT_VIRIDIANGYM_MEOWTH
+
+; Lot 16a: any of the three starts the same talk (a battle, or their line once it is won this League)
+MACRO viridian_gym_pair_text
+\1:
+	text_asm
+	farcall ViridianGymPairTalk
+	jr nc, .done
+	ld a, SCRIPT_VIRIDIANGYM_PAIR_LAIR_END
+	ld [wViridianGymCurScript], a
+	xor a
+	ldh [hJoyHeld], a
+.done
+	jp TextScriptEnd
+ENDM
+
+	viridian_gym_pair_text ViridianGymJessieText
+	viridian_gym_pair_text ViridianGymJamesText
+	viridian_gym_pair_text ViridianGymMeowthText
 
 ViridianGymTrainerHeaders:
 	def_trainers 2

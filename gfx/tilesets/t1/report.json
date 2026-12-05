@@ -1,58 +1,58 @@
 {
  "johto": {
   "slots": 171,
-  "lo": 86,
+  "lo": 87,
   "bands": [
    [
     0,
     "WALL"
    ],
    [
-    27,
+    28,
     "CUT_TREE"
    ],
    [
-    28,
+    29,
     "HEADBUTT_TREE"
    ],
    [
-    29,
+    30,
     "WHIRLPOOL"
    ],
    [
-    30,
+    31,
     "BUOY"
    ],
    [
-    31,
+    32,
     "WATER"
    ],
    [
-    32,
+    33,
     "HOP_RIGHT"
    ],
    [
-    33,
+    34,
     "HOP_LEFT"
    ],
    [
-    34,
+    35,
     "HOP_DOWN"
    ],
    [
-    35,
+    36,
     "HOP_DOWN_RIGHT"
    ],
    [
-    36,
+    37,
     "HOP_DOWN_LEFT"
    ],
    [
-    37,
+    38,
     "UP_WALL"
    ],
    [
-    86,
+    87,
     "FLOOR"
    ],
    [
@@ -86,7 +86,7 @@
   ]
  },
  "johto_modern": {
-  "slots": 136,
+  "slots": 137,
   "lo": 86,
   "bands": [
    [
@@ -276,7 +276,7 @@
   ]
  },
  "house": {
-  "slots": 103,
+  "slots": 102,
   "lo": 91,
   "bands": [
    [
@@ -414,7 +414,7 @@
   ]
  },
  "gate": {
-  "slots": 94,
+  "slots": 93,
   "lo": 83,
   "bands": [
    [
@@ -460,7 +460,7 @@
   ]
  },
  "port": {
-  "slots": 101,
+  "slots": 100,
   "lo": 90,
   "bands": [
    [
@@ -524,8 +524,8 @@
   ]
  },
  "facility": {
-  "slots": 96,
-  "lo": 89,
+  "slots": 95,
+  "lo": 90,
   "bands": [
    [
     0,
@@ -540,7 +540,7 @@
     "BOOKSHELF"
    ],
    [
-    89,
+    90,
     "FLOOR"
    ],
    [
@@ -702,7 +702,7 @@
   ]
  },
  "train_station": {
-  "slots": 95,
+  "slots": 94,
   "lo": 91,
   "bands": [
    [
@@ -712,10 +712,6 @@
    [
     13,
     "UP_WALL"
-   ],
-   [
-    14,
-    "FF"
    ],
    [
     91,
@@ -1066,7 +1062,7 @@
   ]
  },
  "radio_tower": {
-  "slots": 134,
+  "slots": 133,
   "lo": 91,
   "bands": [
    [
@@ -1146,7 +1142,7 @@
   ]
  },
  "ice_path": {
-  "slots": 171,
+  "slots": 170,
   "lo": 85,
   "bands": [
    [

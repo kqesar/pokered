@@ -1,4 +1,4 @@
-"""Lot 12.2: crossing the map connections of the T1 debug region, frame by frame.
+"""Lot 12.2 (re-pointed at 12.4's converted maps): crossing the map connections of six Johto maps, frame by frame.
 
 Route 32 and Route 35 are `johto`, Route 33, Azalea, Route 34 and Goldenrod are `johto_modern` (Crystal's own assignment): the
 connections Route 33 / Route 32 and Goldenrod / Route 35 change the tileset, so the game reloads the tiles at the crossing
@@ -43,6 +43,8 @@ ref = Reference()
 crystal = ref.crystal
 perms = Permissions(crystal)
 gx = GX("b122_connections", feature="t1-renderer")
+from region_tools import Region  # noqa: E402
+R = Region(gx)
 gx.boot_debug()
 gx.set_rtc(1, 12, 0)
 gx.tick(30)
@@ -66,9 +68,9 @@ def passable(name, x, y):
 
 def enter_johto():
     gx.w8("hWarpDestinationMap", C("GATEWAY"))
-    gx.w8("wDestinationWarpID", C("GATEWAY_TO_NEW_BARK"))
+    gx.w8("wDestinationWarpID", C("GATEWAY_TO_ROUTE_26"))
     gx.set_bit("wStatusFlags3", BIT_WARP)
-    gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("NEW_BARK_TOWN"), 900)
+    gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("ROUTE_26"), 900)
     gx.wait_ready(extra=40)
     gx.tick(60)
 
@@ -185,15 +187,20 @@ def cross(a, plan_index, fps60):
     """Arrive one cell short of the edge (the converter's debug warp), step onto the edge cell, cross, and cross back."""
     direction, b, arrive, edge, step, landing = crossing_plan(crystal, a)[plan_index]
     fps = "60" if fps60 else "30"
-    goto(a, warp=1 + plan_index)  # warp 0 is the centre arrival cell
+    R.set_arrival(a, *arrive, const=CONST[a])  # warp 0 arrives one cell short of the edge (the ROM image is rewritten: warp entry and arrival table)
+    goto(a, warp=0)
     gx.w8("wOptions3", FPS60 if fps60 else 0)
     gx.tick(4)
     settled()
     check(f"{a} -> {b} ({fps} fps): the debug arrival point {arrive}", gx.pos() == arrive, gx.pos())
     dpx, dpal, b1, bad = scr.diff(ref, a)
     check(f"{a}: the arrival screen = Crystal", dpx == 0 and dpal == 0, f"{dpx} px, {dpal} cells, {bad[:3]}")
-    if fps60:  # a held key would walk on over the connection
-        gx.press(step, hold=3, after=0)
+    # the arrival facing is whatever the warp left: face the step direction so that the press walks instead of turning (a turn takes the
+    # first frames of a 3-frame tap at 60 fps)
+    gx.w8("wSpritePlayerStateData1FacingDirection", {"down": 0, "up": 4, "left": 8, "right": 12}[step])
+    if fps60:  # a held key would walk on over the connection (gx.press leaves wild encounters on, and the converted maps have them)
+        gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"))
+        gx.press(step, hold=6, after=0)
     else:
         gx.step(step)
     settled()
@@ -203,6 +210,7 @@ def cross(a, plan_index, fps60):
     if gx.pos() == landing:
         back, _ = step_across(b, a, OPPOSITE[step], f"{b} -> {a} back ({fps} fps)", edge)
     gx.w8("wOptions3", 0)
+    gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
     return forward, back, changed
 
 

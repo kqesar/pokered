@@ -71,6 +71,7 @@ def text_of(path):
 consts = text_of("constants/pokemon_constants.asm")
 NUM_INDEXES = len(re.findall(r"^\tconst ", consts.split("DEF NUM_POKEMON_INDEXES")[0], re.M)) - 1  # without NO_MON
 ids = re.findall(r"^\tconst ABILITY_(?!FAMILY)(\w+)\s*;\s*(\d+)", text_of("constants/ability_ids.asm"), re.M)
+ids = ids[:128]  # Lot 13a: abilities 128-144 are stage V (data only, tested by johto/b13a_data); this test is the 127 of stages I-IV
 NUM_ABILITIES = len(ids) - 1  # without NONE
 NAMES = {}
 raw_names = rom("AbilityNames", NUM_ABILITIES * 14)
@@ -201,7 +202,7 @@ check("names: capitals, digits and - . ' space only", all(re.fullmatch(r"[A-Z0-9
 check("names: official French names (spot checks) and the shortened one", all(n in NAME_ID for n in (
     "ABSORBE-EAU", "INTIMIDATION", "TETE DE ROC", "MEDIC NATURE", "GARDE MAGIK", "OEIL COMPOSE", "CORPS ARDENT", "ECAILLE SPE.", "ANNULE GARDE",
     "FEUILLE GARDE", "GAZ INHIBIT.", "AMOUR FILIAL", "JOLI SOURIRE", "MIROIR MAGIK", "SECHERESSE", "SABLE VOLANT", "RIDEAU NEIGE")), None)
-src_names = re.findall(r'^\tability_name "([^"]*)"', text_of("data/abilities/names.asm"), re.M)
+src_names = re.findall(r'^\tability_name "([^"]*)"', text_of("data/abilities/names.asm"), re.M)[:127]
 check("names: the bytes of AbilityNames are the charmap of names.asm", len(src_names) == 127 and
       all(list(raw_names[i * 14:i * 14 + len(n)]) == encode(n) for i, n in enumerate(src_names)), None)
 check("names: no English leftover", not any(w in " ".join(names) for w in ("ABSORB ", "SHELL ", "ROCK HEAD", "MOLD ")), None)
@@ -229,7 +230,7 @@ for i in range(NUM_ABILITIES):
     DESC[i + 1] = lines
 check("texts: 127 descriptions of 3 fields of 19 bytes ending in @, 18 tiles or fewer (check_text.py widths = bytes)",
       not bad_end and not bad_width and not bad_chars, (bad_end[:2], bad_width[:2], bad_chars[:2]))
-src_desc = re.findall(r'^\tability_desc ("[^"]*"), ("[^"]*"), ("[^"]*") ;', text_of("data/abilities/descriptions.asm"), re.M)
+src_desc = re.findall(r'^\tability_desc ("[^"]*"), ("[^"]*"), ("[^"]*") ;', text_of("data/abilities/descriptions.asm"), re.M)[:127]
 check("texts: descriptions.asm and the ROM agree (127 entries)", len(src_desc) == 127 and all(
     [s.strip('"') for s in src_desc[i]] == DESC[i + 1] for i in range(127)), None)
 check("texts: the first line is never empty, the third one may be", all(d[0] and d[1] for d in DESC.values()), [NAMES[i] for i, d in DESC.items() if not (d[0] and d[1])])
@@ -299,9 +300,10 @@ check("moves: the sound moves of the table", sum(1 for b in mflags if b & SOUND)
 # ---------------------------------------------------------------- the switch of the stages
 cst = text_of("constants/ability_constants.asm")
 stage = int(re.search(r"^DEF ABILITIES_STAGE EQU (\d)", cst, re.M).group(1))
-check("constants: ABILITY_LAST_ACTIVE is 58, 96, 111 or 127 by the one ABILITIES_STAGE switch (1 to 4)",
+check("constants: ABILITY_LAST_ACTIVE is 58, 96, 111, 127 or 144 by the one ABILITIES_STAGE switch (1 to 5)",
       all(x in cst for x in ("IF ABILITIES_STAGE == 1\nDEF ABILITY_LAST_ACTIVE EQU NUM_STAGE_I_ABILITIES", "DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_II_ABILITY",
-                             "DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_III_ABILITY", "DEF ABILITY_LAST_ACTIVE EQU NUM_ABILITIES")) and stage in (1, 2, 3, 4), stage)
+                             "DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_III_ABILITY", "DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_IV_ABILITY",
+                             "DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_V_ABILITY")) and stage in (1, 2, 3, 4, 5), stage)
 check("constants: the slot mask is bits 5-6 and ABILITY_SLOT_MASK does not touch NATURE_MASK or the v4 marker",
       "ABILITY_SLOT_MASK  EQU %01100000" in cst and 0b01100000 & 0b00011111 == 0 and 0b01100000 & 0x80 == 0)
 

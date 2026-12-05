@@ -89,4 +89,5 @@ SuperPalettes:
     	RGB 31,31,31, 28,18,17, 22,07,08, 00,00,00 ; PAL_HERO
     	RGB 31,31,31, 28,26,19, 12,22,14, 03,02,02 ; PAL_EGG: cream shade, green spots
     	RGB 31,31,31, 31,23,11, 21,12,02, 00,00,00 ; PAL_STRAW_HAT: straw yellow, amber (the trainer class YELLOW)
+	INCLUDE "data/sgb/johto_trainer_palettes.asm"
 	assert_table_length NUM_SGB_PALS

@@ -124,7 +124,7 @@ def i(g, name):
 # ------------------------------------------------------------------------------------ the paths
 g = boot("paths", FIX / "v5_gx100_base.sav")
 POTION, GREAT, SUPER_P, ANTIDOTE, ROPE, REVIVE = (i(g, n) for n in ("POTION", "GREAT_BALL", "SUPER_POTION", "ANTIDOTE", "ESCAPE_ROPE", "REVIVE"))
-check("migrated at CONTINUE: version 6, the six stacks in the SRAM list", g.r8("wGXSaveVersion") & 0x7F == 6 and
+check("migrated at CONTINUE: version 7, the six stacks in the SRAM list", g.r8("wGXSaveVersion") & 0x7F == 7 and
       g.pc_items() == [(POTION, 1), (GREAT, 12), (SUPER_P, 7), (ANTIDOTE, 3), (ROPE, 99), (REVIVE, 2)], g.pc_items())
 check("SRAM closed outside the menus", g.pb.memory[0xB631] == 0xFF, g.pb.memory[0xB631])
 open_item_pc(g)
@@ -245,7 +245,7 @@ g = boot("machine", FIX / "v5_gx90_machines.sav", FIX / "v5_gx90_machines.rtc")
 pcm = g.pc_items()
 tm_bl, hm_st = i(g, "TM_BLIZZARD"), i(g, "HM_STRENGTH")
 check("the 9.0 file's machines of the PC (TM BLIZZARD x4, HM STRENGTH...) are bits of the TM case, not stacks any more (11.5)",
-      not any(it >= g.const("HM01") for it, _ in pcm) and g.has_machine("TM_BLIZZARD") and g.has_machine("HM_STRENGTH"), pcm)
+      not any(it > g.const("NUM_ITEMS") for it, _ in pcm) and g.has_machine("TM_BLIZZARD") and g.has_machine("HM_STRENGTH"), pcm)
 check("... the TM CASE is in the bag", (i(g, "TM_CASE"), 1) in bag(g), bag(g))
 n_before = len(pcm)
 open_item_pc(g)

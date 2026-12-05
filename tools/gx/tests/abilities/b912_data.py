@@ -47,6 +47,7 @@ for line in open(REPO / "constants/charmap.asm", encoding="utf-8"):
 END = ENC["@"]
 
 ids = re.findall(r"^\tconst ABILITY_(?!FAMILY)(\w+)\s*;\s*(\d+)", text_of("constants/ability_ids.asm"), re.M)
+ids = ids[:128]  # Lot 13a: stage V (128-144) is data only, see johto/b13a_data
 N = len(ids) - 1
 raw = rom("AbilityNames", N * 14)
 NAME = {}

@@ -115,6 +115,7 @@ DEF NUM_CLASSIC_PALS EQU const_value
     	const PAL_HERO
     	const PAL_EGG
     	const PAL_STRAW_HAT ; GX 11.x: the trainer class YELLOW (docs/yellow.md)
+INCLUDE "constants/johto_trainer_palettes.asm" ; GX 14t: the Johto trainer classes' palettes (r1_classes.py)
 DEF NUM_SGB_PALS EQU const_value
 
 ; LoadMonColors (color/mon_colors.asm) gets its parameters in d and e, the only registers a far call keeps:

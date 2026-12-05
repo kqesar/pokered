@@ -5,6 +5,8 @@ GiveItem::
 	ld a, b
 	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
 	ld [wCurItem], a
+	cp ITEM_MACHINE ; GX (Lot 15d): a machine is given as b = ITEM_MACHINE and c = its number
+	call z, GiveMachineArg
 	ld a, c
 	ld [wItemQuantity], a
 	ld hl, wNumBagItems

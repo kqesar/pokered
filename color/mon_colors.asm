@@ -97,9 +97,9 @@ INCLUDE "data/pokemon/mon_colors.asm"
 
 MonColorsJohto:
 	table_width 2 * 4, MonColorsJohto
-IF NUM_NEW_SPECIES == NUM_JOHTO_STAGED_COLORS ; Lot 13: the real species, in the order of their ids (tools/gx/gen_mon_colors_johto.py)
-	INCLUDE "data/pokemon/mon_colors_johto.asm"
-ELIF DEF(_DEBUG) ; the test species of the debug ROM (11.4), clones of existing rows
+	assert NUM_JOHTO_SPECIES == NUM_JOHTO_STAGED_COLORS, "the generated rows (tools/gx/gen_mon_colors_johto.py) are the Johto species'"
+	INCLUDE "data/pokemon/mon_colors_johto.asm" ; the real species, in the order of their ids
+IF DEF(_DEBUG) ; the test species of the debug ROM (11.4), clones of existing rows
 	RGB 12, 31, 11, 31, 10,  6, 20, 28, 11, 31, 10,  6 ; TEST_MON_1 (clone of BULBASAUR)
 	RGB 31, 11,  0,  6,  9, 15, 20, 15, 21,  8, 21, 14 ; TEST_MON_2 (clone of CHARIZARD)
 	RGB 22, 20, 25, 16,  5, 20, 19, 21, 22, 15, 15,  0 ; TEST_MON_3 (clone of MEWTWO)

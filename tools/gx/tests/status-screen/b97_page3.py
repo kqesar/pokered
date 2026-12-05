@@ -77,8 +77,11 @@ raw_desc = rom("AbilityDescriptions", NUM_ABILITIES * DESC_LEN)
 ANAME = {a: decode(raw_names[(a - 1) * NAME_LEN:a * NAME_LEN]) for a in range(1, NUM_ABILITIES + 1)}
 ADESC = {a: [decode(raw_desc[(a - 1) * DESC_LEN + k * LINE_LEN:(a - 1) * DESC_LEN + (k + 1) * LINE_LEN]) for k in range(3)]
          for a in range(1, NUM_ABILITIES + 1)}
-table = rom("MonAbilities", (NUM_INDEXES + 1) * 3)
-ROWS = {i + 1: tuple(table[i * 3:i * 3 + 3]) for i in range(NUM_INDEXES + 1)}
+# One row per species id: the Kanto indexes, the egg, then the species of 256+ (the 94 Johto ones and the 3 debug test species, Lot 13a: FIRST_NEW_SPECIES + k,
+# their rows follow the egg's in MonAbilities)
+NUM_SLOTS, EGG_ID, FIRST_NEW = C("NUM_SPECIES_SLOTS"), C("EGG"), C("FIRST_NEW_SPECIES")
+table = rom("MonAbilities", NUM_SLOTS * 3)
+ROWS = {(i + 1 if i < EGG_ID else FIRST_NEW + i - EGG_ID): tuple(table[i * 3:i * 3 + 3]) for i in range(NUM_SLOTS)}
 ITEM_NAMES = {}                                       # ItemNames: names ended by "@", item 1 first
 raw_items = rom("ItemNames", 3000)
 pos = 0
@@ -123,7 +126,8 @@ def clear_map():
 
 
 def set_loaded(species, nature_byte, item=0, ball=0, dvs=(0x98, 0x88), otid=(0x12, 0x34)):
-    gx.w8("wLoadedMonSpecies", species)
+    gx.w8("wLoadedMonSpecies", species & 0xFF)
+    gx.w8("wLoadedMon", species >> 8, C("MON_SPECIES_HI"))  # (the species word of a species of 256+, byte 26 of the struct)
     gx.w8("wLoadedMonNature", nature_byte)
     gx.w8("wLoadedMonItem", item)
     gx.w8("wLoadedMonBall", ball)

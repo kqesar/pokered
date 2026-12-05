@@ -182,13 +182,13 @@ check("Mega: it mega evolved: form recorded, the species is still KANGASKHAN (wo
 gx.run_away()
 idle("Mega (Kanto)")
 
-B.make_party((T2, 50))  # $0102: its low byte is KANGASKHAN
+B.make_party((C("BAYLEEF"), 50))  # $0102 (Lot 13a: a Johto species): its low byte is KANGASKHAN, as the test species $0102 was
 B.start_wild(C("RATTATA"), 5)
 gx.press("a", after=10)
 gx.until_called("HandleMenuInput", None, max_frames=120)
 gx.tick(20)
 gx.press("start", after=20)
-check("Mega: TEST_MON_2 (low byte KANGASKHAN) is not offered KANGASKHAN's form", gx.r8("wPlayerMegaChoice") == 0, gx.r8("wPlayerMegaChoice"))
+check("Mega: BAYLEEF ($0102, low byte KANGASKHAN) is not offered KANGASKHAN's form", gx.r8("wPlayerMegaChoice") == 0, gx.r8("wPlayerMegaChoice"))
 gx.press("b", after=20)
 gx.run_away()
 idle("Mega (256+, none)")
@@ -228,6 +228,9 @@ for name in ("DITTO", "PIKACHU", "CUBONE", "MAROWAK", "CHANSEY", "FARFETCHD"):
 check("held items: HeldSpeciesOfSide returns the Kanto species, and 0 for a species of 256+ with the same low byte", not bad, bad)
 gx.w8("wBattleMonSpecies", 0)
 gx.w8("wEnemyMonSpecies", 0)
+# the stale high bytes written above are the test's own: a frame that reaches the overworld loop while one is set (it depends on the frame
+# phase of the calls: it did not before Lot 13a moved the test species) is not a finding of the guard
+gx.hi_violations.clear()
 
 # ================================================================ link: a partner's struct has byte 26 = 0, the battle's high byte follows it
 B.make_party((T1, 30), (C("PIKACHU"), 30))

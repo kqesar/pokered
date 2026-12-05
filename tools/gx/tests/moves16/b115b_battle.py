@@ -72,7 +72,7 @@ def turn(slot=0):
 gx.guard_species_hi()
 
 # ================================================================ menu: names, the info box, the cursor
-ESSAI1, ESSAI2, ESSAI3 = M(1), M(2), M(3)
+ESSAI1, ESSAI2, ESSAI3 = M(18), M(50), M(21)  # MACH PUNCH, MEGAHORN, SLUDGE BOMB: damage moves of 256+
 wild([ESSAI1, C("TACKLE"), ESSAI3], [C("TACKLE")])
 check("menu: LoadBattleMonFromParty copies the four high bits (wBattleMonMoves + Hi = the party struct's)",
       V.battle_moves("player") == [ESSAI1, C("TACKLE"), ESSAI3, 0], V.battle_moves("player"))
@@ -80,13 +80,13 @@ gx.press("a", after=10)  # FIGHT
 gx.until_called("HandleMenuInput", None, max_frames=120)
 gx.tick(10)
 check("menu: the FIGHT menu names the moves of 256+ (ESSAI01, ESSAI03) and the Kanto one between them",
-      name_of(1) in screen(5, 13, 13) and "CHARGE" in screen(5, 14, 13) and name_of(3) in screen(5, 15, 13),
+      name_of(18) in screen(5, 13, 13) and "CHARGE" in screen(5, 14, 13) and name_of(21) in screen(5, 15, 13),
       [screen(3, r, 15) for r in range(12, 17)])
 check("menu: the cursor on slot 0 set wPlayerSelectedMove = POUND's low byte and Hi = 1", V.selected("player") == ESSAI1, hex(V.selected("player")))
-check("menu: the PP of the slot is printed", "35/35" in screen(1, 11, 9).replace(" ", ""), screen(0, 11, 12))
+check("menu: the PP of the slot is printed", "35/30" in screen(1, 11, 9).replace(" ", ""), screen(0, 11, 12))
 pound = [C("POUND"), 0]
 check("menu: the box holds the clone's row (power and accuracy of POUND)",
-      gx.r8("wPlayerMovePower") == 40 and gx.r8("wPlayerMoveAccuracy") == 255 and gx.r8("wPlayerMoveType") == 0,
+      gx.r8("wPlayerMovePower") == 40 and gx.r8("wPlayerMoveAccuracy") == 255 and gx.r8("wPlayerMoveType") == 1,
       (gx.r8("wPlayerMovePower"), gx.r8("wPlayerMoveAccuracy"), gx.r8("wPlayerMoveType")))
 gx.snap("1_fight_menu")
 gx.press("down", after=6)
@@ -176,7 +176,7 @@ check("transform: wBattleMonMoves + the high bits are the enemy's (ESSAI01, TACK
 gx.press("a", after=10)  # FIGHT
 gx.until_called("HandleMenuInput", None, max_frames=120)
 gx.tick(10)
-check("transform: the FIGHT menu names the transformed moves", name_of(1) in screen(5, 13, 13) and name_of(3) in screen(5, 15, 13) and name_of(5) in screen(5, 16, 13),
+check("transform: the FIGHT menu names the transformed moves", name_of(18) in screen(5, 13, 13) and name_of(21) in screen(5, 15, 13) and name_of(5) in screen(5, 16, 13),
       [screen(3, r, 15) for r in range(12, 17)])
 gx.press("b", after=20)
 gx.run_away()

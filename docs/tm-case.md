@@ -1,101 +1,121 @@
 # TM case
 
-TMs and HMs no longer take bag slots. Owning a machine is one bit in the saved
-data, and the key item **BOITE CT** (TM CASE) lists them. Same idea as FireRed / LeafGreen's
+TMs and HMs no longer take bag slots, and since Lot 15d **they are not items at all**: owning a machine is one bit in the saved
+data, a machine is named by its number, and the key item **BOITE CT** (TM CASE) lists them. Same idea as FireRed / LeafGreen's
 TM Case, rebuilt on Gen 1's list menu.
 
 ## Why
 
-The bag holds 20 entries. GX has 50 reusable TMs ([quality-of-life.md](quality-of-life.md)),
-5 HMs, 11 evolution items and more key items than the original game: a player who
-collects the machines runs out of bag space halfway through the game. Since TMs are
-reusable, a TM is either owned or not: one bit carries all the information a
-`(item, quantity)` bag entry stored.
+The bag holds 20 entries. GX has 50 reusable Kanto TMs ([quality-of-life.md](quality-of-life.md)), 5 HMs, the evolution items and
+more key items than the original game: a player who collects the machines runs out of bag space halfway through the game. Since
+TMs are reusable, a TM is either owned or not: one bit carries all the information a `(item, quantity)` bag entry stored.
+
+Lot 15d went further: the 55 item ids `$C4-$FA` (the old machines) were the only free room left for Johto's items, and Crystal's own
+35 machines (below) would have needed 35 more. A machine as a *number* needs no item id, so the ids went to the items.
+
+## Machine numbers
+
+`constants/item_constants.asm` is the one place that says them. The number is also the bit of the case (bit = number - 1) and, up to
+55, of `BASE_TMHM` and `wMonHLearnset`, so every saved bit and every per-species bit of the older builds keeps its meaning.
+
+| Numbers | Machines | Display | Where the bits are |
+|---|---|---|---|
+| 1-50 | TM01-TM50, the Gen 1 set | CT01-CT50 | `wTMCaseFlags` (7 B, bits 0-55) |
+| 51-55 | HM01-HM05 (Cut, Fly, Surf, Strength, Flash) | CS01-CS05 | the same |
+| 56-88 | TM51-TM83: the 33 Crystal TMs whose move has no Kanto TM, in Crystal's own order (its TM01 DynamicPunch is TM51) | CT51-CT83 | bit 55 of `wTMCaseFlags`, then `wTMCaseFlags2` |
+| 89-90 | HM06 Whirlpool, HM07 Waterfall (Crystal's HM06 / HM07) | CS06-CS07 | `wTMCaseFlags2` |
+
+`wTMCaseFlags2` is 5 bytes at the head of W1's persistent reserve (`wGXV6PersistentReserve` lost 5 of its 10), saved with Main Data and
+zero in every older file. `MachineFlagArray` (engine/items/tm_case.asm) turns a number into the array and the bit. The display names
+(`GetMachineName`, `home.asm`, "Machines ROM0") are CT/CS plus the display number: 56-88 read CT51-CT83, 89-90 read CS06-CS07.
+
+The 35 machines are the "TM_*" the Johto maps already named (they were POTION stand-ins until 15d: [johto-items.md](johto-items.md)).
+Waterfall and Whirlpool are field moves, gated by a badge ([johto-field-moves.md](johto-field-moves.md)): the HM bit is given where Crystal
+gives the HM (the Waterfall ball, Whirlpool has no map giving it), and teaching it from the case works like any other move, but the field
+use does not read the bit.
 
 ## Behaviour
 
 | Situation | What happens |
 |-----------|--------------|
-| A TM / HM is received (gift, mart, ball on the ground, PC withdraw) | It goes to the case. The call always succeeds, even with a full bag. The first time, the **BOITE CT** key item goes to the bag. |
-| START > OBJET > BOITE CT > UTIL. | List of the owned machines, TMs by number then HMs, with the [move info box](move-info-box.md) under it. A teaches the machine (same texts and party menu as from the bag), then the list comes back with the cursor where it was. B goes back to the bag. |
+| A machine is received (gift, mart, ball on the ground, prize) | It goes to the case. The call always succeeds, even with a full bag. The first time, the **BOITE CT** key item goes to the bag. |
+| START > OBJET > BOITE CT > UTIL. | List of the owned machines, TMs by number (CT01-CT83) then HMs (CS01-CS07), with the [move info box](move-info-box.md) under it (a move of 256 and above shows its own row: RONFLEMENT, NORMAL, 50, 15). A teaches the machine (same texts and party menu as ever), then the list comes back with the cursor where it was. B goes back to the bag. |
 | The case is empty | "La BOITE CT est vide." |
-| In battle | the Oak message "CHEN: Allô? <PLAYER>? C'est pas l'moment de faire ça!" (as the bag's TMs in Gen 1) |
-| Toss / sell | The BOITE CT is a key item; machines are not in the bag, so they cannot be tossed or sold (one reusable copy each). |
-| A mart sells a TM already owned | "Tu as déjà cette machine!" (unchanged: the check asks the case) |
-| Field moves without teaching HMs | Unchanged: the HM check asks the case ([overworld-movement.md](overworld-movement.md)) |
-| Older save with machines in the bag | Opening the bag (START > OBJET) moves them to the case, then adds the BOITE CT. |
+| In battle | the Oak message "CHEN: Allô? <PLAYER>? C'est pas l'moment de faire ça!" |
+| Toss / sell | machines are not in the bag, so they cannot be tossed or sold (one reusable copy each). |
+| A mart sells a TM already owned | "Tu as déjà cette machine!" (the check asks the case) |
+| An older save with machines in the bag or the PC box | Moved into the bits once, at the load, before the version stamp ([save-v6-plan.md](save-v6-plan.md#items-i1-and-the-machine-ids)). |
 | The BOITE CT was put in the player's PC | It is not given again; withdraw it to see the machines. |
 
-## Data
+## Who can learn what
 
-`wTMCaseFlags` (ram/wram.asm) is a `flag_array NUM_TM_HM`: 55 bits in 7 bytes, bit
-*n* for machine *n* (TM01-TM50 = bits 0-49, HM01-HM05 = bits 50-54, the order of
-`TMToMove`). It replaces the 7 unused bytes right after `wToggleableObjectFlags`,
-inside `wMainData`, so it is saved with the game and is zero in saves made before
-this feature: nothing to convert besides the bag migration.
+A machine teaches what `CanLearnTM` (`engine/items/tms.asm`) says, keyed by the **move**: the 55 Kanto machines read the species' own
+`BASE_TMHM` bits (byte for byte the old answers: `b15d_machines_teach` compares 10,725 of them with the previous build); a machine whose move is
+a **tutor move** (ATTRACT, RETURN, FRUSTRATION, HIDDEN POWER, IRON TAIL, DRAGONBREATH, SHADOW BALL, SUNNY DAY, RAIN DANCE, SANDSTORM) asks the
+tutor's row (one truth for a move that two NPCs and a TM teach); the 25 other machines (the three punches, HEADBUTT, ROLLOUT, ROAR, ROCK SMASH,
+SWEET SCENT, SNORE, ICY WIND, PROTECT, ENDURE, MUD-SLAP, SWAGGER, SLEEP TALK, SLUDGE BOMB, DEFENSE CURL, DETECT, THIEF, STEEL WING, FURY CUTTER,
+NIGHTMARE, DynamicPunch, WHIRLPOOL, WATERFALL) read a row of `MachineCompat` (`data/moves/machine_compat.asm`, generated by
+`tools/gx/gen_machine_compat.py`: one row per machine, the tutor's layout, so `CanLearnTutorRow` reads both).
 
-Item IDs are unchanged: the HMs (`$C4`-`$C8`) and TMs (`$C9`-`$FA`) keep their item
-constants, so scripts, marts and `GiveItem` keep naming them as items. Only the
-bag storage changed. The new key item `TM_CASE` is `$61`.
+- The rows come from **pokecrystal's `tmhm` lines** (`data/pokemon/base_stats`): Crystal's own learnsets, Kanto species included "where Crystal
+  allows". A species Crystal does not have takes the line of its closest Crystal relative (`FAMILY` in the script: Azurill is Marill, Munchlax is
+  Snorlax, the Eevee line, Aron is Steelix, Bagon is Dragonite...).
+- A move of 256 and above has no `db`: `TechnicalMachines2` (`dw`, low byte first) names the moves of the machines 56-90, `TMToMove` returns a
+  high bit in `wMoveNumHi`, and the teaching flow (`ItemUseTMHM`) hands both halves to `LearnMove` like the Reminder and the tutor do.
+- Prices (`TechnicalMachinePrices`, nybbles in thousands, doubled as for the Kanto TMs) run 2,000 to 8,000; the HMs are free.
 
 ## Mechanism
 
 ```mermaid
 flowchart TD
-    G["GiveItem / mart / PC withdraw<br>AddItemToInventory(bag)"] --> R{"item ≥ HM01<br>and list = bag?"}
-    R -->|no| B[normal bag code]
-    R -->|yes| A["AddMachineToTMCase<br>set bit in wTMCaseFlags"]
-    A --> T{"BOITE CT in bag<br>or in the PC?"}
+    G["GiveItem(b = ITEM_MACHINE, c = number)<br>a gift script, a ground ball, a prize, a Johto VM command"] --> A["AddItemToInventory_<br>wCurItem = ITEM_MACHINE"]
+    A --> S["AddMachineToTMCase<br>MachineFlagArray: set the bit"]
+    S --> T{"BOITE CT in the bag<br>or in the PC?"}
     T -->|no| GT[add BOITE CT to the bag]
     T -->|yes| OK[carry: success]
     GT --> OK
 
-    Q["GetQuantityOfItemInBag(b)"] --> QM{"b ≥ HM01?"}
-    QM -->|yes| QC["TMCaseHasMachine<br>bit set → b = 1"]
-    QC -->|bit clear| QB[scan the bag<br>older saves]
-    QM -->|no| QB
+    M["a machine mart: the stock starts with the marker ITEM_MACHINE"] --> ML["MACHINELISTMENU: entries are numbers<br>names, prices, info box from the number"]
+    ML -->|A| TY["the typed form: wCurItem = ITEM_MACHINE, wMachineNum = the entry"]
+    TY --> A
 
-    S["START > OBJET<br>StartMenu_Item"] --> M["MigrateBagMachines<br>bag machines → bits"]
-    M --> L[bag list]
-    L -->|BOITE CT > UTIL.| U["ItemUseTMCase → TMCaseMenu"]
-    U --> LL["BuildTMCaseList (wTileMapBackup)<br>DisplayListMenuID"]
-    LL -->|A| TT["UseItem → ItemUseTMHM"] --> LL
-    LL -->|B| L
+    U["START > OBJET > BOITE CT > UTIL."] --> BL["BuildTMCaseList (wTileMapBackup)<br>numbers in display order"]
+    BL --> ML2["DisplayListMenuID, MACHINELISTMENU"]
+    ML2 -->|A| TY2["the typed form"] --> UI["UseItem -> ItemUseTMHM<br>TMToMove, party menu (CanLearnTM), LearnMove"]
+    UI --> ML2
 ```
 
-The two redirections sit where every caller already goes through:
+**The typed form** is the one rule: wherever an item id travels, a machine travels as `wCurItem = ITEM_MACHINE` (`$FD`) with its number in
+`wMachineNum` (the byte that was AddPartyMon's never-read "already owned" flag). `GiveItem` takes `b = ITEM_MACHINE` and the number in `c`
+(there is no quantity), so a Kanto gift script is `lb bc, ITEM_MACHINE, DIG_TMNUM`, a Johto line `giveitem TM_DIG` is unchanged (the macro `item_qty`
+splits the constant `TM_DIG`, which is `MACHINE_BASE + 28` = `$11C`, a value that does not fit an item byte on purpose: a site that still uses a
+machine constant as an item id fails to assemble). The places:
 
-- **`AddItemToInventory_`** (engine/items/inventory.asm): a machine sent to the bag
-  (`hl == wNumBagItems`) calls `AddMachineToTMCase` and returns with carry set. The
-  PC item list (`sGXPCItems` in SRAM since save v6, [save-v6-plan.md](save-v6-plan.md)) is not redirected: an older save keeps
-  its TMs there, and withdrawing them sends them to the case (`GiveTMCaseIfMissing` reads the PC list in SRAM and closes
-  it again, so the PC menu opens it again before it removes the withdrawn entry).
-- **`GetQuantityOfItemInBag`** (engine/items/get_bag_item_quantity.asm): for a
-  machine, `TMCaseHasMachine` answers first; if the bit is clear the bag is still
-  scanned, so a machine an older save left in the bag (not migrated yet) counts.
-
-`TMCaseMenu` (engine/items/tm_case.asm) builds the list in `wTileMapBackup` (the
-screen buffer 1: free while the list is shown, and rebuilt on every loop because
-teaching a move saves the screen there). The list is a `PRICEDITEMLISTMENU` (one
-byte per entry) without prices, which also gets the move info box. Before each
-display it reloads screen buffer 2 (the map and the START menu), so the bag list,
-the UTIL. / JETER box and the "Enseigner à quel POKéMON?" text never show around the case list.
+- **Ground ball**: the object entry is `ITEM | text, ITEM_MACHINE, number` (3 bytes; `object_event` and the Johto `itemball` macros split the
+  constant); `LoadMapHeader` keeps the number as byte 1 of `wMapSpriteExtraData` (it was zero for a ball), `PickUpItem` hands it to `GiveItem`.
+- **Mart**: a machine mart's stock is `ITEM_MACHINE, count, numbers..., $ff` (`mart_stock`, `script_mart`, the converter's `JohtoMarts`); the buy
+  menu sees the marker and lists a `MACHINELISTMENU`, converts the chosen entry, and the rest of the flow (price, "déjà", quantity capped at 1,
+  `AddItemToInventory`) is the item flow.
+- **Prize window** (Game Corner): window 2's three prizes are numbers; `SetPrizeItemName` names them, `GiveItem` takes the pair.
+- **Names, prices, key flag**: `GetItemName` and `GetItemPrice` read `wMachineNum` when the id is `ITEM_MACHINE`; `GetQuantityOfItemInBag` answers
+  from the case. A field-move HM check (`FieldMoveHMs`) names the machine by number.
+- **The Johto VM**: `giveitem`, `verbosegiveitem`, `checkitem`, `getitemname` and `itemball` take the machine constants as before; the macros emit
+  `ITEM_MACHINE, number` and `GXSCheckItem` / `GXSGetItemName` read the number after the marker.
 
 ## Limits
 
-- If the bag is full when the first machine arrives, the BOITE CT is added the next
-  time the bag opens with a free slot; the machines are owned in the meantime
-  (marts and field moves see them).
-- The battle bag does not migrate: a machine an older save left in the bag shows
-  there until the START menu bag is opened once.
-- Machines cannot be given away or stored in the PC from the case.
+- If the bag is full when the first machine arrives, the machine is owned and the BOITE CT is added the next time the bag opens with a free slot
+  (`GiveTMCaseIfAnyMachine`, called by `StartMenu_Item`); marts and field moves see the machine in the meantime.
+- The battle bag has no machines; machines cannot be given away or stored in the PC from the case.
+- A mart's stock is all items or all machines (the marker is the first byte).
 
 ## Tests
 
-`tools/gx/tests/quality-of-life/b42_tm_case.py` (video): `GiveItem` of TMs and HMs
-(case, not bag, one BOITE CT), older-save migration, list order and names, info box,
-scroll, RETOUR, NON to teaching (no text left), teaching from the case (list back,
-cursor kept, TM kept), B back to the bag at the same place, no list in battle, no
-second BOITE CT while one is in the PC, empty case. The mart and field move tests
-(`q3_bill_and_mart.py`, `f6_field_moves_no_hm.py`) and the move info box test
-(`g12b_move_info_box.py`) use machines in the case.
+`tools/gx/tests/quality-of-life/b42_tm_case.py` (video): `GiveItem` of machines (case, not bag, one BOITE CT), list order and names, info box, scroll,
+RETOUR, NON to teaching, teaching from the case, B back to the bag, no list in battle, no second BOITE CT while one is in the PC, empty case.
+`tools/gx/tests/johto/b15d_machines_teach.py`: the numbers, the 90 names, `TMToMove` and the prices of all 90, `CanLearnTM` of the 35 Crystal
+machines against pokecrystal and the 55 Kanto ones against the previous build, the real case with a 9-bit move.
+`tools/gx/tests/johto/b15d_machines_sites.py`: a Kanto and a Johto ball, a Johto machine mart, the prize window, a leader's gift.
+`tools/gx/tests/save-compat/b15d_save_v7.py`: every fixture's machines as bits, the stamp, the gate, the power cuts.
+The mart and field move tests (`q3_bill_and_mart.py`, `f6_field_moves_no_hm.py`) and the move info box test (`g12b_move_info_box.py`) use machines in
+the case.

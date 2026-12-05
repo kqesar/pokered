@@ -131,6 +131,35 @@ Every patch applied to its real or rebuilt source (full patch of each earlier re
 every other source. Lot 11 was squashed into that one commit on top of the 10.0 docs commit before the push (pre-squash history: local ref
 `refs/archive/pre-squash-11.0`, bundle `~/Pokemon-GX/history/pre-squash-11.0.bundle`, which needs `997816fa`; the `lot11-int` hashes cited in the 11.x docs resolve through it).
 
+## Release 12.0: what the notes say, and what they must not
+
+The ninth release is the first with the new region in the ROM ([johto-release.md](johto-release.md)). That region is a secret: the page, `notes-fr.md`,
+the credits and every page data file stay free of its names (the filter, below). Texts for the notes, in French and ready to paste (the first three
+go in the changelog file given to `make_release.py`; the save paragraph is the one `render_texts` writes from `KEYED_UPGRADE_FR`, quoted here to show what it tells):
+
+- Teaser, in place of any description of the content: « Après la Ligue, ta mère, le PROF. CHEN et les rumeurs de JADIELLE ont des choses à te dire… »
+- Rematches: « Les revanches des champions d'arène ne sont plus offertes juste après la Ligue : elles reviennent plus tard dans l'aventure. Si tu les
+  avais débloquées, elles sont de nouveau verrouillées jusque-là. »
+- Cable: « Échanges et combats restent compatibles avec la 11.0, la 10.0, la 9.0.1, la 9.0, la 8.0, la 7.0 et Rouge / Bleu / Jaune ; ce que l'autre
+  version ne connaît pas est refusé au moment du choix. »
+- Save: « Nouveau format de sauvegarde (version 7), converti tout seul au premier lancement, quand le menu CONTINUER / NOUVEAU JEU s'affiche. Une
+  sauvegarde ouverte en 12.0 ne s'ouvre plus en 11.0 ni avant (« La sauvegarde est détruite ! ») : copie ton .sav et ton .rtc avant de mettre à jour,
+  et n'y choisis surtout pas NOUVEAU JEU. »
+
+Not written anywhere public: the two new HMs and the Diploma's rule (a Kanto player's game does not change), any place, species or item of the
+new region, the legendary beasts, the Jessie / James battles and the new bosses. Run `tooling/release_bps.py` (the real Red ROM) and
+`delivered_upgrade.py` before cutting.
+
+### Spoiler filter
+
+`tools/gx/release/spoilers.py` holds the one list (`SPOILER`: the places of the region in French and English, the 94 species it adds, its people and
+arcs, the generation words next to "espèces"). `make_release.py` (`render_texts`) refuses a `notes-fr.md` that matches, `tooling/release_bps.py` checks
+`CREDITS_FR` and a rendered 12.0 notes file, `tooling/b17_spoilers.py` checks that the list covers the ROM's own tables (`data/pokemon/johto/names.asm`,
+`data/maps/johto/landmarks.asm`) and that Kanto words (the Diploma, the Eevee evolutions, "Rouge") are not caught, and the page builder
+(`~/Pokemon-GX/gdoc-build/vitrine/build.py`) loads the same list for the notes, the credits, `releases.json`, `features.json` and `ideas.json`. A new
+secret term goes into `spoilers.py` first. `README.md` keeps the precise credits (the repo is the place for them); `CREDITS_FR` carries every GitHub link
+of the README (a test checks it) with neutral wording.
+
 ## History squashed on 2026-12-02
 
 The unpushed history of Batches 6 and 7 was squashed into one commit per release before the first push
@@ -218,6 +247,26 @@ Written for the first save-v6 release (11.0); the rules apply to every later rel
 - **Pre-squash ref.** Before the history is squashed for the push, keep the old history: local ref
   `refs/archive/pre-squash-<version>` and a bundle in `~/Pokemon-GX/history/` (the docs cite integration-branch hashes).
 - **Last.** The record commit, then `~/pokemon-gx.gbc` only after the patches are verified.
+
+**Answers for 12.0** (final review, `~/Pokemon-GX/reviews/release-12.0-review.md`):
+
+- **Save stamp: yes, v7** (`MigrateToV7`, `GX_SAVE_VERSION` = 7). 12.0 writes item ids `$C4-$D0`, TM bits above 55, species and moves above `$FF` and
+  region-1 map ids, none of which 11.0 can read. The conversion is one-way and 11.0 calls a v7 file destroyed: **keep a copy of the `.sav` and `.rtc`**.
+- **`--save-compat upgrade`** against 11.0, and every source is `upgrade`; `first_keyed_release` is 12.0 (the notes say "ne s'ouvre plus avec une version
+  antérieure à la 12.0 (la 11.0 comprise)").
+- **Fixture of the previous release.** `save-compat/fixtures/v6/v6_real110_base` and `v6_real110_pc50` (`.sav`, `.rtc`, and a `.json` that says how) were written by
+  the **real published 11.0 ROM** (built out of tree from `gx-11.0`, SHA-1 `7ef88cfe…`, the one of the release), not by a debug build: the real 11.0 CONTINUEd the real 10.0
+  fixtures `v5_gx100_base` / `_pc50`, walked and saved. `b15d_save_v7` loads them in 12.0 (CONTINUE, version 7, bag, PC list and machine bits as the file has them, a second
+  CONTINUE of the written file gives the same state). The review made 29 such files (`rel12_saves.py`, `~/Pokemon-GX/reviews/release-12.0-repro/`); two are committed. The older v6 fixtures
+  (`v6_gx110_fullbox`, `v6_lot11int_pc50`) come from the DEBUG ROM (`make_v6_fixtures.py`).
+- **Save note** (English, for `--save-note`, no term of the new content): *Save v7 (an identity stamp over v6; machine ids leave the item table: machines
+  left in a v6 bag or PC move into the TM case bits, docs/save-v6-plan.md "As built in Lot 15d"). Every older file is converted at the main menu, then
+  refused untouched by 11.0, 10.0, 9.0.1, 9.0, 8.0 and 7.0 (release-12.0 review: 29 real fixtures, 29 files written by the real 11.0, v7_refused_by_old). A
+  power cut during that first write leaves the old file, the converted one, or the vanilla "destroyed" window of the main data.*
+- **README.** "Release 12.0" in "Since then", and "Save v7 (12.0) is one-way too" (done).
+- **Local-only checks, in this order.** Build with no unmapped character (the Makefile fails on one), `make check`, the guarded full suite once, then
+  `release_bps.py` with `GX_BASE_ROM` and `delivered_upgrade.py`; the release ROM SHA-1 of the candidate is the one recorded, so a fix after the review
+  changes it.
 
 ### What the script checks before writing
 

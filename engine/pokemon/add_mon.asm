@@ -105,8 +105,7 @@ ENDC
 	ld b, FLAG_TEST
 	ld hl, wPokedexOwned
 	call DexFlagActionNum
-	ld a, c ; whether the mon was already flagged as owned
-	ld [wUnusedAlreadyOwnedFlag], a
+	ld a, c ; whether the mon was already flagged as owned (the byte it was stored in is wMachineNum now: not stored)
 	ld b, FLAG_SET
 	call DexFlagActionNum
 	ld hl, wPokedexSeen

@@ -52,7 +52,7 @@ TrainerNamePointers:
 	dw wTrainerName
 	dw wTrainerName
 	dw wTrainerName
-	assert_table_length NUM_TRAINERS
+	assert_table_length FIRST_JOHTO_CLASS - 1 ; GX 14t: the Johto classes have no row, SaveTrainerName answers wTrainerName for them (as every row here that is not a string)
 
 .YoungsterName:     db "GAMIN@"
 .BugCatcherName:    db "SCOUT@"

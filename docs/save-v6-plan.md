@@ -79,7 +79,7 @@ Its image in SRAM bank 1 starts at `sMainData` `$a5a3`, so **SRAM = WRAM - `$2d5
 | Bag (`wNumBagItems`, `wBagItems`) | `$d329` | `$a5d5` | 1 + 41 | machines may sit here | machines moved into the bits, the entries removed |
 | **PC items** (`wNumBoxItems`, `wBoxItems`; since 11.1 the range is `wGXV6Transient` / `wGXV6Persistent`) | `$d546-$d5ab` | `$a7f2-$a857` | 1 + 101 = **102** | the items | **leave Main Data (W1)**: copied to SRAM bank 1 (below), then the 102 B are zeroed and reused (next table) |
 | `wToggleableObjectFlags` | `$d5b2` | `$a85e` | 32 | as today | unchanged |
-| `wTMCaseFlags` (TM01-50 = bits 0-49, HM01-05 = bits 50-54, 1 spare bit) | `$d5d2` | `$a87e` | 7 | as today | unchanged, **the TM list is frozen at 55** (see the ids) |
+| `wTMCaseFlags` (TM01-50 = bits 0-49, HM01-05 = bits 50-54, 1 spare bit) | `$d5d2` | `$a87e` | 7 | as today | unchanged in v6; **v7 (Lot 15d) adds `wTMCaseFlags2`** (5 B of the persistent reserve, machines 57-90: [tm-case.md](tm-case.md)) |
 | `wLastBlackoutMap` | `$d725` | `$a9d1` | 1 | as today | unchanged |
 | **`wLastBlackoutRegion`** (new name) | `$d722` | `$a9ce` | 1 | **unnamed byte between `wRivalStarter` and `wPlayerStarter`**, 0 (a new game zeroes it; W3, as 10.1b did for `wCurRegion`) | 0 = Kanto, 1 = Johto: set together with `wLastBlackoutMap` |
 | `wBeatGymFlags`, renamed `wJohtoBadges` in 11.1 (second badge byte, **W4**) | `$d736` | `$a9e2` | 1 | **the Kanto badges**, set by the 8 gym scripts | **zeroed by the v5 to v6 step; from 11.1 no code writes it for Kanto** (the 9 references read `wObtainedBadges`); Johto badges: bits 0-7, written from 12.5 |
@@ -403,9 +403,29 @@ mail: counted from `pokecrystal` maps, marts and events), so 20 is short, and so
   either list (bits set, entries removed), and it lands in 11.5 with the retirement, not with the stamp. Collapsing to one bit
   loses the extra copies of a machine (9.0's `MigrateBagMachines` already did; there is no sell value to keep), and the TM CASE
   is given when the bits become non-zero (`GiveTMCaseIfMissing`), as on the bag path.
-- **HM06 and HM07 are not machines.** Johto's Whirlpool and Waterfall are field moves gated by a badge (the plan's §3.8, as the
-  HMs already work without teaching), and Crystal's TMs (gifts, Goldenrod store, prizes) are not planned: the 55 bits and the
-  1 spare bit stay as they are, and an 8th byte would have to come from the 12-byte reserve of W1's range.
+- **HM06 and HM07 are not machines** was the plan's line, written before Lot 15d (the field moves are gated by a badge and Crystal's TMs "are not
+  planned"). **Superseded by Lot 15d**, below: Crystal's 33 TMs and the two HMs are machines 56-90 and the case grew by 5 bytes.
+
+#### As built in Lot 15d (the machine ids retire, the v7 stamp)
+
+The first release that writes anything 11.0 cannot read stamps v7 by an identity migration (rule 5 below); Lot 15d is that release (new item ids
+`$C4-$D0` in a bag, TM bits above 55, a Johto block already in v6 files of the development builds), so it implements the stamp and uses it as the gate
+of the machine migration, which cannot be ungated any more (a bag entry `$C4` is a machine in a v6 file and BLACKBELT_I in a v7 one).
+
+- `GX_SAVE_VERSION` is 7; `GX_V6_VERSION` (6) is what `MigrateToV6` and `UpgradeGXSave` build. `TryLoadSaveFile` calls `MigrateToV7` last (after the Johto
+  block): a file below 7 gets `MigrateMachinesToBits` (the PC list's play copy in SRAM, the bag and the bits in WRAM), then `SaveMainData` (version still 6), `SaveGXPCItems`,
+  and last `SaveMainData` with the version 7 (the commit). Order and cuts: [as the routine's comment](../engine/menus/save.asm) says, nothing is lost at any cut (the PC
+  saved copy keeps its machines until the bits are saved; `LoadGXPCItems` prefers a sound saved copy), and the next load repeats the step to the same result
+  (`b15d_save_v7`: the RAM captured at each save of the step, and a cut inside the PC copy, load to the uninterrupted file).
+- **Layout.** `wTMCaseFlags` stays 7 bytes (bits 0-55: machines 1-56); `wTMCaseFlags2` is the first 5 bytes of the persistent reserve of W1's range
+  (`wGXV6PersistentReserve` 10 to 5 bytes): bits 56-95, saved with Main Data, zero in every older file. `NUM_ITEMS` is `$D0`; `KeyItemFlags` has
+  `(NUM_ITEMS + 7) / 8` = 27 bytes. No SRAM address moves.
+- **The gate.** 11.0 refuses v7 untouched ("file destroyed", `b116_save_v6` D now tests a v8 file against this build, and the 11.0 behaviour is the one
+  `b111_v6_downgrade` pins for 9.0 and 10.0); this build loads every older file, writes it back as v7 at once, and never again reads an item id `$C4-$FA` as a
+  machine. A player who then saves on 11.0 over a v7 file loses nothing the stamp promises: the file is refused.
+- **Held items and the link.** A machine is never held (`IsItemHoldable` stops at `NUM_ITEMS`, `ITEM_MACHINE` `$FD` is above it). A partner's byte above the
+  shared item bound (min of both builds' `NUM_ITEMS`, [link-protocol.md](link-protocol.md)) becomes "no item", so a machine id of an old build, or an id this build gave to
+  a new item, never crosses to a partner that does not know it.
 
 ### The 70 new moves
 

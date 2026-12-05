@@ -23,6 +23,9 @@ TryDoWildEncounter:
 	jp z, .lastRepelStep
 	ld [wRepelRemainingSteps], a
 .next
+	ld a, [wCurRegion] ; GX Lot 14w: region 1 asks the class of the tile under the player (the code is at the end of the routine)
+	dec a
+	jp z, .region1Rate
 ; determine if wild pokemon can appear in the half-block we're standing in
 ; is the bottom right tile (9,9) of the half-block we're standing in a grass/water tile?
 	hlcoord 9, 9
@@ -38,18 +41,7 @@ TryDoWildEncounter:
 ; even if not in grass/water, standing anywhere we can encounter pokemon
 ; so long as the map is "indoor" and has wild pokemon defined.
 ; ...as long as it's not Viridian Forest or Safari Zone.
-IF DEF(_DEBUG)
-	ld a, [wCurRegion] ; GX 12.1: in region 1 the map's environment says whether it is a town or a route
-	dec a
-	jr nz, .kantoIndoorTest
-	call GetR1Environment
-	cp R1_ENV_TOWN
-	jr z, .CantEncounter2
-	cp R1_ENV_ROUTE
-	jr z, .CantEncounter2
-	jr .indoorMap
-.kantoIndoorTest
-ENDC
+; (GX 12.1's region-1 test of the map's environment moved to JohtoWildRate: region 1 never gets here)
 	ld a, [wCurMap] ; region: aware, the Kanto branch of the region test above
 	cp FIRST_INDOOR_MAP ; is this an indoor map?
 	jr c, .CantEncounter2
@@ -76,6 +68,9 @@ ENDC
 .gotEncounterSlot
 ; determine which wild pokemon (grass or water) can appear in the half-block we're standing in
 	ld c, [hl]
+	ld a, [wCurRegion] ; GX Lot 14w: region 1 asks the class of the tile for the water table
+	dec a
+	jp z, .region1Table
 	ld hl, wGrassMons
 	ld de, wGrassMonsHi ; (GX 11.4 f: the high byte of each slot)
 	lda_coord 8, 9
@@ -102,6 +97,10 @@ ENDC
 	pop af
 	ld [wCurPartySpecies], a
 	ld [wEnemyMonSpecies2], a
+	ld a, [wCurRegion] ; GX Lot 14w: Crystal's +0..+4 levels for a mon met on the water
+	dec a
+	jp z, .region1Level
+.levelDone
 	ld a, [wRepelRemainingSteps]
 	and a
 	jr z, .willEncounter
@@ -118,11 +117,51 @@ ENDC
 	call EnableAutoTextBoxDrawing
 	call DisplayTextID
 .CantEncounter2
-	ld a, $1
+	xor a
+	ld [wEnemyMonSpecies2Hi], a ; GX 11.4: no battle follows (Repel): the species word is not kept (docs/species16.md)
+	inc a
 	and a
 	ret
 .willEncounter
 	xor a
 	ret
+
+.region1Rate
+; GX 14s: the draw is compared with a rate no greater than the larger of the two (grass, water): when it is not below that, no class
+; of the tile can give an encounter, and the class lookup (about 1,000 T-cycles on the heaviest frame of a 60 fps walk) is skipped
+	ld a, [wGrassRate]
+	ld b, a
+	ld a, [wWaterRate]
+	cp b
+	jr nc, .rateMax
+	ld a, b
+.rateMax
+	ld b, a
+	ldh a, [hRandomAdd]
+	cp b
+	jp nc, .CantEncounter2
+	callfar JohtoWildRate ; carry = none here, else e = the rate
+	jp c, .CantEncounter2
+	ld a, e
+	jp .CanEncounter
+.region1Table
+	push bc
+	callfar JohtoOnWater
+	pop bc
+	jr c, .region1Water
+	push bc
+	callfar JohtoRoamEncounter ; GX Lot 15d: carry = Raikou or Entei, roaming on this map, is the wild Pokemon (staged: species, level)
+	pop bc
+	jp c, .levelDone
+	ld hl, wGrassMons
+	ld de, wGrassMonsHi
+	jp .gotWildEncounterType
+.region1Water
+	ld hl, wWaterMons
+	ld de, wWaterMonsHi
+	jp .gotWildEncounterType
+.region1Level
+	callfar JohtoWaterLevelBuff
+	jp .levelDone
 
 INCLUDE "data/wild/probabilities.asm"

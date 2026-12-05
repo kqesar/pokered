@@ -149,7 +149,6 @@ ROMX $1C
 	"bank1C"
 	org $4a69
 	"BattleTransition_BlackScreen"
-	org $5fb6
 	"InitPartyMenuBlkPacket"
 	org $6075
 	"PrepareSuperNintendoVRAMTransfer"

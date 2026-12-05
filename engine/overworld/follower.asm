@@ -552,6 +552,10 @@ FollowerWriteOAM:
 .gotTile
 	ld e, FOLLOWER_PALETTE | OAM_BANK1
 	ld a, [wFollowerFlags]
+	bit BIT_FOLLOWER_PAL7, a ; GX 14s: object palette 7 on a map whose fruit trees use palette 6
+	jr z, .palette6
+	inc e
+.palette6
 	bit BIT_FOLLOWER_UP, a
 	jr z, .notUp
 	set 3, d ; the back view (tiles 8-15), never mirrored
@@ -562,7 +566,7 @@ FollowerWriteOAM:
 	set 4, d ; the side view (tiles 16-23), facing left
 	bit BIT_FOLLOWER_RIGHT, a
 	jr z, .gotAttributes
-	ld e, FOLLOWER_PALETTE | OAM_BANK1 | OAM_XFLIP
+	set 5, e ; OAM_XFLIP: e keeps its palette (6 or 7)
 	inc d ; tile of entry i = d xor i: mirrored, the columns swap
 .gotAttributes
 	ldh a, [hOAMBufferOffset]

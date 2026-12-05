@@ -141,20 +141,35 @@ AbilityMoveType:
 	ld a, [hl]
 	ret
 
-; a = a move number. Returns a = its MoveFlags byte (MOVEFLAG_*). Keeps bc, de.
+; a = a move number (AbilityMoveId: 0 for a move of 256 and above). Returns a = its MoveFlags byte (MOVEFLAG_*); a = 0 asks for the
+; flags of hWhoseTurn's move when it is a new move (NewMoveFlags, Lot 13c), 0 when there is none. Keeps bc, de.
 AbilityMoveFlags:
+	and a
+	jr nz, .kanto
+	call AbilityMoveOfTurn
+	call GetTurnMoveNumHi
+	and a
+	ret z
+	ld a, [hl]
 	push hl
-	dec a
-	ld l, a
-	ld h, 0
-	ld a, l
+	ld hl, NewMoveFlags
+	push bc
+	ld b, BANK(NewMoveFlags)
+	jr .index
+.kanto
+	push hl
 	ld hl, MoveFlags
+	push bc
+	ld b, BANK(MoveFlags)
+.index
+	dec a
 	add l
 	ld l, a
 	jr nc, .read
 	inc h
 .read
-	ld a, BANK(MoveFlags)
+	ld a, b
+	pop bc
 	call GetFarByte
 	pop hl
 	ret
@@ -267,6 +282,7 @@ AbilityLoadEnemy:
 ; loaded) to use its entry ability: HOOK_ABILITY_ENTRY_PLAYER does it.
 AbilityLoad:
 	callfar CacheBattleAbility
+	call AbilityCudChewClear ; Lot 13c (e = the side, kept)
 	ld hl, wBattleGXFlags
 	ld a, e
 	and a
@@ -617,6 +633,14 @@ AbilityStatName:
 ; d = a side, b = a stat modifier (MOD_*), c = the amount (1 or 2), e = 0 raise, 1 lower. The stat moves and its stats are
 ; recomputed, the text says it. Returns carry if it changed (not already at +6 / -6). Clobbers all.
 AbilityChangeStat:
+	ld a, d
+	call AbilityOfSide ; Lot 13c: CONTESTATION reverses the change (keeps bc, de)
+	cp ABILITY_CONTRARY
+	jr nz, .notContrary
+	ld a, e
+	xor 1
+	ld e, a
+.notContrary
 	push de
 	push bc
 	ld hl, wPlayerMonStatMods
@@ -917,6 +941,7 @@ DEF ABILITY_ACT_HEAL   EQU 1
 DEF ABILITY_ACT_FLASH  EQU 2
 DEF ABILITY_ACT_SPATK  EQU 3
 DEF ABILITY_ACT_SPEED  EQU 4
+DEF ABILITY_ACT_ATTACK EQU 5 ; Lot 13c: HERBIVORE
 AbilityTypeImmunities:
 	db ABILITY_WATER_ABSORB,  WATER,    ABILITY_ACT_HEAL
 	db ABILITY_DRY_SKIN,      WATER,    ABILITY_ACT_HEAL
@@ -924,6 +949,7 @@ AbilityTypeImmunities:
 	db ABILITY_FLASH_FIRE,    FIRE,     ABILITY_ACT_FLASH
 	db ABILITY_LIGHTNING_ROD, ELECTRIC, ABILITY_ACT_SPATK
 	db ABILITY_MOTOR_DRIVE,   ELECTRIC, ABILITY_ACT_SPEED
+	db ABILITY_SAP_SIPPER,    GRASS,    ABILITY_ACT_ATTACK
 	db ABILITY_LEVITATE,      GROUND,   ABILITY_ACT_NONE
 	db 0
 
@@ -989,6 +1015,8 @@ AbilityHitTest_:
 .notSturdy
 	call AbilityFlagImmunity ; ANTI-BRUIT (sound), ENVELOCAPE (powder)
 	jr c, .noEffect
+	call AbilityHitTestV ; Lot 13c: PARE-BALLES, ARMURE CAUDAL
+	jr c, .noEffect
 	ld a, e
 .types
 	ld hl, AbilityTypeImmunities
@@ -1027,6 +1055,9 @@ AbilityHitTest_:
 	jr z, .heal
 	cp ABILITY_ACT_FLASH
 	jr z, .flash
+	ld b, MOD_ATTACK
+	cp ABILITY_ACT_ATTACK
+	jr z, .raise
 	ld b, MOD_SPECIAL
 	cp ABILITY_ACT_SPATK
 	jr z, .raise
@@ -1252,6 +1283,8 @@ AbilityResidual::
 	pop hl
 	cp ABILITY_MAGIC_GUARD
 	jr z, .skip
+	cp ABILITY_POISON_HEAL
+	jp z, AbilityPoisonHeal ; Lot 13c: SOIN POISON (hl, de kept)
 	and a
 	ret
 .skip
@@ -1439,6 +1472,8 @@ AbilityDamageII:
 	jr z, .sheerForce
 	cp ABILITY_HUSTLE
 	jr z, .hustle
+	cp ABILITY_HUGE_POWER
+	jr z, .hugePower
 	cp ABILITY_RECKLESS
 	jr z, .reckless
 	cp ABILITY_RIVALRY
@@ -1496,6 +1531,13 @@ AbilityDamageII:
 .threeHalves
 	ld a, 3
 	ld c, 2
+	call HeldMulDamage
+	jp .foe
+.hugePower
+	call HeldMoveIsSpecial ; COLOFORCE: the Attack x2 (a physical move), as a damage factor like AGITATION's
+	jp c, .foe
+	ld a, 2
+	ld c, 1
 	call HeldMulDamage
 	jp .foe
 .reckless
@@ -1821,6 +1863,8 @@ AbilityAfterDamage:
 	jp z, .angerPoint
 	cp ABILITY_WEAK_ARMOR
 	jp z, .weakArmor
+	cp ABILITY_PICKPOCKET
+	jp z, AbilityPickpocket ; Lot 13c
 	cp ABILITY_RATTLED
 	ret nz
 	call AbilityMoveType ; (wMoveType is a scratch byte by now)
@@ -2035,7 +2079,7 @@ AbilityEndTurn:
 	cp ABILITY_SHED_SKIN
 	jr z, .shedSkin
 	cp ABILITY_HARVEST
-	ret nz
+	jp nz, AbilityEndTurnV ; Lot 13c: TURBO, LUNATIQUE, RUMINANT
 ; RECOLTE: the berry eaten comes back, 1 time in 2, when the Pokemon holds nothing
 	call HeldItemOfTurn
 	and a
@@ -2190,7 +2234,7 @@ AbilityRecordBerry:
 	and c
 	or b
 	ld [wBattleGXFlags2], a
-	ret
+	jp AbilityCudChewAte ; Lot 13c: RUMINANT notes that the berry was eaten
 
 ; ---------------------------------------------------------------- survive: FERMETE
 
@@ -2692,6 +2736,12 @@ AbilityEffectRules:
 	db PARALYZE_SIDE_EFFECT2,  ABILITY_LIMBER,      0, 0
 	db CONFUSION_EFFECT,       ABILITY_OWN_TEMPO,   0, 0
 	db CONFUSION_SIDE_EFFECT,  ABILITY_OWN_TEMPO,   0, 0
+	db PARALYZE_100_EFFECT,    ABILITY_LIMBER,      0, 0 ; Lot 13c: the effects of the new moves (13c review minor 5)
+	db CONFUSION_100_EFFECT,   ABILITY_OWN_TEMPO,   0, 0
+	db SWAGGER_EFFECT,         ABILITY_OWN_TEMPO,   0, 0
+	db SNORE_EFFECT,           ABILITY_INNER_FOCUS, 0, 0
+	db MUD_SLAP_EFFECT,        ABILITY_CLEAR_BODY,  ABILITY_KEEN_EYE, ABILITY_ILLUMINATE
+	db OCTAZOOKA_EFFECT,       ABILITY_CLEAR_BODY,  ABILITY_KEEN_EYE, ABILITY_ILLUMINATE
 	db FLINCH_SIDE_EFFECT1,    ABILITY_INNER_FOCUS, 0, 0
 	db FLINCH_SIDE_EFFECT2,    ABILITY_INNER_FOCUS, 0, 0
 	db ATTACK_DOWN1_EFFECT,    ABILITY_CLEAR_BODY,  ABILITY_HYPER_CUTTER, 0
@@ -2717,6 +2767,7 @@ AbilityShieldDustEffects:
 	db POISON_SIDE_EFFECT1, POISON_SIDE_EFFECT2, BURN_SIDE_EFFECT1, BURN_SIDE_EFFECT2
 	db FREEZE_SIDE_EFFECT1, FREEZE_SIDE_EFFECT2, PARALYZE_SIDE_EFFECT1, PARALYZE_SIDE_EFFECT2
 	db FLINCH_SIDE_EFFECT1, FLINCH_SIDE_EFFECT2, CONFUSION_SIDE_EFFECT
+	db PARALYZE_100_EFFECT, CONFUSION_100_EFFECT, SNORE_EFFECT, MUD_SLAP_EFFECT, OCTAZOOKA_EFFECT ; Lot 13c
 	db ATTACK_DOWN_SIDE_EFFECT, DEFENSE_DOWN_SIDE_EFFECT, SPEED_DOWN_SIDE_EFFECT, SPECIAL_DOWN_SIDE_EFFECT
 	db -1
 
@@ -2835,6 +2886,8 @@ AbilityEffectBlocked:
 	call PrintText
 	jr .skip
 .target
+	call AbilityBlockedV ; Lot 13c: CONTESTATION, FARCEUR, HERBIVORE, VENTOUSE, ARMURE CAUDAL (keeps bc)
+	jp c, .skip
 	ld a, b
 	cp DRAIN_HP_EFFECT
 	jr z, .drain
@@ -3153,6 +3206,7 @@ AbilityEffectPost_:
 AbilityTurnStart::
 	push af
 	push hl
+	call AbilityTurnStartV ; Lot 13c: RUMINANT arms the berry eaten last turn (keeps all)
 	ld hl, wBattleGXFlags2
 	ld a, [hl]
 	and ~((1 << BIT_BATTLE2_MOVED_PLAYER) | (1 << BIT_BATTLE2_MOVED_ENEMY) | (1 << BIT_BATTLE2_CRIT_TAKEN))

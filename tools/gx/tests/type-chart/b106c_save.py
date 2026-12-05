@@ -82,8 +82,8 @@ check("the file's stats are those of the old tables: Jigglypuff (Special 25 to 4
 assert gx.continue_game(), "CONTINUE"
 gx.settle(stable=20)
 party = read(gx, gx.addr("wPartyMons"), 6 * S)
-check("CONTINUE: still 6 Pokemon, wGXSaveVersion 6 (the 9.0.1 file is migrated to v6 at this load, Lot 11.1)",
-      gx.r8("wPartyCount") == 6 and gx.r8("wGXSaveVersion") & C("GX_SAVE_VERSION_MASK") == 6, gx.r8("wGXSaveVersion"))
+check("CONTINUE: still 6 Pokemon, wGXSaveVersion 7 (the 9.0.1 file is migrated through v6 to v7 at this load: Lot 11.1, then Lot 15d-bis MigrateToV7)",
+      gx.r8("wPartyCount") == 6 and gx.r8("wGXSaveVersion") & C("GX_SAVE_VERSION_MASK") == 7, gx.r8("wGXSaveVersion"))
 for i, name in enumerate(PARTY):
     raw = party[i * S:(i + 1) * S]
     want_stats = N.party_stats(raw, base_stats)
@@ -145,8 +145,8 @@ gx2 = GX("b106c_save2", debug=False, sav=out, rtc=gx.work / "after.rtc", feature
 assert gx2.continue_game(), "CONTINUE of the re-saved file"
 gx2.settle(stable=20)
 again = read(gx2, gx2.addr("wPartyMons"), S)
-check("second load: the first Pokemon (Clefairy, FAIRY) as saved, version 6", again == first and types_of(again, C) == T(NEW["CLEFAIRY"])
-      and gx2.r8("wGXSaveVersion") & C("GX_SAVE_VERSION_MASK") == 6, types_of(again, C))
+check("second load: the first Pokemon (Clefairy, FAIRY) as saved, version 7", again == first and types_of(again, C) == T(NEW["CLEFAIRY"])
+      and gx2.r8("wGXSaveVersion") & C("GX_SAVE_VERSION_MASK") == 7, types_of(again, C))
 gx2.close()
 print("ALL OK" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)

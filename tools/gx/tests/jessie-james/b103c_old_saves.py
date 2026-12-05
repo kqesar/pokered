@@ -139,13 +139,16 @@ def compare(g, name, tog, ev, old_ids, started=()):
     check(f"{name}: all {first} toggle bits of 9.0 are the save's", not diff, [hex(i) for i in diff][:10])
     # (the 4 toggles of Yellow come after the 12 of this step: hidden too, but her uncle's in the old-rod house, which is shown)
     house = g.const("TOGGLE_VERMILION_OLD_ROD_HOUSE_FISHING_GURU")
-    check(f"{name}: the appended toggles are hidden", all(v for i, v in enumerate(now[first:], first) if i not in started and i != house)
-          and now[house] == 0, now[first:])
+    # (Lot 16: Johto's five are shown by design, the hub's two guards and the Viridian pair: no init event, "a save of before needs no init")
+    johto_on = {g.const(n) for n in ("TOGGLE_ROUTE_22_GATE_GUARD_EAST", "TOGGLE_ROUTE_22_GATE_GUARD_WEST", "TOGGLE_VIRIDIAN_GYM_JESSIE",
+                                       "TOGGLE_VIRIDIAN_GYM_JAMES", "TOGGLE_VIRIDIAN_GYM_MEOWTH")}
+    check(f"{name}: the appended toggles are hidden", all(v for i, v in enumerate(now[first:], first) if i not in started and i != house and i not in johto_on)
+          and now[house] == 0 and all(now[i] == 0 for i in johto_on), now[first:])
     n_ev = g.const("NUM_EVENTS") // 8
     evn = bits(g, "wEventFlags", n_ev)
     marker = g.const("EVENT_APPENDED_TOGGLES_INIT")
     bad = [hex(i * 8 + b) for i in range(n_ev) for b in range(8)
-           if (evn[i] >> b & 1) != (ev[i] >> b & 1) and i * 8 + b not in (marker, g.const("EVENT_YELLOW_TOGGLES_INIT"))]
+           if (evn[i] >> b & 1) != (ev[i] >> b & 1) and i * 8 + b not in (marker, g.const("EVENT_YELLOW_TOGGLES_INIT"), g.const("EVENT_MOM_JADIELLE_NEWS"))]  # (Lot 16: the mother calls at the first frame of Pallet Town after the League)
     check(f"{name}: every event flag of 9.0 is the save's", not bad, bad[:10])
     check(f"{name}: the marker event is set", g.event("EVENT_APPENDED_TOGGLES_INIT"))
     for t, v in old_ids.items():

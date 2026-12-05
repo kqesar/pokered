@@ -107,6 +107,7 @@ IsPlayerFacingEdgeOfMap::
 	pop bc
 	pop de
 	pop hl
+	gxhook HOOK_J_CARPET ; GX Lot 15d: in region 1 a warp carpet he walks along is a way out as well (ExtraWarpCheck asks this routine)
 	ret
 
 .functionPointerTable
@@ -193,7 +194,6 @@ IsPlayerStandingOnDoorTileOrWarpTile::
 	push bc
 	farcall IsPlayerStandingOnDoorTile
 	jr c, .done
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 10.5b: region 1 has its own warp tiles (its staircases)
 	dec a
 	jr nz, .kantoWarpTiles
@@ -208,7 +208,6 @@ IF DEF(_DEBUG)
 	ld l, a
 	jr .lookUpTile
 .kantoWarpTiles
-ENDC
 	ld a, [wCurMapTileset]
 	add a
 	ld c, a

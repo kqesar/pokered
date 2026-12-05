@@ -46,10 +46,11 @@ DEF BREED_SAME_TRAINER EQU 77
 DEF BREED_STEPS_MIN EQU 150 ; the first draw comes after 150-255 steps, the next ones after 0-255
 
 ; Scratch copy of the two Day Care parents while the breeding code runs (wEnemyMon: nothing
-; reads it outside a battle). One parent is BM_SIZE bytes: species (word, 11.4 b), DVs, trainer ID, moves.
+; reads it outside a battle). One parent is BM_SIZE bytes: species (word, 11.4 b), DVs, trainer ID, the four low bytes of the moves and their high bits (13c).
 DEF BM_SPECIES EQU 0
 DEF BM_SPECIES_HI EQU BM_SPECIES + 1 ; the high byte of the species: BM_SPECIES and BM_SPECIES_HI are one word
 DEF BM_DVS EQU BM_SPECIES_HI + 1 ; 2 bytes
 DEF BM_ID EQU BM_DVS + 2 ; 4 (2 bytes)
-DEF BM_MOVES EQU BM_ID + 2 ; 6 (4 bytes)
-DEF BM_SIZE EQU BM_MOVES + 4
+DEF BM_MOVES EQU BM_ID + 2 ; 6 (4 bytes: the low bytes)
+DEF BM_MOVES_HI EQU BM_MOVES + NUM_MOVES ; 10: the high bit of each move, in the layout of byte MON_BALL (bits 4-7, MOVE_HI_MASK), GX 13c
+DEF BM_SIZE EQU BM_MOVES_HI + 1

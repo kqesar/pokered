@@ -163,7 +163,16 @@ _PrintListMenuEntries::
 	jr z, .movesMenu
 	cp ELEVATORLISTMENU
 	jr z, .floorsMenu
+	cp MACHINELISTMENU
+	jr z, .machinesMenu
 ; item menu
+	call GetItemName
+	jr .placeNameString
+.machinesMenu ; GX (Lot 15d): the entry is a machine number
+	ld a, [wNamedObjectIndex] ; species-lo ok (a machine number)
+	ld [wMachineNum], a
+	ld a, ITEM_MACHINE
+	ld [wNamedObjectIndex], a ; species-lo ok (the typed form)
 	call GetItemName
 	jr .placeNameString
 .floorsMenu
@@ -199,7 +208,13 @@ _PrintListMenuEntries::
 	jr z, .skipPrintingItemPrice
 ; print item price
 	push hl
+	ld a, [wListMenuID]
+	cp MACHINELISTMENU
 	ld a, [de]
+	jr nz, .itemPrice
+	ld [wMachineNum], a ; GX (Lot 15d): the entry is a machine number
+	ld a, ITEM_MACHINE
+.itemPrice
 	ld de, ItemPrices
 	ld [wCurItem], a
 	call GetItemPrice
@@ -229,8 +244,6 @@ _PrintListMenuEntries::
 ; print item quantity
 	ld a, [wNamedObjectIndex]
 	ld [wCurItem], a
-	cp HM01 ; GX: TMs / HMs are reusable: no quantity (their move is in the info box)
-	jr nc, .skipPrintingItemQuantity
 	call IsKeyItem ; check if item is unsellable
 	ld a, [wIsKeyItem]
 	and a ; is the item unsellable?

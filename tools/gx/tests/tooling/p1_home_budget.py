@@ -22,7 +22,7 @@ import bank_space
 
 ok = True
 RECORD = os.environ.get("GX_RECORD") == "1"
-ROM0_FREE = 500  # 400 + 1 KiB at P1; 11.4 spent about 300 B on the 16-bit species helpers, 11.4 e 230 B on the Pokédex flags, 11.5 about 450 B on the 9-bit move helpers (the b72 floor is 300)
+ROM0_FREE = 470  # (Lot 15d: the machine-name and TM-case helpers, 60 B: 500 to 470) 400 + 1 KiB at P1; 11.4 spent about 300 B on the 16-bit species helpers, 11.4 e 230 B on the Pokédex flags, 11.5 about 450 B on the 9-bit move helpers (the b72 floor is 300)
 GOLDEN = {0: "b49779de840e4eaab1ea85ea606246e47c791054", 1: "b121a07377609dcbccb6258913da80694eff3603"}
 
 

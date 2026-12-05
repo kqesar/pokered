@@ -2,8 +2,8 @@ UseItem_::
 	ld a, 1
 	ld [wActionResultOrTookBattleTurn], a ; initialise to success value
 	ld a, [wCurItem]
-	cp HM01
-	jp nc, ItemUseTMHM
+	cp ITEM_MACHINE
+	jp z, ItemUseTMHM ; GX (Lot 15d): a machine, from the TM case (its number is in wMachineNum)
 	ld hl, ItemUsePtrTable
 	dec a
 	ld c, a
@@ -180,6 +180,53 @@ ItemUsePtrTable:
 	dw UnusableItem    ; AMULET_COIN
 	dw UnusableItem    ; SMOKE_BALL
 	dw UnusableItem    ; SOOTHE_BELL
+	dw ItemUseEvoStone ; DUSK_STONE
+	dw ItemUseEvoStone ; PEAT_BLOCK
+	dw ItemUseEvoStone ; RAZOR_CLAW
+	dw ItemUseEvoStone ; RAZOR_FANG
+	dw UnusableItem    ; SQUIRTBOTTLE
+	dw UnusableItem    ; SECRETPOTION
+	dw UnusableItem     ; CLEAR_BELL
+	dw UnusableItem     ; PASS
+	dw UnusableItem     ; RED_APRICORN
+	dw UnusableItem     ; BLU_APRICORN
+	dw UnusableItem     ; YLW_APRICORN
+	dw UnusableItem     ; GRN_APRICORN
+	dw UnusableItem     ; WHT_APRICORN
+	dw UnusableItem     ; BLK_APRICORN
+	dw UnusableItem     ; PNK_APRICORN
+	dw ItemUseBall      ; LURE_BALL
+	dw UnusableItem     ; PSNCUREBERRY
+	dw UnusableItem     ; PRZCUREBERRY
+	dw UnusableItem     ; BURNT_BERRY
+	dw UnusableItem     ; ICE_BERRY
+	dw UnusableItem     ; MINT_BERRY
+	dw UnusableItem     ; BITTER_BERRY
+	dw ItemUseMedicine  ; MOOMOO_MILK
+	dw UnusableItem     ; CHARCOAL
+	dw UnusableItem     ; HARD_STONE
+	dw UnusableItem     ; MAGNET
+	dw UnusableItem     ; MIRACLE_SEED
+	dw UnusableItem     ; MYSTIC_WATER
+	dw UnusableItem     ; POISON_BARB
+	dw UnusableItem     ; SHARP_BEAK
+	dw UnusableItem     ; SOFT_SAND
+	dw UnusableItem     ; PINK_BOW
+	dw UnusableItem     ; STAR_PIECE
+	dw UnusableItem     ; STARDUST
+	dw UnusableItem      ; BLACKBELT_I
+	dw UnusableItem      ; BLACKGLASSES
+	dw UnusableItem      ; DRAGON_FANG
+	dw UnusableItem      ; NEVERMELTICE
+	dw UnusableItem      ; SPELL_TAG
+	dw UnusableItem      ; BASEMENT_KEY
+	dw UnusableItem      ; BLUE_CARD
+	dw UnusableItem      ; RAINBOW_WING
+	dw UnusableItem      ; SILVER_WING
+	dw UnusableItem      ; RED_SCALE
+	dw UnusableItem      ; SLOWPOKETAIL
+	dw UnusableItem      ; TINYMUSHROOM
+	dw ItemUseMedicine   ; RAGECANDYBAR
 	ASSERT @ - ItemUsePtrTable == 2 * NUM_ITEMS, "ItemUsePtrTable: one entry per item"
 
 ItemUseBall:
@@ -294,6 +341,8 @@ ItemUseBall:
 
 ; Anything will do for the basic Poké Ball.
 	cp POKE_BALL
+	jr z, .checkForAilments
+	cp LURE_BALL ; Lot 14i: Crystal's ball is a plain Poké Ball under the Gen 1 rules (its bonus is a MODERN multiplier)
 	jr z, .checkForAilments
 
 ; If it's a Great/Ultra/Safari Ball and Rand1 is greater than 200, try again.
@@ -437,6 +486,8 @@ ItemUseBall:
 	ld a, [wCurItem]
 	ld b, 255
 	cp POKE_BALL
+	jr z, .skip4
+	cp LURE_BALL ; Lot 14i
 	jr z, .skip4
 	ld b, 200
 	cp GREAT_BALL
@@ -976,9 +1027,13 @@ ItemUseMedicine:
 	cp MIRACLEBERRY
 	jr z, .cureStatusAilment ; GX (B9.3): a FULL_HEAL (the last case below)
 	cp BERRY
-	jr z, .healHP ; GX: +10 HP (.notUsingSoftboiled2)
+	jp z, .healHP ; GX: +10 HP (.notUsingSoftboiled2)
 	cp GOLD_BERRY
 	jr z, .healHP ; GX: +30 HP
+	cp MOOMOO_MILK
+	jr z, .healHP ; Lot 14i: +100 HP
+	cp RAGECANDYBAR
+	jr z, .healHP ; Lot 15d: +20 HP
 	cp ZINC
 	jp nc, .useVitamin ; ZINC and the mints (EVERSTONE, the mega stones and the held items but the berries above are unusable); they come after the items of the Gen 1 table, so before the Revive test
 	cp REVIVE
@@ -1199,6 +1254,12 @@ ItemUseMedicine:
 	jr .addHealAmount
 .notUsingSoftboiled2
 	ld a, [wCurItem]
+	cp MOOMOO_MILK
+	ld b, 100 ; Lot 14i: Moomoo Milk heal amount (Crystal)
+	jr z, .addHealAmount
+	cp RAGECANDYBAR
+	ld b, 20 ; Lot 15d: Rage Candy Bar heal amount (Crystal)
+	jr z, .addHealAmount
 	cp BERRY
 	ld b, 10 ; GX (B9.3): Berry heal amount (Gen 2)
 	jr z, .addHealAmount
@@ -1705,7 +1766,6 @@ ItemUseEscapeRope:
 	ld_kanto_map ; region: Kanto id (AGATHAS_ROOM)
 	cp AGATHAS_ROOM
 	jr z, .notUsable
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 12.1: in region 1 the map's environment says where a rope or Dig works (Crystal's CAVE and DUNGEON)
 	dec a
 	jr nz, .kantoTilesets
@@ -1716,7 +1776,6 @@ IF DEF(_DEBUG)
 	jr nz, .notUsable
 	jr .usable
 .kantoTilesets
-ENDC
 	ld a, [wCurMapTileset]
 	ld b, a
 	ld hl, EscapeRopeTilesets
@@ -2065,6 +2124,10 @@ CoinCaseNumCoinsText:
 ItemUseOldRod:
 	call FishingInit
 	jp c, ItemUseNotTime
+	ld a, [wCurRegion] ; GX Lot 14w: Crystal's fishing groups in region 1
+	dec a
+	ld a, 0 ; the old rod
+	jp z, JohtoRod
 	lb bc, 5, MAGIKARP ; species-lo ok (the Old Rod: MAGIKARP, bit 7 of the level byte is clear)
 	ld a, $1 ; set bite
 	jr RodResponse
@@ -2072,6 +2135,10 @@ ItemUseOldRod:
 ItemUseGoodRod:
 	call FishingInit
 	jp c, ItemUseNotTime
+	ld a, [wCurRegion]
+	dec a
+	ld a, 1 ; the good rod
+	jp z, JohtoRod
 .RandomLoop
 	call Random
 	srl a
@@ -2098,8 +2165,19 @@ INCLUDE "data/wild/good_rod.asm"
 ItemUseSuperRod:
 	call FishingInit
 	jp c, ItemUseNotTime
+	ld a, [wCurRegion]
+	dec a
+	ld a, 2 ; the super rod
+	jp z, JohtoRod
 	call ReadSuperRodData
 	ld a, e
+JohtoRod: ; a = the rod: Region 1's fishing (engine/overworld/johto_wild.asm) answers in l, d, e
+	ld d, a ; (a far call keeps de)
+	farcall JohtoFish
+	ld a, l
+	ld b, d
+	ld c, e
+	; fall through
 RodResponse:
 	ld [wRodResponse], a
 
@@ -2398,22 +2476,17 @@ ItemUseTMHM:
 	ld a, [wIsInBattle]
 	and a
 	jp nz, ItemUseNotTime
-	ld a, [wCurItem]
-	sub TM01 ; underflows below 0 for HM items (before TM items)
-	push af
-	jr nc, .skipAdding
-	add NUM_TMS + NUM_HMS ; adjust HM IDs to come after TM IDs
-.skipAdding
-	inc a
+	ld a, [wMachineNum]
 	ld [wTempTMHM], a
-	predef TMToMove ; get move ID from TM/HM ID
+	predef TMToMove ; get the move from the machine number: wTempTMHM = its low byte, wMoveNumHi = its high bit (Lot 15d)
 	ld a, [wTempTMHM]
 	ld [wMoveNum], a
-	xor a
-	ld [wMoveNumHi], a ; the machines teach the 55 Kanto moves
+	ld a, [wMoveNumHi]
+	ld [wMoveArgHi], a
 	call GetMoveName
 	call CopyToStringBuffer
-	pop af
+	ld a, [wMachineNum]
+	call IsMachineHM
 	ld hl, BootedUpTMText
 	jr nc, .printBootedUpMachineText
 	ld hl, BootedUpHMText
@@ -2490,8 +2563,8 @@ ItemUseTMHM:
 	ld a, b
 	and a
 	ret z ; the player gave up on the move
-	ld a, [wCurItem]
-	cp TM01
+	ld a, [wMachineNum]
+	call IsMachineHM
 	ret c ; GX: HMs give no happiness, as in Crystal
 	ld e, HAPPINESS_LEARNMOVE
 	callfar ChangeHappiness
@@ -2811,11 +2884,6 @@ GetSelectedMoveOffset2:
 ; clears carry flag if the item is tossed, sets carry flag if not
 TossItem_::
 	push hl
-	ld a, [wCurItem]
-	call IsItemHM
-	pop hl
-	jr c, .tooImportantToToss
-	push hl
 	call IsKeyItem_
 	ld a, [wIsKeyItem]
 	pop hl
@@ -2882,15 +2950,11 @@ IsKeyItem_::
 	ld a, $01
 	ld [wIsKeyItem], a
 	ld a, [wCurItem]
-	cp HM01 ; is the item an HM or TM?
-	jr nc, .checkIfItemIsHM
-; if the item is not an HM or TM
-	push af
+	push af ; (GX Lot 15d: never asked for a machine, which is no item and never in a bag)
 	ld hl, KeyItemFlags
 	ld de, wBuffer
-	ld bc, (HM01 - 1 + 7) / 8 ; GX: a bit for every number below HM01 (25 bytes since I1, 11.5)
-	ASSERT (HM01 - 1 + 7) / 8 <= 30, "KeyItemFlags must fit in wBuffer"
-	ASSERT NUM_ITEMS < HM01
+	ld bc, (NUM_ITEMS + 7) / 8 ; GX: a bit for every item id
+	ASSERT (NUM_ITEMS + 7) / 8 <= 30, "KeyItemFlags must fit in wBuffer"
 	call CopyData
 	pop af
 	dec a
@@ -2901,10 +2965,6 @@ IsKeyItem_::
 	ld a, c
 	and a
 	ret nz
-.checkIfItemIsHM
-	ld a, [wCurItem]
-	call IsItemHM
-	ret c
 	xor a
 	ld [wIsKeyItem], a
 	ret
@@ -3100,6 +3160,12 @@ SendNewMonToBox:
 ; used for surfing and fishing
 ; unsets carry if it is, sets carry if not
 IsNextTileShoreOrWater:
+	ld a, [wCurRegion] ; GX Lot 14w: region 1: the class of the tile in front says water (Crystal's WATER_TILE)
+	dec a
+	jr nz, .kanto
+	farcall JohtoNextTileWater
+	ret
+.kanto
 	ld a, [wCurMapTileset]
 	ld hl, WaterTilesets
 	ld de, 1

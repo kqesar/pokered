@@ -23,6 +23,7 @@ compares the changes with the addendum's table of 87 species.
 Usage: python -I tools/gx/gen_abilities.py <csv dir>
 """
 import csv
+import json
 import re
 import sys
 import unicodedata
@@ -164,11 +165,12 @@ def main():
     mega_only = [a for a in D.ABILITIES if a[0] in D.MEGA_ONLY]
     stage3 = [a for a in D.ABILITIES if a[2] == 3]
     stage4 = [a for a in D.ABILITIES if a[2] == 4]
+    stage5 = [a for a in D.ABILITIES if a[2] == 5]   # Lot 13a: the 17 abilities of the Johto species (data only)
     assert [a[0] for a in mega_only] != [] and all(a[2] == 2 for a in mega_only)
     assert stage4[-1][0] == D.MEGA_ONLY_LAST
-    order = stage1 + stage2 + [next(a for a in mega_only if a[0] == m) for m in D.MEGA_ONLY] + stage3 + stage4
-    assert len(order) == len(D.ABILITIES) == 127, len(order)
-    assert (len(stage1), len(stage2), len(mega_only), len(stage3), len(stage4)) == (58, 34, 4, 15, 16)
+    order = stage1 + stage2 + [next(a for a in mega_only if a[0] == m) for m in D.MEGA_ONLY] + stage3 + stage4 + stage5
+    assert len(order) == len(D.ABILITIES) == 144, len(order)
+    assert (len(stage1), len(stage2), len(mega_only), len(stage3), len(stage4), len(stage5)) == (58, 34, 4, 15, 16, 17)
     number = {a[0]: i for i, a in enumerate(order, 1)}
     family = {a[0]: a[1] for a in order}
     stage = {a[0]: a[2] for a in order}
@@ -179,7 +181,7 @@ def main():
         names[a] = D.NAME_OVERRIDES.get(a) or upper_name(fr[a])
         assert len(names[a]) < NAME_LENGTH and width(names[a]) == len(names[a]), (a, names[a])
         assert re.fullmatch(r"[A-Z0-9 .'-]+", names[a]), (a, names[a])
-    assert len(set(names.values())) == 127, "two abilities share a name"
+    assert len(set(names.values())) == 144, "two abilities share a name"
     for a, lines in D.DESCRIPTIONS.items():
         assert a in number and 1 <= len(lines) <= 3 and all(width(l) < DESC_LINE for l in lines), (a, lines)
     assert set(D.DESCRIPTIONS) == set(number)
@@ -188,13 +190,16 @@ def main():
     per_dex = species_abilities(csv_dir)
     used = {a for abil in per_dex.values() for a in abil if a}
     mega_used = {a for a in D.MEGA_ABILITIES.values() if a}
-    assert used | mega_used == set(number), (used | mega_used) ^ set(number)
+    johto_used = {a.lower().replace("_", "-") for r in json.loads((ROOT / "data/pokemon/johto_staging/manifest.json").read_text())["species"]
+                  for a in r["abilities"] if a != "NONE"}
+    assert used | mega_used | johto_used == set(number), (used | mega_used | johto_used) ^ set(number)
     assert used.isdisjoint(set(D.MEGA_ONLY) | {D.MEGA_ONLY_LAST}), "a Mega-only ability on a species"
 
     # ---- constants/ability_ids.asm
     out = [HEADER % "abilities", "\n"]
     out.append("; The abilities by stage: I (1-58, B9.8), II (59-96, B9.10, the Mega-only ones last), III (97-111, B9.13, the\n"
-               "; weather) and IV (112-127, B9.14, AMOUR FILIAL last). Which stage is built is ABILITIES_STAGE (and so\n"
+               "; weather), IV (112-127, B9.14, AMOUR FILIAL last) and V (128-144, Lot 13a data, Lot 13c effects: the Johto species' abilities).\n"
+               "; Which stage is built is ABILITIES_STAGE (and so\n"
                "; ABILITY_LAST_ACTIVE) in constants/ability_constants.asm. Numbers 1-96 never move.\n")
     out.append("\tconst_def\n\tconst ABILITY_NONE ; 0\n")
     for a, i in number.items():
@@ -203,8 +208,10 @@ def main():
     out.append(f"DEF NUM_STAGE_I_ABILITIES EQU {len(stage1)}\n")
     out.append(f"DEF LAST_STAGE_II_ABILITY EQU {len(stage1) + len(stage2) + len(mega_only)}\n")
     out.append(f"DEF LAST_STAGE_III_ABILITY EQU {len(stage1) + len(stage2) + len(mega_only) + len(stage3)}\n")
+    out.append(f"DEF LAST_STAGE_IV_ABILITY EQU {len(stage1) + len(stage2) + len(mega_only) + len(stage3) + len(stage4)}\n")
+    out.append("DEF LAST_STAGE_V_ABILITY EQU NUM_ABILITIES ; Lot 13c: the 17 abilities of the Johto species, effects built\n")
     out.append(f"DEF FIRST_MEGA_ABILITY EQU ABILITY_{const_name(D.MEGA_ONLY[0])} ; the 4 Mega-only abilities end stage II\n")
-    out.append(f"DEF LAST_MEGA_ABILITY EQU ABILITY_{const_name(D.MEGA_ONLY_LAST)} ; and AMOUR FILIAL ends the list\n")
+    out.append(f"DEF LAST_MEGA_ABILITY EQU ABILITY_{const_name(D.MEGA_ONLY_LAST)} ; and AMOUR FILIAL ends stage IV\n")
     out.append("\n; the families (bits 4-7 of AbilityFlags), one per hook group of the plan\n\tconst_def\n")
     for i, f in enumerate(D.FAMILIES):
         out.append(f"\tconst ABILITY_FAMILY_{f:<16} ; {i}\n")
@@ -229,7 +236,15 @@ def main():
             counts[k] += bool(a)
         c = [const_name(x) if x else "NONE" for x in (a1, a2, h)]
         out.append(f"\tmon_abilities {c[0]}, {c[1]}, {c[2]} ; ${index:02X} {const} (#{nat})\n")
-    out.append("\tassert_table_length NUM_POKEMON_INDEXES + 1\n")
+    # 11.4 / Lot 13a: the rows of the species slots after EGG: the 94 Johto species (tools/gx/johto_species/wire.py), then the debug
+    # ROM's test species (clones of existing rows, docs/species16.md)
+    out.append('INCLUDE "data/pokemon/johto/abilities.asm"\n'
+               "IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)\n"
+               "\tmon_abilities OVERGROW, NONE, CHLOROPHYLL ; TEST_MON_1 (clone of BULBASAUR)\n"
+               "\tmon_abilities BLAZE, NONE, SOLAR_POWER ; TEST_MON_2 (clone of CHARIZARD)\n"
+               "\tmon_abilities PRESSURE, NONE, UNNERVE ; TEST_MON_3 (clone of MEWTWO)\n"
+               "ENDC\n"
+               "\tassert_table_length NUM_SPECIES_SLOTS\n")
     (ROOT / "data/pokemon/abilities.asm").write_text("".join(out))
 
     # ---- data/abilities/names.asm, descriptions.asm, flags.asm, mega.asm

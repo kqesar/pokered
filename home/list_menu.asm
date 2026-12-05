@@ -130,6 +130,8 @@ DisplayListMenuIDLoop::
 	ld a, [wListMenuID]
 	and a ; PCPOKEMONLISTMENU?
 	jr z, .pokemonList
+	cp MACHINELISTMENU
+	call z, ListEntryToMachine ; GX (Lot 15d): the entry is a machine number: the typed form from here on
 ; if it's an item menu
 	ASSERT wCurListMenuItem == wCurItem
 	push hl

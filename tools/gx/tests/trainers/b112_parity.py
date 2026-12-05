@@ -32,10 +32,14 @@ for g in (old, new):
 
 old_text = T.old_source()
 new_text = (REPO / "data/trainers/parties.asm").read_text()
+new_text = re.sub(r"^IF DEF\(_DEBUG\).*?^ENDC\n", "", new_text, flags=re.M | re.S)  # (debug-only Johto parties: Jessie / James' fifth, 14a; the Kanto ones are compared)
 oc, nc = T.party_counts(old_text, False), T.party_counts(new_text, True)
 nc = nc[:len(oc)]  # (classes added since the base, Yellow after Jessie and James, have no old party to compare)
-check("source: the same classes, in the same order, with the same number of parties", oc == nc,
-      [(a, b) for a, b in zip(oc, nc) if a != b][:3])
+# Lot 16: Johto's parties are in the release, appended after the Kanto ones of their class (Giovanni's answer to the Radio Tower, Jessie and James'
+# Johto teams, Yellow's second): the Kanto parties 1..n are the ones compared, a class may have more
+check("source: the same classes, in the same order, with at least the same parties (Johto's follow them)",
+      [a[0] for a in oc] == [b[0] for b in nc] and all(b[1] >= a[1] for a, b in zip(oc, nc)),
+      [(a, b) for a, b in zip(oc, nc) if a[0] != b[0] or b[1] < a[1]][:3])
 total = sum(n for _, n in oc)
 check("source: 410 parties in 48 classes", total == 410 and len(oc) == 48, (total, len(oc)))
 

@@ -820,4 +820,11 @@ INCLUDE "gfx/pics_gen1.asm"
 
 INCLUDE "gfx/pics_gx.asm"
 
+INCLUDE "gfx/pics_johto.asm"
+
 INCLUDE "gfx/pics_mega.asm"
+
+
+; GX 14t: the pictures of the Johto trainer classes that no GX picture has (tools/gx/crystal_import/r1_classes.py), in two sections of
+; their own: the generated file opens "Johto Trainer Pics 1" and "2". See TRAINER_PIC_JOHTO_1 for how the pointer table tells them apart.
+INCLUDE "gfx/johto_trainer_pics.asm"

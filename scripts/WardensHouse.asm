@@ -39,7 +39,7 @@ WardensHouseWardenText:
 .gave_gold_teeth
 	ld hl, .ThanksText
 	call PrintText
-	lb bc, HM_STRENGTH, 1
+	lb bc, ITEM_MACHINE, STRENGTH_TMNUM
 	call GiveItem
 	jr nc, .bag_full
 	ld hl, .ReceivedHM04Text

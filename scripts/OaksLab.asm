@@ -971,6 +971,10 @@ OaksLabLastMonText:
 
 OaksLabOak1Text:
 	text_asm
+	farcall ChenLetterOakTalk ; GX Lot 16: the letter for Prof. Elm, or the hint of the Viridian gym (docs/johto-chen-letter.md)
+	ld a, d
+	and a
+	jp nz, TextScriptEnd
 	CheckEvent EVENT_PALLET_AFTER_GETTING_POKEBALLS
 	jr nz, .already_got_poke_balls
 	call CountDexOwnedSat ; GX 11.4 e: the owned count, 255 at most (flags 201-296 included)

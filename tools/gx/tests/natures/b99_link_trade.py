@@ -172,7 +172,7 @@ def scenario(label, kind, rng, ref80):
     gx.tick(30)
     sent_block, sent_list = partner.blocks()
     enc_own = [L.encode_struct(s) for s in own_structs[:n_own]]
-    want_ext = L.ext11([L.slot_of(s) for s in own_structs[:n_own]], species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI)  # 11.0: n = 7
+    want_ext = L.ext11([L.slot_of(s) for s in own_structs[:n_own]], last_item=L.LAST_ITEM_90, species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI)  # 11.0: n = 7
     check(f"{label}: we send the 11.0 block (n = 7, last item $A1, our slots {[L.slot_of(s) for s in own_structs[:n_own]]}, data level 1)",
           sent_list[185:197] == want_ext and sent_list[150:185] == L.side_channel([e[1] for e in enc_own]),
           (sent_list[185:197].hex(), want_ext.hex()))
@@ -258,7 +258,7 @@ def scenario(label, kind, rng, ref80):
     enc2 = [L.encode_struct(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)]
     check(f"{label}: the second exchange sends the party after the trade with its items and slots",
           sent_list2[150:185] == L.side_channel([e[1] for e in enc2]) and
-          sent_list2[185:197] == L.ext11([L.slot_of(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)], species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI), "")
+          sent_list2[185:197] == L.ext11([L.slot_of(post[8 + i * S:8 + (i + 1) * S]) for i in range(count)], last_item=L.LAST_ITEM_90, species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI), "")
     if kind == "v80":  # what the real 8.0 makes of what we sent (first exchange): our party before the trade
         g80 = GX("b99_link_trade_8.0_receives", rom_dir=ref80, video=False, feature=FEATURE)
         g80.boot_debug()

@@ -1,0 +1,25 @@
+	db DEX_HO_OH ; pokedex id
+
+	db 106, 130,  90,  90, 110
+	;   hp  atk  def  spd  spc
+
+	db FIRE, FLYING ; type
+	db 3 ; catch rate
+	db 255 ; base exp
+
+	INCBIN "gfx/pokemon/johto_staging/gsfront/ho_oh.pic", 0, 1 ; sprite dimensions
+	dw HoOhPicFront, HoOhPicBack
+
+	db SACRED_FIRE, NO_MOVE, NO_MOVE, NO_MOVE ; level 1 learnset ; SACRED_FIRE is MISSING in GX
+	db GROWTH_SLOW ; growth rate
+
+	; tm/hm learnset
+	tmhm FLY, STRENGTH, FLASH, WHIRLWIND, TOXIC, \
+	     BODY_SLAM, TAKE_DOWN, DOUBLE_EDGE, HYPER_BEAM, SOLARBEAM, \
+	     THUNDERBOLT, THUNDER, EARTHQUAKE, PSYCHIC_M, MIMIC, \
+	     DOUBLE_TEAM, REFLECT, FIRE_BLAST, SWIFT, DREAM_EATER, \
+	     SKY_ATTACK, REST, THUNDER_WAVE, SUBSTITUTE
+	; end
+
+	db BANK(HoOhPicFront)
+	assert BANK(HoOhPicFront) == BANK(HoOhPicBack)

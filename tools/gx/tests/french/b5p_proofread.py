@@ -9,6 +9,7 @@ Or / Argent / Cristal French text quoted by Poképédia (pages "Bonheur", "Nina 
 no emulator."""
 import re, sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from harness import REPO
+from johto_english import english_lines
 
 ok = True
 
@@ -28,6 +29,7 @@ DIALOG = re.compile(r"\s*(text|line|cont|para|next|page)\b")
 SKIP = {"data/pokemon/names_english.asm"}          # the English names the old-save renamer reads
 
 # text blocks: (place, [lines]) for consecutive dialogue lines
+EN = english_lines(REPO)  # the Johto blocks without official French (unused, phone, Pokecom): Crystal's English stays
 blocks = []
 for d in ("text", "data", "engine", "home", "scripts"):
     for f in sorted((REPO / d).rglob("*.asm")):
@@ -38,7 +40,7 @@ for d in ("text", "data", "engine", "home", "scripts"):
         for n, line in enumerate(open(f, encoding="utf-8"), 1):
             code = line.split(";")[0]
             found = STRING.findall(code)
-            if found and DIALOG.match(code):
+            if found and DIALOG.match(code) and (rel, n) not in EN:
                 if not cur:
                     start = n
                 cur += [s.rstrip("@") for s in found]
@@ -66,7 +68,15 @@ check("no '…' in a dialogue (official '...')", not bad, bad)
 
 # ---- word cut before a pronoun at a line end, "peut peut-être"
 PRONOUN = re.compile(r"^(tu|il|elle|je|nous|vous|ils|elles|les|le|la|moi|toi|lui|leur|en|y|on)\b")
-OFFICIAL_CUTS = {("étages. Pourras-", "tu arriver"), ("Attends! Mouille-", "toi la nuque")}   # 1999 text
+OFFICIAL_CUTS = {("étages. Pourras-", "tu arriver"), ("Attends! Mouille-", "toi la nuque"),
+                 ("une terrible dou-", "leur."),
+                 # the official French breaks of the converted Johto maps (12.4 keeps the line breaks of pokecrystal-mobile-fra unless the line is too
+                 # wide): compounds with a pronoun (change-le, désires-tu, veux-tu, parle-moi, apprends-leur, veulent-ils, est-il, est-elle) and
+                 # words cut inside (combat-tu = combattu, meil-leur, fidè-les)
+                 ("faible et change-", "le rapidement!"), ("Quel prix désires-", "tu?"), ("Quel #MON veux-", "tu me confier?"),
+                 ("Tu as bien combat-", "tu au PUITS!"), ("INSECATEUR. Parle-", "moi plus tard."), ("Tiens! Apprends-", "leur FORCE!"),
+                 ("Pourquoi veulent-", "ils contrôler la"), ("Le DIRECTEUR est-", "il en sécurité?"), ("Devenir le meil-", "leur dresseur"),
+                 ("nous sommes fidè-", "les au poste."), ("La légende est-", "elle vraie?")}  # the latter: "douleur" cut inside the word, an official Pokédex line (Lot 13a)   # 1999 text
 bad = [f"{w}: {a!r} / {b!r}" for w, lines in blocks for a, b in zip(lines, lines[1:])
        if a.endswith("-") and PRONOUN.match(b) and (a, b) not in OFFICIAL_CUTS]
 check("no word cut before a pronoun at a line end", not bad, bad)

@@ -198,7 +198,7 @@ base = gx.addr("wHallOfFame")
 for k in range(HOF_TEAM):
     gx.set_mem(base + k, 0)
 name = bytes((0x80 + 17, 0x80 + 7, 0x80 + 3, 0x80 + 13, 0x80 + 14, 0x50)) + bytes([0x50] * 5)  # "RHYDON"-ish; the text is not the point
-for i, (lo, hi) in enumerate(((C("RHYDON"), 0), (C("RHYDON"), 1))):
+for i, (lo, hi) in enumerate(((T1 & 0xFF, 0), (T1 & 0xFF, 1))):
     gx.set_mem(base + i * HOF_MON, lo)
     gx.set_mem(base + i * HOF_MON + 1, 25 + i)
     for k, b in enumerate(name):
@@ -210,10 +210,10 @@ B.forget()
 gx.w8("wNumHoFTeams", 1)
 gx.call("SaveHallOfFameTeams")
 check("the League PC shows a hand-made old-style record (spare 0) as RHYDON and the record with high byte 1 as TEST_MON_1", drive("PKMNLeaguePC"))
-check("RHYDON then TEST_MON_1 (the same low byte)", [s["word"] for s in shots] == [C("RHYDON"), T1], [hex(s["word"]) for s in shots])
+check("RHYDON then TEST_MON_1 (the same low byte)", [s["word"] for s in shots] == [T1 & 0xFF, T1], [hex(s["word"]) for s in shots])
 check("the two pictures differ (RHYDON's, BULBASAUR's clone)", len(shots) == 2 and shots[0]["front"] != shots[1]["front"])
 check("RHYDON's picture is RHYDON's, not the clone's of TEST_MON_1: the front picture was loaded for (RHYDON, 0) then (RHYDON's low byte, 1)",
-      dedup([f for f in B.fronts if f[0] == C("RHYDON")])[:2] == [(C("RHYDON"), 0), (C("RHYDON"), 1)], B.fronts)
+      dedup([f for f in B.fronts if f[0] == T1 & 0xFF])[:2] == [(T1 & 0xFF, 0), (T1 & 0xFF, 1)], B.fronts)
 
 gx.close()
 print("ALL OK" if ok else "SOME FAILED")

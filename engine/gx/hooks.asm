@@ -16,6 +16,9 @@ GXHookTable::
 	hook_target HOOK_NEW_MON_ABILITY_SLOT, GetNewMonAbilitySlot
 	hook_target HOOK_MIGRATE_TO_V5, MigrateToV5
 ; B9.4
+	hook_target HOOK_J_COUNTER, JohtoCounter
+	hook_target HOOK_J_AI, JohtoAI
+	hook_target HOOK_J_ESCAPE, JohtoEscape
 ; B9.5
 	hook_target HOOK_HELD_LOAD_PLAYER, HeldLoadPlayer
 	hook_target HOOK_HELD_LOAD_ENEMY, HeldLoadEnemy
@@ -25,17 +28,30 @@ GXHookTable::
 	hook_target HOOK_HELD_DAMAGE, HeldDamage
 	hook_target HOOK_HELD_AFTER_DAMAGE, AfterDamageIV ; B9.14: + JOLI SOURIRE
 	hook_target HOOK_HELD_ACCURACY, HeldAccuracy
-	hook_target HOOK_HELD_CRIT_BONUS, HeldCritBonus
+	hook_target HOOK_HELD_CRIT_BONUS, CritBonusV ; Lot 13c: + CHANCEUX
 	hook_target HOOK_HELD_CRIT_GEN1, HeldCritGen1
 	hook_target HOOK_HELD_QUICK_CLAW, HeldQuickClaw
 	hook_target HOOK_HELD_ESCAPE, HeldEscape
 	hook_target HOOK_HELD_LUCKY_EGG, HeldLuckyEgg
 	hook_target HOOK_HELD_PRIZE, HeldPrize
-; B9.6
+; B9.6 (P2 uses $40-$47)
+	hook_target HOOK_HOME_DEX_FLAG_NUM, _DexFlagActionNum
+	hook_target HOOK_HOME_DEX_FLAG_ACTION, _DexFlagAction
+	hook_target HOOK_HOME_DEX_COUNT, _CountDexFlags
+	hook_target HOOK_HOME_DEX_OWNED_SAT, _CountDexOwnedSat
+	hook_target HOOK_HOME_DEX_PRINT_NUM, _PrintDexNum
+	hook_target HOOK_HOME_DEX_PRINT_COUNT, _PrintDexCount
+	hook_target HOOK_HOME_MACHINE_NAME, _GetMachineName
+	hook_target HOOK_HOME_MOVE_NAME, _GetMoveName
 ; P1
 	hook_target HOOK_HOME_UNPACK_SPRITE, _UnpackSprite
 	hook_target HOOK_HOME_QUANTITY_MENU, _DisplayChooseQuantityMenu
 	hook_target HOOK_HOME_LIST_ENTRIES, _PrintListMenuEntries
+; P2
+	hook_target HOOK_HOME_REMIND_ENTRY, _RemindEntryToMove
+	hook_target HOOK_HOME_MOVE_ROW, _MoveRowPointer
+	hook_target HOOK_HOME_MOVE_ANIM, _GetMoveAnimation
+	hook_target HOOK_HOME_LOAD_MOVE_ROW, _LoadMoveRow9
 ; B9.7
 	hook_target HOOK_STATUS_PAGE3, StatusScreenPage3Hook
 	hook_target HOOK_EGG_BALL, GetEggBall
@@ -57,6 +73,8 @@ GXHookTable::
 	hook_target HOOK_ABILITY_MEGA, AbilityMega
 	hook_target HOOK_ABILITY_AI, AbilityAIIV ; B9.14: + ATTRACTION, MIROIR MAGIK
 	hook_target HOOK_ABILITY_AI_WITHDRAW, AbilityWithdrawEnemy
+	hook_target HOOK_ABILITY_MOVE_PRIORITY, JMovePriority ; Lot 13c, stage V
+	hook_target HOOK_ABILITY_JOHTO_PRIORITY, JohtoPriority ; Lot 13c, stage V
 ; B9.9
 ; B9.10
 	hook_target HOOK_ABILITY_TURN_START, AbilityTurnStart
@@ -68,7 +86,29 @@ GXHookTable::
 	hook_target HOOK_ABILITY_EGG_CYCLE, AbilityEggCycle
 	hook_target HOOK_ABILITY_AFTER_BATTLE, AbilityAfterBattle
 	hook_target HOOK_EGG_ABILITY, GetEggAbilitySlot
+	hook_target HOOK_J_EFFECT, JohtoEffectHook ; Lot 13c
+	hook_target HOOK_J_MOVE_LOAD, JohtoMoveLoad
+	hook_target HOOK_J_TURN, JohtoTurnStart
+	hook_target HOOK_J_PRIORITY, PriorityV ; Lot 13c stage V: + FARCEUR (PriorityV falls back on JohtoPriority)
+	hook_target HOOK_J_USED_MOVE, JohtoUsedMove
+	hook_target HOOK_J_HIT_TEST, JohtoHitTest
+	hook_target HOOK_J_MISS_TEXT, JohtoMissText
+	hook_target HOOK_J_EFFECT_PRE, JohtoEffectPre
+	hook_target HOOK_J_SURVIVE, JohtoSurvive
+	hook_target HOOK_J_FAINT_BOND, JohtoFaintBond
+	hook_target HOOK_J_END_TURN, JohtoEndTurn
+	hook_target HOOK_J_ENTRY, JohtoEntry
+	hook_target HOOK_J_TRAP, JohtoTrap
+	hook_target HOOK_J_LOCK_ON, JohtoLockOn
 ; B9.12
+	hook_target HOOK_J_SELECT, JohtoSelect
+	hook_target HOOK_J_SLEEP_MOVE, JohtoSleepMove
+	hook_target HOOK_J_THAW, JohtoThaw
+	hook_target HOOK_J_CRIT, JohtoCrit
+	hook_target HOOK_J_TYPE_CHART, JohtoTypeChart
+	hook_target HOOK_J_EVASION, JohtoEvasion
+	hook_target HOOK_J_MULTI_HIT, JohtoMultiHit
+	hook_target HOOK_J_CALL_MOVE, JohtoCallMove
 ; B9.13
 	hook_target HOOK_WEATHER_TICK, WeatherTick
 	hook_target HOOK_WEATHER_EFFECT, WeatherEffect_
@@ -99,7 +139,6 @@ GXHookTable::
 	hook_target HOOK_LINK_GEN1_EXPLODE, LinkGen1Explode
 	hook_target HOOK_SAVED_MAP_STASH, SavedMapStash
 	hook_target HOOK_SAVED_MAP_PLACE, SavedMapPlace
-IF DEF(_DEBUG)
 	hook_target HOOK_REGION_BANK, RegionBankHook
 	hook_target HOOK_REGION_HEADER, RegionHeaderHook
 	hook_target HOOK_REGION_SONG, RegionSongHook
@@ -107,16 +146,22 @@ IF DEF(_DEBUG)
 	hook_target HOOK_REGION_TILESET, RegionTilesetHook
 	hook_target HOOK_REGION_OUTSIDE, RegionOutsideHook
 	hook_target HOOK_REGION_BIKE, RegionBikeHook
-ENDC
 	hook_target HOOK_T1_MAPVIEW, JohtoT1MapView
 	hook_target HOOK_T1_ROW, JohtoT1RowAttr
 	hook_target HOOK_T1_COLUMN, JohtoT1ColumnAttr
 	hook_target HOOK_T1_TILES, JohtoT1Tiles
 	hook_target HOOK_T1_SCREEN, JohtoT1ScreenAttr
 	hook_target HOOK_T1_RELOAD, JohtoT1Reload
+	hook_target HOOK_GX_CANLOSE, GXCanLoseHook
 IF DEF(_DEBUG)
 	hook_target HOOK_TEST_REGS, GXHookTestRegs
 	hook_target HOOK_TEST_NESTED, GXHookTestNested
+ENDC
+	hook_target HOOK_J_ROAM, JohtoRoamHook
+	hook_target HOOK_J_FIELD_TICK, JohtoFieldTick
+	hook_target HOOK_J_SURF_COLL, JohtoSurfCollision
+	hook_target HOOK_R1_SPRITES, Region1InitMapSprites
+	hook_target HOOK_J_CARPET, JohtoCarpetWarp
 	hook_target HOOK_GX_SCRIPT_TICK, GXScriptTick
 	hook_target HOOK_GX_SCRIPT_TALK, GXScriptTalkHook
 	hook_target HOOK_GX_MAP_LOADED, GXMapLoadedHook
@@ -124,7 +169,7 @@ IF DEF(_DEBUG)
 	hook_target HOOK_GX_CONNECTION, GXConnectionHook
 	hook_target HOOK_GX_HIDDEN, GXHiddenHook
 	hook_target HOOK_GX_BGEVENT, GXBgEventHook
-ENDC
+	hook_target HOOK_J_HOP, JohtoHopAheadHook
 GXHookTableEnd::
 
 ; The routine of an id that has no hook yet: returns with every register as at the site.

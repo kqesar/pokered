@@ -51,7 +51,7 @@ rombank = gx.sym["hLoadedROMBank"][1] & 0xFF
 BASE = gx.addr("wOverworldMap")
 CODE, OUT, TABLE = BASE, BASE + 0x80, BASE + 0xC0
 PER = 50
-BM = gx.const("BM_SIZE")  # a parent in the scratch: species word, DVs, trainer ID, moves (11.4 b: 10 bytes)
+BM = gx.const("BM_SIZE")  # a parent in the scratch: species word, DVs, trainer ID, the 4 low bytes of the moves and their high bits (13c: 11 bytes)
 SCRATCH = gx.addr("wEnemyMon")
 src = gx.work / "loop.asm"
 src.write_text(f"""
@@ -100,8 +100,8 @@ gx.sym["CompatLoop"] = (0, CODE)
 
 
 def image(a, b):
-    """The scratch image of a trial: species word, DVs (2), trainer ID (2), 4 moves for each parent."""
-    return bytes([a[0], 0, *a[1], a[2] >> 8, a[2] & 255, 0, 0, 0, 0]) + bytes([b[0], 0, *b[1], b[2] >> 8, b[2] & 255, 0, 0, 0, 0])
+    """The scratch image of a trial: species word, DVs (2), trainer ID (2), 4 moves and their high bits for each parent."""
+    return bytes([a[0], 0, *a[1], a[2] >> 8, a[2] & 255, 0, 0, 0, 0, 0]) + bytes([b[0], 0, *b[1], b[2] >> 8, b[2] & 255, 0, 0, 0, 0, 0])
 
 
 trials = []

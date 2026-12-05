@@ -148,7 +148,7 @@ CinnabarGymReceiveTM38:
 	ldh [hTextID], a
 	call DisplayTextID
 	SetEvent EVENT_BEAT_BLAINE
-	lb bc, TM_FIRE_BLAST, 1
+	lb bc, ITEM_MACHINE, FIRE_BLAST_TMNUM
 	call GiveItem
 	jr nc, .BagFull
 	ld a, TEXT_CINNABARGYM_BLAINE_RECEIVED_TM38
@@ -218,7 +218,7 @@ CinnabarGymBlaineText:
 	call DisableWaitingAfterTextDisplay
 	jp TextScriptEnd
 .gotTM ; GX: the TM comes first, so a TM refused for a full bag is still given after the League
-	CheckEvent EVENT_BEAT_ELITE_FOUR
+	CheckKantoRematch ; Lot 16a: after the Johto League (debug ROM), docs/johto-league.md
 	jr nz, .rematch
 .afterBeat
 	ld hl, .PostBattleAdviceText

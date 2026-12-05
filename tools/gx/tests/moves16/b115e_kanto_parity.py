@@ -198,7 +198,13 @@ def session(which, out):
             g.set_mem(P, C(sp))
             set_lead(("TACKLE",))
             g.call("MoveReminderBuildList")
-            log.append(["reminder", sp, level, blk("wBuffer", 30)])
+            # the list ends at its $ff (byte 2 on): what lies past it in wBuffer is never written by MoveReminderBuildList. It is whatever
+            # the last battle left there, and the sound engine (_UpdateSound, running in VBlank with the music of that battle) writes
+            # wBuffer + 20..21 (found in the Lot 14 integration by watching the bytes frame by frame: the writer is always _UpdateSound or
+            # UpdateChannels), so the two builds disagree there without any Kanto difference. The compared bytes are the prefix and the list.
+            raw = bytes.fromhex(blk("wBuffer", 30))
+            end = raw.index(0xFF, 2) + 1
+            log.append(["reminder", sp, level, raw[:end].hex()])
     snapshot("reminder")
     # 4. trainers: the AI layers choose among the rows
     for cls, no in (("YOUNGSTER", 1), ("BROCK", 1)):

@@ -26,7 +26,12 @@ CeladonMansion3FWriterText:
 
 CeladonMansion3FGameDesignerText:
 	text_asm
-	call CountDexOwnedSat ; GX 11.4 e: the owned count, 255 at most (flags 201-296 included)
+; GX Lot 16 (docs/species16.md "Completion"): the Diploma asks for the Kanto Pokédex only, the 193 numbers of the first range (wPokedexOwned); the
+; Johto species (the second range) count for Oak's aides and posters, as Crystal's national total does, and have no diploma of their own
+	ld hl, wPokedexOwned
+	ld b, wPokedexOwnedEnd - wPokedexOwned
+	call CountSetBits
+	ld a, [wNumSetBits]
 	cp NUM_POKEMON - 1 ; discount Mew
 	jr nc, .completed_dex
 	ld hl, .Text

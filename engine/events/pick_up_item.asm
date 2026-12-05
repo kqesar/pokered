@@ -24,9 +24,13 @@ PickUpItem:
 	ld d, 0
 	ld e, a
 	add hl, de
-	ld a, [hl]
+	ld a, [hli]
 	ld b, a ; item
 	ld c, 1 ; quantity
+	cp ITEM_MACHINE ; GX (Lot 15d): a machine ball: byte 1 of the entry is its number (GiveItem takes it in c)
+	jr nz, .give
+	ld c, [hl]
+.give
 	call GiveItem
 	jr nc, .BagFull
 

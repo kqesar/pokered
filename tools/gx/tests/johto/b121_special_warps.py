@@ -231,6 +231,7 @@ check("Fly to Pallet Town (id 0) from New Bark Town (id 0): Kanto's Pallet Town,
 # ------------------------------------------------------------------------------------------------ the menu
 gx.set_event("EVENT_GOT_POKEBALLS_FROM_OAK")
 gx.w8("wObtainedBadges", 0xFF)
+gx.w8("wJohtoBadges", 0xFF)  # 12.5: region 1 asks for the Johto badges (Crystal's)
 for i, m in enumerate(("FLY", "TELEPORT", "DIG", "CUT")):
     gx.w8("wPartyMon1Moves", C(m), i)
 FIELD_MOVES = ("VOL", "TELEPORT", "TUNNEL")
@@ -269,13 +270,15 @@ def refused():
 heal(JOHTO, R.NEW_BARK)
 R.enter_johto()
 gx.walk_to(10, 10)
+gx.w8("wTownVisitedFlag", 0b11)  # Pallet Town and Viridian City visited: Kanto's page of the Fly menu has towns
 found, rows = field_move("VOL")
 check("menu: the submenu of the first Pokémon offers VOL (Fly), TELEPORT, TUNNEL", found and "TELEPORT" in rows and "TUNNEL" in rows, rows)
-gx.a_until(lambda: gx.r8("wCurRegion") == KANTO and gx.ready() and gx.cur_map() != R.NEW_BARK or gx.r8("wCurRegion") == KANTO and gx.cur_map() != 0, 40, gap=40)
-gx.wait_ready(extra=60)
-gx.settle()
+gx.tick(60)
+txt = gx.screen_text(2, 0, 6)
+gx.press("b", after=60)  # 12.5: the Fly menu opens on Johto's page (New Bark Town is a fly point); B cancels it, nothing moves (b125_fly has the flights)
+gx.settle(button="b")
 st = R.state()
-check("menu: Fly from New Bark Town (a TOWN of region 1): the town map of Kanto, a destination, region 0", st[0] == KANTO and gx.r8("wCurMap") == gx.r8("wDestinationMap"), (st, gx.r8("wDestinationMap")))
+check("menu: Fly from New Bark Town (a TOWN of region 1) opens the Fly menu on Johto's page, B cancels it", txt.startswith("Où") and st[:2] == (JOHTO, R.NEW_BARK), (txt, st))
 
 R.enter_johto()
 R.goto(R.LAB, 0, None)

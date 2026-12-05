@@ -511,6 +511,22 @@ CheckSpriteAvailability:
 	cp b
 	jr c, .spriteInvisible  ; right of screen region
 .skipXVisibilityTest
+	ld a, [wWalkCounter] ; Lot 12.4: a sprite that started off screen has no screen position yet (it is computed after this test):
+	and a                ; the tile test below would read the map at a stale one and hide it for good on a T1 map. Only a sprite
+	jr nz, .positionKept ; between two moves (status 1: where vanilla snaps it too, UpdateSprites) that is not displayed yet (image
+	ld h, HIGH(wSpriteStateData1) ; index $ff) gets it. One mid-walk (status 2 or 3: TryWalking already put its map cell on the
+	ldh a, [hCurrentSpriteOffset] ; destination) keeps its own pixels, else it ends 8 px off the grid (review I1). A scripted step
+	inc a                ; starts at status 1 as well (the off-screen walk-in of a cutscene).
+	ld l, a              ; SPRITESTATEDATA1_MOVEMENTSTATUS
+	ld a, [hl]
+	and $7f              ; (bit 7: face the player)
+	dec a
+	jr nz, .positionKept
+	inc l                ; SPRITESTATEDATA1_IMAGEINDEX
+	ld a, [hl]
+	inc a
+	call z, InitializeSpriteScreenPosition
+.positionKept
 ; make the sprite invisible if a text box is in front of it
 ; $5F is the maximum number for map tiles
 	call GetTileSpriteStandsOn
@@ -535,6 +551,19 @@ CheckSpriteAvailability:
 	add SPRITESTATEDATA1_IMAGEINDEX
 	ld l, a
 	ld [hl], $ff       ; x#SPRITESTATEDATA1_IMAGEINDEX
+	; Lot 14b (docs/johto-story.md): a scripted NPC that walks off the screen (Crystal's cutscenes do: Jasmine leaves the Lighthouse by
+	; the top) read "invisible" here every frame and was never updated again: its applymovement waited for ever. A scripted one goes on,
+	; still undrawn (image index $ff).
+	ld h, HIGH(wSpriteStateData2)
+	ldh a, [hCurrentSpriteOffset]
+	add SPRITESTATEDATA2_MOVEMENTBYTE1
+	ld l, a
+	ld a, [hl]         ; x#SPRITESTATEDATA2_MOVEMENTBYTE1
+	cp WALK
+	jr nc, .invisibleForGood
+	and a              ; scripted: carry clear, the movement is updated
+	jr .done
+.invisibleForGood
 	scf
 	jr .done
 .spriteVisible

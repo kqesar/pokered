@@ -136,8 +136,7 @@ gx.set_bit("wOptions2", C("BIT_GEN1_BATTLE_RULES"), False)
 
 # ---------------------------------------------------------------- bag, battle
 gx.caption = "Bag in battle"
-old_tm = gx.give_item("TM_THUNDERBOLT")            # a machine an older save left in the bag:
-                                                   # only the START menu bag moves them
+old_tm = gx.give_item("POTION")                    # (Lot 15d: no machine can be in a bag: the battle bag lists items only, with no move box)
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)
 gx.w8("wCurEnemyLevel", 5)
 gx.w8("wCurOpponent", C("RATTATA"))
@@ -168,8 +167,9 @@ gx.press("a")
 gx.until(lambda: gx.hits[LIST] > lists, None, max_frames=600)
 gx.tick(20)
 gx.list_select(old_tm)
-check_box("battle bag", "THUNDERBOLT")
-gx.snap("battle_thunderbolt")
+gx.tick(10)
+check("battle bag: an item has no move box (machines are in the case, not the bag)", "TYPE/" not in "".join(bottom()), bottom())
+gx.snap("battle_bag")
 gx.press("b")
 gx.until_called(MENU, None, max_frames=600)
 gx.tick(20)

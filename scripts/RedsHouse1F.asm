@@ -45,6 +45,15 @@ RedsHouse1FMomHealScript:
 	call GBFadeInFromWhite
 	ld hl, RedsHouse1FMomLookingGreatText
 	call PrintText
+; Lot 16a: after the Johto League, until Yellow's last fight, the news of Kanto and where she went (docs/johto-league.md)
+	farcall JohtoLeagueRumourDue
+	ld a, d
+	and a
+	jr z, .kanto
+	call WaitForTextScrollButtonPress
+	ld hl, RedsHouse1FMomJohtoText
+	jp PrintText
+.kanto
 ; GX 11.x: after the League, until she has told her secret, her mother invites the player to go and see Yellow
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	ret z
@@ -53,6 +62,10 @@ RedsHouse1FMomHealScript:
 	call WaitForTextScrollButtonPress
 	ld hl, RedsHouse1FMomYellowText
 	jp PrintText
+
+RedsHouse1FMomJohtoText:
+	text_far _L16aMomText
+	text_end
 
 RedsHouse1FMomYellowText:
 	text_far _YellowMomText

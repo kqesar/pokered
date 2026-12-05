@@ -37,3 +37,7 @@ data/text/text_3.asm | _DidntAffectText | "<TARGET>!" | the 8.0 text, kept (b92 
 engine/menus/held_item_menu.asm | HoldingItemText | "" | wNameBuffer holds the Pokémon's nickname (10 letters at most) in the held-item texts, not an item or a move
 engine/menus/held_item_menu.asm | SwapItemText | "de @" | wNameBuffer holds the Pokémon's nickname (10 letters at most): "de " + 10 + " et" is 16 tiles, as in Crystal
 engine/pokemon/ability_field.asm | AbilityPickupText | "" | wStringBuffer holds the Pokémon's nickname (10 letters, copied by AbilityAfterBattle): 10 + " ramasse" is 18 tiles
+data/text/johto_field_moves.asm | _JohtoAskWaterfallText | "avec @" | wNameBuffer holds the Pokémon's name (10 letters) in the field-move prompts, not an item or a move
+data/text/johto_field_moves.asm | _JohtoAskWhirlpoolText | "avec @" | wNameBuffer holds the Pokémon's name (10 letters) in the field-move prompts, not an item or a move
+data/text/johto_field_moves.asm | _JohtoUsedWaterfallText | "" | wNameBuffer holds the Pokémon's name (10 letters)
+data/text/johto_field_moves.asm | _JohtoUsedWhirlpoolText | "" | wNameBuffer holds the Pokémon's name (10 letters)

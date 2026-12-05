@@ -813,9 +813,18 @@ WeatherHL15:
 	ld hl, 1023
 	ret
 
-; HOOK_WEATHER_FREEZE: carry = no freezing in the sun (both rule sets). Keeps all but a.
+; HOOK_WEATHER_FREEZE: carry = no freezing in the sun (both rule sets), nor of a holder of ARMUMAGMA (MODERN rules only: AbilityOfFoe is 0
+; otherwise). Keeps all but a.
 WeatherFreeze::
 	call WeatherSunActive
+	ret c
+	push hl ; Lot 13c: ARMUMAGMA: the defender (the foe of hWhoseTurn, BRISE MOULE applied) cannot be frozen
+	call AbilityOfFoe
+	pop hl
+	cp ABILITY_MAGMA_ARMOR
+	scf
+	ret z
+	and a
 	ret
 
 ; ---------------------------------------------------------------- FEUILLE GARDE (MODERN, the sun)

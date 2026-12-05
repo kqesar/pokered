@@ -2,14 +2,14 @@
 ; The ability numbers and the families are generated (tools/gx/gen_abilities.py).
 INCLUDE "constants/ability_ids.asm"
 
-; THE switch of the stages. The 127 abilities come in four stages (docs/batch9-abilities-complete.md "Numbering and the
+; THE switch of the stages. The 144 abilities come in five stages (docs/batch9-abilities-complete.md "Numbering and the
 ; stage switch"): I = 1-58 (B9.8), II = 59-96 (B9.10: the second, hidden and Mega abilities), III = 97-111 (B9.13: the
-; weather abilities), IV = 112-127 (B9.14: the others, AMOUR FILIAL last). ABILITIES_STAGE is the last stage that is
+; weather abilities), IV = 112-127 (B9.14: the others, AMOUR FILIAL last), V = 128-144 (Lot 13c: the Johto species' abilities). ABILITIES_STAGE is the last stage that is
 ; built, so "is it built" is one compare against ABILITY_LAST_ACTIVE. A slot whose ability is not built falls back to
 ; ability 1, and ability 1 is returned even when it is not built: it is then inert until its step (a species whose
 ; ability 1 is CHLOROPHYLLE, say). A hidden ability is not given to an alpha before stage II, and a Mega whose ability
 ; is not built keeps its own. B9.10 sets 2, B9.13 sets 3, B9.14 sets 4 (B9.11 asserts 4); save and cable never change.
-DEF ABILITIES_STAGE EQU 4 ; B9.14 (the last stage). Merge order B9.10 (2) -> B9.13 (3) -> B9.14 (4): the highest wins
+DEF ABILITIES_STAGE EQU 5 ; Lot 13c (the last stage: the 17 abilities of the Johto species). Merge order B9.10 (2) -> B9.13 (3) -> B9.14 (4) -> 13c (5): the highest wins
 DEF ABILITIES_STAGE_II EQU ABILITIES_STAGE >= 2 ; the old switch: kept only so that code written for it still builds
 
 IF ABILITIES_STAGE == 1
@@ -18,8 +18,10 @@ ELIF ABILITIES_STAGE == 2
 DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_II_ABILITY
 ELIF ABILITIES_STAGE == 3
 DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_III_ABILITY
+ELIF ABILITIES_STAGE == 4
+DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_IV_ABILITY
 ELSE
-DEF ABILITY_LAST_ACTIVE EQU NUM_ABILITIES
+DEF ABILITY_LAST_ACTIVE EQU LAST_STAGE_V_ABILITY ; Lot 13c: the 17 abilities after stage IV have their effects
 ENDC
 
 ; the slot of a Pokémon: bits 5-6 of its nature byte (MON_NATURE), 0 = derived (a Pokémon of a save v4 or older)

@@ -167,6 +167,10 @@ credits = "\n".join(MR.CREDITS_FR)
 check("every README credit link is in the release credits", all(l.strip("()") in credits for l in links),
       [l for l in links if l.strip("()") not in credits])
 
+from spoilers import SPOILER  # noqa: E402  (tools/gx/release/spoilers.py: the page and the notes keep the next region a secret)
+check("the release credits hold no spoiler (spoilers.py; the precise credits live in README.md)", not SPOILER.search(credits),
+      SPOILER.findall(credits))
+
 base = os.environ.get("GX_BASE_ROM")
 target = pathlib.Path(os.environ.get("GX_TARGET_ROM") or REPO / "pokered.gbc")
 if base and pathlib.Path(base).exists() and target.exists():

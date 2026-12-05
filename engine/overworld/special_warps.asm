@@ -1,13 +1,10 @@
 PrepareForSpecialWarp::
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 12.1 (docs/regions.md, "Special warps"): the region the player leaves
 	push af
 	xor a ; Fly (Kanto's list), a new game and the cable club go to Kanto; an escape warp (blackout, Teleport, Dig,
 	ld [wCurRegion], a ; Escape Rope) takes the region of the heal point in LoadSpecialWarpData
-ENDC
 	call LoadSpecialWarpData
 	predef LoadTilesetHeader
-IF DEF(_DEBUG)
 	pop bc
 	ld a, [wCurRegion]
 	cp b
@@ -15,7 +12,6 @@ IF DEF(_DEBUG)
 	ld a, $ff ; the same map id in the other region is not the same map: the follower snaps onto the player
 	ld [wFollowerMap], a
 .sameRegion
-ENDC
 	ld hl, wStatusFlags6
 	bit BIT_FLY_OR_DUNGEON_WARP, [hl]
 	res BIT_FLY_OR_DUNGEON_WARP, [hl]
@@ -82,11 +78,7 @@ LoadSpecialWarpData:
 	ld a, [hli]
 	ld [wCurMapTileset], a
 	xor a
-IF DEF(_DEBUG)
 	jp .done ; (12.1 made .done too far for a jr)
-ELSE
-	jr .done
-ENDC
 .notNewGameWarp
 	ld a, [wLastMap] ; this value is overwritten before it's ever read
 	ld hl, wStatusFlags6
@@ -95,7 +87,6 @@ ENDC
 	bit BIT_ESCAPE_WARP, [hl]
 	res BIT_ESCAPE_WARP, [hl]
 	jr z, .otherDestination
-IF DEF(_DEBUG)
 	ld a, [wLastBlackoutRegion] ; GX 12.1: the heal point is a (region, map) pair
 	cp REGION_JOHTO
 	ld a, REGION_KANTO
@@ -105,10 +96,6 @@ IF DEF(_DEBUG)
 	ld [wCurRegion], a
 	ld a, [wLastBlackoutMap]
 	jp .usedFlyWarp
-ELSE
-	ld a, [wLastBlackoutMap]
-	jr .usedFlyWarp
-ENDC
 .usedDungeonWarp
 	ld hl, wStatusFlags3
 	res BIT_ON_DUNGEON_WARP, [hl]
@@ -142,10 +129,15 @@ ENDC
 	jr .copyWarpData2
 .otherDestination
 	ld a, [wDestinationMap]
+	ld hl, wStatusFlags7 ; GX 12.5: the Fly menu's Johto page chose a map of region 1
+	bit BIT_FLY_TO_JOHTO, [hl]
+	res BIT_FLY_TO_JOHTO, [hl]
+	jr z, .usedFlyWarp
+	ld hl, wCurRegion
+	ld [hl], REGION_JOHTO
 .usedFlyWarp
 	ld b, a
 	ld [wCurMap], a ; region: aware, the region of the map was set above (heal point) or is Kanto (Fly)
-IF DEF(_DEBUG)
 	ld a, [wCurRegion]
 	dec a
 	jr nz, .kantoFlyWarp
@@ -158,7 +150,6 @@ IF DEF(_DEBUG)
 	ld [wCurMap], a ; region: aware, region 0 set just above
 	ld b, a
 .kantoFlyWarp
-ENDC
 	ld hl, FlyWarpDataPtr
 .flyWarpDataPtrLoop
 	ld a, [hli]

@@ -48,7 +48,7 @@ flowchart TD
 | Colours | `color/loadpalettes.asm`, `color/data/roofpalettes.asm` | see "The colour pipeline" |
 | Blackout and special warps | `PrepareForSpecialWarp` | resets `wCurRegion` to 0 |
 | CONTINUE | `engine/overworld/saved_map.asm` | the guard and the tileset row read the saved region's tables |
-| Test hub | `data/maps/objects/Route22Gate.asm` | warps 11 and 12 (the east door placeholders) go to `GATEWAY_TO_NEW_BARK`; New Bark's west edge goes back to `GATEWAY_TO_HUB` |
+| Test hub | `data/maps/objects/Route22Gate.asm` | warps 11 and 12 (east) go to `GATEWAY_TO_ROUTE_26`, warps 9 and 10 (west) to `GATEWAY_TO_ROUTE_28` (debug ROM, Lot 12.4: the 10.5b gateways `GATEWAY_TO_NEW_BARK` and `GATEWAY_TO_HUB` retired); Routes 26 and 28 lead back with `GATEWAY_TO_HUB_EAST` / `_WEST` |
 
 ### Choices a future reader will want explained
 
@@ -151,7 +151,7 @@ into the caller's bank, and a **`farcall` argument** cannot travel in `bc`, `a` 
 
 ## Tests
 
-`tools/gx/tests/johto/b105b_region.py` (debug ROM, 60 checks): gateway in and out (region, map, tileset, bank, blocks,
+`tools/gx/tests/johto/b105b_region.py` (retired in 12.4 with the hand maps it named: `b121_*` and `b124_*` cover it; debug ROM, 60 checks): gateway in and out (region, map, tileset, bank, blocks,
 song, position, follower), the id alias (Pallet Town to New Bark Town), region bytes 2 and `$FF` read as Kanto, the lab,
 the house and its stairs, texts (a villager, signs, the aide), blackout, START > SAVE and CONTINUE with `wCurRegion = 1`,
 the guard (an id region 1 does not have, one past the table, a Kanto-only id; a region-1 map the save names is kept; a
@@ -242,7 +242,13 @@ in every pairing, rope, Dig, Teleport, Fly, the Pokémon menu), `b121_continue.p
 - **No Johto connection is walked.** The debug maps have none that can be crossed (New Bark Town's edges are the sea, trees
   and the gateway warps). A connection only changes `wCurMap`; the test pins that no code that runs in a walk writes
   `wCurRegion`. The converter's real routes (12.4) get the crossing test.
-- **Fly into Johto, Johto fly points, the Johto town map** are 12.5's (the mechanism is `Region1FlyWarpDataPtr`).
+- **Fly into Johto, Johto fly points, the Johto town map**: done in 12.5, see [johto-town-map.md](johto-town-map.md) (the mechanism is still `Region1FlyWarpDataPtr`, now generated from Crystal's spawn points).
 - **Fishing and wild data in region 1**: `SuperRodData` and `WildDataPointers` are Kanto tables (`ld_kanto_map` gives no
   fish; region 1 has no wild data until Lot 14).
-- **Johto colours** (roofs, `W2_TownMapLoaded`, the classic palette) are 12.6's; 12.1 only stops Kanto ids from patching them.
+- **Johto colours** (roofs, periods, indoor rows): done in 12.6 ([johto-town-map.md](johto-town-map.md)); `W2_TownMapLoaded` and the classic palette remain; 12.1 only stops Kanto ids from patching them.
+
+## Gateways of the Indigo Plateau (Lot 16a)
+
+`GATEWAY_TO_INDIGO_LOBBY` lands on the lobby's warp 3 (the League door), `GATEWAY_TO_WILLS_ROOM` is entered from that same door (the lobby's map script writes
+the destination in WRAM's copy of the warp table once the player has the eight Johto badges) and `GATEWAY_TO_HALL_OF_FAME` leads to Kanto's Hall of Fame from Peter's room:
+[johto-league.md](johto-league.md).

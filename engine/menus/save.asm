@@ -17,7 +17,7 @@ TryLoadSaveFile:
 ; MigrateToV6 reads the file's own version byte, so it moves the items of a file older than v6 and nothing else.
 	ld a, [wGXSaveVersion]
 	and GX_SAVE_VERSION_MASK
-	cp GX_SAVE_VERSION
+	cp GX_V6_VERSION
 	jr nc, .noPCMove ; (a v6 file has no PC items in Main Data)
 	call MigrateToV6
 	jr c, .badsum ; (the PC block could not be written: nothing was committed, the file stays as it was)
@@ -37,7 +37,7 @@ TryLoadSaveFile:
 	call LoadGXPCItems ; GX (11.1): the saved PC list becomes the play copy, a bad block recovers from the play copy
 .loaded
 	call LoadGXJohto ; GX (11.6): the Johto block, for a v6 file and for one that was just migrated (idempotent: an absent or ill-formed block is built)
-	callfar MigrateMachinesToBits ; GX (11.5): the machines of the bag and the PC box become bits (idempotent, no version gate)
+	call MigrateToV7 ; GX (Lot 15d): the machines of a file older than v7 become bits, then the stamp
 ; GX (11.1, review C2): the transient bytes of W1's range once more, after the migration (what its steps left; they were cleared
 ; after MigrateToV6 had copied the PC items out of them, and before the first species lookup: 11.4)
 	call ClearGXTransient
@@ -61,6 +61,33 @@ TryLoadSaveFile:
 FileDataDestroyedText:
 	text_far _FileDataDestroyedText
 	text_end
+
+; Save version 7 (Lot 15d, docs/save-v6-plan.md "The stamp rule" and "Items: I1, and the machine ids"): the machines stop being item ids ($C4-$FA)
+; and the new items take those ids, so a file written before it must lose its machines from the bag and the PC box first, and the stamp is
+; what tells the two apart from now on (a v7 file holds no machine id; the TM case has 35 more bits in W1's persistent reserve). Runs for
+; a file of any version below 7 once it is v6 (after MigrateToV6, UpgradeGXSave and FinishMigration, which build a v6 one), in an order a power cut
+; leaves a file that migrates again to the same result: (1) the machines move into the bits (WRAM: the bag and the bits, SRAM: the PC play copy),
+; (2) the main data is saved with the version still 6, (3) the PC block is saved (its saved copy loses the machines), (4) the version byte 7 goes in
+; with the main data, last, as every migration does. Nothing is lost at any cut: before (2) the PC saved copy still holds its machines
+; (LoadGXPCItems prefers a sound saved copy to the migrated play copy) and the old main data its own, so the next load migrates again; after (2)
+; the bits are saved, and a PC saved copy that still holds machines (a cut before (3)) is migrated again (the bits are set again, idempotent); during
+; (3) the saved copy is ill formed until its count goes in, so the play copy (migrated) is kept; after (3) only the stamp is missing and the
+; next load writes it. A cut inside a copy is a bad checksum, "file destroyed", as in every save of this game.
+MigrateToV7:
+	ld a, [wGXSaveVersion]
+	and GX_SAVE_VERSION_MASK
+	cp GX_SAVE_VERSION
+	ret nc
+	callfar MigrateMachinesToBits
+	ld a, $2
+	ld [wSaveFileStatus], a
+	call SaveMainData ; (the version byte is still 6)
+	call SaveGXPCItems
+	ld a, [wGXSaveVersion]
+	and 1 << BIT_HAPPINESS_STEP_PHASE
+	or GX_SAVE_VERSION
+	ld [wGXSaveVersion], a
+	jp SaveMainData ; the commit
 
 LoadMainData:
 	ld a, RAMG_SRAM_ENABLE

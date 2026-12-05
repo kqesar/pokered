@@ -1,5 +1,6 @@
 Route22Gate_Script:
 	call EnableAutoTextBoxDrawing
+	call Route22GateEastGuardSteps ; GX 14a: the east door opens once Giovanni has left his gym (docs/johto-story-a.md)
 	ld hl, Route22Gate_ScriptPointers
 	ld a, [wRoute22GateCurScript]
 	call CallFunctionInTable
@@ -11,6 +12,33 @@ Route22Gate_Script:
 .set_last_map
 	ld [wLastMap], a
 	ret
+
+Route22GateEastGuardSteps:
+	CheckEvent EVENT_GOT_CHEN_LETTER ; Prof. Oak's letter for Prof. Elm, given once Giovanni has left his gym
+	jr z, Route22GateWestGuardSteps
+	ld a, [wToggleableObjectFlags + TOGGLE_ROUTE_22_GATE_GUARD_EAST / 8]
+	bit TOGGLE_ROUTE_22_GATE_GUARD_EAST % 8, a
+	jr nz, Route22GateWestGuardSteps ; already hidden
+	ld a, TOGGLE_ROUTE_22_GATE_GUARD_EAST
+	ld [wToggleableObjectIndex], a
+	predef HideObject
+; GX 16b: the west door (Route 28, Mt. Silver) opens with the sixteen badges and the Johto League (Crystal's gate asks for the badges;
+; the League is the roadmap's addition, docs/johto-postgame.md)
+Route22GateWestGuardSteps:
+	ld a, [wObtainedBadges]
+	ld b, a
+	ld a, [wJohtoBadges]
+	and b ; $FF only when every bit of both bytes is set
+	inc a
+	ret nz
+	CheckEvent EVENT_JOHTO_BEAT_ELITE_FOUR
+	ret z
+	ld a, [wToggleableObjectFlags + TOGGLE_ROUTE_22_GATE_GUARD_WEST / 8]
+	bit TOGGLE_ROUTE_22_GATE_GUARD_WEST % 8, a
+	ret nz ; already hidden
+	ld a, TOGGLE_ROUTE_22_GATE_GUARD_WEST
+	ld [wToggleableObjectIndex], a
+	predef_jump HideObject
 
 Route22Gate_ScriptPointers:
 	def_script_pointers
@@ -101,7 +129,30 @@ Route22GateGuardGoRightAheadText:
 ; pillar block below him, so the two of them are the whole barrier (no push-back script,
 ; nothing to walk around).
 Route22GateGuardEastText:
+	text_asm
+	farcall ChenLetterGuardPick ; GX Lot 16: before the League, after it (Giovanni's gym first), then Prof. Oak's letter (docs/johto-chen-letter.md)
+	ld hl, .BeforeLeagueText
+	ld a, e
+	and a
+	jr z, .print
+	ld hl, .GiovanniFirstText
+	dec a
+	jr z, .print
+	ld hl, .OakFirstText
+.print
+	call PrintText
+	jp TextScriptEnd
+
+.BeforeLeagueText:
 	text_far _Route22GateGuardEastText
+	text_end
+
+.GiovanniFirstText:
+	text_far _ChenLetterGuardGiovanniText
+	text_end
+
+.OakFirstText:
+	text_far _ChenLetterGuardChenText
 	text_end
 
 Route22GateGuardWestText:

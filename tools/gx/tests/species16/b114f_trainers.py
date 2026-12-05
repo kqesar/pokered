@@ -99,17 +99,17 @@ def random_trainer(draws, best_level=40):
 idx = lambda sp: pool.index(sp)
 # pool indexes, then the level draws (0: the level is the best level)
 draws = []
-for sp in (T1, T2, T3, C("KANGASKHAN"), C("PIKACHU") if C("PIKACHU") in pool else C("SNORLAX"), C("MR_MIME")):
-    draws += [idx(sp) if sp != C("KANGASKHAN") else idx(sp) + POOL, 0]  # (the draw is reduced modulo the size: + POOL stays the same index)
+for sp in (T1, T2, T3, C("SANDSLASH"), C("PIKACHU") if C("PIKACHU") in pool else C("SNORLAX"), C("MR_MIME")):
+    draws += [idx(sp) if sp != C("SANDSLASH") else idx(sp) + POOL, 0]  # (the draw is reduced modulo the size: + POOL stays the same index)
 words, left = random_trainer(draws)
-want = [T1, T2, T3, C("KANGASKHAN"), C("SNORLAX"), C("MR_MIME")]
+want = [T1, T2, T3, C("SANDSLASH"), C("SNORLAX"), C("MR_MIME")]
 check("the random trainer, six seeded picks: the words are the pool entries drawn (TEST_MON_1, 2, 3 and three Kanto species), all kept",
       words == want and left == 0, ([hex(w) for w in words], [hex(w) for w in want], left))
 check("the list holds the low bytes and struct byte 26 the high bytes (the 256+ ones are 1)",
       [gx.r8("wEnemyPartySpecies", i) for i in range(6)] == [w & 0xFF for w in want]
       and [gx.r8("wEnemyMons", i * S + HI) for i in range(6)] == [w >> 8 for w in want])
-check("KANGASKHAN (pool) and TEST_MON_2 (low byte KANGASKHAN) are two different species: both are in the party",
-      C("KANGASKHAN") in words and T2 in words and T2 & 0xFF == C("KANGASKHAN"))
+check("SANDSLASH (pool) and TEST_MON_3 (low byte SANDSLASH) are two different species: both are in the party",
+      C("SANDSLASH") in words and T3 in words and T3 & 0xFF == C("SANDSLASH"))
 check("levels: the best level (40) minus the draw (0), at least 5", all(gx.r8("wEnemyMons", i * S + 33) == 40 for i in range(6)),
       [gx.r8("wEnemyMons", i * S + 33) for i in range(6)])
 

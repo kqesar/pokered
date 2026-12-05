@@ -98,7 +98,7 @@ BASE = N.rom_base_stats(gx)
 model = expected_file(orig, BASE)
 check("A: CONTINUE reaches the overworld", gx.continue_game())
 gx.settle(stable=20)
-check("A: wGXSaveVersion is GX_SAVE_VERSION (6 since Lot 11.1)", gx.r8("wGXSaveVersion") & 0x7F == V == 6,
+check("A: wGXSaveVersion is GX_SAVE_VERSION (7 since Lot 15d)", gx.r8("wGXSaveVersion") & 0x7F == V == 7,
       gx.r8("wGXSaveVersion"))
 check("A: wSaveFileStatus 2 (good file)", gx.r8("wSaveFileStatus") == 2)
 check("B: every struct of WRAM passes the v4 test", gx.assert_v4_structs())

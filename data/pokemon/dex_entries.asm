@@ -197,6 +197,7 @@ PokedexEntryPointers:
 	dw SylveonDexEntry
 	dw AnnihilapeDexEntry
 	dw MissingNoDexEntry ; EGG (never read: the new species follow its slot)
+INCLUDE "data/pokemon/johto/dex_pointers.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	dw BulbasaurDexEntry ; TEST_MON_1 (clone of BULBASAUR)
 	dw CharizardDexEntry ; TEST_MON_2 (clone of CHARIZARD)
@@ -1566,3 +1567,5 @@ MissingNoDexEntry:
 	db 10
 	dw 100
 	db "コメント　さくせいちゅう@" ; コメント作成中 (Comment to be written)
+
+INCLUDE "data/pokemon/johto/dex_entries.asm"

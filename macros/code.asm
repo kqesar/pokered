@@ -41,11 +41,14 @@ ENDM
 ; PALLET_TOWN are both 0), so in region 1 the macro gives NO_KANTO_MAP instead, an id no Kanto list holds and no
 ; list ends with. In the release ROM it is the plain load. Clobbers only a and the flags, in the debug ROM.
 MACRO ld_kanto_map
-IF DEF(_DEBUG)
 	call GetKantoMap
-ELSE
-	ld a, [wCurMap] ; region: aware, the release branch of the macro
-ENDC
+ENDM
+
+; The badge byte the field moves (Cut, Fly, Surf, Strength, Flash) ask for. Kanto: wObtainedBadges. Region 1 (debug ROM): Crystal's rules, the
+; Johto badges translated into the bit positions the checks read (GetFieldBadges, engine/overworld/field_badges.asm). Clobbers a and the
+; flags, in the debug ROM (only a in the release).
+MACRO ld_field_badges
+	call GetFieldBadges
 ENDM
 
 ; 9-bit moves (11.5, docs/moves16.md): `ld_move_for_cp lo, hi` loads a with the low byte of the move at [lo] for a `cp MOVE` that

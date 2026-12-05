@@ -89,9 +89,9 @@ def sample(tileset, label, ticks=200):
 
 
 gx.w8("hWarpDestinationMap", C("GATEWAY"))
-gx.w8("wDestinationWarpID", C("GATEWAY_TO_NEW_BARK"))
+gx.w8("wDestinationWarpID", C("GATEWAY_TO_ROUTE_26"))
 gx.set_bit("wStatusFlags3", BIT_WARP)
-gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("NEW_BARK_TOWN"), 900)
+gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("ROUTE_26"), 900)
 gx.wait_ready(extra=40)
 gx.tick(60)
 
@@ -116,7 +116,7 @@ gx.press("a", after=30)
 
 # Kanto: no program
 gx.w8("hWarpDestinationMap", C("GATEWAY"))
-gx.w8("wDestinationWarpID", C("GATEWAY_TO_HUB"))
+gx.w8("wDestinationWarpID", C("GATEWAY_TO_HUB_EAST"))
 gx.set_bit("wStatusFlags3", BIT_WARP)
 gx.wait_until(lambda: gx.r8("wCurRegion") == 0, 900)
 gx.wait_ready(extra=40)

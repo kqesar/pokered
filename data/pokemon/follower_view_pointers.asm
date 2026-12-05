@@ -388,6 +388,7 @@ FollowerViewPointers:
 	dw SylveonViews
 	db BANK(AnnihilapeViews)
 	dw AnnihilapeViews
+INCLUDE "data/pokemon/johto/follower_view_pointers.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	db BANK(BulbasaurViews) ; TEST_MON_1 (clone of BULBASAUR)
 	dw BulbasaurViews ; TEST_MON_1 (clone of BULBASAUR)

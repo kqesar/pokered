@@ -95,7 +95,7 @@ for _ in range(400):
     if _ % 40 == 39:
         gx.press("b", after=4)
 check("the Pokédex page of $0101 returns", done())
-check("its name line is ESSAI1 (GetMonName read the high byte), its number 194", name.startswith("ESSAI1") and "194" in number, (name, number))
+check("its name line is ESSAI1 (GetMonName read the high byte), its number 288", name.startswith("ESSAI1") and "288" in number, (name, number))
 check("the page leaves wCurPartySpeciesHi and wPokedexNumHi at 0", gx.r8("wCurPartySpeciesHi") == 0 and gx.r8("wPokedexNumHi") == 0,
       (gx.r8("wCurPartySpeciesHi"), gx.r8("wPokedexNumHi")))
 gx.settle(stable=30, button="b")

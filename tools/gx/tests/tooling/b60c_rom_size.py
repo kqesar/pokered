@@ -42,7 +42,12 @@ for rom in ("pokered", "pokered_debug"):
 banks = bank_space.parse_map(REPO / "pokered.map")
 check("map: banks $00-$7f listed", max(banks) == 0x7F and len(banks) == 128, f"{len(banks)} banks, max ${max(banks):02x}")
 free_new = sum(banks[b]["free"] for b in range(0x40, 0x80))
-check("map: at least 900000 bytes free in banks $40-$7f", free_new >= 900_000, free_new)
+# (946,992 before Lot 13: the Johto species data took 23,000 B and their pictures, icons, views and cries 104,000 B: 820,806 after)
+# (Lot 14t's trainer classes, pictures and parties then took 15,556 B of the release ROM's floating ROMX, 795,163 B free in $40-$7f measured on
+# the 14w merge: see b101_dmg_error's floor, same figure)
+# (Lot 16, Johto in the release: the 224 maps, the 31 tilesets, the sprites, the wild data, the engine and the story took the rest of the Johto budget:
+# 316,069 B free in $40-$7f measured on the release build; the floor keeps a 1,000 B margin and the 96 KiB reserve is johto_budget.py's own rule)
+check("map: at least 315000 bytes free in banks $40-$7f (Lot 16: the whole of Johto is in the release, 316,069 measured)", free_new >= 315_000, free_new)
 # (B6.8b pins the follower views to banks $40-$44, see layout.link. The floating sections (pictures, catch table) fill $01-$3f, then
 # $40-$44 after the pinned ones, and since Batch 9 four small ones sit in $45: measured 1.6 KB there, 966428 bytes free in $40-$7f.
 # The test keeps its meaning without a fixed bound that every new step would move: the used banks of $40-$7e form one

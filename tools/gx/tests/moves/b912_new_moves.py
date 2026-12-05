@@ -79,13 +79,14 @@ item_prices = gx.sym["ItemPrices"][1]
 gx.w8("wItemPrices", item_prices & 0xFF)
 gx.w8("wItemPrices", item_prices >> 8, 1)
 gx.w8("wListMenuID", C("PRICEDITEMLISTMENU"))
-gx.w8("wCurItem", C("TM_MEGA_PUNCH"))
+gx.w8("wCurItem", C("ITEM_MACHINE"))   # Lot 15d: a machine is (ITEM_MACHINE, its number in wMachineNum)
+gx.w8("wMachineNum", gx.machine_number("TM_MEGA_PUNCH"))
 gx.call("GetItemPrice")
 hm = int("".join(f"{gx.mem(gx.addr('hItemPrice') + i):02x}" for i in range(3)))
-gx.w8("wCurItem", C("TM_SWORDS_DANCE"))
+gx.w8("wMachineNum", gx.machine_number("TM_SWORDS_DANCE"))
 gx.call("GetItemPrice")
 hm2 = int("".join(f"{gx.mem(gx.addr('hItemPrice') + i):02x}" for i in range(3)))
-check("outside the tutor list an id from HM01 up is still a machine, priced as one (TM01 6000, TM03 4000)", (hm, hm2) == (6000, 4000), (hm, hm2))
+check("outside the tutor list ITEM_MACHINE is a machine, priced from its number (TM01 6000, TM03 4000)", (hm, hm2) == (6000, 4000), (hm, hm2))
 
 # ---------------------------------------------------------------- Metronome
 gx.set_bit("wStatusFlags4", C("BIT_NO_BATTLES"), False)

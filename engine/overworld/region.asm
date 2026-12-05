@@ -1,4 +1,4 @@
-; The region switch, Lot 10.5b (docs/regions.md). DEBUG ROM ONLY: main.asm includes this file under IF DEF(_DEBUG).
+; The region switch, Lot 10.5b (docs/regions.md). Every build since the Johto release enablement (Lot 16).
 ;
 ; wCurRegion (saved, Main Data) picks the table set a map id is looked up in: 1 = Johto, anything else = Kanto. The
 ; Kanto tables are untouched. Region 1 has its own, in this section, indexed by the region's own dense ids
@@ -9,33 +9,31 @@
 
 Region1MapBanks:
 	table_width 1, Region1MapBanks
-	db BANK(NewBarkTown_h)
-	t1_banks
-	db BANK(ElmsLab_h)
-	db BANK(PlayersHouse1F_h)
-	db BANK(PlayersHouse2F_h)
+	r1_banks ; Lot 12.4: the 224 maps of region 1 (data/maps/johto/r1_maps.inc)
+IF DEF(_DEBUG)
 	db BANK(GxjTestA_h)
 	db BANK(GxjTestB_h)
+ELSE
+	db BANK(Region1NoScript) ; GXJ_TEST_A, _B: not in the release (no map reaches them)
+	db BANK(Region1NoScript)
+ENDC
 	assert_table_length NUM_R1_MAPS
 
 Region1MapHeaders:
 	table_width 2, Region1MapHeaders
-	dw NewBarkTown_h
-	t1_headers
-	dw ElmsLab_h
-	dw PlayersHouse1F_h
-	dw PlayersHouse2F_h
+	r1_headers
+IF DEF(_DEBUG)
 	dw GxjTestA_h
 	dw GxjTestB_h
+ELSE
+	dw Region1NoScript
+	dw Region1NoScript
+ENDC
 	assert_table_length NUM_R1_MAPS
 
 Region1MapSongs:
 	table_width 1, Region1MapSongs
-	db MUSIC_NEW_BARK_TOWN ; NEW_BARK_TOWN
-	t1_songs
-	db MUSIC_ELMS_LAB      ; ELMS_LAB
-	db MUSIC_NEW_BARK_TOWN ; PLAYERS_HOUSE_1F (Crystal's choice)
-	db MUSIC_NEW_BARK_TOWN ; PLAYERS_HOUSE_2F
+	r1_songs
 	db MUSIC_ELMS_LAB      ; GXJ_TEST_A
 	db MUSIC_NEW_BARK_TOWN ; GXJ_TEST_B
 	assert_table_length NUM_R1_MAPS
@@ -46,9 +44,7 @@ Region1MapSongs:
 ;   +0 bits 0-2 environment (R1_ENV_*), bits 4-6 palette mode (R1_PAL_*), bit 7 the follower takes palette 7
 ;   +1 landmark (Crystal's LANDMARK_*)   +2 bits 4-7 roof (0 = none, else ROOF_* + 1), bits 0-3 fishing group
 ;   +3 the index of the map's sprite list (12.3)
-DEF LANDMARK_NEW_BARK_TOWN EQU 1
-DEF FISHGROUP_SHORE EQU 1
-DEF FISHGROUP_OCEAN EQU 2
+; (the LANDMARK_* and FISHGROUP_* values are Crystal's, constants/johto_r1_consts.asm)
 
 MACRO region1_map ; environment, palette mode, follower palette 7, landmark, roof, fishing group, sprite list
 	db (\1) | (\2) << 4 | (\3) << 7
@@ -59,30 +55,19 @@ ENDM
 
 Region1MapAttributes::
 	table_width 4, Region1MapAttributes
-	region1_map R1_ENV_TOWN,   R1_PAL_AUTO, 0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_OCEAN, 0 ; NEW_BARK_TOWN
-	t1_attributes ; 12.2: the T1 debug maps, ids 1-6
-	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, 0 ; ELMS_LAB
-	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, 0 ; PLAYERS_HOUSE_1F
-	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, 0 ; PLAYERS_HOUSE_2F
-	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, 0 ; GXJ_TEST_A (12.3 debug)
-	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, 0 ; GXJ_TEST_B (12.3 debug)
+	r1_attributes
+	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, $ff ; GXJ_TEST_A (12.3 debug)
+	region1_map R1_ENV_INDOOR, R1_PAL_DAY,  0, LANDMARK_NEW_BARK_TOWN, 0, FISHGROUP_SHORE, $ff ; GXJ_TEST_B (12.3 debug)
 	assert_table_length NUM_R1_MAPS
 
-; Where Fly, Escape Rope, Dig, Teleport and a blackout put the player in region 1: the maps a heal point can be
-; (the town outside a Pokémon Center) and, for Fly (12.5), the fly points. The Kanto format: map, 0, the pointer to the
-; 6 bytes copied to wCurrentTileBlockMapViewPointer (fly_warp, data/maps/special_warps.asm). Ends with $ff.
-Region1FlyWarpDataPtr:
-	db NEW_BARK_TOWN, 0
-	dw .NewBarkTown
-	db -1 ; end
+; Where Fly, Escape Rope, Dig, Teleport and a blackout put the player in region 1: Region1FlyWarpDataPtr, in data/maps/johto/fly_points.asm
+; (Lot 12.5: Crystal's spawn points, made by the converter r1_townmap.py).
 
-.NewBarkTown: fly_warp NEW_BARK_TOWN, 13, 6 ; Crystal's spawn point
-
-; Where a gateway warp lands: region, map id, warp index (0-based: the warp_event number - 1).
+; Where a gateway warp lands: region, map id, warp index (0-based: the warp_event number - 1). In the order of the GATEWAY_* constants
+; (constants/johto_r1_consts.asm, the converter's: data/maps/johto/r1_maps.inc).
 RegionGateways:
 	table_width 3, RegionGateways
-	db REGION_JOHTO, NEW_BARK_TOWN, 3 - 1  ; GATEWAY_TO_NEW_BARK: its first gateway warp, at the west edge
-	db REGION_KANTO, ROUTE_22_GATE, 11 - 1 ; GATEWAY_TO_HUB: the hub's east door
+	r1_gateways
 	assert_table_length NUM_GATEWAYS
 
 ; The tileset ids of region 1, in the order of the rows of Region1TilesetRows (data/tilesets/tileset_headers.asm: the
@@ -97,7 +82,6 @@ Region1TilesetIDs:
 ASSERT BANK(Region1TilesetRows) == BANK(LoadTilesetHeader), "Region1TilesetRows: not in the bank of LoadTilesetHeader"
 ASSERT BANK(Region1DoorTileIDPointers) == BANK(IsPlayerStandingOnDoorTile), "Region1DoorTileIDPointers: wrong bank"
 ASSERT BANK(Region1WarpTileIDPointers) == BANK(IsPlayerStandingOnDoorTileOrWarpTile), "Region1WarpTileIDPointers: wrong bank"
-ASSERT BANK(Region1MapSpriteSets) == BANK(InitOutsideMapSprites), "Region1MapSpriteSets: wrong bank"
 ASSERT BANK(Region1MapPaletteAssignments) == BANK(LoadTilesetPalette), "Region1MapPaletteAssignments: wrong bank"
 
 ; ---------------------------------------------------------------- hooks
@@ -130,11 +114,11 @@ RegionHeaderHook:
 	cp NUM_R1_MAPS
 	ret nc
 	push bc
-	add a
 	ld c, a
 	ld b, 0
 	ld hl, Region1MapHeaders
 	add hl, bc
+	add hl, bc ; two bytes a map: 16 bits (Lot 12.4: the 224 ids pass $7f, `add a` overflowed)
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -168,7 +152,14 @@ RegionSongHook:
 RegionGatewayHook:
 	ldh a, [hWarpDestinationMap]
 	cp GATEWAY
-	ret nz
+	jr z, .gateway
+	push bc ; GX 12.2b: a warp from a pit tile is a fall (engine/overworld/johto_field.asm)
+	push hl
+	farcall JohtoPitFall
+	pop hl
+	pop bc
+	ret
+.gateway
 	ld a, [wDestinationWarpID]
 	cp NUM_GATEWAYS
 	jr c, .known

@@ -10,6 +10,7 @@ wCurPartySpecies directly without a Pokédex lookup.
 Usage: gen_tutor.py <pokeapi csv dir>
 """
 import csv
+import json
 import re
 import sys
 from pathlib import Path
@@ -63,7 +64,11 @@ def main():
                          (ROOT / "constants/pokemon_constants.asm").read_text(), re.M)
     index_of = {name: int(h, 16) for name, h in species if name != "NO_MON"}
     num_indexes = max(index_of.values())
-    flag_bytes = (num_indexes + 7) // 8
+    # Lot 13a: one bit per slot, the 94 Johto species after EGG (bit = EGG + k, k = their order in the import's manifest;
+    # the debug ROM's 3 test species follow them: TUTOR_TEST_BITS), compatibility lists from the manifest
+    manifest = json.loads((ROOT / "data/pokemon/johto_staging/manifest.json").read_text())["species"]
+    johto_bit = {r["const"]: num_indexes + 1 + k for k, r in enumerate(manifest)}   # 0-based bit = slot - 1 = EGG + k
+    flag_bytes = (num_indexes + 1 + len(manifest) + 3 + 7) // 8   # + the 3 test species' bits (the last byte, ASSERTed by the asm)
 
     powers = dict(re.findall(r"^\tmove (\w+),\s*\w+,\s*(\d+),", (ROOT / "data/moves/moves.asm").read_text(), re.M))
 
@@ -85,6 +90,10 @@ def main():
             if name in FORCE.get(const, ()) or (pid and any((pid, move_id[i]) in learns for i in (ident, *ALSO.get(ident, ())))):
                 bits[(idx - 1) // 8] |= 1 << ((idx - 1) % 8)
                 able.append(name)
+        for r in manifest:
+            if const in r["tutor"]:
+                bits[johto_bit[r["const"]] // 8] |= 1 << (johto_bit[r["const"]] % 8)
+                able.append(r["const"])
         cells = [f"${b:02x}" for b in bits]
         if const in UNIVERSAL:
             # 11.4: the debug ROM's test species learn the moves every species learns (TUTOR_TEST_BITS is 0 in the release)

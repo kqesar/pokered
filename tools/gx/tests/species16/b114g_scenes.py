@@ -124,12 +124,12 @@ def shiny_dvs(slot):
 
 # ================================================================ evolution
 print("--- evolution")
-WORDS = (T1, T2, T3, C("BULBASAUR"), C("IVYSAUR"), C("FARFETCHD"), C("CHARIZARD"), C("RHYDON"), C("KANGASKHAN"), C("PIDGEY"), C("RATTATA"), C("MEWTWO"))
+WORDS = (T1, T2, T3, C("BULBASAUR"), C("IVYSAUR"), C("FARFETCHD"), C("CHARIZARD"), (T1 & 0xFF), (T2 & 0xFF), C("PIDGEY"), C("RATTATA"), C("MEWTWO"))
 REF = {w: ref_pic(w) for w in WORDS}
-REFN = {w: ref_pic(w, False) for w in (T1, T2, T3, C("RHYDON"), C("KANGASKHAN"), C("NIDORAN_M"))}
-CRY = {w: ref_cry(w) for w in WORDS + (C("NIDORAN_M"),)}
-check("(reference) the clone's picture and cry are not the low byte's", REF[T1] == REF[C("BULBASAUR")] != REF[C("RHYDON")] and CRY[T1] == CRY[C("BULBASAUR")] != CRY[C("RHYDON")])
-check("(reference) the three test species' pictures are their clones'", REF[T2] == REF[C("CHARIZARD")] != REF[C("KANGASKHAN")] and CRY[T2] == CRY[C("CHARIZARD")] != CRY[C("KANGASKHAN")], (REF[T2] == REF[C("CHARIZARD")], REF[T2] != REF[C("KANGASKHAN")], CRY[T2], CRY[C("CHARIZARD")], CRY[C("KANGASKHAN")]))
+REFN = {w: ref_pic(w, False) for w in (T1, T2, T3, (T1 & 0xFF), (T2 & 0xFF), (T3 & 0xFF))}
+CRY = {w: ref_cry(w) for w in WORDS + ((T3 & 0xFF),)}
+check("(reference) the clone's picture and cry are not the low byte's", REF[T1] == REF[C("BULBASAUR")] != REF[(T1 & 0xFF)] and CRY[T1] == CRY[C("BULBASAUR")] != CRY[(T1 & 0xFF)])
+check("(reference) the three test species' pictures are their clones'", REF[T2] == REF[C("CHARIZARD")] != REF[(T2 & 0xFF)] and CRY[T2] == CRY[C("CHARIZARD")] != CRY[(T2 & 0xFF)], (REF[T2] == REF[C("CHARIZARD")], REF[T2] != REF[(T2 & 0xFF)], CRY[T2], CRY[C("CHARIZARD")], CRY[(T2 & 0xFF)]))
 
 
 # ================================================================ hatching

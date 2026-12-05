@@ -109,8 +109,14 @@ class Scene:
         return g.call_async("DisplayTextID")
 
     def start_rematch(self):
-        done = self.talk(1)
-        return self.run(self.gx.in_battle) and done()
+        """Talk to him the way the player does: face him, press A. (Injecting DisplayTextID from a DelayFrame, as talk() does, leaves the
+        overworld loop at an arbitrary point: the map script step that follows the text could run before the battle is started.)"""
+        g = self.gx
+        self.seen.clear()
+        g.w8("wEnemyMonSpecies", 0)
+        g.press("up", after=10)
+        g.press("a", after=0)
+        return self.run(g.in_battle)
 
     def win(self, shot=None):
         g = self.gx
@@ -243,8 +249,9 @@ check("he does not come back on the next frames", S.hidden() and not vis, (S.hid
 # the room has no object that could stand in the way of a later scene: the sprites in the table are the 11 of the map minus the
 # hidden Giovanni and the picked-up ball that the ROM keeps on the map
 objs = (REPO / "data/maps/objects/ViridianGym.asm").read_text()
-check("the map has its 11 objects and none was added (Jessie and James keep a free room)",
-      len(re.findall(r"^\s*object_event ", objs, re.M)) == 11, "")
+# Lot 16: the pair of Jessie, James and Meowth (Lot 16a) is in the release too: 14 objects, the pair's three shown or hidden by the gym's own script
+check("the map has its 11 objects and the pair's three (Lot 16a, in the release since Lot 16)",
+      len(re.findall(r"^\s*object_event ", objs, re.M)) == 14, "")
 # the guide
 done = S.talk(10)
 S.run(lambda: done() and gx.ready(), max_frames=1500, press_every=20, shot={GUIDE_LEFT[3]: "scene6_guide"})

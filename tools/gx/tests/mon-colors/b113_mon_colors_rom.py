@@ -111,7 +111,7 @@ for d in (0, NUM + 1, EGG, 0xC8, 0xFE, 0xFF):
         if bg != SENT * 8:
             edge.append((d, flags))
 check("id 0, EGG and every id past the table: nothing written", not edge, edge)
-check("NUM_MON_COLORS_JOHTO is the debug ROM's 3 test species", C("NUM_MON_COLORS_JOHTO") == C("NUM_NEW_SPECIES") == 3)
+check("NUM_MON_COLORS_JOHTO is the 94 Johto species and the debug ROM's 3 test species", C("NUM_MON_COLORS_JOHTO") == C("NUM_NEW_SPECIES") == 97)
 
 # the bank of wram is the caller's on return
 before = gx.pb.memory[0xFF70]

@@ -9,6 +9,8 @@
 ; If there is an inner loop, Y is the inner loop index, i.e. y#SPRITESTATEDATA1_* and
 ; y#SPRITESTATEDATA2_* denote fields of the sprite slots iterated over in the inner loop.
 InitMapSprites::
+	gxhook HOOK_R1_SPRITES ; GX 14s: a region-1 map loads its list of pictures (engine/overworld/johto_sprites.asm)
+	ret c
 	call InitOutsideMapSprites
 	ret c ; return if the map is an outside map (already handled by above call)
 ; if the map is an inside map (i.e. mapID >= FIRST_INDOOR_MAP)
@@ -252,36 +254,19 @@ ReadSpriteSheetData:
 	ld a, [hli]
 	ret
 
-IF DEF(_DEBUG)
-Region1MapSpriteSets: ; the outdoor maps of region 1 (10.5b); the sets themselves are Kanto's for now
-	db SPRITESET_PALLET_VIRIDIAN ; NEW_BARK_TOWN
-	t1_sprite_sets
-	ASSERT @ - Region1MapSpriteSets == R1_FIRST_INDOOR_MAP
-ENDC
-
 ; Loads sprite set for outside maps (cities and routes) and sets VRAM slots.
 ; sets carry if the map is a city or route, unsets carry if not
 InitOutsideMapSprites:
-IF DEF(_DEBUG)
-	ld a, [wCurRegion] ; GX 10.5b: region 1 has its own first indoor map and its own table of outdoor sprite sets
-	dec a
+	ld a, [wCurRegion] ; GX 10.5b: region 1 has its own first indoor map; GX 14s: its maps load their pictures from lists (the
+	dec a ; hook of InitMapSprites), the two debug maps are indoor maps here
 	ld a, [wCurMap] ; region: aware, the region branch is right here
 	jr nz, .kanto
-	cp R1_FIRST_INDOOR_MAP
-	ret nc
-	ld hl, Region1MapSpriteSets
-	jr .gotTable
+	and a
+	ret ; no carry: the pictures of the map header
 .kanto
 	cp FIRST_INDOOR_MAP ; is the map a city or a route?
 	ret nc ; if not, return
 	ld hl, MapSpriteSets
-.gotTable
-ELSE
-	ld a, [wCurMap] ; region: aware, the Kanto branch of the region test above
-	cp FIRST_INDOOR_MAP ; is the map a city or a route?
-	ret nc ; if not, return
-	ld hl, MapSpriteSets
-ENDC
 	add l
 	ld l, a
 	jr nc, .noCarry

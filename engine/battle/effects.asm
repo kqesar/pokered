@@ -1,4 +1,6 @@
 JumpMoveEffect:
+	gxhook HOOK_J_EFFECT_PRE ; Lot 13c: RUNE PROTECT keeps the foe's status effects out
+	jr c, .skipped
 	gxhook HOOK_ABILITY_EFFECT_PRE ; GX: status immunities, stat guards, recoil...: carry = skip, else bc = a snapshot
 	jr c, .skipped
 	push bc
@@ -16,6 +18,11 @@ _JumpMoveEffect:
 	jr z, .next
 	ld a, [wEnemyMoveEffect]
 .next
+	cp FIRST_JOHTO_EFFECT
+	jr c, .gen1Effect
+	gxhook HOOK_J_EFFECT ; Lot 13c: the effects of the 70 new moves (engine/battle/johto_moves.asm)
+	ret
+.gen1Effect
 	dec a ; subtract 1, there is no special effect for 00
 	add a ; x2, 16bit pointers
 	ld hl, MoveEffectPointerTable

@@ -25,6 +25,8 @@ EndOfBattle:
 	call DelayFrames
 	jr .evolution
 .notLinkBattle
+	ld a, 2 ; GX Lot 15d: the roaming beasts' HP and steps (a = 2)
+	gxhook HOOK_J_ROAM
 	ld a, [wBattleResult]
 	and a
 	jr nz, .resetVariables

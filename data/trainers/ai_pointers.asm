@@ -53,4 +53,5 @@ TrainerAIPointers:
 	dbw 1, LanceAI ; LANCE
 	dbw 3, GenericAI ; JESSIE_JAMES
 	dbw 3, GenericAI ; YELLOW
+	INCLUDE "data/trainers/johto_ai_pointers.inc"
 	assert_table_length NUM_TRAINERS

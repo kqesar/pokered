@@ -54,6 +54,7 @@ CHARMAP = load_charmap()
 
 def width(s):
     """Tiles printed by a text string (stops at '@')."""
+    s = re.sub(r"\{d:[A-Za-z0-9_]+\}", "000", s)  # a number the converted Johto text prints (docs/johto-converter.md): 3 digits at most
     w, i = 0, 0
     while i < len(s):
         if s[i] == "@":

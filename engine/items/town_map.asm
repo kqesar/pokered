@@ -3,16 +3,20 @@ DEF NOT_VISITED EQU $fe
 ; a = the map whose place on Kanto's town map is the player's. Region 1 has no entry on it (the Johto town map is 12.5's:
 ; its landmarks come from Region1MapAttributes): the player is shown at the Route 22 end, where the hub joins the two.
 MACRO ld_town_map_place
-IF DEF(_DEBUG)
 	call GetTownMapPlace
-ELSE
-	ld a, [wCurMap] ; region: aware, the release branch of the macro
-ENDC
+ENDM
+
+; GX 12.5: Kanto's page draws the player at the Route 22 end for a player of region 1 (ld_town_map_place); in Johto proper he is not on this
+; map, so his sprites are hidden (the Johto page shows him). Johto's Route 26-28 are still at the Route 22 end.
+MACRO town_map_hide_away_player
+	farcall TownMapHideAwayPlayer
 ENDM
 
 DEF BIRD_BASE_TILE EQU $04
 
-DisplayTownMap:
+; GX 12.5 (docs/johto-town-map.md): this is Kanto's page; DisplayTownMap (engine/items/johto_town_map.asm) opens the page of the player's
+; region and LEFT / RIGHT turn to the other. Returns carry set when the other page was asked for.
+DisplayTownMapKanto::
 	call LoadTownMap
 	ld hl, wUpdateSpritesEnabled
 	ld a, [hl]
@@ -25,6 +29,7 @@ DisplayTownMap:
 	push af
 	ld b, $0
 	call DrawPlayerOrBirdSprite
+	town_map_hide_away_player
 	hlcoord 1, 0
 	ld de, wNameBuffer
 	call PlaceString
@@ -81,7 +86,7 @@ DisplayTownMap:
 	call JoypadLowSensitivity
 	ldh a, [hJoy5]
 	ld b, a
-	and PAD_A | PAD_B | PAD_UP | PAD_DOWN
+	and PAD_A | PAD_B | PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT
 	jr z, .inputLoop
 	ld a, SFX_TINK
 	call PlaySound
@@ -93,10 +98,21 @@ DisplayTownMap:
 	ld [wTownMapSpriteBlinkingEnabled], a
 	ldh [hJoy7], a
 	ld [wAnimCounter], a
+	ld a, b
+	and PAD_LEFT | PAD_RIGHT
+	jr nz, .otherPage
 	call ExitTownMap
 	pop hl
 	pop af
 	ld [hl], a
+	and a ; no carry: the Town Map is closed
+	ret
+.otherPage
+	call ClearSprites
+	pop hl
+	pop af
+	ld [hl], a
+	scf
 	ret
 .pressedUp
 	ld a, [wWhichTownMapLocation]
@@ -147,7 +163,9 @@ LoadTownMap_Nest:
 MonsNestText:
 	db "NID DE @"
 
-LoadTownMap_Fly::
+; GX 12.5: Kanto's Fly page (LoadTownMap_Fly, engine/items/johto_town_map.asm, opens the page of the player's region). Returns carry set when
+; LEFT or RIGHT asked for the other page and Johto has a fly point (the wrapper left that in the spare byte after the list).
+LoadTownMap_FlyKanto::
 	call ClearSprites
 	call LoadTownMap
 	call LoadPlayerSpriteGraphics
@@ -172,6 +190,7 @@ LoadTownMap_Fly::
 	ld_town_map_place ; region: aware, region 1 is shown at the Route 22 end of Kanto's map until 12.5
 	ld b, $0
 	call DrawPlayerOrBirdSprite
+	town_map_hide_away_player
 	ld hl, wFlyLocationsList
 	decoord 18, 0
 .townMapFlyLoop
@@ -203,7 +222,7 @@ LoadTownMap_Fly::
 	ldh a, [hJoy5]
 	ld b, a
 	pop hl
-	and PAD_A | PAD_B | PAD_UP | PAD_DOWN
+	and PAD_A | PAD_B | PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT
 	jr z, .inputLoop
 	bit B_PAD_A, b
 	jr nz, .pressedA
@@ -213,6 +232,20 @@ LoadTownMap_Fly::
 	jr nz, .pressedUp
 	bit B_PAD_DOWN, b
 	jr nz, .pressedDown
+	bit B_PAD_B, b
+	jr nz, .pressedB
+	ld a, [wFlyLocationsList + NUM_CITY_MAPS + 1] ; LEFT or RIGHT: Johto has a fly point (set by the wrapper)
+	and a
+	jr z, .inputLoop
+	xor a
+	ld [wTownMapSpriteBlinkingEnabled], a
+	call ClearSprites
+	call GBPalWhiteOutWithDelay3
+	pop hl
+	pop af
+	ld [hl], a
+	scf
+	ret
 	jr .pressedB
 .pressedA
 	ld a, SFX_HEAL_AILMENT
@@ -231,6 +264,7 @@ LoadTownMap_Fly::
 	pop hl
 	pop af
 	ld [hl], a
+	and a ; no carry: a Fly was chosen or cancelled
 	ret
 .pressedUp
 	decoord 18, 0
@@ -421,6 +455,7 @@ DisplayWildLocations:
 	ld_town_map_place ; region: aware, region 1 is shown at the Route 22 end of Kanto's map until 12.5
 	ld b, $0
 	call DrawPlayerOrBirdSprite
+	town_map_hide_away_player
 .done
 	ld hl, wShadowOAM
 	ld de, wShadowOAMBackup
@@ -595,9 +630,14 @@ LoadTownMapEntry:
 	ld l, a
 	ret
 
+; GX 12.5: the Johto page and the region switch took the last bytes of this section (the next sections of bank $1C are pinned): the
+; 896 bytes of place data, which only LoadTownMapEntry reads, move to a section of their own in the same bank
+PUSHS
+SECTION "Town Map Names", ROMX, BANK[$1C]
 INCLUDE "data/maps/town_map_entries.asm"
 
 INCLUDE "data/maps/names.asm"
+POPS
 
 MonNestIcon:
 	INCBIN "gfx/town_map/mon_nest_icon.1bpp"
@@ -631,7 +671,6 @@ TownMapSpriteBlinkingAnimation::
 	ld [wAnimCounter], a
 	jp DelayFrame
 
-IF DEF(_DEBUG)
 GetTownMapPlace:
 	ld a, [wCurRegion]
 	dec a
@@ -639,4 +678,3 @@ GetTownMapPlace:
 	ret nz
 	ld a, ROUTE_22
 	ret
-ENDC

@@ -1,4 +1,4 @@
-"""Lot 12.2: the T1 renderer (docs/t1-renderer.md), read back from VRAM on every screen that touches the BG map.
+"""Lot 12.2 (re-pointed at 12.4's converted maps): the T1 renderer (docs/t1-renderer.md), read back from VRAM on every screen that touches the BG map.
 
 Johto's tilesets are Crystal's own 192-tile format, renumbered by tools/gx/crystal_import/t1.py. The six debug maps (Route 32,
 Route 33, Azalea, Route 34, Goldenrod, Route 35) are Crystal's blocks. Against Crystal's own data (t1_tools.Reference: its
@@ -46,6 +46,9 @@ def measure(key, value):
 ref = Reference()
 ROM = (REPO / "pokered_debug.gbc").read_bytes()
 gx = GX("b122_render", feature="t1-renderer")
+from region_tools import Region  # noqa: E402
+from crystal_import.t1 import spawn_cell  # noqa: E402
+R = Region(gx)
 gx.boot_debug()
 gx.set_rtc(1, 12, 0)
 gx.tick(30)
@@ -75,17 +78,21 @@ def vram1_intact(tileset):
 
 def enter_johto():
     gx.w8("hWarpDestinationMap", C("GATEWAY"))
-    gx.w8("wDestinationWarpID", C("GATEWAY_TO_NEW_BARK"))
+    gx.w8("wDestinationWarpID", C("GATEWAY_TO_ROUTE_26"))
     gx.set_bit("wStatusFlags3", BIT_WARP)
-    done = gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("NEW_BARK_TOWN"), 900)
+    done = gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("ROUTE_26"), 900)
     gx.wait_ready(extra=40)
     gx.tick(60)
     return done
 
 
-def goto(const):
-    """A script warp to the arrival warp of a region-1 map."""
+def goto(const, cell=None):
+    """A script warp to the arrival warp of a region-1 map, whose cell is rewritten: `cell`, else the debug cell in the middle of the map
+    (the real arrival is a door)."""
     m = C(const)
+    for name, c, _ in MAPS:
+        if c == const:
+            R.set_arrival(name, *(cell or spawn_cell(ref.crystal, name)), const=c)
     gx.w8("hWarpDestinationMap", m)
     gx.w8("wDestinationWarpID", 0)
     gx.set_bit("wStatusFlags3", BIT_WARP)
@@ -141,6 +148,11 @@ for crystal_name, const, tileset in MAPS:
 WALK = "u1 d1 l1 r1 d2 u2 r2 l2 d1 r3 u3 l3 d3 r1"
 for crystal_name, const, tileset in [MAPS[1], MAPS[0], MAPS[4]]:
     goto(const)
+    # The converted maps have their NPCs (12.4). Their per-frame cost makes a 60 fps lag frame whatever the renderer does (Kanto's Saffron
+    # City lags the same way), so this part parks them (picture id 0: the slot is skipped) to measure the renderer's own budget.
+    gx.w8("wNumSprites", 0)
+    for n in range(1, 16):
+        gx.set_mem(gx.addr("wSpriteStateData1") + n * 16, 0)
     for fps60 in (0, 1):
         set_fps(fps60)
         meter.start()
@@ -165,15 +177,22 @@ for crystal_name, const, tileset in [MAPS[1], MAPS[0], MAPS[4]]:
         check(f"{crystal_name} {fps} fps: every VRAM write inside VBlank", s["overruns"] == 0 and s["headroom_min"] > 0,
               f"headroom {s['headroom_min']} of {s['vblank_cycles']} cycles")
         if fps60:
-            check(f"{crystal_name} 60 fps: no lag frame", s["scroll_stalls"] == 0, s["scroll_stalls"])
+            # A lag frame is a DelayFrame that slept a whole extra frame. Until the flag of DelayFrame was set at the start of
+            # DelayFrameHook (home.asm), a loop iteration ending within one hook's length of the VBlank lost it (the step's heavy
+            # first iteration, 100-130k cycles, did on Route 32 and Goldenrod): the walk must now show none.
+            check(f"{crystal_name} 60 fps: lag frames = 0", s["scroll_stalls"] == 0, s["scroll_stalls"])
     set_fps(0)
     check(f"{crystal_name}: no spurious warp on the arrival cell", gx.cur_map() == C(const), gx.cur_map())
 
 
 # ---------------------------------------------------------------- 3. a text box over the map
+# the signs of the converted maps (their bg events): the player stands on the cell south of one, facing up
+SIGN_CELL = {"ROUTE_33": (11, 12), "ROUTE_32": (13, 6)}
+
+
 def text_box(crystal_name, const, label):
-    goto(const)
-    gx.w8("wSpritePlayerStateData1FacingDirection", C("SPRITE_FACING_UP"))  # the sign is the cell north of the arrival cell
+    goto(const, SIGN_CELL[const])
+    gx.w8("wSpritePlayerStateData1FacingDirection", C("SPRITE_FACING_UP"))  # the sign is the cell north of the arrival cell (SIGN_CELL)
     gx.tick(10)
     meter.start()
     gx.press("a", after=50)

@@ -87,4 +87,4 @@ MoveEffectPointerTable:
 	dw LeechSeedEffect           ; LEECH_SEED_EFFECT
 	dw SplashEffect              ; SPLASH_EFFECT
 	dw DisableEffect             ; DISABLE_EFFECT
-	assert_table_length NUM_MOVE_EFFECTS
+	assert_table_length FIRST_JOHTO_EFFECT - 1 ; Lot 13c: the new effects are in johto_moves.asm

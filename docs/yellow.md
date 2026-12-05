@@ -42,6 +42,9 @@ flowchart TD
 - **The invitation.** Nothing brings the player back to the forest, so, after the League and until she has told her secret
   (`EVENT_YELLOW_REVEALED`): the mother adds a text after her healing, the girl of Viridian City and the girl of the forest
   south gate say the rumour instead of their usual line. They say what they said before once the player has seen her.
+- **The invitation after the Johto League** (Lot 16a). The same three people say she left for Mahogany ("ACAJOU, à JOHTO", near the old FREDO) once the Johto League is
+  won and until `EVENT_L16A_YELLOW_FINAL_DONE`, which Lot 16b sets with her last fight in Mahogany's gym ([johto-postgame.md](johto-postgame.md)); no name and no gender, whether or not the secret was told
+  ([johto-league.md](johto-league.md#rumours-and-the-invitation-to-see-yellow)).
 
 ## How it works, and why
 
@@ -105,4 +108,4 @@ sets the new bits once, and each scene plays. Two things worth knowing:
 - Time of day uses the game clock (`wTimeOfDay`, morning 04:00-09:59). A player who never sets the clock lives in the morning
   (the clock reads 0), so he meets them on the quay all day.
 - No fishing animation: the two stand and face the water.
-- Her Johto side (feathers on the hat, Ecruteak, the Lighthouse, Mahogany, the final fight) is Lot 12-13's.
+- Her Johto side: the Burned Tower and the Lighthouse scenes are built (Lot 14b, [johto-story.md](johto-story.md); no feathers there); Lot 16b adds the feathered sheet for Mahogany, where she waits beside Pryce and fights her last fight, evolved team at 68-72 ([johto-postgame.md](johto-postgame.md)).

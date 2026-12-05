@@ -127,7 +127,6 @@ GetBattleTransitionID_CompareLevels:
 	ret
 
 GetBattleTransitionID_IsDungeonMap:
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 12.1: in region 1 a cave or a dungeon (the map's environment) gets the dungeon transition
 	dec a
 	jr nz, .kanto
@@ -138,7 +137,6 @@ IF DEF(_DEBUG)
 	jr z, .match
 	jr .noMatch2
 .kanto
-ENDC
 	ld_kanto_map ; region: Kanto id (DungeonMaps1 and 2)
 	ld e, a
 	ld hl, DungeonMaps1

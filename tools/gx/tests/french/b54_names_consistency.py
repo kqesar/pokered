@@ -42,7 +42,8 @@ for d in ("text", "data", "engine", "home", "scripts", "color"):
 
 # official French spellings that differ from the table by a space, a dot or a ♂/♀ sign
 # (vanilla pokered-fr text, not GX): the letters match, the table name is just longer
-OFFICIAL = {"BADGEFOUDRE", "CARTE MAGN", "CLE ASC", "MIME JR", "MISSINGNO", "MULTI. EXP", "NIDORAN"}
+OFFICIAL = {"CHERCH' OBJET",  # the official line break of Ecruteak's Itemfinder house (CHERCH' / OBJET), joined by the scan
+            "BADGEFOUDRE", "CARTE MAGN", "CLE ASC", "MIME JR", "MISSINGNO", "MULTI. EXP", "NIDORAN"}
 SEP = r"[ .'\-]*"
 bad, searched = [], 0
 for name in sorted(names):
@@ -50,7 +51,7 @@ for name in sorted(names):
     if len(letters) < 6 or re.search(r"[+♂♀]", name):
         continue
     searched += 1
-    rx = re.compile(r"(?<![A-Za-z0-9])" + SEP.join(re.escape(c) for c in letters) + r"(?![A-Z0-9])")
+    rx = re.compile(r"(?<![A-Za-z0-9])" + SEP.join(re.escape(c) for c in letters) + (r"\." if name.endswith(".") else "") + r"(?![A-Z0-9])")  # (a name that ends with its abbreviation dot: GLAS TRANSP., Lot 14i)
     for where, text in blocks:
         for m in rx.finditer(text):
             if m.group(0) != name and m.group(0) not in OFFICIAL:

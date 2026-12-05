@@ -199,6 +199,7 @@ PokemonCries::
 	mon_cry CRY_WEEPINBELL,   106,  447 ; PORYGON_Z
 	mon_cry CRY_VENONAT,      208,  320 ; SYLVEON
 	mon_cry CRY_NIDOQUEEN,    111,  256 ; ANNIHILAPE
+INCLUDE "data/pokemon/johto/cries.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	mon_cry CRY_BULBASAUR,   128,  129 ; TEST_MON_1 (clone of BULBASAUR)
 	mon_cry CRY_CHARMANDER,    0,  256 ; TEST_MON_2 (clone of CHARIZARD)

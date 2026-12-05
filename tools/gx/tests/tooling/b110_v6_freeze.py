@@ -92,7 +92,7 @@ check("W1 range: 102 B = 67 transient + 3 persistent + 20 wild-slot + 12 reserve
 check("W1: the PC block is built at $b631 (play) / $b697 (saved) / $b6fd (checksum), 102 + 102 + 1 B, bank 1",
       sym["sGXPCItems"] == 0xB631 and sym["sGXPCItemsSaved"] == 0xB697 and sym["sGXPCItemsChecksum"] == 0xB6FD
       and jb.parse_sym(REPO / "pokered.sym")["sGXPCItems"][0] == 1 and sym["sGXPCItemsSaved"] - sym["sGXPCItems"] == 102)
-check("v6 stamp: GX_SAVE_VERSION is 6 (11.1)", consts["GX_SAVE_VERSION"] == 6)
+check("v6 stamp (11.1) and the v7 stamp (Lot 15d): GX_SAVE_VERSION is 7, GX_V6_VERSION 6", consts["GX_SAVE_VERSION"] == 7 and consts["GX_V6_VERSION"] == 6)
 # transient state
 check("wGXScriptState $d112-$d138 is 39 B",
       sym["wGXScriptState"] == 0xD112 and sym["wGXScriptStateEnd"] - sym["wGXScriptState"] == 39)
@@ -111,9 +111,9 @@ check("link: the 11.0 extension block (n = 7, 12 B; deviation of 11.6: 10.0 ship
       (consts["LINK_SIDE_OFFSET"], consts["LINK_SIDE_LENGTH"], consts["LINK_EXT_LENGTH"]))
 check("ids: 197 moves + 37 animation ids end at NUM_ATTACK_ANIMS $ea; 20 move ids free below CANNOT_MOVE",
       consts["NUM_ATTACKS"] == 0xC5 and consts["NUM_ATTACK_ANIMS"] == 0xEA and consts["CANNOT_MOVE"] == 0xFF)
-check("ids: I1 (11.5) took the 14 floors out of the item ids: 34 items free, machines still from HM01 $c4 (55 ids)",
-      consts["NUM_FLOORS"] == 14 and consts["HM01"] == 0xC4 and consts["NUM_ITEMS"] == 0xA1
-      and consts["HM01"] - (consts["NUM_ITEMS"] + 1) == 34)
+check("ids: I1 (11.5) took the 14 floors out of the item ids; Lot 15d retired the 55 machine ids ($C4-$FA): 13 items took $C4-$D0 (NUM_ITEMS), the marker ITEM_MACHINE is $FD",
+      consts["NUM_FLOORS"] == 14 and consts["ITEM_MACHINE"] == 0xFD and consts["NUM_ITEMS"] == 0xD0
+      and consts["ITEM_MACHINE"] - (consts["NUM_ITEMS"] + 1) == 44)
 
 # ---------------------------------------------------------------- ids: the 70 new moves
 import re  # noqa: E402

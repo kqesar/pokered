@@ -450,3 +450,11 @@ MACRO AdjustEventBit
 		add ((\1) % 8) - (\2)
 	ENDC
 ENDM
+
+
+; Lot 16a (docs/johto-league.md): the gym leaders of Kanto fight their rematch once the player has won the League of JOHTO (the
+; roadmap's order: Johto first). The release has no Johto before Lot 16, so it keeps its rule (the Kanto League): the debug ROM tests the
+; new one. Z when locked, like CheckEvent.
+MACRO CheckKantoRematch
+	CheckEvent EVENT_JOHTO_BEAT_ELITE_FOUR
+ENDM

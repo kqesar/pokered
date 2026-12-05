@@ -146,14 +146,14 @@ g.close()
 
 # ------------------------------------------------------------------------------------------------ the guard
 LOST_JOHTO_ID = C("NUM_R1_MAPS")      # the first id region 1 does not have
-HUB = R.HUB
+HUB = C("CERULEAN_CAVE_2F")  # a Kanto id past region 1's 226 (12.4: the hub's own id, 193, is a region-1 map now)
 cases = [
     # label, saved (region, map), heal (region, map), expected (region, map)
     ("a Johto id region 1 does not have, Johto point", (JOHTO, LOST_JOHTO_ID), (JOHTO, R.NEW_BARK), (JOHTO, R.NEW_BARK)),
     ("a Johto id region 1 does not have, Kanto point", (JOHTO, LOST_JOHTO_ID), (KANTO, PEWTER), (KANTO, PEWTER)),
     ("an id past the table, Kanto point", (JOHTO, 0xFB), (KANTO, PEWTER), (KANTO, PEWTER)),
-    ("the hub's id read in region 1, Kanto point", (JOHTO, HUB), (KANTO, PEWTER), (KANTO, PEWTER)),
-    ("the hub's id read in region 1, Johto point", (JOHTO, HUB), (JOHTO, R.NEW_BARK), (JOHTO, R.NEW_BARK)),
+    ("a Kanto id (Cerulean Cave) read in region 1, Kanto point", (JOHTO, HUB), (KANTO, PEWTER), (KANTO, PEWTER)),
+    ("a Kanto id (Cerulean Cave) read in region 1, Johto point", (JOHTO, HUB), (JOHTO, R.NEW_BARK), (JOHTO, R.NEW_BARK)),
     ("a Kanto id past the table, Johto point", (KANTO, 0xF8), (JOHTO, R.NEW_BARK), (JOHTO, R.NEW_BARK)),
     ("a Kanto id past the table, Kanto point", (KANTO, 0xF8), (KANTO, PEWTER), (KANTO, PEWTER)),
     ("a Johto point region 1 does not have", (JOHTO, LOST_JOHTO_ID), (JOHTO, LOST_JOHTO_ID), (KANTO, REDS_2F)),

@@ -129,8 +129,8 @@ def reload_checks(label, out, rtc, happy, phase=True):
     check(f"{label}: CONTINUE on the reloaded file", g.continue_game())
     g.settle(stable=20)
     v = g.r8("wGXSaveVersion")
-    check(f"{label}: wSaveFileStatus 2, the current version (6 since Lot 11.1)" + (" with the step phase bit" if phase else ""),
-          g.r8("wSaveFileStatus") == 2 and v == 6 | (PHASE if phase else 0), hex(v))
+    check(f"{label}: wSaveFileStatus 2, the current version (7 since Lot 15d)" + (" with the step phase bit" if phase else ""),
+          g.r8("wSaveFileStatus") == 2 and v == 7 | (PHASE if phase else 0), hex(v))
     check(f"{label}: the Day Care slot 2 Pokemon is still there", g.sram(1, g.addr("sGXDayCare2InUse"))[0] == 1)
     check(f"{label}: every happiness byte as it was (eggs: the hatch counter)", happiness(g) == happy, (happy, happiness(g)))
     check(f"{label}: every WRAM struct v4", g.assert_v4_structs())

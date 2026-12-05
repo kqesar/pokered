@@ -35,27 +35,17 @@ DEF R1_ENV_MASK EQU %111
 DEF R1_FOLLOWER_PAL7 EQU 7 ; bit 7 of byte 0: the follower takes object palette 7 (Q5)
 ASSERT NUM_MAPS <= GATEWAY, "map IDs overlap GATEWAY"
 
-; gateways, in the order of RegionGateways: the destination warp of a gateway warp_event is the index + 1
-	const_def
-	const GATEWAY_TO_NEW_BARK ; 0: the Route 22 hub's east door -> New Bark Town (region 1)
-	const GATEWAY_TO_HUB      ; 1: New Bark Town's west edge -> the Route 22 hub (region 0)
-DEF NUM_GATEWAYS EQU const_value
-
 ; A warp to a gateway (1-based id, like every warp_event destination): the id must name an entry of RegionGateways.
 MACRO gateway_warp ; x, y, gateway
 	ASSERT (\3) < NUM_GATEWAYS, "gateway_warp: no such gateway"
 	warp_event \1, \2, GATEWAY, (\3) + 1
 ENDM
 
-; region 1 map ids: outdoor maps first, then the indoor ones from R1_FIRST_INDOOR_MAP on, like Kanto's
-; FIRST_INDOOR_MAP (code that tells towns and routes from buildings by the id needs the region's own limit)
-	const_def
-	map_const NEW_BARK_TOWN,                 10,  9 ; $00
-	t1_consts ; Lot 12.2: the T1 debug maps (Route 32 to Route 35, Azalea, Goldenrod), outdoor like Crystal's
-DEF R1_FIRST_INDOOR_MAP EQU const_value
-	map_const ELMS_LAB,                       5,  6 ; $01
-	map_const PLAYERS_HOUSE_1F,               5,  4 ; $02
-	map_const PLAYERS_HOUSE_2F,               4,  3 ; $03
-	map_const GXJ_TEST_A,                     5,  6 ; $04 (12.3 debug: the events of docs/johto-map-header-v2.md)
-	map_const GXJ_TEST_B,                     5,  4 ; $05 (12.3 debug: nurse, mart, PC, shelf)
+; region 1 map ids: outdoor maps first, then the indoor ones from R1_FIRST_INDOOR_MAP on, like Kanto's FIRST_INDOOR_MAP (code that
+; tells towns and routes from buildings by the id needs the region's own limit). The 224 Crystal maps, the gateways, the scene slots and
+; Crystal's landmarks and fishing groups are the converter's (Lot 12.4, docs/johto-converter.md); the debug maps follow them.
+INCLUDE "constants/johto_r1_maps.asm"
+	map_const GXJ_TEST_A,                     5,  6 ; 12.3 debug: the events of docs/johto-map-header-v2.md
+	map_const GXJ_TEST_B,                     5,  4 ; 12.3 debug: nurse, mart, PC, shelf
 DEF NUM_R1_MAPS EQU const_value
+INCLUDE "constants/johto_r1_consts.asm"

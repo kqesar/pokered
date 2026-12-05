@@ -93,12 +93,12 @@ ENDM
 .ClubWarpTileIDs:
 	warp_tiles ; end
 
-IF DEF(_DEBUG)
 ; Region 1 (10.5b): the staircases of the converter's subsets (Crystal class $7a), by the tileset id the subset borrows
 ; (read by IsPlayerStandingOnDoorTileOrWarpTile: the warp is taken at once, with no step out of a door afterwards).
 Region1WarpTileIDPointers:
 	dbw HOUSE,        .House1FWarpTileIDs
 	dbw REDS_HOUSE_2, .Room2FWarpTileIDs
+	r1_warp_pointers ; Lot 12.4: the Johto tilesets (data/tilesets/johto_t1_warps.asm)
 	db -1 ; end
 
 .House1FWarpTileIDs:
@@ -106,4 +106,4 @@ Region1WarpTileIDPointers:
 
 .Room2FWarpTileIDs:
 	warp_tiles $2c
-ENDC
+	r1_warp_lists

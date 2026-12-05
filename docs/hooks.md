@@ -152,7 +152,7 @@ merge without a conflict:
 | `$20`-`$3f` | B9.5 items in battle |
 | `$40`-`$4f` | B9.6 items outside battle |
 | `$50`-`$57` | B9.7 ball, page 3 |
-| `$58`-`$97` | B9.8 abilities I |
+| `$58`-`$97` | B9.8 abilities I (`$58`-`$69`; `$6a` is Lot 13c's `HOOK_ABILITY_MOVE_PRIORITY`, stage V) |
 | `$98`-`$9f` | B9.9 cable |
 | `$a0`-`$b7` | B9.10 abilities II (nine used: `$a0`-`$a8`) |
 | `$b8`-`$bf` | B9.12 (no hook site, ids reserved) |

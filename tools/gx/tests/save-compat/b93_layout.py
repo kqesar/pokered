@@ -46,10 +46,10 @@ def read_sym(path):
 NAMES = ["MON_ITEM", "MON_BALL", "MON_SPECIES_HI", "MON_NATURE", "MON_DVS", "BOXMON_STRUCT_LENGTH", "PARTYMON_STRUCT_LENGTH",
          "NATURE_MASK", "BIT_NATURE_V4", "ABILITY_SLOT_MASK", "ABILITY_SLOT_SHIFT", "BALL_MASK", "BALL_CODE_POKE", "BALL_CODE_GREAT",
          "BALL_CODE_ULTRA", "BALL_CODE_MASTER", "BALL_CODE_SAFARI", "NUM_BALL_CODES", "GX_SAVE_VERSION", "GX_V4_CHECKSUM_KEY",
-         "GX_LAST_PLAIN_SAVE_VERSION", "NUM_ITEMS", "NUM_FLOORS", "FLOOR_B2F", "FLOOR_B4F", "HM01", "MINT_CAREFUL", "LEFTOVERS",
+         "GX_LAST_PLAIN_SAVE_VERSION", "NUM_ITEMS", "NUM_FLOORS", "FLOOR_B2F", "FLOOR_B4F", "ITEM_MACHINE", "MINT_CAREFUL", "LEFTOVERS",
          "SOOTHE_BELL", "EVERSTONE", "BERRY", "GOLD_BERRY", "MIRACLEBERRY", "FIRST_GX_HELD_ITEM", "LAST_GX_HELD_ITEM",
          "HOOK_INIT_MON_GX_BYTES", "HOOK_NEW_MON_ABILITY_SLOT", "HOOK_MIGRATE_TO_V5", "NEW_MON_CAUGHT", "NEW_MON_LINK",
-         "ABILITY_ORIGIN_TRADE"]
+         "ABILITY_ORIGIN_TRADE", "DUSK_STONE", "PEAT_BLOCK", "RAZOR_CLAW", "RAZOR_FANG", "SQUIRTBOTTLE", "SECRETPOTION", "CLEAR_BELL", "PASS", "STARDUST"]
 ITEMS = ["LEFTOVERS", "BERRY", "GOLD_BERRY", "MIRACLEBERRY", "FOCUS_BAND", "QUICK_CLAW", "SCOPE_LENS", "BRIGHTPOWDER", "EXPERT_BELT",
          "LIFE_ORB", "SHELL_BELL", "LIGHT_BALL", "LUCKY_PUNCH", "STICK", "THICK_CLUB", "METAL_POWDER", "LUCKY_EGG", "AMULET_COIN",
          "SMOKE_BALL", "SOOTHE_BELL"]
@@ -77,17 +77,20 @@ check("masks: nature $1F, marker bit 7, ability slot $60 (shift 5), ball $0F: di
       and C["NATURE_MASK"] | C["ABILITY_SLOT_MASK"] | 0x80 == 0xFF and not C["NATURE_MASK"] & C["ABILITY_SLOT_MASK"])
 check("ball codes: POKe 0, GREAT 1, ULTRA 2, MASTER 3, SAFARI 4 (5-15 kept for Johto)",
       [C[f"BALL_CODE_{b}"] for b in ("POKE", "GREAT", "ULTRA", "MASTER", "SAFARI")] == [0, 1, 2, 3, 4] and C["NUM_BALL_CODES"] == 5)
-check("GX_SAVE_VERSION 6 (5 until Lot 11.1), the v4 checksum key $a5 kept, the last plain version 3",
-      (C["GX_SAVE_VERSION"], C["GX_V4_CHECKSUM_KEY"], C["GX_LAST_PLAIN_SAVE_VERSION"]) == (6, 0xA5, 3), C["GX_SAVE_VERSION"])
+check("GX_SAVE_VERSION 7 (6 until Lot 15d, 5 until Lot 11.1), the v4 checksum key $a5 kept, the last plain version 3",
+      (C["GX_SAVE_VERSION"], C["GX_V4_CHECKSUM_KEY"], C["GX_LAST_PLAIN_SAVE_VERSION"]) == (7, 0xA5, 3), C["GX_SAVE_VERSION"])
 mask_defs = [p for p in REPO.glob("constants/*.asm") if re.search(r"DEF ABILITY_SLOT_MASK\b", p.read_text())]
 check("ABILITY_SLOT_MASK is defined once (constants/ability_constants.asm)", [p.name for p in mask_defs] == ["ability_constants.asm"], mask_defs)
-check("items: LEFTOVERS $8E .. SOOTHE_BELL $A1 in the plan's order, NUM_ITEMS $A1, after MINT_CAREFUL $8D",
-      [C[n] for n in ITEMS] == list(range(0x8E, 0xA2)) and C["NUM_ITEMS"] == 0xA1 and C["MINT_CAREFUL"] == 0x8D
+# Lot 13a appended DUSK_STONE, PEAT_BLOCK, RAZOR_CLAW, RAZOR_FANG at $A2-$A5, Lot 14b SQUIRTBOTTLE, SECRETPOTION at $A6-$A7, Lot 14i the 28 items $A8-$C3 (NUM_ITEMS $C3): the 9.0 ids keep their values
+check("items: LEFTOVERS $8E .. SOOTHE_BELL $A1 in the plan's order, NUM_ITEMS $C3 (the 4 items of 13a, the 2 of 14b and the 28 of 14i after them), after MINT_CAREFUL $8D",
+      [C[n] for n in ITEMS] == list(range(0x8E, 0xA2)) and C["NUM_ITEMS"] == 0xD0 and C["MINT_CAREFUL"] == 0x8D
+      and [C[n] for n in ("DUSK_STONE", "PEAT_BLOCK", "RAZOR_CLAW", "RAZOR_FANG")] == [0xA2, 0xA3, 0xA4, 0xA5]
+      and [C[n] for n in ("SQUIRTBOTTLE", "SECRETPOTION")] == [0xA6, 0xA7] and [C[n] for n in ("CLEAR_BELL", "PASS", "STARDUST")] == [0xA8, 0xA9, 0xC3]
       and (C["FIRST_GX_HELD_ITEM"], C["LAST_GX_HELD_ITEM"]) == (0x8E, 0xA1))
-check("nature_tools: EVERSTONE, NUM_ITEMS, BALL_MASK and ABILITY_SLOT_MASK as the ROM's (the migration model, IsV5BoxMon)",
-      (N.EVERSTONE, N.NUM_ITEMS, N.BALL_MASK, N.ABILITY_SLOT_MASK) == (C["EVERSTONE"], C["NUM_ITEMS"], C["BALL_MASK"], C["ABILITY_SLOT_MASK"]))
-check("floors: 14, their own numbers 1-14 since I1 (11.5), no item; 34 numbers ($A2-$C3) free before HM01 $C4",
-      (C["FLOOR_B2F"], C["FLOOR_B4F"], C["NUM_FLOORS"], C["HM01"]) == (1, 14, 14, 0xC4) and C["HM01"] - (C["NUM_ITEMS"] + 1) == 34)
+check("nature_tools: EVERSTONE, the v5 item limit (the last 9.0 item), BALL_MASK and ABILITY_SLOT_MASK as the ROM's (the migration model, IsV5BoxMon)",
+      (N.EVERSTONE, N.NUM_ITEMS, N.BALL_MASK, N.ABILITY_SLOT_MASK) == (C["EVERSTONE"], C["LAST_GX_HELD_ITEM"], C["BALL_MASK"], C["ABILITY_SLOT_MASK"]))
+check("floors: 14, their own numbers 1-14 since I1 (11.5), no item; the machines left the item ids in Lot 15d (ITEM_MACHINE $FD, 44 ids free below it)",
+      (C["FLOOR_B2F"], C["FLOOR_B4F"], C["NUM_FLOORS"], C["ITEM_MACHINE"]) == (1, 14, 14, 0xFD) and C["ITEM_MACHINE"] - (C["NUM_ITEMS"] + 1) == 44)
 check("hooks of B9.3 in its block $10-$17", (C["HOOK_INIT_MON_GX_BYTES"], C["HOOK_NEW_MON_ABILITY_SLOT"], C["HOOK_MIGRATE_TO_V5"]) == (0x10, 0x11, 0x12))
 check("NEW_MON_* origins: the ability origins, then CAUGHT and LINK", (C["NEW_MON_CAUGHT"], C["NEW_MON_LINK"]) == (C["ABILITY_ORIGIN_TRADE"] + 1, C["ABILITY_ORIGIN_TRADE"] + 2))
 
@@ -128,13 +131,15 @@ for rom in ("pokered", "pokered_debug"):
     check(f"{rom}: prices of the 20 (the plan's), EVERSTONE 3 000",
           [bcd(k) for k in range(0x8E, 0xA2)] == PRICES and bcd(0x78) == 3000,
           [bcd(k) for k in range(0x8E, 0xA2)])
-    flags = data[off("KeyItemFlags"):off("KeyItemFlags") + 25]
+    flags = data[off("KeyItemFlags"):off("KeyItemFlags") + (C["NUM_ITEMS"] + 7) // 8]
     key = lambda k: flags[(k - 1) // 8] >> ((k - 1) % 8) & 1
     check(f"{rom}: key items: EVERSTONE and the 20 are not; the Mega stones, TM_CASE and KEY_STONE still are",
           not key(0x78) and not any(key(k) for k in range(0x8E, 0xA2)) and all(key(k) for k in range(0x62, 0x77)) and key(0x61),
           flags.hex())
-    check(f"{rom}: KeyItemFlags covers every number below HM01 (the ids without an item since I1 have bits 0; the 25 bytes are ASSERTed, B9.3 review N3)",
-          not any(key(k) for k in range(0xA2, 0xC4)), flags[20:].hex())
+    check(f"{rom}: KeyItemFlags has a bit for every item id ((NUM_ITEMS + 7) / 8 bytes, ASSERTed, B9.3 review N3)",
+          not any(key(k) for k in range(0xA2, 0xA6)) and key(0xA6) and key(0xA7) and key(0xA8) and key(0xA9) and not any(key(k) for k in range(0xAA, 0xC4))
+          and not any(key(k) for k in range(0xC4, 0xC9)) and all(key(k) for k in range(0xC9, 0xCE)) and not any(key(k) for k in range(0xCE, 0xD1)),
+          flags[20:].hex())  # 14b: SQUIRTBOTTLE, SECRETPOTION, 14i: CLEAR_BELL, PASS, 15d: BASEMENT_KEY .. RED_SCALE are key items
     use = [data[off("ItemUsePtrTable", 2 * i)] | data[off("ItemUsePtrTable", 2 * i + 1)] << 8 for i in range(C["NUM_ITEMS"])]
     med, unusable, vit = A("ItemUseMedicine"), A("UnusableItem"), A("ItemUseVitamin")
     check(f"{rom}: ItemUsePtrTable: the berries ItemUseMedicine, the 17 others UnusableItem, the table ends at NUM_ITEMS",

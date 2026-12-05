@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("GX_WORKDIR")) as d:
         check("752 bytes: 8 per species, every colour as 15 bits, in order", data[:n] == want and len(want) == n, (data[:4].hex(), len(want)))
 
 mc = (REPO / "color/mon_colors.asm").read_text()
-check("color/mon_colors.asm includes the file when NUM_NEW_SPECIES is NUM_JOHTO_STAGED_COLORS", re.search(r"IF NUM_NEW_SPECIES == NUM_JOHTO_STAGED_COLORS.*?INCLUDE \"data/pokemon/mon_colors_johto.asm\"", mc, re.S))
+check("color/mon_colors.asm includes the file (Lot 13a: always, the 94 real species; the debug ROM's test rows follow it)", re.search(r"NUM_JOHTO_SPECIES == NUM_JOHTO_STAGED_COLORS.*?INCLUDE \"data/pokemon/mon_colors_johto.asm\".*?IF DEF\(_DEBUG\)", mc, re.S))
 pc = (REPO / "constants/palette_constants.asm").read_text()
 check("NUM_JOHTO_STAGED_COLORS is 94", re.search(r"DEF NUM_JOHTO_STAGED_COLORS EQU 94", pc))
 print("ALL OK" if ok else "SOME FAILED")

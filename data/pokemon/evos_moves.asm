@@ -214,6 +214,7 @@ EvosMovesPointerTable:
 	dw SylveonEvosMoves
 	dw AnnihilapeEvosMoves
 	dw EggEvosMoves
+INCLUDE "data/pokemon/johto/evos_pointers.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM: the learnsets of their clones, the evolutions of data/pokemon/evos_moves_test.asm
 	dw TestMon1EvosMoves ; TEST_MON_1 (learnset of BULBASAUR)
 	dw TestMon2EvosMoves ; TEST_MON_2 (learnset of CHARIZARD)
@@ -2681,3 +2682,5 @@ AnnihilapeEvosMoves:
 	db 44, SCREECH
 	db 53, OUTRAGE
 	db 0
+
+INCLUDE "data/pokemon/johto/evos_moves.asm"

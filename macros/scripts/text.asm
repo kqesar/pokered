@@ -191,14 +191,28 @@ MACRO script_pokecenter_nurse
 ENDM
 
 	const TX_SCRIPT_MART ; $fe
-MACRO script_mart
-	ASSERT _NARG <= MAX_ITEM_LIST_LENGTH - 2, "a shop stock must fit wItemList (count + items + $ff)"
-	db TX_SCRIPT_MART
-	db _NARG ; number of items
-	IF _NARG
-		db \# ; all item ids
+; A clerk's list as LoadItemList copies it to wItemList: count, the item ids, $ff. GX (Lot 15d): a machine mart (TMs only: a list is all
+; items or all machines) is the marker ITEM_MACHINE, then the count and the machine NUMBERS (TM_* / HM_* are MACHINE_BASE + the number)
+MACRO mart_stock
+	IF _NARG == 0
+		db 0
+	ELIF (\1) >= MACHINE_BASE
+		ASSERT _NARG <= MAX_ITEM_LIST_LENGTH - 3, "a machine mart must fit wItemList (marker + count + machines + $ff)"
+		db ITEM_MACHINE, _NARG
+		REPT _NARG
+			db LOW(\1)
+			SHIFT
+		ENDR
+	ELSE
+		ASSERT _NARG <= MAX_ITEM_LIST_LENGTH - 2, "a shop stock must fit wItemList (count + items + $ff)"
+		db _NARG, \# ; number of items, all item ids
 	ENDC
 	db -1 ; end
+ENDM
+
+MACRO script_mart
+	db TX_SCRIPT_MART
+	mart_stock \#
 ENDM
 
 	const TX_SCRIPT_BILLS_PC ; $fd

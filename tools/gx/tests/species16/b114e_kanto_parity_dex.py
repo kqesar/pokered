@@ -34,7 +34,7 @@ def session(which, out):
     log = []
     state = {"x": 0xD3C1EB, "n": 0}
     rf, mem = g.pb.register_file, g.pb.memory
-    vb_lo, vb_hi = g.sym["VBlank"][1], g.sym["DelayFrame"][1]
+    timing_call = g.timing_random_caller()  # VBlank and NPC walking calls are frame-timed: no-ops (tests/README.md)
     HADD, HSUB = g.addr("hRandomAdd"), g.addr("hRandomSub")
 
     def rnd_hook(_):
@@ -42,7 +42,7 @@ def session(which, out):
         ret = mem[sp] | mem[sp + 1] << 8
         rf.PC = ret
         rf.SP = sp + 2
-        if vb_lo <= ret < vb_hi:
+        if timing_call(ret):
             return
         state["x"] = (state["x"] * 1103515245 + 12345) & 0x7FFFFFFF
         v = state["x"] >> 13

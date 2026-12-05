@@ -54,6 +54,12 @@ The entry is 0 for a species that never lays an egg by itself:
   learnsets, `VERSION_GROUPS` of `gen_mons.py`) in which the species has egg moves;
 - only moves that exist in the ROM are kept (the 165 Gen 1 moves and the 26 added by the hack);
   299 modern egg moves are left out. 59 species keep at least one move;
+- **Moves of 256 and above (Lot 13c).** A list is still a byte string ending in `-1`, but a move of 256+ is written `egg_move_hi MOVE`
+  (`macros/data.asm`): a `0` before the low byte (0 is no move, so it cannot clash with Kanto's lists, which are byte for byte what they
+  were). Words would have doubled the 59 Kanto lists for nothing, and the high-bit-in-the-level-byte scheme of the learnsets does not fit
+  because Kanto move ids already use bit 7. The 55 egg moves of the Johto species that name one of the 70 new moves, dropped in 13a, are written
+  again by `python3 -m johto_species.wire --eggs-only` (from `tools/gx/`) in the manifest's order, and the species whose list held only new
+  moves point to their list again. Cost: 55 bytes of data;
 - lists exist only for the **lowest stage of each chain**, the species an egg hatches as. Every
   other entry points to `NoEggMoves` (`db -1`), so the engine always looks up the egg species'
   entry, never the parent's.
@@ -550,6 +556,15 @@ taken, so the keepers refuse to give a Pokémon back while an egg waits ([below]
    - a **TM or HM** the species can learn (the tutor moves are not inherited),
 
    in the first free slot, or in the last one after the others move up. The PP follow.
+
+   **Moves are 9 bits** (13c, [moves16.md](moves16.md)). `CopyBreedParent` copies a parent's four low bytes into the scratch block
+   `BM_MOVES` and their high bits, in the layout of struct byte `MON_BALL` (bits 4-7), into `BM_MOVES_HI`; `BM_SIZE` is 11, and the father's and
+   the other parent's lists (`wBreedHeritable`, `wBreedOther`) are 5-byte copies of such blocks, so the scratch is 35 of the 36 bytes of `wEnemyMon`
+   up to the base stats (asserted). A move travels in `de` (d = the high bit): `GetMove9Bits` reads the father's slot, `StructKnowsMove9` asks "does the
+   egg know it?" (low byte AND bit: a mon that knows move $116 does not know VINE_WHIP), `BreedListKnows` does the same on the mother's block, `GetEggMove`
+   compares both halves with the egg list (the `0` prefix), with the learnset (bit 7 of the level byte) and refuses a 9-bit move as a TM (the machines are
+   Kanto's 55 moves). The write goes through `SetStructMove9`, after the high bits of the others have moved up when the list was full. The Day Care
+   slots already kept their high bits (a slot is a box struct, validated and compacted by `EnterGrannySlot`, 11.5); nothing else there changed.
 5. **0 HP**, the species list holds `EGG`, the nickname is "OEUF", and the **hatch counter** is the species' egg cycles in the
    happiness byte ([Eggs](#eggs-b64)): exactly what B6.7 counts down and hatches.
 
@@ -599,7 +614,7 @@ unchanged. About 20 bytes of ROMX, twice (the macro is assembled for both).
 - `SetBreedMother` reads a genderless first parent as female (`GetGender` returns carry and zero together for it, as before
   B6.6); no pair makes it matter: a genderless mon only breeds with a Ditto, which is tested before.
 - Cost: about 2 KiB of ROMX (1.3 KiB of code, 0.7 KiB of texts) in the `"Breeding Data"` bank, which has about 190 bytes
-  left; the 31 bytes of `wEnemyMon` and its base stats as scratch (asserted; 29 before the species became a word); nothing in ROM0 or WRAM0.
+  left; the 35 bytes of `wEnemyMon` and its base stats as scratch (asserted; 31 before 13c, 29 before the species became a word); nothing in ROM0 or WRAM0.
 
 ## Everstone, held (B9.6)
 
@@ -887,6 +902,10 @@ named cases; `b66_egg_roll.py`: `BreedingUpdate` (new pair, incompatible, inbred
 out of 256); `b66_egg_creation.py`: the egg in full for 11 pairs (species of the line, level, HP, cycles, OT, name, experience, stats, PP,
 Pokédex, list), 128 + 128 Nidoran, the whole (Attack, Speed) grid of the DVs with the mother in either slot, Ditto in either slot, shiny pairs
 (exactly 8 in 512 = 1/64), 834 move sets of 75 egg species (6 kinds of father, either slot) against the model, a full party;
+`breeding/b13c_egg_moves.py` (13c): the 94 Johto lists against the manifest (55 moves of 256+) and the Kanto lists against the source, then 504 eggs
+of the 38 Johto egg species (Ditto in either slot, 7 kinds of father: first / last / 9-bit egg moves, decoys whose low byte is a Kanto egg move's, 9-bit
+level-up moves both parents know or only the father, TMs) against a Python model, the ball bits of byte 25 unchanged, the shift of a full list with high
+bits, and a Kanto egg;
 `b66_old_man.py`: the real scripts on Route 5 (no pair, the five remarks, NON, full party, OUI, jingle, a second talk, a damaged block),
 the keepers' refusal, deposits and withdrawals starting and stopping the draw, then deposit, 3 steps with the draws forced, the egg given;
 captures `b66_review_sheet.png`; `b66_old_save.py` (release ROM): the version 2 save upgraded, a pair kept, START > SAVE with the draw

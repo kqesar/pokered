@@ -62,6 +62,6 @@ duplicates and within the buffer; ZONE of Horsea (HYPOTREMPE, 17 nests) and Sead
 Eevee and Tyrogue, every page captured (video `g6_pokedex_pages.mp4`).
 
 The harness gained `call_async`: it starts a ROM routine from a hook on
-`DelayFrame.halt` (home bank, interrupts on) and lets the test press buttons while it
+`DelayFrame.check` (home bank, interrupts on) and lets the test press buttons while it
 runs. A call made from a frame boundary could land inside an interrupt handler,
 where the routine would wait forever for a VBlank.

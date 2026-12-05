@@ -17,6 +17,8 @@ GXR1Events:
 	call GXRecordCell ; the player stands where a warp, a load or a battle put him: events are off for that cell
 	jr .scene
 .normal
+	call GXStoneCheck
+	ret c
 	call GXTrainerSight
 	ret c
 	call GXCellChanged
@@ -42,6 +44,91 @@ GXR1Events:
 	ld a, b
 	call GXScriptBegin
 	jp GXScriptRun
+
+; Crystal's CMDQUEUE_STONETABLE (Lot 15d): the map's stone table is a list of rows (warp, object, script); an object that is not hidden and
+; stands on the cell of the warp runs its script (a Strength boulder pushed into a hole: Ice Path B1F, Blackthorn's gym). Looked at once per
+; frame, while the player stands still. Carry = a script started.
+GXStoneCheck:
+	ld hl, JOHTO_STONE_TABLE
+	call GXReadByte
+	and a
+	ret z ; no stone table on this map
+	ld b, a
+	inc hl
+	call GXReadByte
+	ld e, a
+	inc hl
+	call GXReadByte
+	ld h, a
+	ld l, e
+.row
+	ld a, b
+	call GetFarByte
+	inc a
+	ret z ; the end of the table (db -1): no carry
+	dec a
+	ld c, a ; the warp, from 1
+	inc hl
+	ld a, b
+	call GetFarByte
+	inc hl
+	push hl ; the row's script word
+	swap a ; the object's sprite state: 16 bytes each
+	ld e, a
+	ld d, 0
+	ld hl, wSpriteStateData2
+	add hl, de
+	push hl
+	ld de, SPRITESTATEDATA2_MAPY
+	add hl, de
+	ld a, [hli] ; its map Y and X, 4 more than the cell's
+	sub 4
+	ld d, a
+	ld a, [hl]
+	sub 4
+	ld e, a
+	pop hl
+	push de
+	ld de, $0a
+	add hl, de
+	pop de
+	bit 7, [hl] ; hidden
+	jr nz, .next
+	ld a, c
+	dec a
+	add a
+	add a
+	ld hl, wWarpEntries
+	add l
+	ld l, a
+	jr nc, .nc
+	inc h
+.nc
+	ld a, [hli] ; the warp's Y and X
+	cp d
+	jr nz, .next
+	ld a, [hl]
+	cp e
+	jr nz, .next
+	pop hl ; the script
+	ld a, b
+	call GetFarByte
+	ld e, a
+	inc hl
+	ld a, b
+	call GetFarByte
+	ld h, a
+	ld l, e
+	ld a, b
+	call GXScriptBegin
+	call GXScriptRun
+	scf
+	ret
+.next
+	pop hl
+	inc hl
+	inc hl
+	jr .row
 
 GXRecordCell:
 	ld a, [wCurMap] ; region: aware, region 1 only, the id of the loaded map
@@ -301,7 +388,7 @@ GXReadItemData:
 	ld b, d
 	ret
 
-; b = item, c = quantity: carry and the var 1 when given; the name goes to buffer 4 (wBuffer)
+; b = item, c = quantity: carry and the var 1 when given; the name goes to buffer 4 (wBuffer + 1)
 GXGiveItemData:
 	call GiveItem
 	ld a, 0
@@ -310,7 +397,7 @@ GXGiveItemData:
 	and a ; (rla cleared the carry)
 	ret z
 	ld hl, wStringBuffer
-	ld de, wBuffer
+	ld de, wBuffer + 1
 	ld bc, NAME_LENGTH
 	call CopyData
 	scf

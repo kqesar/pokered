@@ -14,7 +14,10 @@ DEF W2_T1Tmp        EQU $d1ed ; 2 bytes
 DEF W2_T1AttrPage   EQU $d1ef ; HIGH of the attribute table of the current tileset (256 bytes, page aligned)
 DEF W2_T1VramTileset EQU $d1f0 ; the Johto tileset whose tiles are in VRAM (JohtoT1Tiles): a connection reloads when it differs
 DEF W2_T1AttrSrc    EQU $d960 ; 40 attributes of the row or column a step exposes ($d960-$d987)
-; $d1f1-$d1ff are still free
+DEF W2_T1MapAttr    EQU $d1f1 ; byte 0 of Region1MapAttributes for the current map (environment, palette mode): the loaders of 12.6 read it here
+DEF W2_T1PalDst     EQU $d1f2 ; JohtoT1LoadPalettes: the offset of the palette being written
+DEF W2_T1PalSrc     EQU $d1f3 ; 2 bytes: its next row number in JohtoEnvColors
+; $d1f5-$d1ff are still free
 
 ; The animated tiles of a Johto tileset (docs/t1-renderer.md "Animated tiles"): its program, copied by JohtoT1Tileset from
 ; the 52-byte image of the tileset (JohtoT1Anims) so that GbcVBlankHook reads it with plain loads, in VBlank, without a

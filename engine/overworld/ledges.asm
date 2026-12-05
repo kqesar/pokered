@@ -9,11 +9,9 @@ HandleLedges::
 	ret z
 	jr .foundMatch ; e = the input that jumps it
 .gxTileset
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 10.5b: LedgeTiles holds Kanto's tile ids; the T2 spike maps of region 1 have no ledges
 	dec a
 	ret z
-ENDC
 	ld a, [wCurMapTileset]
 	and a ; OVERWORLD
 	ret nz

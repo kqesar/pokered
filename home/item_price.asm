@@ -18,8 +18,8 @@ GetItemPrice::
 	ld a, [wCurItem]
 	jr z, .getPrice ; GX (B9.12): still the flags of the MOVESLISTMENU test above (loads keep them): in the tutor list an id of $C4 or more
 	; (CHUTE NEIGE, ATTRACTION) is a move, not a TM
-	cp HM01
-	jr nc, .getTMPrice
+	cp ITEM_MACHINE ; GX (Lot 15d): a machine, its number is in wMachineNum
+	jr z, .getTMPrice
 .getPrice
 	ld bc, $3
 .loop

@@ -92,7 +92,7 @@ for name in FILES:
     need = ["MigrateToV6#1", "MigrateToV6.sealSaved#1", "SavePartyAndDexData#1", "SaveGXExtData#1", "SaveMainData#1",
             "SealMainChecksum#2"] + (["MigrateToV5#1"] if v_in < 5 else [])
     check(f"{name}: every cut point was reached", all(k in caps for k in need), sorted(caps))
-    check(f"{name}: the uninterrupted load wrote v6 with the PC block", S.version(final) == 6 and V.list_ok(final[V.PLAY:V.PLAY + V.PC_SIZE])
+    check(f"{name}: the uninterrupted load wrote v7 (v6 then the stamp) with the PC block", S.version(final) == 7 and V.list_ok(final[V.PLAY:V.PLAY + V.PC_SIZE])
           and V.list_ok(final[V.SAVED:V.SAVED + V.PC_SIZE])
           # (11.5: the machines of the box become bits in the play copy right after the commit: play = saved without the machine ids)
           and V.pc_list(final[V.PLAY:V.PLAY + V.PC_SIZE]) == [x for x in V.pc_list(final[V.SAVED:V.SAVED + V.PC_SIZE]) if x[0] < 0xC4])
@@ -114,7 +114,7 @@ for name in FILES:
             continue
         g = load(f"{name}_{key}", cut, rtc)
         res = bytearray(V.dump(g))
-        check(f"{name} {key}: migrated again at this load (v6, MigrateToV6 once)", g.r8("wGXSaveVersion") & 0x7F == 6
+        check(f"{name} {key}: migrated again at this load (v7, MigrateToV6 once)", g.r8("wGXSaveVersion") & 0x7F == 7
               and g.hits["MigrateToV6"] == 1, g.hits["MigrateToV6"])
         g.close()
         diff = [o for o in range(len(res)) if res[o] != final[o] and o not in NOISE]

@@ -10,14 +10,11 @@
 ; never reachable; the statues at the north doors leave the badge guard's row as the only way in.
 ; 10.5b, debug ROM only: the east door is a gateway to region 1 (New Bark Town, docs/regions.md); the release keeps
 ; the placeholder. (Constants, not two sets of warp_event lines: tests count the lines.)
-IF DEF(_DEBUG)
-ASSERT GATEWAY_TO_NEW_BARK < NUM_GATEWAYS
+ASSERT GATEWAY_TO_ROUTE_26 < NUM_GATEWAYS
 DEF ROUTE22GATE_EAST_MAP EQU GATEWAY
-DEF ROUTE22GATE_EAST_WARP EQU GATEWAY_TO_NEW_BARK + 1
-ELSE
-DEF ROUTE22GATE_EAST_MAP EQU LAST_MAP
-DEF ROUTE22GATE_EAST_WARP EQU 1
-ENDC
+DEF ROUTE22GATE_EAST_WARP EQU GATEWAY_TO_ROUTE_26 + 1
+DEF ROUTE22GATE_WEST_MAP EQU GATEWAY
+DEF ROUTE22GATE_WEST_WARP EQU GATEWAY_TO_ROUTE_28 + 1
 
 Route22Gate_Object:
 	db $a ; border block
@@ -37,8 +34,8 @@ Route22Gate_Object:
 	; to Route 26. Until then the guards stand in front of them and the warps are
 	; placeholders that would only lead back out (the north half is Route 23).
 	; The region code replaces these two pairs with GATEWAY warps.
-	warp_event  0,  6, LAST_MAP, 1 ; west door: ROUTE 28
-	warp_event  0,  7, LAST_MAP, 1
+	warp_event  0,  6, ROUTE22GATE_WEST_MAP, ROUTE22GATE_WEST_WARP ; west door: ROUTE 28
+	warp_event  0,  7, ROUTE22GATE_WEST_MAP, ROUTE22GATE_WEST_WARP
 	warp_event 19,  6, ROUTE22GATE_EAST_MAP, ROUTE22GATE_EAST_WARP ; east door: ROUTE 26
 	warp_event 19,  7, ROUTE22GATE_EAST_MAP, ROUTE22GATE_EAST_WARP
 

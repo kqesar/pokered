@@ -204,3 +204,5 @@ MoveFlags::
 	db 0 ; SNOWSCAPE
 	db MOVEFLAG_REFLECTABLE ; ATTRACT
 	assert_table_length NUM_ATTACKS
+
+INCLUDE "data/moves/new_flags.asm" ; the 70 moves of Lot 13c (tools/gx/gen_johto_moves.py)

@@ -42,7 +42,7 @@ v6, rtc = TMP / "v6.sav", TMP / "v6.rtc"
 gx.stop_save(v6, rtc)
 gx.close()
 data = v6.read_bytes()
-check("the file is v6, keyed checksum, a PC of 50 stacks", S.version(bytearray(data)) == 6 and S.main_sum_kind(bytearray(data)) == "keyed"
+check("the file is v7 (this build's), keyed checksum, a PC of 50 stacks", S.version(bytearray(data)) == 7 and S.main_sum_kind(bytearray(data)) == "keyed"
       and len(pc) == 50, (S.version(bytearray(data)), len(pc)))
 
 for label, ref in (("10.0", S.ref100_dir()), ("9.0.1", L.ref901_dir()), ("9.0", L.ref90_dir()), ("8.0", L.ref80_dir()), ("7.0", L.ref70_dir())):
@@ -66,8 +66,8 @@ for label, ref in (("10.0", S.ref100_dir()), ("9.0.1", L.ref901_dir()), ("9.0", 
 g = GX("b111_downgrade_back", debug=False, sav=v6, rtc=rtc, feature="save-compat", video=False)
 g.encounters = False
 g.watch("MigrateToV6", "FinishMigration")
-check("this build again: CONTINUE, v6, no migration, the same PC list",
-      g.continue_game() and g.r8("wGXSaveVersion") & 0x7F == 6 and g.hits["MigrateToV6"] == 0 and g.hits["FinishMigration"] == 0
+check("this build again: CONTINUE, v7, no migration, the same PC list",
+      g.continue_game() and g.r8("wGXSaveVersion") & 0x7F == 7 and g.hits["MigrateToV6"] == 0 and g.hits["FinishMigration"] == 0
       and g.pc_items() == pc)
 ram = V.dump(g)
 g.close()

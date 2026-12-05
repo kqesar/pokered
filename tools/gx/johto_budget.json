@@ -1,131 +1,137 @@
 {
-  "_doc": [
-    "Rates of tools/gx/johto_budget.py, from docs/johto-engine-plan.md section 4 (KiB, low / central / high).",
-    "An item with built = true, or whose built_if probe holds in the release build, is already inside the measured room",
-    "and leaves the projection. A 'per' item costs (count - built) units. Each step that lands Johto content sets its",
-    "item to built (or raises 'built'); a gain (a negative item) needs a probe.",
-    "Re-based on T1 at step 11.0 (2026-12-03): Johto's tilesets are Crystal's 192-tile format (10.5e spike, study",
-    "engine-strategy-10.6.md 4.5: 79.9 KiB of tiles + 33.4 of metatiles + 7.5 of attribute tables + about 4 of collision",
-    "duplicates = 125 KiB for the 31 tilesets). The plan's T2 share (100 KiB, Lots 14-16: 60 + 30 + 10) left the per-map",
-    "rate and became its own item, so the central margin falls by 25 KiB (235 to about 210). 'lz_option_kib': Crystal's LZ",
-    "on Johto's tiles (R5, 45.4 KiB compressed against 79.9) would give back 34 KiB; it is not in the projection."
-  ],
-  "reserve_kib": 96,
-  "items": [
-    {
-      "lot": 10,
-      "name": "10.3 Jessie & James (scripts, text, 3 sprites, 4 parties)",
-      "low": 10,
-      "central": 12,
-      "high": 16,
-      "built": true
-    },
-    {
-      "lot": 10,
-      "name": "10.2 Route 22 hub",
-      "low": 1.5,
-      "central": 2.5,
-      "high": 3.5
-    },
-    {
-      "lot": 10,
-      "name": "10.4 Giovanni leaves",
-      "low": 0.5,
-      "central": 0.5,
-      "high": 0.5,
-      "built": true
-    },
-    {
-      "lot": 10,
-      "name": "R1: the bank31 blob removed",
-      "low": -16,
-      "central": -16,
-      "high": -16,
-      "built_if": "nosection:bank31"
-    },
-    {
-      "lot": 11,
-      "name": "16-bit engine, trainer format, RGB palettes, save v6, link v6",
-      "low": 15,
-      "central": 18,
-      "high": 25
-    },
-    {
-      "lot": 12,
-      "name": "regions, full VM + std scripts, T1 renderer (production), header v2, badges, town map",
-      "low": 18,
-      "central": 22,
-      "high": 28
-    },
-    {
-      "lot": 13,
-      "name": "species (front/back, follower, icon, cry header, palettes, data)",
-      "per": {
-        "count": 94,
-        "built": 0,
-        "low": 1.19,
-        "central": 1.37,
-        "high": 1.56
-      }
-    },
-    {
-      "lot": 13,
-      "name": "new base cries",
-      "low": 3,
-      "central": 3,
-      "high": 3
-    },
-    {
-      "lot": "14-16",
-      "name": "maps: data, French text, trainers, sprites, wild (tilesets: own item, T1)",
-      "per": {
-        "count": 223,
-        "built": 0,
-        "low": 1.0146,
-        "central": 1.3776,
-        "high": 1.7306
-      }
-    },
-    {
-      "lot": "14-16",
-      "name": "tilesets T1: Crystal's 192-tile format, 31 tilesets (tiles, metatiles, attributes, collision duplicates)",
-      "per": {
-        "count": 31,
-        "built": 0,
-        "low": 4.0323,
-        "central": 4.0323,
-        "high": 4.0323
-      }
-    },
-    {
-      "lot": "14-16",
-      "name": "specials, roamers, League, Champions Tournament, rematches, Gold",
-      "low": 26,
-      "central": 32,
-      "high": 40
-    }
-  ],
-  "crystal": {
-    "maps": 223,
-    "blk_bytes": 22042,
-    "events": 20769,
-    "scripts": 30015,
-    "movement": 1343,
-    "unknown_lines": 32,
-    "objects": 983,
-    "trainers": 218,
-    "event_flags": 928,
-    "npc_sprites": 90,
-    "scene_maps": 53,
-    "scene_scripts": 115,
-    "callbacks": 75,
-    "connections": 66,
-    "headers": 5475,
-    "text_fr": 163536,
-    "tilesets": 31,
-    "tileset_gfx": 82944,
-    "metatiles": 34432,
-    "collision": 8704
+ "_doc": [
+  "Rates of tools/gx/johto_budget.py, from docs/johto-engine-plan.md section 4 (KiB, low / central / high).",
+  "An item with built = true, or whose built_if probe holds in the release build, is already inside the measured room",
+  "and leaves the projection. A 'per' item costs (count - built) units. Each step that lands Johto content sets its",
+  "item to built (or raises 'built'); a gain (a negative item) needs a probe.",
+  "Re-based on T1 at step 11.0 (2026-12-03): Johto's tilesets are Crystal's 192-tile format (10.5e spike, study",
+  "engine-strategy-10.6.md 4.5: 79.9 KiB of tiles + 33.4 of metatiles + 7.5 of attribute tables + about 4 of collision",
+  "duplicates = 125 KiB for the 31 tilesets). The plan's T2 share (100 KiB, Lots 14-16: 60 + 30 + 10) left the per-map",
+  "rate and became its own item, so the central margin falls by 25 KiB (235 to about 210). 'lz_option_kib': Crystal's LZ",
+  "on Johto's tiles (R5, 45.4 KiB compressed against 79.9) would give back 34 KiB; it is not in the projection.",
+  "Lot 16 (release enablement, 2026-12-05): Johto is in the release ROM, so every item is built; the projection is 0 and the room is the measured one."
+ ],
+ "reserve_kib": 96,
+ "items": [
+  {
+   "lot": 10,
+   "name": "10.3 Jessie & James (scripts, text, 3 sprites, 4 parties)",
+   "low": 10,
+   "central": 12,
+   "high": 16,
+   "built": true
   },
-  "lz_option_kib": 34
+  {
+   "lot": 10,
+   "name": "10.2 Route 22 hub",
+   "low": 1.5,
+   "central": 2.5,
+   "high": 3.5,
+   "built": true
+  },
+  {
+   "lot": 10,
+   "name": "10.4 Giovanni leaves",
+   "low": 0.5,
+   "central": 0.5,
+   "high": 0.5,
+   "built": true
+  },
+  {
+   "lot": 10,
+   "name": "R1: the bank31 blob removed",
+   "low": -16,
+   "central": -16,
+   "high": -16,
+   "built_if": "nosection:bank31"
+  },
+  {
+   "lot": 11,
+   "name": "16-bit engine, trainer format, RGB palettes, save v6, link v6",
+   "low": 15,
+   "central": 18,
+   "high": 25,
+   "built": true
+  },
+  {
+   "lot": 12,
+   "name": "regions, full VM + std scripts, T1 renderer (production), header v2, badges, town map",
+   "low": 18,
+   "central": 22,
+   "high": 28,
+   "built": true
+  },
+  {
+   "lot": 13,
+   "name": "species (front/back, follower, icon, cry header, palettes, data)",
+   "per": {
+    "count": 94,
+    "built": 94,
+    "low": 1.19,
+    "central": 1.37,
+    "high": 1.56
+   }
+  },
+  {
+   "lot": 13,
+   "name": "new base cries",
+   "low": 3,
+   "central": 3,
+   "high": 3,
+   "built": true
+  },
+  {
+   "lot": "14-16",
+   "name": "maps: data, French text, trainers, sprites, wild (tilesets: own item, T1)",
+   "per": {
+    "count": 223,
+    "built": 223,
+    "low": 1.0146,
+    "central": 1.3776,
+    "high": 1.7306
+   }
+  },
+  {
+   "lot": "14-16",
+   "name": "tilesets T1: Crystal's 192-tile format, 31 tilesets (tiles, metatiles, attributes, collision duplicates)",
+   "per": {
+    "count": 31,
+    "built": 31,
+    "low": 4.0323,
+    "central": 4.0323,
+    "high": 4.0323
+   }
+  },
+  {
+   "lot": "14-16",
+   "name": "specials, roamers, League, Champions Tournament, rematches, Gold",
+   "low": 26,
+   "central": 32,
+   "high": 40,
+   "built": true
+  }
+ ],
+ "crystal": {
+  "maps": 223,
+  "blk_bytes": 22042,
+  "events": 20769,
+  "scripts": 30015,
+  "movement": 1343,
+  "unknown_lines": 32,
+  "objects": 983,
+  "trainers": 218,
+  "event_flags": 928,
+  "npc_sprites": 90,
+  "scene_maps": 53,
+  "scene_scripts": 115,
+  "callbacks": 75,
+  "connections": 66,
+  "headers": 5475,
+  "text_fr": 163536,
+  "tilesets": 31,
+  "tileset_gfx": 82944,
+  "metatiles": 34432,
+  "collision": 8704
+ },
+ "lz_option_kib": 34
 }

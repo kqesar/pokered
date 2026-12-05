@@ -297,6 +297,20 @@ GXSWriteVar:
 	and a
 	ret
 
+; HOOK_GX_CANLOSE, OverworldLoop after any battle, in place of `callfar AnyPartyAlive` (Lot 16a, docs/johto-league.md): d = AnyPartyAlive's, but
+; a battle started by a script as can-lose (loadvar VAR_BATTLETYPE, BATTLETYPE_CANLOSE) leaves d = 1, so a party that fainted is not a blackout:
+; the script goes on with the result in its var (1 = lost). The flag is spent by the battle, won or lost: it never reaches the next one.
+GXCanLoseHook:
+	ld hl, wGXScriptFlags2
+	bit GXS2_CANLOSE, [hl]
+	res GXS2_CANLOSE, [hl]
+	jr nz, .canLose
+	farcall AnyPartyAlive
+	ret
+.canLose
+	ld d, 1
+	ret
+
 ; ---------------------------------------------------------------------------------------------- engine flags
 
 ; Reads a flag id. Out: hl = the byte, c = the mask, b = 0 a real flag, 1 parked (reads clear), 2 always set. An id past
@@ -553,12 +567,12 @@ GXSCheckCoins:
 ; ---------------------------------------------------------------------------------------------- text buffers
 
 ; a = a buffer number (Crystal's STRING_BUFFER_1..5, 0..4) -> de = its address. GX has two free buffers: wStringBuffer for
-; the even numbers, wBuffer for the odd ones (texts name them wStringBuffer1..5 through constants/gx_script_constants.asm)
+; the even numbers, wBuffer + 1 (29 bytes) for the odd ones (texts name them wStringBuffer1..5 through constants/gx_script_constants.asm)
 GXScriptBufferAddress:
 	ld de, wStringBuffer
 	bit 0, a
 	ret z
-	ld de, wBuffer
+	ld de, wBuffer + 1 ; not wBuffer: FarCopyData keeps its bank in byte 0, and `disappear` runs one between an item ball's name and its text
 	ret
 
 ; getnum buf: the var as decimal digits, no leading zeros
@@ -623,9 +637,14 @@ GXSGetMonName:
 	and a
 	ret
 
-GXSGetItemName: ; item, buf
+GXSGetItemName: ; item, buf (a machine: ITEM_MACHINE, its number, buf: Lot 15d)
 	call GXScriptByte
 	ld [wNamedObjectIndex], a ; species-lo ok (an item id)
+	cp ITEM_MACHINE
+	jr nz, .named
+	call GXScriptByte
+	ld [wMachineNum], a
+.named
 	call GXScriptByte
 	push af
 	call GetItemName
@@ -703,12 +722,9 @@ GXBagIsFullText:
 
 ; ---------------------------------------------------------------------------------------------- specials (table in script_vm.asm)
 
-; The nurse's heal point: Kanto's SetLastBlackoutMap. Region 1 keeps the Kanto point until 12.1 gives the blackout a region
-; byte (a Johto map id stored in wLastBlackoutMap would be read as a Kanto map).
+; The nurse's heal point: Kanto's SetLastBlackoutMap, which stores the point with its region since 12.1. Lot 14a: a Johto nurse
+; sets a Johto point (wLastMap is the town of the Pokemon Center); until then a Kanto champion's blackout lands in Kanto.
 GXSpecialSetBlackoutPoint:
-	ld a, [wCurRegion]
-	dec a
-	ret z
 	farjp SetLastBlackoutMap
 
 GXSpecialFadeOutMusic:

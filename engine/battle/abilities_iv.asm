@@ -481,6 +481,9 @@ MagicBounce:
 	ld hl, wBattleGXFlags4
 	bit BIT_BATTLE_BOUNCING, [hl]
 	jr nz, .no
+	call GetTurnMoveNumHi
+	and a
+	jr nz, .no ; Lot 13c: the new moves are not bounced (the text and the replay name a Kanto move)
 	call IvMoveId
 	call IvMoveFlags
 	and MOVEFLAG_REFLECTABLE
@@ -577,9 +580,13 @@ AbilityAIIV::
 	jr nz, .stageI
 	ld a, [wEnemyMoveNumHi]
 	and a
-	jr nz, .stageI ; a move of 256 and above has no flags (11.5)
 	ld a, [wEnemyMoveNum]
+	jr z, .kantoFlags
+	call IvNewMoveFlags ; Lot 13c: a move of 256 and above has its flags (NewMoveFlags)
+	jr .gotFlags
+.kantoFlags
 	call IvMoveFlags
+.gotFlags
 	and MOVEFLAG_REFLECTABLE
 	jr z, .stageI
 	scf

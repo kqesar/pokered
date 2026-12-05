@@ -49,6 +49,7 @@ TrainerDataPointers:
 	dw LanceData
 	dw JessieJamesData
 	dw YellowData
+	INCLUDE "data/trainers/johto_party_pointers.inc"
 	assert_table_length NUM_TRAINERS
 
 ; Trainer parties (Lot 11.2, docs/trainers.md). One party per trainer number, in order, class by class.
@@ -84,6 +85,23 @@ IF DEF(_DEBUG)
 INCLUDE "data/trainers/debug_parties.asm" ; debug ROM only (11.4 c): the party after the last one (kept out of this file: tests parse it)
 ENDC
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 BugCatcherData:
 ; Viridian Forest
 	party_flat 6, WEEDLE, CATERPIE
@@ -106,6 +124,23 @@ BugCatcherData:
 ; Route 9
 	party_flat 19, BEEDRILL, BEEDRILL
 	party_flat 20, CATERPIE, WEEDLE, VENONAT
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 LassData:
 ; Route 3
@@ -136,6 +171,23 @@ LassData:
 	party_flat 23, BELLSPROUT, WEEPINBELL
 	party_flat 23, ODDISH, GLOOM
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 SailorData:
 ; SS Anne Stern
 	party_flat 18, MACHOP, SHELLDER
@@ -148,6 +200,23 @@ SailorData:
 	party_flat 20, MACHOP
 ; Vermilion Gym
 	party_flat 21, PIKACHU, PIKACHU
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 JrTrainerMData:
 ; Pewter Gym
@@ -205,6 +274,23 @@ JrTrainerFData:
 ; Route 20
 	party_flat 30, TENTACOOL, HORSEA, SEEL
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 PokemaniacData:
 ; Route 10
 	party_flat 30, RHYHORN, LICKITUNG
@@ -217,6 +303,23 @@ PokemaniacData:
 	party_flat 40, CHARMELEON, LAPRAS, LICKITUNG
 ; Rock Tunnel 1F
 	party_flat 23, CUBONE, SLOWPOKE
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 SuperNerdData:
 ; Mt. Moon 1F
@@ -236,6 +339,23 @@ SuperNerdData:
 	party_flat 34, PONYTA, CHARMANDER, VULPIX, GROWLITHE
 	party_flat 41, RAPIDASH
 	party_flat 37, GROWLITHE, VULPIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 HikerData:
 ; Mt. Moon 1F
@@ -259,6 +379,23 @@ HikerData:
 	party_flat 19, GEODUDE, MACHOP, GEODUDE, GEODUDE
 	party_flat 20, ONIX, ONIX, GEODUDE
 	party_flat 21, GEODUDE, GRAVELER
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 BikerData:
 ; Route 13
@@ -291,6 +428,23 @@ BikerData:
 	party_flat 28, GRIMER, GRIMER, KOFFING
 	party_flat 29, KOFFING, MUK
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 BurglarData:
 ; Unused
 	party_flat 29, GROWLITHE, VULPIX
@@ -306,6 +460,23 @@ BurglarData:
 	party_flat 38, NINETALES
 ; Mansion B1F
 	party_flat 34, GROWLITHE, PONYTA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 EngineerData:
 ; Unused
@@ -335,6 +506,23 @@ FisherData:
 ; Route 12
 	party_flat 24, MAGIKARP, MAGIKARP
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 SwimmerData:
 ; Cerulean Gym
 	party_flat 16, HORSEA, SHELLDER
@@ -355,6 +543,23 @@ SwimmerData:
 	party_flat 37, STARMIE
 	party_flat 33, STARYU, WARTORTLE
 	party_flat 32, POLIWHIRL, TENTACOOL, SEADRA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 CueBallData:
 ; Route 16
@@ -407,12 +612,46 @@ BeautyData:
 ; Route 20
 	party_flat 30, SEADRA, HORSEA, SEADRA
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 PsychicData:
 ; Saffron Gym
 	party_flat 31, KADABRA, SLOWPOKE, MR_MIME, KADABRA
 	party_flat 34, MR_MIME, KADABRA
 	party_flat 33, SLOWPOKE, SLOWPOKE, SLOWBRO
 	party_flat 38, SLOWBRO
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 RockerData:
 ; Vermilion Gym
@@ -435,6 +674,23 @@ JugglerData:
 ; Fuchsia Gym
 	party_flat 38, HYPNO
 	party_flat 34, DROWZEE, KADABRA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 TamerData:
 ; Fuchsia Gym
@@ -474,6 +730,23 @@ BirdKeeperData:
 	party_flat 29, PIDGEOTTO, FEAROW
 	party_flat 28, SPEAROW, DODUO, FEAROW
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 BlackbeltData:
 ; Fighting Dojo
 	party_flat 37, HITMONLEE, HITMONCHAN
@@ -487,6 +760,23 @@ BlackbeltData:
 	party_flat 38, MACHOKE, MACHOP, MACHOKE
 ; Victory Road 2F
 	party_flat 43, MACHOKE, MACHOP, MACHOKE
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 Rival1Data:
 	trainer_party PARTY_NATURE
@@ -530,6 +820,23 @@ Rival1Data:
 	party_mon 15, RATTATA, JOLLY
 	party_mon 17, CHARMANDER, TIMID
 	end_party
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ProfOakData:
 ; Unused
@@ -585,6 +892,23 @@ ScientistData:
 ; Mansion B1F
 	party_flat 34, MAGNEMITE, ELECTRODE
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 GiovanniData:
 ; Rocket Hideout B4F
 	trainer_party PARTY_ITEM | PARTY_NATURE | PARTY_LONE
@@ -615,6 +939,16 @@ GiovanniData:
 	party_mon 82, MAROWAK, THICK_CLUB, ADAMANT
 	party_mon 82, TYRANITAR, EXPERT_BELT, ADAMANT
 	party_mon 84, SANDSLASH, GOLD_BERRY, ADAMANT
+	end_party
+	; Lot 15c (docs/johto-story-c.md): Giovanni answers the Rocket broadcast in the Goldenrod Radio Tower, after Silver, no healing between.
+	; The team of his Viridian Gym (42-50) at the Johto level of the place (the strongest Radio Tower Rocket is Archer, 35).
+	trainer_party PARTY_ITEM | PARTY_NATURE
+	party_mon 46, PERSIAN, QUICK_CLAW, JOLLY
+	party_mon 47, DUGTRIO, FOCUS_BAND, JOLLY
+	party_mon 48, KANGASKHAN, SCOPE_LENS, ADAMANT
+	party_mon 48, NIDOQUEEN, LEFTOVERS, IMPISH
+	party_mon 49, NIDOKING, SHELL_BELL, ADAMANT
+	party_mon 51, RHYDON, EXPERT_BELT, ADAMANT
 	end_party
 
 RocketData:
@@ -680,6 +1014,23 @@ RocketData:
 	party_flat 25, RATTATA, RATTATA, ZUBAT, RATTATA, EKANS
 	party_flat 32, CUBONE, DROWZEE, MAROWAK
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 CooltrainerMData:
 ; Viridian Gym
 	party_flat 39, NIDORINO, NIDOKING
@@ -698,6 +1049,23 @@ CooltrainerMData:
 	party_flat 39, SANDSLASH, DUGTRIO
 	party_flat 43, RHYHORN
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 CooltrainerFData:
 ; Celadon Gym
 	party_flat 24, WEEPINBELL, GLOOM, IVYSAUR
@@ -712,6 +1080,23 @@ CooltrainerFData:
 	party_flat 45, IVYSAUR, VENUSAUR
 	party_flat 45, NIDORINA, NIDOQUEEN
 	party_flat 43, PERSIAN, NINETALES, RAICHU
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 BrunoData:
 	trainer_party PARTY_MOVES | PARTY_ITEM | PARTY_NATURE | PARTY_LONE
@@ -730,6 +1115,23 @@ BrunoData:
 	party_mon 79, ANNIHILAPE, BRIGHTPOWDER, ADAMANT, 0, 0, FISSURE, 0
 	party_mon 80, MACHAMP, SCOPE_LENS, ADAMANT, 0, 0, 0, 0
 	end_party
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 BrockData:
 	trainer_party PARTY_ITEM | PARTY_NATURE | PARTY_LONE
@@ -810,6 +1212,23 @@ KogaData:
 	party_mon 78, CROBAT, FOCUS_BAND, JOLLY
 	end_party
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 BlaineData:
 	trainer_party PARTY_ITEM | PARTY_NATURE | PARTY_LONE
 	party_mon 42, GROWLITHE, 0, ADAMANT
@@ -854,6 +1273,23 @@ GentlemanData:
 	party_flat 48, PRIMEAPE
 ; SS Anne 2F Rooms
 	party_flat 17, GROWLITHE, PONYTA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 Rival2Data:
 ; SS Anne 2F
@@ -1053,6 +1489,23 @@ ChannelerData:
 	party_flat 38, HAUNTER
 	party_flat 33, GASTLY, GASTLY, HAUNTER
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 AgathaData:
 	trainer_party PARTY_MOVES | PARTY_ITEM | PARTY_NATURE | PARTY_LONE
 	party_mon 56, GENGAR, GOLD_BERRY, TIMID, 0, 0, 0, 0
@@ -1088,6 +1541,23 @@ LanceData:
 	party_mon 82, DRAGONITE, SCOPE_LENS, ADAMANT, 0, 0, 0, 0
 	end_party
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 JessieJamesData:
 ; Jessie, James and Meowth (B10.3, docs/jessie-james.md): Yellow's four parties (species and order), at levels just
 ; above the strongest grunt of each place. Meowth stays a Meowth, as in Yellow.
@@ -1111,6 +1581,54 @@ JessieJamesData:
 	party_mon 33, ARBOK, EXPERT_BELT, ADAMANT
 	party_mon 33, MEOWTH, AMULET_COIN, JOLLY
 	end_party
+	trainer_party PARTY_ITEM | PARTY_NATURE ; Slowpoke Well B1F (Lot 14a, docs/johto-story-a.md): the Johto team, Johto levels
+	party_mon 14, MEOWTH, AMULET_COIN, JOLLY
+	party_mon 15, KOFFING, BRIGHTPOWDER, BOLD
+	party_mon 15, WOBBUFFET, LEFTOVERS, CALM
+	party_mon 17, ARBOK, EXPERT_BELT, ADAMANT
+	end_party
+	; Lot 15c (docs/johto-story-c.md): the Johto saga's pair. Jessie: Arbok, Wobbuffet, Lickitung (the Excelangue she traded for in the
+	; Johto saga); James: Weezing, Victreebel (his Empiflor of episode 261); Meowth always. Sourced from Pokepedia's pages (Jessie, James).
+	trainer_party PARTY_ITEM | PARTY_NATURE ; Team Rocket HQ, Mahogany, B1F (just above the grunts, just under the executives)
+	party_mon 22, MEOWTH, AMULET_COIN, JOLLY
+	party_mon 22, WOBBUFFET, LEFTOVERS, CALM
+	party_mon 23, ARBOK, EXPERT_BELT, ADAMANT
+	party_mon 23, WEEZING, BRIGHTPOWDER, BOLD
+	end_party
+	trainer_party PARTY_ITEM | PARTY_NATURE ; Goldenrod Radio Tower 5F (above Archer's 35)
+	party_mon 36, MEOWTH, AMULET_COIN, JOLLY
+	party_mon 37, LICKITUNG, SHELL_BELL, IMPISH
+	party_mon 37, VICTREEBEL, QUICK_CLAW, MODEST
+	party_mon 37, WOBBUFFET, LEFTOVERS, CALM
+	party_mon 38, ARBOK, EXPERT_BELT, ADAMANT
+	party_mon 38, WEEZING, SCOPE_LENS, BOLD
+	end_party
+	; Lot 16a (docs/johto-league.md): the pair again, party 8 at the League, 9 and 10 in their lairs (Pokepedia, Jessie and James: Arbok,
+	; Wobbuffet, Lickitung and Meowth; Weezing, Victreebel and the Gyarados of his Magikarp). Meowth always.
+	trainer_party PARTY_ITEM | PARTY_NATURE ; Johto League, after Peter (the surprise): above his Dragonite 50
+	party_mon 52, MEOWTH, AMULET_COIN, JOLLY
+	party_mon 55, WOBBUFFET, LEFTOVERS, CALM
+	party_mon 56, ARBOK, EXPERT_BELT, ADAMANT
+	party_mon 56, WEEZING, SCOPE_LENS, BOLD
+	party_mon 57, VICTREEBEL, QUICK_CLAW, MODEST
+	party_mon 57, LICKITUNG, SHELL_BELL, IMPISH
+	end_party
+	trainer_party PARTY_MOVES | PARTY_MOVES_HI | PARTY_ITEM | PARTY_NATURE ; Viridian gym, their lair
+	party_mon 76, MEOWTH, AMULET_COIN, JOLLY, PAY_DAY, SLASH, THUNDERBOLT, FURY_SWIPES
+	party_mon 78, ARBOK, EXPERT_BELT, ADAMANT, EARTHQUAKE, SLUDGE_BOMB, GLARE, CRUNCH
+	party_mon 78, WEEZING, SCOPE_LENS, BOLD, SLUDGE_BOMB, THUNDERBOLT, EXPLOSION, TOXIC
+	party_mon 79, WOBBUFFET, LEFTOVERS, CALM, COUNTER, MIRROR_COAT, SAFEGUARD, DESTINY_BOND
+	party_mon 80, VICTREEBEL, QUICK_CLAW, MODEST, RAZOR_LEAF, SLUDGE_BOMB, SLEEP_POWDER, SYNTHESIS
+	party_mon 82, LICKITUNG, SHELL_BELL, IMPISH, BODY_SLAM, EARTHQUAKE, HYPER_BEAM, HEAL_BELL
+	end_party
+	trainer_party PARTY_MOVES | PARTY_MOVES_HI | PARTY_ITEM | PARTY_NATURE ; Mahogany HQ, their lair: the Gyarados of James's Magikarp for the Lickitung
+	party_mon 72, WOBBUFFET, LEFTOVERS, CALM, COUNTER, MIRROR_COAT, SAFEGUARD, DESTINY_BOND
+	party_mon 72, MEOWTH, AMULET_COIN, JOLLY, PAY_DAY, SLASH, THUNDERBOLT, SCREECH
+	party_mon 74, ARBOK, EXPERT_BELT, ADAMANT, EARTHQUAKE, SLUDGE_BOMB, GLARE, CRUNCH
+	party_mon 74, WEEZING, SCOPE_LENS, BOLD, SLUDGE_BOMB, THUNDERBOLT, EXPLOSION, TOXIC
+	party_mon 76, VICTREEBEL, QUICK_CLAW, MODEST, RAZOR_LEAF, SLUDGE_BOMB, SLEEP_POWDER, SYNTHESIS
+	party_mon 78, GYARADOS, LEFTOVERS, ADAMANT, WATERFALL, ICE_BEAM, THUNDER, DRAGON_RAGE
+	end_party
 
 YellowData:
 ; Yellow, the straw-hat healer of the manga (docs/yellow.md), fought after the Kanto League: her team of the manga
@@ -1124,3 +1642,16 @@ YellowData:
 	party_mon 58, DODRIO, SCOPE_LENS, JOLLY, DRILL_PECK, TRI_ATTACK, FURY_ATTACK, AGILITY
 	party_mon 60, PIKACHU, LIGHT_BALL, TIMID, THUNDERBOLT, THUNDER, IRON_TAIL, QUICK_ATTACK
 	end_party
+; Lot 16b (docs/johto-postgame.md): her last fight, in the Mahogany gym beside Pryce after the Johto League: the same six, level 68-72
+; (Chuchu last; the manga's Pika taught her Surf). The Kanto party above stays party 1.
+	trainer_party PARTY_MOVES | PARTY_MOVES_HI | PARTY_ITEM | PARTY_NATURE
+	party_mon 68, BUTTERFREE, BRIGHTPOWDER, MODEST, PSYCHIC_M, SLEEP_POWDER, GIGA_DRAIN, SAFEGUARD
+	party_mon 69, RATICATE, QUICK_CLAW, JOLLY, SUPER_FANG, CRUNCH, EARTHQUAKE, QUICK_ATTACK
+	party_mon 70, OMASTAR, SHELL_BELL, BOLD, SURF, ICE_BEAM, HYDRO_PUMP, ANCIENTPOWER
+	party_mon 70, GOLEM, LEFTOVERS, ADAMANT, EARTHQUAKE, ROCK_SLIDE, EXPLOSION, CURSE
+	party_mon 71, DODRIO, SCOPE_LENS, JOLLY, DRILL_PECK, TRI_ATTACK, AGILITY, DOUBLE_EDGE
+	party_mon 72, PIKACHU, LIGHT_BALL, TIMID, THUNDERBOLT, SURF, IRON_TAIL, QUICK_ATTACK
+	end_party
+
+; GX 14t: the Johto classes' parties, one list a class (tools/gx/crystal_import/r1_trainers.py, docs/johto-trainers.md)
+INCLUDE "data/trainers/johto_parties.asm"

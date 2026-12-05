@@ -67,7 +67,7 @@ for shared, label in ((L.LAST_MOVE_90, "a 9.0 / 11.x partner ($C5)"), (L.LAST_MO
         r = refused()
         check(f"{label}: ESSAI01 in slot {slot} is refused in a trade", r)
         if r and slot == 0:
-            check("   ... and the text names it: ESSAI01", name_buffer(7) == name_of(1), name_buffer(14))
+            check("   ... and the text names it: GRIBOUILLE", name_buffer(len(name_of(1))) == name_of(1), name_buffer(14))
     V.set_struct_moves(PARTY1, [C("TACKLE")])
     V.set_struct_moves(PARTY1 + S, [C("TACKLE"), M(23)])
     check(f"{label}: ESSAI23 on the second Pokémon blocks a battle (CheckLinkBattleParty)", battle_refused())

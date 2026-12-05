@@ -203,20 +203,18 @@ DEF NUM_POKEMON EQU const_value - 1
 ; 16-bit Pokédex numbers (GX 11.4, docs/species16.md): a new species has the number FIRST_NEW_DEX + k, and a table
 ; indexed by Pokédex number has NUM_DEX_SLOTS rows (a number is its own slot). Numbers above 255 have a high byte.
 DEF FIRST_NEW_DEX EQU NUM_POKEMON + 1
+; the Pokédex numbers of the 94 Johto species, DEX_CHIKORITA = FIRST_NEW_DEX (194) ... (Lot 13a, tools/gx/johto_species/wire.py)
+INCLUDE "constants/johto_dex_constants.asm"
 DEF NUM_DEX_SLOTS EQU NUM_POKEMON + NUM_NEW_SPECIES
 ; species id - Pokédex number, for a new species (IndexToPokedex / PokedexToIndex)
 DEF NEW_SPECIES_DEX_SHIFT EQU FIRST_NEW_SPECIES - FIRST_NEW_DEX
 
 ; Pokédex flags (GX 11.4 e, docs/species16.md "11.4 (e)"): the numbers 1-200 are the bit arrays wPokedexOwned / wPokedexSeen (25 B,
 ; Main Data, unchanged), 201-296 are the two 12-byte arrays sGXDexOwnedExt / sGXDexSeenExt of the GX block in SRAM bank 1
-; (save-v6-plan.md). DEX_WRAM_FLAGS is where the second range starts: 200 in the game. The debug ROM starts it at 195, so that
-; the third test species (dex number 196) lives in SRAM and the flows (battle, catch, hatch, evolution, the list) test both ranges.
-DEF DEX_WRAM_REAL_FLAGS EQU (NUM_POKEMON + 7) / 8 * 8
-IF DEF(_DEBUG)
-DEF DEX_WRAM_FLAGS EQU 195
-ELSE
-DEF DEX_WRAM_FLAGS EQU DEX_WRAM_REAL_FLAGS
-ENDC
+; (save-v6-plan.md). DEX_WRAM_FLAGS is where the second range starts: 200. The Johto species (194-287) straddle it (CHIKORITA..KAIMINUS
+; are in WRAM, the other 87 in SRAM); the debug ROM's test species (288-290) are all in SRAM. Before Lot 13a the debug ROM started
+; the second range at 195 so that its 3 test species (then 194-196) covered both ranges.
+DEF DEX_WRAM_FLAGS EQU (NUM_POKEMON + 7) / 8 * 8
 DEF DEX_EXT_FLAGS EQU 96
 DEF DEX_EXT_BYTES EQU DEX_EXT_FLAGS / 8
 DEF NUM_DEX_FLAGS EQU DEX_WRAM_FLAGS + DEX_EXT_FLAGS

@@ -1,22 +1,18 @@
 LoadTilesetHeader:
 	call GetPredefRegisters
 	push hl
-	ld d, 0
-	ld a, [wCurMapTileset]
-	add a
-	add a
-	ld b, a
-	add a
-	add b ; a = tileset * 12
-	jr nc, .noCarry
-	inc d
-.noCarry
-	ld e, a
-	ld hl, Tilesets
+	ld a, [wCurMapTileset] ; Lot 12.4: Johto's ids go to 55, so tileset * 12 passes 511: 16 bits
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	ld d, h
+	ld e, l
+	add hl, hl
+	add hl, de ; hl = tileset * 12
+	ld de, Tilesets
 	add hl, de
-IF DEF(_DEBUG)
 	gxhook HOOK_REGION_TILESET ; GX 10.5b: the row of a tileset of region 1
-ENDC
 	ld de, wTilesetBank
 	ld c, $b
 .copyTilesetHeaderLoop
@@ -39,11 +35,9 @@ ENDC
 	pop de
 	pop hl
 	jr c, .dungeon
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 10.5b: in region 1 the player is always placed: two maps often share a tileset
 	dec a
 	jr z, .dungeon
-ENDC
 	ld a, [wCurMapTileset]
 	ld b, a
 	ldh a, [hPreviousTileset]

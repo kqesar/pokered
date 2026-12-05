@@ -1,5 +1,5 @@
 {
- "sites": 185,
+ "sites": 181,
  "files": {
   "color/color.asm": 1,
   "color/mon_colors.asm": 1,
@@ -35,7 +35,7 @@
   "engine/pokemon/status_page3.asm": 2,
   "home/list_menu.asm": 3,
   "home/map_objects.asm": 1,
-  "home/names.asm": 5,
+  "home/names.asm": 1,
   "home/names2.asm": 2,
   "home/text.asm": 1,
   "scripts/CeladonCity.asm": 2,

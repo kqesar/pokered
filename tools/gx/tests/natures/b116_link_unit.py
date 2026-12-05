@@ -142,12 +142,12 @@ def partner_list(party, ext, chans=None, at=150):
 got = C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10", "LINK_EXT_MIN_V11")
 want = [12, 7, 2, 0xFF, 4, 5, 7]
 check("E: constants: block 12 bytes, payload 7, n >= 7 is an 11.0 (LINK_EXT_MIN_V11), 197 of 200 bytes", got == want and 150 + 35 + 12 == 197, got)
-check("E: the debug ROM advertises species $0103 ($103 - $FF = 4) and move $146 ($47); the release none (the model's constants)",
-      (L.DEBUG_SPECIES_HI, L.DEBUG_MOVE_HI) == (4, 0x47) and C("FIRST_NEW_SPECIES", "NUM_NEW_SPECIES", "LAST_NEW_MOVE") == [0x101, 3, 0x146],
+check("E: the debug ROM advertises species $0161 ($161 - $FF = 98) and move $146 ($47); the release species $015E (95) and no move (the model's constants, Lot 13a)",
+      (L.DEBUG_SPECIES_HI, L.DEBUG_MOVE_HI, L.RELEASE_SPECIES_HI) == (98, 0x47, 95) and C("FIRST_NEW_SPECIES", "NUM_NEW_SPECIES", "LAST_NEW_MOVE") == [0x101, 97, 0x146],
       C("FIRST_NEW_SPECIES", "NUM_NEW_SPECIES", "LAST_NEW_MOVE"))
 bad = [slots for slots in itertools.product(range(4), repeat=6) if max(L.ext11(slots, species_hi=0x7F, move_hi=0x7F)) >= 0xFD]
 check("E: the 11.0 block of any of the 4096 slot combinations has no $FD-$FF byte, even with both bounds at $7F", not bad, bad[:3])
-check("E: the 11.0 release block model with no slot is 47 58 45 07 c5 a1 00 00 01 00 00 6e", L.EXT_11.hex() == "47584507" "c5a10000010000" "6e", L.EXT_11.hex())
+check("E: the release block model with no slot is 47 58 45 07 c5 d0 00 00 01 5f 00 7c (Lot 15d: last item $D0, 95 species)", L.EXT_11.hex() == "47584507" "c5d00000015f00" "7c", L.EXT_11.hex())
 
 # ---------------------------------------------------------------- A and B: what we send, and our party back whole
 bad_ext = bad_ch = bad_ff = bad_back = bad_hi = bad_junk = 0
@@ -158,14 +158,14 @@ for case in range(60):
         own = [big_struct(species_hi=i % 8, nib=[0, 15, 5, 10, 8, 1][i]) for i in range(6)][:n]
     if case % 5 == 0:  # hacked bytes: an item at $FD-$FF, a ball nibble of 15, a species high byte above 7
         h = bytearray(own[0])
-        h[24], h[26] = rng.choice((0xFD, 0xFE, 0xFF, 0xA2)), rng.choice((8, 0x77, 0xFF))
+        h[24], h[26] = rng.choice((0xFD, 0xFE, 0xFF, 0xA6)), rng.choice((8, 0x77, 0xFF))
         own[0] = bytes(h)
     enc = [L.encode_struct(s) for s in own]
     slots = [L.slot_of(s) for s in own]
     r = run(own, [e[0] for e in enc])
     sent = r["sent"]
     bad_ch += sent[150:185] != L.side_channel([e[1] for e in enc])
-    bad_ext += sent[185:197] != L.ext11(slots, species_hi=OWN[0], move_hi=OWN[1]) or any(sent[197:])
+    bad_ext += sent[185:197] != L.ext11(slots, last_item=L.LAST_ITEM_90, species_hi=OWN[0], move_hi=OWN[1]) or any(sent[197:])
     bad_ff += max(sent[150:197]) >= 0xFD
     bad_hi += any(e[1][4] > 0x7F for e in enc)
     want = [L.decode_struct(e[0], e[1], v9=(L.slot_of(s), None)) for e, s in zip(enc, own)]
@@ -173,10 +173,10 @@ for case in range(60):
     bad_junk += r["own"][n * S:] != JUNK[n * S:]
     # a valid struct (item <= $A1, byte 26 at most 7) comes back byte for byte, byte 25 and 26 included
     for s, w in zip(own, want):
-        if s[24] <= 0xA1 and s[26] <= 7:
+        if s[24] <= L.LAST_ITEM_90 and s[26] <= 7:
             bad_back += notypes(s) != notypes(w)
 check("A: the side channel sent = the model (entry byte 4 = moves' nibble << 3 | species' high byte, never above $7F)", not bad_ch and not bad_hi, (bad_ch, bad_hi))
-check("A: the extension block sent = n 7 (last move $C5, last item $A1, slots, data level 1, species bound 4, move bound $47), zeros after", not bad_ext, bad_ext)
+check("A: the extension block sent = n 7 (last move $C5, last item $A5, slots, data level 1, species bound 98, move bound $47), zeros after", not bad_ext, bad_ext)
 check("A: no $FD-$FF anywhere in the side channel and the block sent (60 parties, hacked bytes among them)", not bad_ff, bad_ff)
 check("B: our party after the exchange (a partner that echoes our list) = the model; every valid struct comes back byte for byte (byte 25, 26)", not bad_back, bad_back)
 check("B: the slots after the last Pokemon are untouched", not bad_junk, bad_junk)

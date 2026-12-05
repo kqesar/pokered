@@ -25,12 +25,12 @@ GXStdScripts:
 	std_entry GXStdParked ; Radio1Script
 	std_entry GXStdParked ; Radio2Script
 	std_entry GXStdTrashCan ; TrashCanScript
-	std_entry GXStdParked ; StrengthBoulderScript
-	std_entry GXStdParked ; SmashRockScript
+	std_entry JohtoStrengthScript ; StrengthBoulderScript (Lot 15d: engine/overworld/johto_roam.asm)
+	std_entry JWSmashRockScript ; SmashRockScript (Lot 14w: engine/overworld/johto_wild.asm)
 	std_entry GXStdPokecenterSign ; PokecenterSignScript
 	std_entry GXStdMartSign ; MartSignScript
-	std_entry GXStdParked ; GoldenrodRocketsScript
-	std_entry GXStdParked ; RadioTowerRocketsScript
+	std_entry GXStdGoldenrodRockets ; GoldenrodRocketsScript (Lot 15c)
+	std_entry GXStdRadioTowerRockets ; RadioTowerRocketsScript (Lot 15c)
 	std_entry GXStdElevatorButton ; ElevatorButtonScript
 	std_entry GXStdDayToText ; DayToTextScript
 	std_entry GXStdParked ; BugContestResultsWarpScript
@@ -70,6 +70,28 @@ SECTION "Johto Std Scripts", ROMX
 
 ; a script Crystal gives to the phone, the radio or a story that Johto has not got yet: it ends
 GXStdParked:
+	end
+
+; Lot 15c (docs/johto-story-c.md): the Rocket take-overs of Crystal, called by a gym leader's script (the 6th and the 7th Johto badge).
+; Goldenrod: the Rockets take the streets (their objects show). The Radio Tower: the Rockets take the Tower, the civilians of Goldenrod are
+; gone, the Tower's shutter closes again, Mahogany's merchant no longer blocks the east; and the broadcast calls Giovanni back (the
+; Rocket executive of the Tower says so himself, RadioTower5F). Crystal's phone call of the weird broadcast is replaced by the text.
+GXStdGoldenrodRockets:
+	clearevent EVENT_GOLDENROD_CITY_ROCKET_TAKEOVER
+	end
+
+GXStdRadioTowerRockets:
+	setflag ENGINE_ROCKETS_IN_RADIO_TOWER
+	setevent EVENT_GOLDENROD_CITY_CIVILIANS
+	setevent EVENT_RADIO_TOWER_BLACKBELT_BLOCKS_STAIRS
+	clearevent EVENT_RADIO_TOWER_ROCKET_TAKEOVER
+	clearevent EVENT_USED_THE_CARD_KEY_IN_THE_RADIO_TOWER
+	setevent EVENT_MAHOGANY_TOWN_POKEFAN_M_BLOCKS_EAST
+	setmapscene SCENE_SLOT_MAHOGANY_TOWN, SCENE_MAHOGANYTOWN_NOOP
+	opentext
+	writetext RadioTowerBroadcastText
+	waitbutton
+	closetext
 	end
 
 GXStdNurse: ; Crystal's PokecenterNurseScript (no Pokecom variants, no Pokerus: GX has none)
@@ -145,7 +167,7 @@ GXStdPokecenterSign:
 	jumptext PokecenterSignText
 
 GXStdMartSign:
-	jumptext MartSignText
+	jumptext JohtoMartSignText
 
 GXStdPC:
 	opentext

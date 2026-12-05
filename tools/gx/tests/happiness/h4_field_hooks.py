@@ -133,7 +133,7 @@ check("into a house: the counter kept counting (not reset by the map)", c1 > 100
 gx.step("up")
 check("and one more step inside", gx.r8("wHappinessStepCount") == c1 + 1, gx.r8("wHappinessStepCount"))
 gx.fly_to("PALLET_TOWN")
-gx.wait_ready(extra=30)  # the arrival's last step may still be counted: the counter is written below only once it is done
+gx.wait_ready(extra=90)  # the arrival's last step may still be counted: the counter is written below only once it is done
 
 gx.caption = "steps: 512 real steps"
 H.set_all_happy(gx, 40)

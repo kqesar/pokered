@@ -200,6 +200,7 @@ FollowerPalettes:
 	RGB 31, 15, 20, 21, 10, 14, 13, 25, 31,  9, 17, 22 ; $C3 SYLVEON
 	RGB 21, 21, 23, 15, 16, 17, 17, 19, 23, 13, 14, 16 ; $C4 ANNIHILAPE
 	RGB 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; EGG (never read: the new species follow its slot)
+INCLUDE "data/pokemon/johto/follower_palettes.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	RGB 17, 27,  4, 13, 25, 15, 10, 19, 11, 19, 25,  7 ; TEST_MON_1 (clone of BULBASAUR)
 	RGB 27, 20,  6, 28, 13,  6, 19, 19, 19, 17, 17, 17 ; TEST_MON_2 (clone of CHARIZARD)

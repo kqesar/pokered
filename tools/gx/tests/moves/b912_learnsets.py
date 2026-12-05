@@ -143,7 +143,8 @@ import trainer_tools as TT  # noqa: E402
 for party in TT.parse_parties(text("data/trainers/parties.asm")):  # Lot 11.2 party format
     for mon in party["mons"]:
         add(mon["species"], mon["level"], f"trainer {party['label']}")
-        TRAINER_PAIRS.add((mon["species"], mon["level"]))
+        if mon["species"] in LEARNSET:  # (the debug ROM's Jessie / James party has Johto species: no 9.12 learnset to compare)
+            TRAINER_PAIRS.add((mon["species"], mon["level"]))
 # wild: grass / water (level, species), rods
 for path in sorted((REPO / "data/wild/maps").glob("*.asm")) + [REPO / "data/wild/good_rod.asm", REPO / "data/wild/super_rod.asm"]:
     for lv, sp in re.findall(r"^\tdb\s+(\d+),\s*(\w+)\s*$", path.read_text(encoding="utf-8"), re.M):
@@ -243,6 +244,7 @@ def party_moves(g, cls, no, old=False):
 
 
 AFTER_80 = {"JessieJamesData", "YellowData"}  # classes added after 8.0: B10.3 Jessie and James, 11.x Yellow (the straw-hat healer)
+AFTER_80_PARTIES = {("GiovanniData", 5)}  # parties added after 8.0 (debug ROM only): Lot 15c, Giovanni in the Radio Tower
 ref = L.ref80_dir() if os.environ.get("GX_WORKDIR") else None
 if ref is None:  # CI checks out without tags
     print("SKIP the comparison with the real 8.0 build: the gx-8.0 tag cannot be had here (missing, build failed or SHA1 not 8.0's)")
@@ -253,7 +255,7 @@ else:
     for cls, count in enumerate(counts, 1):
         for no in range(1, count + 1):
             a = party_moves(gx, cls, no)
-            if classes[cls - 1] in AFTER_80:  # a class the 8.0 build does not have: only the "no new move" count applies
+            if classes[cls - 1] in AFTER_80 or (classes[cls - 1], no) in AFTER_80_PARTIES:  # a class or party the 8.0 build does not have: only the "no new move" count applies
                 gained += sum(1 for _, mv, _ in a for m in mv if C("RAIN_DANCE") <= m <= C("ATTRACT"))
                 continue
             b = party_moves(g80, cls, no, old=True)

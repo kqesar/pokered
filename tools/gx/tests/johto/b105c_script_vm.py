@@ -1,6 +1,6 @@
 """B10.5c: the script VM spike (docs/script-vm.md), debug ROM only.
 
-  layout    the release ROM has no VM code (no ROM label of it), the VM state is 22 bytes and sits in wGXScriptState,
+  layout    the release ROM has the VM code (Lot 16), the VM state is 22 bytes and sits in wGXScriptState,
             the three banks (VM, scripts and their text, far data) differ
   commands  every command of the mini set, by a micro-script written in WRAM (the fetch reads any bank, so a script
             in RAM runs): flow (end, sjump, scall / end, depth 4 and the overflow of depth 5, far jumps and calls),
@@ -195,16 +195,16 @@ def finish_text(max_presses=40):
 
 # ===================================================================================================== layout
 rel_sym = (REPO / "pokered.sym").read_text()
-check("layout: no VM routine in the release ROM", all(f" GXScript{n}" not in rel_sym for n in ("Run", "Begin", "Tick")),
+check("layout: the VM routines are in the release ROM (Lot 16: Johto is released)", all(f" GXScript{n}" in rel_sym for n in ("Run", "Begin", "Tick")),
       "release symbol file")
 sym = gx.sym
 state = sym["wGXScriptTextFar"][1] - sym["wGXScriptState"][1]
 check("layout: the VM state is 24 bytes or less, inside wGXScriptState", state <= 24
       and sym["wGXScriptStateEnd"][1] > sym["wGXScriptScene"][1], f"{state} bytes")
-banks = {sym[n][0] for n in ("GXScriptRun", "NewBarkTownTeacherScript", "GXTestFarText")}
+banks = {sym[n][0] for n in ("GXScriptRun", "VmtNewBarkTownTeacherScript", "GXTestFarText")}
 check("layout: VM, scripts and far data are three banks", len(banks) == 3, sorted(f"${b:02x}" for b in banks))
-check("layout: the ported scripts are in bank $79, the far side in $7a", sym["NewBarkTownTeacherScript"][0] == 0x79
-      and sym["GXTestFarText"][0] == 0x7A)
+check("layout: the ported scripts and the far data are in floating banks of their own (12.4: the banks are the linker's)",
+      sym["VmtNewBarkTownTeacherScript"][0] >= 0x40 and sym["GXTestFarText"][0] >= 0x40 and sym["VmtNewBarkTownTeacherScript"][0] != sym["GXTestFarText"][0])
 check("layout: the commands table has one entry per opcode (49 in 10.5c, more since 12.3)", C("NUM_GXS_COMMANDS") >= 49, C("NUM_GXS_COMMANDS"))
 check("layout: the VM is idle at boot", flags() == 0 and gx.r8("wGXScriptDepth") == 0)
 
@@ -803,10 +803,10 @@ check("route 29: one yes/no box, answered NO", boxes == 1, boxes)
 check("route 29: the declined text showed", "Oh. Bon." in seen, seen)
 check("route 29: the scene is back to 0 and the script is over", gx.r8("wGXScriptScene") == 0 and not active())
 check("route 29: the dude walked and is back on his cell", sprite(FISHER) == fisher0, sprite(FISHER))
-check("route 29: DUDE_TALKED_TO_YOU is set, LEARNED_TO_CATCH is not (declined)", gx.event("EVENT_DUDE_TALKED_TO_YOU")
-      and not gx.event("EVENT_LEARNED_TO_CATCH_POKEMON"))
+check("route 29: DUDE_TALKED_TO_YOU is set, LEARNED_TO_CATCH is not (declined)", gx.event("GXVMT_EVENT_DUDE_TALKED_TO_YOU")
+      and not gx.event("GXVMT_EVENT_LEARNED_TO_CATCH_POKEMON"))
 
-gx.set_event("EVENT_DUDE_TALKED_TO_YOU", False)
+gx.set_event("GXVMT_EVENT_DUDE_TALKED_TO_YOU", False)
 gx.w8("wGXScriptScene", 1)
 gx.tick(40)
 check("route 29: a coord event does not fire again while the player stands on its cell (Crystal: once per step)",
@@ -822,7 +822,7 @@ for _ in range(30):
 check("route 29: stepping on the cell again fires it", active())
 boxes, seen = drive(["yes"], {"Voilà comment": "r29_yes"})
 check("route 29: yes: the debriefing", boxes == 1 and "Voilà comment" in seen, (boxes, seen))
-check("route 29: yes: LEARNED_TO_CATCH_POKEMON is set and the scene is 0", gx.event("EVENT_LEARNED_TO_CATCH_POKEMON")
+check("route 29: yes: LEARNED_TO_CATCH_POKEMON is set and the scene is 0", gx.event("GXVMT_EVENT_LEARNED_TO_CATCH_POKEMON")
       and gx.r8("wGXScriptScene") == 0)
 check("route 29: the player is free again", gx.ready())
 
@@ -846,7 +846,7 @@ boxes, seen = drive(["no", "no", "yes"], {"ORME: ": "elm_intro", "Mais...": "elm
                                           "e-mail": "elm_email", "Allez!": "elm_choose"})
 check("elm: the yes/no loops: NO, NO, YES is three boxes", boxes == 3, boxes)
 check("elm: the refusal text showed twice, then the rest of the dialogue", {"Mais...", "Merci,", "e-mail", "Allez!"} <= seen, seen)
-check("elm: the scene ends on SCENE_ELMSLAB_CANT_LEAVE (3)", gx.r8("wGXScriptScene") == 3)
+check("elm: the scene ends on GXVMT_SCENE_ELMSLAB_CANT_LEAVE (3)", gx.r8("wGXScriptScene") == 3)
 check("elm: the player walked up to the dude's column", gx.pos()[1] < 12, gx.pos())
 
 # the converter sketch (report only) agrees with what was ported by hand
@@ -860,8 +860,8 @@ if CRYSTAL.exists():
     check("converter: the ported New Bark Town and Elm's Lab scripts are fully convertible as they are",
           all(not miss[("NewBarkTown", n)] for n in ("NewBarkTownTeacherScript", "NewBarkTownFisherScript"))
           and not miss[("ElmsLab", "ElmsLabWalkUpToElmScript")], {k: v for k, v in miss.items() if k[0] in ("NewBarkTown",) and v})
-    check("converter: Route 29's tutorial is not (follow and catchtutorial are still missing; loadwildmon came with 12.3)",
-          miss[("Route29", "Route29Tutorial1")] >= {"follow", "catchtutorial"}, miss[("Route29", "Route29Tutorial1")])
+    check("converter: Route 29's tutorial is convertible since Lot 14v (follow, catchtutorial and loadwildmon are VM commands now)",
+          not miss[("Route29", "Route29Tutorial1")] & {"follow", "catchtutorial", "loadwildmon"}, miss[("Route29", "Route29Tutorial1")])
     total = len(crystal_scripts)
     pct = 100 * sum(1 for v in miss.values() if not v) / total
     check("converter: the share of the corpus that converts as it stands is reported (> 50 %)", pct > 50, f"{pct:.1f} %")

@@ -91,7 +91,10 @@ DoBoulderDustAnimation::
 	bit BIT_SCRIPTED_NPC_MOVEMENT, a
 	ret nz
 	callfar AnimateBoulderDust
-	call DiscardButtonPresses
+	xor a ; DiscardButtonPresses, inline: it is in bank 3, and this file is in its own bank since 16a moved it out (a plain call ran bank 3's address 4034 in this bank)
+	ldh [hJoyHeld], a
+	ldh [hJoyPressed], a
+	ldh [hJoyReleased], a
 	ld [wJoyIgnore], a
 	call ResetBoulderPushFlags
 	set BIT_PUSHED_BOULDER, [hl]

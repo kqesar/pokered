@@ -50,7 +50,14 @@ IvAbilityFlags:
 ; a = a move number. Returns a = its MoveFlags byte. Keeps bc, de.
 IvMoveFlags:
 	and a
-	ret z ; GX 11.5: a move of 256 and above has no flags until Lot 13
+	jr nz, .kanto
+	call IvMoveOfTurn ; a = 0: hWhoseTurn's move is one of 256 and above (IvMoveId): its flags (Lot 13c), 0 if there is no move
+	call GetTurnMoveNumHi
+	and a
+	ret z
+	ld a, [hl]
+	jr IvNewMoveFlags
+.kanto
 	push hl
 	dec a
 	ld hl, MoveFlags
@@ -60,6 +67,21 @@ IvMoveFlags:
 	inc h
 .read
 	ld a, BANK(MoveFlags)
+	call GetFarByte
+	pop hl
+	ret
+
+; a = the low byte of a move of 256 and above (Lot 13c). Returns a = its NewMoveFlags byte. Keeps bc, de.
+IvNewMoveFlags:
+	push hl
+	dec a
+	ld hl, NewMoveFlags
+	add l
+	ld l, a
+	jr nc, .read
+	inc h
+.read
+	ld a, BANK(NewMoveFlags)
 	call GetFarByte
 	pop hl
 	ret

@@ -12,6 +12,10 @@ _RunPaletteCommand:
 	jp z, UpdatePartyMenuBlkPacket
 	cp SET_PAL_OVERWORLD
 	call nz, ClearTimeTint ; GX: only the overworld palettes follow the time of day
+	cp SET_PAL_TOWN_MAP
+	call z, GXT1Suspend ; GX 12.5: these two full screens are not the map: Crystal's attribute map must not colour them
+	cp SET_PAL_TRAINER_CARD
+	call z, GXT1Suspend
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -26,6 +30,23 @@ _RunPaletteCommand:
  	jp hl
 
 SetPalRet:
+	ret
+
+; GX 12.5 (docs/t1-renderer.md, "Full screens"): W2_T1Active says the screen shows a map in Crystal's tile format, and every BG
+; path then takes the attributes from W2_T1AttrMap and the text palette for tiles >= $60. The town map and the trainer card are full
+; screens with tile-based palettes of their own, so their palette commands turn it off. It comes back with the map: JohtoT1MapView (a map
+; view drawn) and SetPal_Overworld (the overworld's palettes) set it from the tileset in use. The other full screens (party, Pokedex, bag,
+; battle) keep the flag: 12.2 tested their return to the map with it set, and a suspension made the evolution's return draw the map with
+; the wrong attributes (b122_render).
+; Keeps a, b and the flags' meaning for the caller (the stack is not touched while WRAM bank 2 is mapped).
+GXT1Suspend:
+	push af
+	ld a, 2
+	ldh [rWBK], a
+	xor a
+	ld [W2_T1Active], a
+	ldh [rWBK], a
+	pop af
 	ret
 
 

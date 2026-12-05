@@ -1,9 +1,26 @@
 GetMachinePrice::
-; Input:  [wCurItem] = Item ID of a TM
-; Output: Stores the TM price at hItemPrice
-	ld a, [wCurItem]
-	sub TM01 ; underflows below 0 for HM items (before TM items)
-	ret c ; HMs are priceless
+; Input:  [wMachineNum] = the machine (1-NUM_MACHINES)
+; Output: Stores the TM price at hItemPrice (an HM is priceless: 0). The table has TM01-TM50 then TM51-TM83 (the HMs sit between
+; them in the machine numbers).
+	ld a, [wMachineNum]
+	cp NUM_TMS + 1
+	jr c, .tm ; TM01-TM50: index number - 1
+	cp NUM_TM_HM + 1
+	jr c, .free ; HM01-HM05
+	cp NUM_TM_HM + NUM_TMS_2 + 1
+	jr nc, .free ; HM06-HM07
+	dec a
+	sub NUM_HMS ; TM51-TM83: index number - 6
+	jr .gotIndex
+.free
+	xor a
+	ldh [hItemPrice], a
+	ldh [hItemPrice + 1], a
+	ldh [hItemPrice + 2], a
+	ret
+.tm
+	dec a
+.gotIndex
 	ld d, a
 	ld hl, TechnicalMachinePrices
 	srl a

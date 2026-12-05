@@ -39,8 +39,8 @@ check("the five tables are in one ROMX bank", len(banks) == 1 and banks.pop() > 
 for a, b in (("BaseGender", "BaseEggGroups"), ("BaseEggGroups", "BaseEggCycles"), ("BaseEggCycles", "EggSpecies"),
              ("EggSpecies", "EggMovePointers")):
     w = 2 if a == "EggSpecies" else 1  # 11.4: EggSpecies is a table of words
-    check(f"{a} is {w * N} bytes, {b} follows", sym[b][1] - sym[a][1] == w * N, sym[b][1] - sym[a][1])
-check(f"EggMovePointers is {2 * N} bytes, NoEggMoves follows", sym["NoEggMoves"][1] - sym["EggMovePointers"][1] == 2 * N)
+    check(f"{a} is {w * (N + 94)} bytes (the 193 Kanto rows and the 94 Johto ones, Lot 13a), {b} follows", sym[b][1] - sym[a][1] == w * (N + 94), sym[b][1] - sym[a][1])
+check(f"EggMovePointers is {2 * (N + 94)} bytes, NoEggMoves follows", sym["NoEggMoves"][1] - sym["EggMovePointers"][1] == 2 * (N + 94))
 
 species = {}  # constant -> index
 for m in re.finditer(r"^\tconst (\w+)\s*; \$([0-9A-F]{2})$", (REPO / "constants/pokemon_constants.asm").read_text(), re.M):
@@ -113,7 +113,8 @@ text = (REPO / "data/pokemon/breeding.asm").read_text()
 def asm_table(label):
     body = re.search(rf"^{label}::\n\ttable_width \d\n(.*?)\tassert_table_length NUM_DEX_SLOTS", text, re.M | re.S).group(1)
     body = re.sub(r"IF DEF\(_DEBUG\).*?ENDC\n", "", body, flags=re.S)  # 11.4: the debug ROM's test species rows
-    return [l.split(";")[0].strip() for l in body.splitlines() if l.strip()]
+    # Lot 13a: the 94 Johto rows are an INCLUDE (data/pokemon/johto/, compared by johto/b13a_data); this test is the 193 Kanto rows
+    return [l.split(";")[0].strip() for l in body.splitlines() if l.strip() and not l.startswith("INCLUDE")]
 
 
 want_gender = [GENDER[l.split()[1]] for l in asm_table("BaseGender")]

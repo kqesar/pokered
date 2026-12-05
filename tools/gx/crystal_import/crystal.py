@@ -54,7 +54,10 @@ class CrystalMap:
 
 
 class Crystal:
-    def __init__(self, root):
+    def __init__(self, root, block0_wall=False):
+        """block0_wall: Crystal's GetCoordTileCollision answers "wall" for block id 0 whatever the tileset's table says (the border of
+        most maps and the void inside some are block 0). The T1 pipeline (Lot 12.4) sets it; the T2 outputs of 10.5a do not."""
+        self.block0_wall = block0_wall
         self.root = Path(root).expanduser()
         if not (self.root / "maps" / "NewBarkTown.blk").exists():
             raise FileNotFoundError(f"{self.root} is not a pokecrystal clone")
@@ -217,6 +220,8 @@ class Crystal:
         if len(coll) < len(metatiles):
             raise ValueError(f"{name}: {len(metatiles)} metatiles, {len(coll)} collision rows")
         coll = coll[:len(metatiles)]  # forest: 64 collision rows for 40 metatiles (the rest is never read)
+        if self.block0_wall:
+            coll[0] = (self._coll_values["WALL"],) * 4
         pals = []
         for line in (r / f"gfx/tilesets/{name}_palette_map.asm").read_text().splitlines():
             m = re.match(r"\s*tilepal (\d), (.+?)\s*(;.*)?$", line)

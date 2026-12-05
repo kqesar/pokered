@@ -52,6 +52,7 @@ TrainerPalettes:
 	db PAL_LANCE
 	db PAL_ROCKET ; JESSIE_JAMES (the palette table is full: no new id)
 	db PAL_STRAW_HAT ; YELLOW
+	INCLUDE "data/trainers/johto_palettes.inc"
 	assert_table_length NUM_TRAINERS + 1
 
 ; Gen 1 palettes of pokered-gbc, used at runtime with the RED and YELLOW

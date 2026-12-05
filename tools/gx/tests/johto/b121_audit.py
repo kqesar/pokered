@@ -5,7 +5,7 @@
   checker   the checker itself: an unmarked read in a scratch tree fails it, a marked one, a macro use and a comment pass
   macro     ld_kanto_map clobbers the flags in the debug ROM (it is a call): no site may use the flags of an earlier
             instruction after it (the next instruction is not a conditional jump, return or carry arithmetic)
-  release   the release ROM has no region code (no symbol of it); the byte wLastBlackoutRegion sits where the unnamed
+  release   the release ROM has the region code (Lot 16); the byte wLastBlackoutRegion sits where the unnamed
             byte did (wRivalStarter + 1, $d722). (A Kanto map id keeps its value: the save-compat tests b103b and b102)
 """
 import pathlib
@@ -70,8 +70,8 @@ sym = (REPO / "pokered.sym").read_text()
 dbg = (REPO / "pokered_debug.sym").read_text()
 names = ("GetKantoMap", "GetR1MapAttr", "GetR1Environment", "Region1MapAttributes", "Region1FlyWarpDataPtr", "RegionFlyWarpCopy",
          "GetTownMapPlace")
-check("release: none of the region helpers is in the release ROM", not any(re.search(rf"\b{n}\b", sym) for n in names),
-      [n for n in names if re.search(rf"\b{n}\b", sym)])
+check("release: all the region helpers are in the release ROM (Lot 16: Johto is released)", all(re.search(rf"\b{n}\b", sym) for n in names),
+      [n for n in names if not re.search(rf"\b{n}\b", sym)])
 check("debug: all of them are in the debug ROM", all(re.search(rf"\b{n}\b", dbg) for n in names),
       [n for n in names if not re.search(rf"\b{n}\b", dbg)])
 

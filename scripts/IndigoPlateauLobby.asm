@@ -9,6 +9,7 @@ IndigoPlateauLobby_Script:
 .noGeneratedBattle
 	call Serial_TryEstablishingExternallyClockedConnection
 	call EnableAutoTextBoxDrawing
+	farcall IndigoPlateauLobbyLeagueDoor ; Lot 16a: the League door leads to Johto's Elite Four for a player with the eight badges
 	ld hl, wCurrentMapScriptFlags
 	bit BIT_CUR_MAP_LOADED_2, [hl]
 	res BIT_CUR_MAP_LOADED_2, [hl]
@@ -230,8 +231,9 @@ IndigoPlateauLobbyGymGuideText:
 	text_end
 
 IndigoPlateauLobbyCooltrainerFText:
-	text_far _IndigoPlateauLobbyCooltrainerFText
-	text_end
+	text_asm
+	farcall IndigoPlateauLobbyHostess ; Lot 16a: the Johto League, docs/johto-league.md
+	jp TextScriptEnd
 
 IndigoPlateauLobbyLinkReceptionistText:
 	script_cable_club_receptionist

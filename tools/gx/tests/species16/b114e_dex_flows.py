@@ -85,9 +85,10 @@ def idle(label):
     gx.hi_violations.clear()
 
 
-check("the numbers of the test species are 194, 195 and 196, the first two in WRAM and the third in SRAM",
-      (D1, D2, D3) == (194, 195, 196) and gx.dex_flag_where("owned", D2)[0] == "w" and gx.dex_flag_where("owned", D3)[0] == "s"
-      and gx.dex_flag_where("owned", D3)[1] == sram_o, (D1, D2, D3, WF))
+# Lot 13a: the 94 Johto species are #194-287 (CHIKORITA #194 is the last of them in WRAM's range up to 200), the test species come after (288-290, all SRAM)
+check("the numbers of the test species are 288, 289 and 290, all in the SRAM range, and #194 (CHIKORITA) is in WRAM",
+      (D1, D2, D3) == (288, 289, 290) and all(gx.dex_flag_where("owned", d)[0] == "s" for d in (D1, D2, D3)) and gx.dex_flag_where("owned", 194)[0] == "w"
+      and gx.dex_flag_where("owned", D3)[1] == sram_o + (D3 - WF - 1) // 8, (D1, D2, D3, WF))
 gx.guard_species_hi()
 B.make_party((C("PIKACHU"), 60))
 gx.clear_dex_flags()
@@ -186,16 +187,16 @@ check(f"the list: the panel counts {n_seen} seen and {n_owned} owned (both range
 check("the list: the first rows are numbers 1-7, the seen ones named, the others dashed", rows()[0].startswith("001 BULBIZARRE") and rows()[2].startswith("003 FLORIZARRE") and
       "-----" in rows()[3], rows())
 hmax = D3
-for _ in range(40):  # Right: 7 rows at a time, down to the last offset (the highest seen number - 7)
+for _ in range(50):  # Right: 7 rows at a time, down to the last offset (the highest seen number - 7)
     gx.press("right", after=6)
 gx.tick(10)
 r = rows()
-check("the list: at the end the last row is #196 (ESSAI3, owned: the ball), the one above #195, then #194", r[6].startswith("196") and "ESSAI3" in r[6]
-      and r[5].startswith("195") and "ESSAI2" in r[5] and r[4].startswith("194") and "ESSAI1" in r[4], r)
+check(f"the list: at the end the last row is #{D3} (ESSAI3, owned: the ball), the one above #{D2}, then #{D1}", r[6].startswith(str(D3)) and "ESSAI3" in r[6]
+      and r[5].startswith(str(D2)) and "ESSAI2" in r[5] and r[4].startswith(str(D1)) and "ESSAI1" in r[4], r)
 check("the list: the ball tile is in front of the owned ones (#196, #195) and not #194", gx.tile(3, 3 + 2 * 6) == 0x72 and gx.tile(3, 3 + 2 * 5) == 0x72
       and gx.tile(3, 3 + 2 * 4) != 0x72, (gx.tile(3, 15), gx.tile(3, 13), gx.tile(3, 11)))
-check("the list: the scroll offset is the highest seen number - 7 (189), a word", gx.r8("wListScrollOffset") == hmax - 7 and gx.r8("wDexScrollOffsetHi") == 0
-      and gx.r8("wDexMaxSeenMon") == hmax and gx.r8("wDexMaxSeenHi") == 0, (gx.r8("wListScrollOffset"), gx.r8("wDexMaxSeenMon")))
+check("the list: the scroll offset is the highest seen number - 7 (283), a word", gx.r8("wListScrollOffset") | gx.r8("wDexScrollOffsetHi") << 8 == hmax - 7
+      and gx.r8("wDexMaxSeenMon") | gx.r8("wDexMaxSeenHi") << 8 == hmax, (gx.r8("wListScrollOffset"), gx.r8("wDexMaxSeenMon")))
 gx.snap("1_list_end")
 for _ in range(6):  # the cursor goes down to the last row (#196)
     gx.press("down", after=6)
@@ -206,7 +207,7 @@ gx.watch("PokedexGXWaitForButton", "PokedexGXShowPage", "ShowPokedexDataInternal
 gx.press("a")  # INFO
 check("the data screen of the owned #196 is drawn and waits (the description)", gx.until_called("PokedexGXWaitForButton", "a", max_frames=2400))
 gx.tick(20)
-check("the data screen (the second range): name ESSAI3 and number 196", gx.screen_text(9, 2, 6) == "ESSAI3" and gx.screen_text(2, 8, 5).replace("?", "").endswith("196"),
+check(f"the data screen (the second range): name ESSAI3 and number {D3}", gx.screen_text(9, 2, 6) == "ESSAI3" and gx.screen_text(2, 8, 5).replace("?", "").endswith(str(D3)),
       (gx.screen_text(9, 2, 8), gx.screen_text(2, 8, 8)))
 check("... #196 is owned (SRAM range): the height and weight are printed, not ???", gx.screen_text(13, 6, 3) != "???" and gx.screen_text(12, 8, 4) != "???",
       (gx.screen_text(9, 6, 11), gx.screen_text(9, 8, 11)))
@@ -347,12 +348,12 @@ gx.pb.hook_deregister(bank_h, addr_h)
 gx.clear_dex_flags()
 gx.set_dex_flag("owned", D1)
 gx.set_dex_flag("seen", D1)
-open_dex()  # (the highest seen number is 194: the last offset is 187, #194 is the last row)
-for _ in range(30):
+open_dex()  # (the highest seen number is D1: the last offset is D1 - 7, #D1 is the last row)
+for _ in range(50):
     gx.press("right", after=5)
 for _ in range(6):
     gx.press("down", after=6)
-check("the list: TEST_MON_1 (#194) is the last row", rows()[6].startswith("194 ESSAI1"), rows())
+check(f"the list: TEST_MON_1 (#{D1}) is the last row", rows()[6].startswith(f"{D1} ESSAI1"), rows())
 check("the side menu opens", open_side_menu())
 gx.press("a")
 gx.until_called("PokedexGXWaitForButton", "a", max_frames=2400)

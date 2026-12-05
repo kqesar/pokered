@@ -7,13 +7,7 @@
 AddItemToInventory_::
 ; GX: TMs and HMs going to the bag go to the TM case (engine/items/tm_case.asm)
 	ld a, [wCurItem]
-	cp HM01
-	jr c, .notMachine
-	ld a, LOW(wNumBagItems)
-	cp l
-	jr nz, .notMachine
-	ld a, HIGH(wNumBagItems)
-	cp h
+	cp ITEM_MACHINE ; (Lot 15d: its number is in wMachineNum; a machine never goes to the PC list either)
 	jr nz, .notMachine
 	push hl
 	callfar AddMachineToTMCase

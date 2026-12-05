@@ -52,6 +52,8 @@ ListMenuHasInfoBox:
 	jr z, .yes
 	cp PRICEDITEMLISTMENU
 	jr z, .yes
+	cp MACHINELISTMENU
+	jr z, .yes
 	cp MOVESLISTMENU
 	jr z, .yes
 	xor a
@@ -129,16 +131,16 @@ ListMenuMoveUnderCursor:
 	cp MOVESLISTMENU
 	ld a, [hl]
 	ret z
-	cp HM01
-	jr c, .none
-; TM / HM item: machine number (TMs 1-50, then HMs 51-55) to move
-	sub TM01 ; underflows for the HMs, which come before the TMs
-	jr nc, .gotNumber
-	add NUM_TMS + NUM_HMS
-.gotNumber
-	inc a
+	ld c, a
+	ld a, [wListMenuID]
+	cp MACHINELISTMENU
+	jr nz, .none
+; a machine (Lot 15d): its number to its move (a move of 256 and above: the high bit in wMoveArgHi, as a Reminder entry)
+	ld a, c
 	ld [wTempTMHM], a
 	predef TMToMove
+	ld a, [wMoveNumHi]
+	ld [wMoveArgHi], a
 	ld a, [wTempTMHM]
 	ret
 .none

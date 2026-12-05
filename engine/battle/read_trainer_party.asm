@@ -164,17 +164,22 @@ PartyRecordSize:
 .noNature
 	bit BIT_PARTY_MOVES, a
 	ret z
+	ld d, a ; (the caller sets d after the call)
 	ld a, c
 	add NUM_MOVES
 	ld c, a
+	bit BIT_PARTY_MOVES_HI, d
+	ret z
+	inc c ; GX 14t: the byte of high bits
 	ret
 
-; hl = the 4 move bytes of a record (PARTY_MOVES): they replace the moves of the Pokémon that AddPartyMon has just
-; added, slot by slot, except for a 0 (keep the move the level gave). Only the move ids change, never the PP: the
-; moves of the Elite Four and of the Champion were set that way before the party format existed. Returns hl past
-; the 4 bytes. Keeps de.
+; hl = the 4 move bytes of a record (PARTY_MOVES), d = the party's flags: they replace the moves of the Pokémon that
+; AddPartyMon has just added, slot by slot, except for a 0 (keep the move the level gave). Only the move ids change, never
+; the PP: the moves of the Elite Four and of the Champion were set that way before the party format existed. With
+; PARTY_MOVES_HI the record has one more byte, bit j = the high bit of move j (a move of 256 and above, GX 14t: the Johto
+; parties), which goes to bits 4-7 of the struct's MON_BALL byte (11.5). Returns hl past the record's move bytes. Keeps de.
 GiveRecordMoves:
-	push de
+	push de ; the flags
 	push hl
 	ld a, [wEnemyPartyCount]
 	dec a ; the Pokémon that was just added
@@ -186,7 +191,7 @@ GiveRecordMoves:
 	pop hl
 	push de ; GX 11.5: the struct's moves, for byte 25 at the end
 	xor a
-	ld [wMoveSpare], a ; the slots the record replaces (their high bits are cleared: the record's moves are below 256)
+	ld [wMoveSpare], a ; the slots the record replaces (their high bits are cleared, then the record's own are set)
 	ld c, NUM_MOVES
 .slot
 	ld a, [hli]
@@ -216,5 +221,15 @@ GiveRecordMoves:
 	xor a
 	ld [wMoveSpare], a
 	pop hl
-	pop de
+	pop de ; the flags
+	bit BIT_PARTY_MOVES_HI, d
+	ret z
+	ld a, [hli] ; bit j = the high bit of move j
+	swap a ; MOVE_HI_MASK is bits 4-7
+	push hl
+	ld hl, MON_BALL - MON_MOVES
+	add hl, bc
+	or [hl]
+	ld [hl], a
+	pop hl
 	ret

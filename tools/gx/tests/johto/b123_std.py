@@ -3,7 +3,7 @@ Pokemon Center in miniature: the nurse (heals, asks, the machine), the clerk (th
 opens the PC), a bookshelf (a bg event that reads), and the screens as a contact sheet.
 
   nurse    A on her: the greeting of the period, the question, YES heals the party (HP, PP, status) and plays the machine, NO leaves
-           it as it is; she faces down at the end; the blackout point is left alone in region 1 (12.1 gives it a region byte)
+           it as it is; she faces down at the end; the heal point is set with its region (Lot 14a; 12.1 gave the blackout a region byte)
   mart     A on the clerk: GX's clerk menu with the mart's list, a purchase takes the money and gives the item, QUIT closes
   pc       the PC bg event: its text, the main menu, B logs off
   shelf    the bookshelf bg event speaks
@@ -99,7 +99,7 @@ s.check("nurse: she says the Pokemon are fit and thanks", "super forme" in text 
 s.check("nurse: HP full, status cleared, PP restored", hp == hp_max and gx.r8("wPartyMon1Status") == 0 and gx.r8("wPartyMon1PP") & 0x3F >= pp0 & 0x3F,
         (hp, hp_max, gx.r8("wPartyMon1PP"), pp0))
 s.check("nurse: she faces down again, the map music is back", s.facing(1) == 0 and gx.hits["PlayDefaultMusic"] >= 1, s.facing(1))
-s.check("nurse: the blackout point of Kanto is untouched in region 1", gx.r8("wLastBlackoutMap") == black0)
+s.check("nurse: the heal point is Johto's now (Lot 14a: the region and the town of wLastMap)", gx.r8("wLastBlackoutRegion") == 1 and gx.r8("wLastBlackoutMap") == gx.r8("wLastMap"), (gx.r8("wLastBlackoutRegion"), gx.r8("wLastBlackoutMap"), gx.r8("wLastMap")))
 s.check("nurse: the player is free", gx.ready() and not s.active())
 
 # ===================================================================================================== the clerk

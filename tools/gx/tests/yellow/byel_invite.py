@@ -37,6 +37,7 @@ def hear(name, league, revealed):
     gx.set_event("EVENT_BEAT_ELITE_FOUR", league)
     gx.set_event("EVENT_YELLOW_REVEALED", revealed)
     gx.set_event("EVENT_GOT_POKEDEX", True)
+    gx.set_event("EVENT_GIOVANNI_LEFT_GYM", True)  # (Lot 16: until he has left, Viridian's girl speaks of the reopened gym first: johto/b16c_chen)
     Y.goto(gx, p["map"], p["warp"])
     if name == "mother":
         gx.set_bit("wStatusFlags4", C("BIT_GOT_STARTER"))

@@ -59,7 +59,7 @@ def breed_bytes(raw):
 male, female = (0xFF, 0xFF), (0x00, 0x00)
 gx = load("b66_old_save", FIX / "v2_205ed4d4.sav", FIX / "v2_205ed4d4.rtc")
 C = gx.const
-check("version 6 (the migrations of Batch 7, B9.3 and Lot 11.1 on a version 2 file)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 6)
+check("version 7 (the migrations of Batch 7, B9.3 Lot 11.1 and Lot 15d on a version 2 file)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 7)
 check("the breeding state is zero in both copies (the block was made empty)", breed_bytes(block(gx)) == (0, 0, 0)
       and breed_bytes(block(gx, "Saved")) == (0, 0, 0), (block(gx)[56:59].hex(), block(gx, "Saved")[56:59].hex()))
 check("no egg in the party, none pending", all(gx.r8("wPartySpecies", i) != C("EGG") for i in range(gx.r8("wPartyCount"))) and not B.flags(gx)[0])

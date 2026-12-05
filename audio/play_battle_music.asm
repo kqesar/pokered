@@ -19,12 +19,16 @@ PlayBattleMusic::
 	ld a, [wTrainerClass]
 	cp RIVAL3
 	jr z, .finalBattle
+	cp J_RED ; GX 14t: Red on Mt. Silver is the last battle too
+	jr z, .finalBattle
 	cp LANCE
-	jr nz, .normalTrainerBattle
-	ld a, MUSIC_GYM_LEADER_BATTLE ; lance also plays gym leader theme
-	jr .playSong
-.normalTrainerBattle
+	jr z, .leaderTheme
+	sub FIRST_JOHTO_LEADER ; the Johto gym leaders, Elite Four and Champion are one run of ids
+	cp LAST_JOHTO_LEADER - FIRST_JOHTO_LEADER + 1
 	ld a, MUSIC_TRAINER_BATTLE
+	jr nc, .playSong
+.leaderTheme
+	ld a, MUSIC_GYM_LEADER_BATTLE ; lance also plays gym leader theme
 	jr .playSong
 .finalBattle
 	ld a, MUSIC_FINAL_BATTLE

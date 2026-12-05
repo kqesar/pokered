@@ -152,6 +152,7 @@ HeldPrint:
 ; hWhoseTurn's Pokémon loses its item: the cache and, for a party Pokémon (the player's, a trainer's), the struct.
 HeldEatItem:
 	call AbilityRecordBerry ; B9.8: RECOLTE brings the berry back
+HeldDropItem: ; Lot 13c: the same without the berry record (PICKPOCKET: a stolen item is not an eaten berry)
 	ldh a, [hWhoseTurn]
 	and a
 	jr nz, .enemy
@@ -414,7 +415,19 @@ HeldBerry:
 	jr z, .healer
 	cp MIRACLEBERRY
 	jr z, HeldMiracleBerry
-	ret
+	sub FIRST_STATUS_BERRY ; Lot 14i: Crystal's status berries (PSNCUREBERRY .. BITTER_BERRY)
+	ret c
+	cp LAST_STATUS_BERRY - FIRST_STATUS_BERRY + 1
+	ret nc
+	ld c, a
+	ld b, 0
+	ld hl, HeldCureBerries
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld b, a ; the status bits it cures
+	ld c, [hl] ; 1 << CONFUSED if it cures confusion
+	jr HeldCureBerry
 .healer
 	call HeldLoadHP ; keeps bc
 	ld a, [wHPBarOldHP + 1]
@@ -439,23 +452,43 @@ HeldBerry:
 	ld hl, HeldRecoveredText
 	jp HeldPrint
 
+; What each of PSNCUREBERRY .. BITTER_BERRY cures, in item order: the status bits, then 1 << CONFUSED or 0
+HeldCureBerries:
+	db 1 << PSN, 0 ; PSNCUREBERRY
+	db 1 << PAR, 0 ; PRZCUREBERRY
+	db 1 << FRZ, 0 ; BURNT_BERRY
+	db 1 << BRN, 0 ; ICE_BERRY
+	db SLP_MASK, 0 ; MINT_BERRY
+	db 0, 1 << CONFUSED ; BITTER_BERRY
+	ASSERT @ - HeldCureBerries == 2 * (LAST_STATUS_BERRY - FIRST_STATUS_BERRY + 1)
+
 HeldMiracleBerry:
+	ld b, $ff ; any status
+	ld c, 1 << CONFUSED
+; b = the status bits the berry cures, c = 1 << CONFUSED if it cures confusion (Lot 14i: BAIE MIRACLE is the "all" case)
+HeldCureBerry:
 	held_side hl, wBattleMonHP, wEnemyMonHP
 	ld a, [hli]
 	or [hl]
 	ret z ; fainted (by poison, before this hook): the berry is kept
 	held_side hl, wBattleMonStatus, wEnemyMonStatus
 	ld a, [hl]
-	ld d, a ; d = the status
+	and b
+	ld d, a ; d = the status the berry cures
 	held_side hl, wPlayerBattleStatus1, wEnemyBattleStatus1
 	ld a, [hl]
-	bit CONFUSED, a
-	jr nz, .cure
+	and c
+	ld e, a ; e = the confusion it cures
+	or d
+	ret z ; nothing to cure
+	ld a, e
+	and a
+	jr z, .notConfused
+	res CONFUSED, [hl]
+.notConfused
 	ld a, d
 	and a
-	ret z ; nothing to cure
-.cure
-	res CONFUSED, [hl]
+	jr z, .eat
 	held_side hl, wBattleMonStatus, wEnemyMonStatus
 	xor a
 	ld [hl], a
@@ -567,6 +600,26 @@ HeldDamage_:
 	jr z, .lightBall
 	cp THICK_CLUB
 	jr z, .thickClub
+	ld hl, HeldTypeBoostTypes
+	sub FIRST_TYPE_BOOST ; Lot 14i: Crystal's type boosters (CHARCOAL .. PINK_BOW): x11/10 for a move of their type
+	jr c, .defender
+	cp LAST_TYPE_BOOST - FIRST_TYPE_BOOST + 1
+	jr c, .boostTable
+	sub FIRST_TYPE_BOOST_2 - FIRST_TYPE_BOOST ; Lot 15d: BLACKBELT_I .. SPELL_TAG, after the two treasures
+	jr c, .defender
+	cp LAST_TYPE_BOOST_2 - FIRST_TYPE_BOOST_2 + 1
+	jr nc, .defender
+	ld hl, HeldTypeBoostTypes2
+.boostTable
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [wMoveType]
+	cp [hl]
+	jr nz, .defender
+	ld a, 11
+	ld c, 10
+	call HeldMulDamage
 .defender
 	ld a, e
 	cp METAL_POWDER
@@ -626,6 +679,28 @@ HeldDamage_:
 	ld c, 1
 	call HeldMulDamage
 	jr .defender
+
+; The type each of CHARCOAL .. PINK_BOW boosts, in item order (Crystal: 10 %)
+HeldTypeBoostTypes:
+	db FIRE     ; CHARCOAL
+	db ROCK     ; HARD_STONE
+	db ELECTRIC ; MAGNET
+	db GRASS    ; MIRACLE_SEED
+	db WATER    ; MYSTIC_WATER
+	db POISON   ; POISON_BARB
+	db FLYING   ; SHARP_BEAK
+	db GROUND   ; SOFT_SAND
+	db NORMAL   ; PINK_BOW
+	ASSERT @ - HeldTypeBoostTypes == LAST_TYPE_BOOST - FIRST_TYPE_BOOST + 1
+
+; Lot 15d: the second range, BLACKBELT_I .. SPELL_TAG
+HeldTypeBoostTypes2:
+	db FIGHTING ; BLACKBELT_I
+	db DARK     ; BLACKGLASSES
+	db DRAGON   ; DRAGON_FANG
+	db ICE      ; NEVERMELTICE
+	db GHOST    ; SPELL_TAG
+	ASSERT @ - HeldTypeBoostTypes2 == LAST_TYPE_BOOST_2 - FIRST_TYPE_BOOST_2 + 1
 
 ; wDamage = wDamage * a / c (at least 1). Keeps de.
 HeldMulDamage:
@@ -1126,3 +1201,4 @@ HeldPrize_:
 
 INCLUDE "data/text/text_gx_items.asm"
 INCLUDE "engine/battle/abilities.asm" ; B9.8: the abilities in battle share the section
+INCLUDE "engine/battle/abilities_v.asm" ; Lot 13c: the 17 abilities of the Johto species, the same section

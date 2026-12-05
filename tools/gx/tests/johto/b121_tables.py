@@ -36,15 +36,15 @@ TS = {n: C(n) for n in ("OVERWORLD", "CAVERN", "HOUSE")}
 
 # ------------------------------------------------------------------------------------------------ attributes
 bank, addr = gx.sym["Region1MapAttributes"]
-check("attributes: the debug maps (4 + the 6 T1 maps of 12.2 + the 2 of 12.3) have 4 bytes each, in the region bank", R.NUM_R1 == 4 + 6 + 2 and gx.sym["Region1MapBanks"][0] == bank,
+check("attributes: the 224 converted maps and the 2 debug maps of 12.3 have 4 bytes each, in the region bank", R.NUM_R1 == 224 + 2 and gx.sym["Region1MapBanks"][0] == bank,
       (R.NUM_R1, bank))
 rows = [[R.attr(m, b) for b in range(4)] for m in range(R.NUM_R1)]
 check("attributes: New Bark Town is a TOWN (palette auto), the lab and the houses INDOOR (palette day), landmark 1",
       rows[R.NEW_BARK][0] & 7 == ENV["TOWN"] and rows[R.NEW_BARK][0] >> 4 & 7 == 0
       and all(rows[m][0] & 7 == ENV["INDOOR"] and rows[m][0] >> 4 & 7 == 1 for m in (R.LAB, R.HOUSE1, R.HOUSE2))
-      and all(r[1] == 1 for r in rows), rows)
-check("attributes: nothing else is set (roof 0, the follower keeps palette 6, sprite list 0)",
-      all(r[0] >> 7 == 0 and r[2] >> 4 == 0 and r[3] == 0 for r in rows))
+      and rows[R.NEW_BARK][1] == 1 and rows[R.LAB][1] == 1, rows[R.NEW_BARK])
+check("attributes: New Bark Town has Crystal's New Bark roof (nibble 1), the houses none (12.4 writes all 224 rows)",
+      rows[R.NEW_BARK][2] >> 4 == 1 and all(rows[m][2] >> 4 == 0 for m in (R.LAB, R.HOUSE1, R.HOUSE2)))
 
 # ------------------------------------------------------------------------------------------------ ld_kanto_map
 for region, want, why in ((KANTO, R.PALLET, "Kanto: the id"), (2, R.PALLET, "region 2: Kanto's"),
@@ -55,7 +55,7 @@ for region, want, why in ((KANTO, R.PALLET, "Kanto: the id"), (2, R.PALLET, "reg
 gx.w8("wCurRegion", KANTO)
 R.enter_johto()  # (the region byte changes inside a warp, never before it)
 r = R.call("GetKantoMap")
-check("ld_kanto_map, region 1: NO_KANTO_MAP, though wCurMap is 0 (Pallet Town's id)", r["A"] == R.NO_KANTO_MAP and gx.r8("wCurMap") == 0, hex(r["A"]))
+check("ld_kanto_map, region 1: NO_KANTO_MAP, though wCurMap holds an id Kanto has too (New Bark Town, 34, is a Kanto map)", r["A"] == R.NO_KANTO_MAP and gx.r8("wCurMap") == R.NEW_BARK, hex(r["A"]))
 check("ld_kanto_map: NO_KANTO_MAP is no id Kanto has and not $ff (a list terminator, LAST_MAP)",
       R.NO_KANTO_MAP >= C("NUM_MAPS") and R.NO_KANTO_MAP != 0xFF, (R.NO_KANTO_MAP, C("NUM_MAPS")))
 
@@ -132,7 +132,7 @@ check("gateway: New Bark Town's header is region 1's (10 x 9 blocks, its song)",
       (gx.r8("wCurMapWidth"), gx.r8("wCurMapHeight"), gx.r8("wMapMusicSoundID")))
 # a door inside region 1 and the way out
 R.goto(R.LAB, 0, None)
-check("door: Elm's lab (region 1 id 1) is read in region 1", R.state()[:2] == (JOHTO, R.LAB) and gx.r8("wCurMapWidth") == 5, R.state())
+check("door: Elm's house (the neighbour of the lab, region 1) is read in region 1", R.state()[:2] == (JOHTO, R.LAB) and gx.r8("wCurMapWidth") == C("ELMS_HOUSE_WIDTH"), R.state())
 gx.step("up")  # (the player appears on the door cell)
 gx.step("down")
 gx.wait_ready(extra=60)

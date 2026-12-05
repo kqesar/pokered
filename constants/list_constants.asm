@@ -6,6 +6,7 @@
 	const ITEMLISTMENU       ; $03 ; Start menu Item menu / Pokemart sell menu
 	const SPECIALLISTMENU    ; $04 ; list of special "items" e.g. list of badges
 	const ELEVATORLISTMENU   ; $05 ; the floors of an elevator (11.5, I1): FLOOR_* indexes, named by GetFloorName
+	const MACHINELISTMENU    ; $06 ; the TM case, a machine mart, the prize window's TMs (Lot 15d): entries are machine NUMBERS, one byte each, no quantity
 
 ; NamePointers indexes (see home/names2.asm)
 	const_def 1

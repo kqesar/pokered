@@ -69,6 +69,7 @@ DEF PALETTE_STYLE_MASK EQU %1100
 	const BIT_FOLLOWER_PALETTE_DIRTY ; 2 (its colors must be loaded again by OverworldLoop)
 	const BIT_FOLLOWER_UP         ; 3 (its last step was up: it shows its back view)
 	const BIT_FOLLOWER_SIDE       ; 4 (its last step was left / right: its side view; neither _UP nor _SIDE: the front)
+	const BIT_FOLLOWER_PAL7       ; 5 (debug ROM, Johto: the map has fruit trees, which need object palette 6: the follower takes palette 7)
 DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one, used by no map sprite)
 
 ; wOverworldFpsFlags (60 fps overworld, see docs/overworld-60fps.md)
@@ -77,7 +78,8 @@ DEF FOLLOWER_PALETTE EQU 6 ; its GBC object palette (the overworld's "tree" one,
 	const BIT_FPS_SPRITE_TICK ; 1 (toggled by each walking iteration: sprites every other one)
 
 ; wGXSaveVersion (see docs/happiness.md)
-DEF GX_SAVE_VERSION EQU 6 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7); 5: held item, ball and ability slot (batch 9, docs/save-v5.md); 6: the PC items in an SRAM block, the Johto badge byte (Lot 11.1, docs/save-v6-plan.md)
+DEF GX_V6_VERSION EQU 6 ; the version UpgradeGXSave and MigrateToV6 build; MigrateToV7 raises it to GX_SAVE_VERSION
+DEF GX_SAVE_VERSION EQU 7 ; 1: happiness byte in the mon structs (batch 5); 2: default English nicknames made French; 3: GX extension block in SRAM (batch 6); 4: EVs and natures (batch 7); 5: held item, ball and ability slot (batch 9, docs/save-v5.md); 6: the PC items in an SRAM block, the Johto badge byte (Lot 11.1, docs/save-v6-plan.md); 7: the machines are no item ids and the new items take their ids, the TM case grows (Lot 15d, the stamp rule of docs/save-v6-plan.md)
 DEF GX_SAVE_VERSION_MASK EQU %01111111
 ; Version 4: the main checksum is stored XOR this (nonzero), so a build that does not know version 4
 ; reads a wrong checksum and refuses the file (docs/natures.md, "Checksum key and no way back"). A v4 build accepts both.
@@ -141,6 +143,24 @@ DEF BOX_NUM_MASK EQU %01111111
 	const BIT_VOLCANOBADGE ; 6
 	const BIT_EARTHBADGE   ; 7
 DEF NUM_BADGES EQU const_value
+
+; wJohtoBadges (Lot 12.5; Crystal's order, which ENGINE_ZEPHYRBADGE.. use through JohtoEngineFlags). The field moves of region 1 follow
+; Crystal's badges: Flash Zephyr, Cut Hive, Strength Plain, Surf Fog, Fly Storm, Whirlpool Glacier, Waterfall Rising.
+	const_def
+	const BIT_ZEPHYRBADGE   ; 0
+	const BIT_HIVEBADGE     ; 1
+	const BIT_PLAINBADGE    ; 2
+	const BIT_FOGBADGE      ; 3
+	const BIT_MINERALBADGE  ; 4
+	const BIT_STORMBADGE    ; 5
+	const BIT_GLACIERBADGE  ; 6
+	const BIT_RISINGBADGE   ; 7
+DEF NUM_JOHTO_BADGES EQU const_value
+; GetFieldBadges (debug ROM) answers in the bit positions the Kanto field-move checks already read (Flash BOULDER, Cut CASCADE, Fly THUNDER,
+; Strength RAINBOW, Surf SOUL); Whirlpool and Waterfall, which Kanto has no use for, take the two positions left (a field move that
+; Lot 15 adds checks these)
+DEF BIT_FIELD_WHIRLPOOL EQU BIT_MARSHBADGE
+DEF BIT_FIELD_WATERFALL EQU BIT_VOLCANOBADGE
 
 ; wStatusFlags1
 	const_def
@@ -207,7 +227,8 @@ DEF NUM_BADGES EQU const_value
 	const BIT_FORCED_WARP        ; 2
 	const BIT_TRAINER_BATTLE     ; 3
 	const BIT_USE_CUR_MAP_SCRIPT ; 4
-	const_skip 2                 ; 5-6 ; unused
+	const BIT_FLY_TO_JOHTO       ; 5 ; GX 12.5: the Fly warp in progress goes to a map of region 1 (LoadSpecialWarpData reads and clears it)
+	const_skip 1                 ; 6 ; unused
 	const BIT_USED_FLY           ; 7
 
 ; wElite4Flags

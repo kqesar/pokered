@@ -1,5 +1,5 @@
 """11.4 (f), Kanto parity of wild data, fishing, generated trainers, gifts, trades and the Hall of Fame: one seeded session on the RELEASE ROM of
-the build before this sub-step (lot11-int without (f): after (g) merged, build 59ce3f80; `GX_BASE_DIR`, default /var/tmp/gx/114f/base: pokered.gbc and its .sym) and on this one gives the same
+the build before this sub-step (lot11-int without (f): after (g) merged, build 59ce3f80; `GX_BASE_DIR`, default /var/tmp/gx/lot11base: the release build of lot11-int cbe1d41a, pokered.gbc and its .sym) and on this one gives the same
 log. `Random` is a seeded LCG (the call from VBlank is a no-op). Both sessions run in parallel from the same v5 fixture. Logged:
 
   wild       LoadWildData of every map with wild data at the three periods (the rate and the 20 bytes of each table), then TryDoWildEncounter on
@@ -23,7 +23,7 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[2]))
 sys.path.insert(0, str(HERE.parents[1] / "happiness"))
-BASE = pathlib.Path(os.environ.get("GX_BASE_DIR", "/var/tmp/gx/114f/base"))
+BASE = pathlib.Path(os.environ.get("GX_BASE_DIR", "/var/tmp/gx/lot11base"))
 FIXTURE = HERE.parents[1] / "save-compat/fixtures/v5_gx100_base"
 
 
@@ -218,12 +218,9 @@ def session(which, out, hof_sav=None):
     off = bank * 0x4000 + (addr - 0x4000 if bank else addr)
     table = []
     for k in range(C("NUM_NPC_TRADES")):
-        if which == "base":
-            e = rom[off + 14 * k: off + 14 * k + 14]
-            table.append([e[0], 0, e[1], 0, e[2], e[3:].hex()])
-        else:
-            e = rom[off + 16 * k: off + 16 * k + 16]
-            table.append([e[0], e[1], e[2], e[3], e[4], e[5:].hex()])
+        # Lot 13a: the base (lot11-int e4c785dd) has the 16-byte entries of 11.4 f already
+        e = rom[off + 16 * k: off + 16 * k + 16]
+        table.append([e[0], e[1], e[2], e[3], e[4], e[5:].hex()])
     log.append(["trade-table", table])
 
     def do_trade(which_trade, slot):

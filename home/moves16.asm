@@ -100,98 +100,23 @@ SetStructMove9::
 	pop bc
 	ret
 
-; a = the low byte of a move: a high bit that names no move (a low byte of 0, or above NUM_NEW_MOVES: a stray bit of a file or a
-; partner that is not this game's, which every v5 file has clear) is cleared, so that it is read as the Kanto move of that low byte,
-; as a build before 11.5 reads it. The release has no new move yet: every high bit is cleared there. Keeps a, bc, de, hl.
-NormalizeMoveArg::
-	push bc
-	ld b, a
-	ld a, [wMoveArgHi]
-	and a
-	jr z, .out
-	ld a, b
-	and a
-	jr z, .clear
-	cp NUM_NEW_MOVES + 1
-	jr c, .out
-.clear
-	xor a
-	ld [wMoveArgHi], a
-.out
-	ld a, b
-	pop bc
-	ret
-
 ; a = the low byte of a move (1-based), [wMoveArgHi] (consumed) -> hl = its row of Moves or NewMoves (both in BANK(Moves)),
 ; bc = MOVE_LENGTH. Keeps de.
 MoveRowPointer::
-	call NormalizeMoveArg
-	dec a
-	ld c, a
-	ld a, [wMoveArgHi]
-	ld b, a
-	xor a
-	ld [wMoveArgHi], a
-	ld hl, Moves
-	ld a, b
-	and a
-	jr z, .gotTable
-	ld hl, NewMoves
-.gotTable
-	ld a, c
-	ld bc, MOVE_LENGTH
-	jp AddNTimes
+	gxhook HOOK_HOME_MOVE_ROW
+	ret
 
 ; a = the low byte of a move, [wMoveArgHi] (consumed) -> a = the animation of that move: the move's own id below $100, the
 ; first byte of its row of NewMoves above (an existing animation: the new moves reuse them, wAnimationID stays 8 bits).
 ; Keeps bc, hl.
 GetMoveAnimation::
-	call NormalizeMoveArg
-	ld b, a
-	ld a, [wMoveArgHi]
-	and a
-	jr nz, .newMove
-	ld a, b
-	ret
-.newMove
-	ld a, b
-	push hl
-	push bc
-	call MoveRowPointer
-	ld a, BANK(Moves)
-	call GetFarByte
-	pop bc
-	pop hl
+	gxhook HOOK_HOME_MOVE_ANIM
 	ret
 
 ; [wNamedObjectIndex] = the low byte of a move, [wMoveArgHi] (consumed) = its high bit -> de = wNameBuffer, the name. Keeps hl.
 ; The names of the moves $101 and above are their own list (NEW_MOVE_NAME, in a bank of its own).
 GetMoveName::
-	push hl
-	ld a, MOVE_NAME
-	ld [wNameListType], a
-	ld a, BANK(MoveNames)
-	ld [wPredefBank], a
-	ld a, [wNamedObjectIndex] ; species-lo ok (a move id)
-	cp REMIND_NEW_FIRST
-	call nc, RemindEntryToMove ; a Reminder list entry for a move of 256 and above
-	ld [wNamedObjectIndex], a ; species-lo ok (a move id)
-	call NormalizeMoveArg
-	ld a, [wMoveArgHi]
-	and a
-	jr z, .gotList
-	xor a
-	ld [wMoveArgHi], a
-	ld a, NEW_MOVE_NAME
-	ld [wNameListType], a
-	ld a, BANK(NewMoveNames)
-	ld [wPredefBank], a
-.gotList
-	ld a, [wNamedObjectIndex] ; species-lo ok (a move id)
-	ld [wNameListIndex], a
-	call GetName
-	ld de, wNameBuffer
-	pop hl
+	gxhook HOOK_HOME_MOVE_NAME
 	ret
 
 ; c = slot (0-3) -> de = the move of that slot of the player's / the enemy's battle Pokémon. Keep bc, hl.
@@ -276,25 +201,7 @@ SwapMoveHiBits::
 ; the animation, which is the move id; a new move's row holds an existing animation, so the id replaces it: wPlayerMoveNum /
 ; wEnemyMoveNum is always the move id, and GetMoveAnimation finds the animation. Clobbers a, bc, hl.
 LoadMoveRow9::
-	ld b, a
-	ld a, [wMoveArgHi]
-	ld c, a
-	ld a, b
-	push bc
-	call MoveRowPointer
-	ld a, BANK(Moves)
-	call FarCopyData2 ; (not FarCopyData: it keeps the bank in wBuffer, where the trainer AI keeps its scores while ReadMove runs)
-	pop bc
-	ld a, c
-	and a
-	ret z
-	ld a, e
-	sub MOVE_LENGTH
-	ld l, a
-	ld a, d
-	sbc 0
-	ld h, a
-	ld [hl], b
+	gxhook HOOK_HOME_LOAD_MOVE_ROW
 	ret
 
 ; [wMoveArgHi] (consumed) -> hl = SpecialMoveFlags (a move below $100) or NewSpecialMoveFlags (both in BANK(SpecialMoveFlags)); the bit
@@ -360,20 +267,7 @@ GetStructSlotMoveName::
 ; (entries REMIND_NEW_FIRST and up are indexes of wMoveRemap); any other entry is a move below 256 and is returned as it is
 ; (wMoveArgHi untouched). Keeps bc, de, hl.
 RemindEntryToMove::
-	cp REMIND_NEW_FIRST
-	ret c
-	push hl
-	push bc
-	sub REMIND_NEW_FIRST
-	ld c, a
-	ld b, 0
-	ld hl, wMoveRemap
-	add hl, bc
-	ld a, 1
-	ld [wMoveArgHi], a
-	ld a, [hl]
-	pop bc
-	pop hl
+	gxhook HOOK_HOME_REMIND_ENTRY
 	ret
 
 ; hl = the moves of a struct (byte MON_BALL follows them), de = a move -> carry if the struct knows it (the low byte and the high

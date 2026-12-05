@@ -214,7 +214,5 @@ Moves::
 ; (home/moves16.asm) hands out a pointer into either table for the same BANK(Moves).
 NewMoves::
 	table_width MOVE_LENGTH
-IF DEF(_DEBUG)
-INCLUDE "data/moves/moves_test.asm"
-ENDC
+INCLUDE "data/moves/new_moves.asm"
 	assert_table_length NUM_NEW_MOVES

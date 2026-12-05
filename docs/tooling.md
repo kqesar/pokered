@@ -318,7 +318,7 @@ call, prints no `FAIL` line, and only dies at `run_tests.sh`'s 1800 s `timeout`.
 be interrupted from Python, so `max_frames` does not help. Seen in B9.1: `ReadTrainer` of YOUNGSTER 10 on the B9.1
 ROM, an ENGINEER party before it (the timing of the game decides which call it hits).
 
-Cause, found by bisecting the harness: `call_async` injected the call at `DelayFrame.halt` and made the routine
+Cause, found by bisecting the harness: `call_async` injected the call at `DelayFrame.check` and made the routine
 return onto that same address, which carries the PyBoy hook. After a hook, PyBoy single-steps the instruction at `PC`,
 and it never finishes a `halt` that waits for an interrupt: the frame never ends. It only wedges when no interrupt is
 pending at that instant, so it depends on the boot phase and on every cycle the game spends.
@@ -328,7 +328,7 @@ Fix, in the harness (`call_async`):
   hook that catches the return at the exact instruction;
 - when that hook restores the caller, `PC` goes to the `nop` before `DelayFrame`'s `halt`, so PyBoy never has to
   single-step the `halt`;
-- the two entry hooks (`DelayFrame.halt`, `Joypad`) are removed as soon as the call is injected (PyBoy cannot remove
+- the two entry hooks (`DelayFrame.check`, `Joypad`) are removed as soon as the call is injected (PyBoy cannot remove
   the hook that is running: it goes at the return), and the return hook is removed by the next `done()` or `tick()`;
 - a call that nobody polls is restored by the next `gx.tick()`.
 

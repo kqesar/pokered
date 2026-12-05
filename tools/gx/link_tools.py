@@ -39,7 +39,8 @@ def ext_block(payload=bytes([LAST_MOVE_80]), n=None, total=None):
 
 
 EXT_80 = ext_block()  # what 8.0 sends: 47 58 45 01 c0 41
-LAST_ITEM_90 = 0xA1  # SOOTHE_BELL: NUM_ITEMS of 9.0
+LAST_ITEM_90 = 0xD0  # NUM_ITEMS of this build (13a appended $A2-$A5: the Johto evolution items; 14b $A6-$A7: SQUIRTBOTTLE, SECRETPOTION; 14i $A8-$C3: Crystal's items the Lot 14 maps use): the bound OUR side applies
+PEER_ITEM_90 = 0xA1  # SOOTHE_BELL: the last item a 9.0 .. 11.x partner sends in its block (the default of the blocks of the partners we model)
 NUM_BALL_CODES = 5
 LAST_MOVE_90 = 0xC5  # NUM_ATTACKS of 9.0 since B9.12 (the five weather moves, $C1-$C5); 8.0 stops at $C0
 
@@ -50,7 +51,7 @@ def pack_slots(slots):
     return bytes([s[0] | s[1] << 2 | s[2] << 4, s[3] | s[4] << 2 | s[5] << 4])
 
 
-def ext90(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, n=4):
+def ext90(slots=(), last_move=LAST_MOVE_90, last_item=PEER_ITEM_90, n=4):
     """The extension block of 9.0 for the slots of the party sent (n = 4: last move, last item, 2 slot bytes)."""
     return ext_block((bytes([last_move, last_item]) + pack_slots(slots))[:n])
 
@@ -59,7 +60,7 @@ EXT_90 = ext90()  # 9.0 with no slot: 47 58 45 04 c5 a1 00 00 6a
 DATA_LEVEL_10 = 1  # LINK_DATA_LEVEL: modern types and base stats
 
 
-def ext10(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, level=DATA_LEVEL_10, n=5):
+def ext10(slots=(), last_move=LAST_MOVE_90, last_item=PEER_ITEM_90, level=DATA_LEVEL_10, n=5):
     """The extension block of 10.0 (n = 5: last move, last item, 2 slot bytes, data level). 9.0 and 9.0.1 send ext90 (n = 4)."""
     return ext_block((bytes([last_move, last_item]) + pack_slots(slots) + bytes([level]))[:n])
 
@@ -68,17 +69,18 @@ EXT_10 = ext10()  # 10.0 with no slot: 47 58 45 05 c5 a1 00 00 01 6c
 EXT_LEN = len(EXT_10)  # (10.0's; ours is EXT_11_LEN)
 
 
-def ext11(slots=(), last_move=LAST_MOVE_90, last_item=LAST_ITEM_90, level=DATA_LEVEL_10, species_hi=0, move_hi=0, n=7):
+def ext11(slots=(), last_move=LAST_MOVE_90, last_item=PEER_ITEM_90, level=DATA_LEVEL_10, species_hi=0, move_hi=0, n=7):
     """The extension block of 11.0 (n = 7: 10.0's five bytes, then the highest species and move id above $FF it knows, minus $FF; 0 = none).
     The release has none until Lot 13 (0, 0); the debug ROM has the test species $0101-$0103 (4) and the moves up to $146 (71)."""
     return ext_block((bytes([last_move, last_item]) + pack_slots(slots) + bytes([level, species_hi, move_hi]))[:n])
 
 
+RELEASE_SPECIES_HI = 95  # the release's last species DUDUNSPARCE = $015E: $015E - $FF
 EXT_11_LEN = 12  # 11.0: n = 7
-EXT_11 = ext11()  # an 11.0 release with no slot: 47 58 45 07 c5 a1 00 00 01 00 00 6e
-DEBUG_SPECIES_HI = 4  # TEST_MON_3 = $0103: $0103 - $FF
+EXT_11 = ext11(last_item=LAST_ITEM_90, species_hi=RELEASE_SPECIES_HI)  # this release with no slot (13a: it has the 94 Johto species, the moves stay 0): 47 58 45 07 c5 c3 00 00 01 5f 00 ..
+DEBUG_SPECIES_HI = 98  # TEST_MON_3 = $0161 (13a: after the 94 Johto species): $0161 - $FF
 DEBUG_MOVE_HI = 0x47  # LAST_NEW_MOVE = $146: $0146 - $FF
-EXT_11_DEBUG = ext11(species_hi=DEBUG_SPECIES_HI, move_hi=DEBUG_MOVE_HI)  # the debug ROM
+EXT_11_DEBUG = ext11(last_item=LAST_ITEM_90, species_hi=DEBUG_SPECIES_HI, move_hi=DEBUG_MOVE_HI)  # the debug ROM
 
 
 def encode_struct(raw):
@@ -498,6 +500,30 @@ def ref100_dir():
             if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
                 return None
     if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF100_SHA1:
+        return None
+    return d
+
+
+REF110_SHA1 = "7ef88cfe3b65db37ce111b533527523f2b327d5b"  # the 11.0 release ROM given to the players (releases/11.0/release.json)
+
+
+def ref110_dir():
+    """A build of the gx-11.0 tag (save v6, link v6: the last release before Lot 15d), outside the repo, as ref100_dir: $GX_REF110_DIR, else the
+    tag archived once in $GX_WORKDIR/old-gx-11.0. None when the tag cannot be had or the release ROM is not 11.0's (SHA1)."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    d = pathlib.Path(os.environ.get("GX_REF110_DIR") or pathlib.Path(os.environ["GX_WORKDIR"]) / "old-gx-11.0")
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f".{d.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (d / "pokered_debug.gbc").exists():
+            if subprocess.run(["git", "-C", str(repo), "cat-file", "-e", "gx-11.0^{commit}"], capture_output=True).returncode:
+                return None
+            tar = subprocess.Popen(["git", "-C", str(repo), "archive", "gx-11.0"], stdout=subprocess.PIPE)
+            subprocess.run(["tar", "-x", "-C", str(d)], stdin=tar.stdout, check=True)
+            tar.wait()
+            if subprocess.run(["make", "-j4"], cwd=d, capture_output=True).returncode:
+                return None
+    if not (d / "pokered.gbc").exists() or hashlib.sha1((d / "pokered.gbc").read_bytes()).hexdigest() != REF110_SHA1:
         return None
     return d
 

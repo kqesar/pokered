@@ -207,6 +207,7 @@ WildHeldItems::
 	wild_items 0, 0 ; $C3 SYLVEON
 	wild_items 0, 0 ; $C4 ANNIHILAPE
 	wild_items 0, 0 ; EGG (never read: the new species follow its slot)
+INCLUDE "data/pokemon/johto/wild_items.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	wild_items 0, 0 ; TEST_MON_1 (clone of BULBASAUR)
 	wild_items 0, 0 ; TEST_MON_2 (clone of CHARIZARD)

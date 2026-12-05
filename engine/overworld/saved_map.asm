@@ -33,7 +33,6 @@ ASSERT SAVED_MAP_SCRATCH + MAP_HEADER_MAX + 1 <= wOverworldMapEnd, "the stash an
 ; map has, so SavedMapPlace sends the player to warp 1. The scratch wCurMapScript of the lost map means nothing in the new one:
 ; back to 0. A map with warps whose size changed is left to SavedMapPlace (warp 1 of the same map).
 SavedMapGuard:
-IF DEF(_DEBUG)
 ; 10.5b: the id is looked up in the table set of the saved region (docs/regions.md): an id region 1 does not have
 ; is as lost as one Kanto does not have, and goes to Kanto's last heal point
 	ld a, [wCurRegion]
@@ -53,9 +52,6 @@ IF DEF(_DEBUG)
 	ld [SAVED_MAP_SCRATCH + MAP_HEADER_MAX], a
 	jr .haveHeader
 .kantoMap
-ELSE
-	ld a, [wCurMap] ; region: aware, the Kanto branch of the region test above
-ENDC
 	cp NUM_MAPS
 	jr nc, .lost
 	ld c, a
@@ -66,9 +62,7 @@ ENDC
 	call GetFarByte ; a = the bank of the map
 	ld [SAVED_MAP_SCRATCH + MAP_HEADER_MAX], a
 	farcall GetMapHeaderPointer ; hl = the header of wCurMap (the farcall clobbers a, b, c and hl; bc is not read again)
-IF DEF(_DEBUG)
 .haveHeader
-ENDC
 	ld de, SAVED_MAP_SCRATCH
 	ld bc, MAP_HEADER_MAX
 	ld a, [SAVED_MAP_SCRATCH + MAP_HEADER_MAX]
@@ -112,7 +106,6 @@ ENDC
 	cp b
 	ret c
 .lost
-IF DEF(_DEBUG)
 ; GX 12.1: the last heal point, looked up in the tables of ITS region (wLastBlackoutRegion, set with the map by the
 ; nurse): a point the region does not have goes to Red's house of Kanto. wLastMap is reset: it is a map of the
 ; region the player left, and the exit of the house (LAST_MAP) would read it
@@ -140,15 +133,6 @@ IF DEF(_DEBUG)
 	ld [wCurMap], a ; region: aware, the region byte is set just above
 	xor a
 	ld [wLastMap], a
-ELSE
-	ld a, [wLastBlackoutMap]
-	cp NUM_MAPS
-	jr c, .map
-	ld a, REDS_HOUSE_2F
-.map
-	ld [wCurMap], a ; region: Kanto-only, the release has no region code
-	xor a
-ENDC
 	ld [wCurMapScript], a
 	dec a
 	ld [wCurMapWidth], a
@@ -294,7 +278,6 @@ SavedMapPlace::
 	ld b, 0
 	add hl, bc
 	push hl ; the offset of the tile in the block set
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; 10.5b: region 1's own tileset rows
 	dec a
 	ld a, [wCurMapTileset]
@@ -311,9 +294,6 @@ IF DEF(_DEBUG)
 	call FarCopyData
 	jr .tilesetRow
 .kantoTileset
-ELSE
-	ld a, [wCurMapTileset]
-ENDC
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -328,9 +308,7 @@ ENDC
 	ld bc, 7 ; bank, blocks, graphics, walkable tiles
 	ld a, BANK(Tilesets)
 	call FarCopyData
-IF DEF(_DEBUG)
 .tilesetRow
-ENDC
 	pop hl
 	ld a, [SAVED_MAP_SCRATCH + 1]
 	ld e, a

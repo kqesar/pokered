@@ -2,7 +2,8 @@
 ; do not edit by hand. See docs/abilities.md.
 
 ; The abilities by stage: I (1-58, B9.8), II (59-96, B9.10, the Mega-only ones last), III (97-111, B9.13, the
-; weather) and IV (112-127, B9.14, AMOUR FILIAL last). Which stage is built is ABILITIES_STAGE (and so
+; weather), IV (112-127, B9.14, AMOUR FILIAL last) and V (128-144, Lot 13a data, Lot 13c effects: the Johto species' abilities).
+; Which stage is built is ABILITIES_STAGE (and so
 ; ABILITY_LAST_ACTIVE) in constants/ability_constants.asm. Numbers 1-96 never move.
 	const_def
 	const ABILITY_NONE ; 0
@@ -133,12 +134,31 @@
 	const ABILITY_INFILTRATOR      ; 125 INFILTRATION
 	const ABILITY_UNAWARE          ; 126 INCONSCIENT
 	const ABILITY_PARENTAL_BOND    ; 127 AMOUR FILIAL
+	const ABILITY_SAP_SIPPER       ; 128 HERBIVORE
+	const ABILITY_SUPER_LUCK       ; 129 CHANCEUX
+	const ABILITY_PLUS             ; 130 PLUS
+	const ABILITY_HUGE_POWER       ; 131 COLOFORCE
+	const ABILITY_MOODY            ; 132 LUNATIQUE
+	const ABILITY_SPEED_BOOST      ; 133 TURBO
+	const ABILITY_TELEPATHY        ; 134 TELEPATHE
+	const ABILITY_PICKPOCKET       ; 135 PICKPOCKET
+	const ABILITY_MAGMA_ARMOR      ; 136 ARMUMAGMA
+	const ABILITY_PRANKSTER        ; 137 FARCEUR
+	const ABILITY_CONTRARY         ; 138 CONTESTATION
+	const ABILITY_HONEY_GATHER     ; 139 CHERCHE MIEL
+	const ABILITY_SUCTION_CUPS     ; 140 VENTOUSE
+	const ABILITY_POISON_HEAL      ; 141 SOIN POISON
+	const ABILITY_BULLETPROOF      ; 142 PARE-BALLES
+	const ABILITY_CUD_CHEW         ; 143 RUMINANT
+	const ABILITY_ARMOR_TAIL       ; 144 ARMURE CAUDAL
 DEF NUM_ABILITIES EQU const_value - 1
 DEF NUM_STAGE_I_ABILITIES EQU 58
 DEF LAST_STAGE_II_ABILITY EQU 96
 DEF LAST_STAGE_III_ABILITY EQU 111
+DEF LAST_STAGE_IV_ABILITY EQU 127
+DEF LAST_STAGE_V_ABILITY EQU NUM_ABILITIES ; Lot 13c: the 17 abilities of the Johto species, effects built
 DEF FIRST_MEGA_ABILITY EQU ABILITY_AERILATE ; the 4 Mega-only abilities end stage II
-DEF LAST_MEGA_ABILITY EQU ABILITY_PARENTAL_BOND ; and AMOUR FILIAL ends the list
+DEF LAST_MEGA_ABILITY EQU ABILITY_PARENTAL_BOND ; and AMOUR FILIAL ends stage IV
 
 ; the families (bits 4-7 of AbilityFlags), one per hook group of the plan
 	const_def

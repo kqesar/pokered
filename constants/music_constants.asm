@@ -56,11 +56,9 @@
 	const MUSIC_MEET_MALE_TRAINER
 	const MUSIC_MEET_JESSIE_JAMES ; GX, B10.3: the Yellow song that was in the ROM with no id
 DEF NUM_MUSIC_SONGS EQU const_value
-IF DEF(_DEBUG)
 ; Lot 10.5b: Crystal's songs of New Bark Town and Elm's lab, debug build only (appended after the table's last entry)
 	const MUSIC_NEW_BARK_TOWN
 	const MUSIC_ELMS_LAB
-ENDC
 
 	const_def
 

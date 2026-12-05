@@ -115,6 +115,8 @@ GXScriptTick:
 	jr z, .npc
 	cp GXS_WAIT_PLAYER << GXS_WAIT_SHIFT
 	jr z, .player
+	cp GXS_WAIT_BOTH << GXS_WAIT_SHIFT
+	jr z, .both
 ; the battle
 	ld a, [wIsInBattle]
 	inc a ; LOST_BATTLE = -1: the player blacked out, the script is over
@@ -131,6 +133,11 @@ GXScriptTick:
 	ld a, PAD_BUTTONS | PAD_CTRL_PAD
 	ld [wJoyIgnore], a
 	ret
+.both ; a follower walks with the leader: both movements must be over
+	ld a, [wStatusFlags5]
+	and 1 << BIT_SCRIPTED_NPC_MOVEMENT | 1 << BIT_SCRIPTED_MOVEMENT_STATE
+	jr nz, .keep
+	jr .turn
 .npc
 	ld a, [wStatusFlags5]
 	bit BIT_SCRIPTED_NPC_MOVEMENT, a
@@ -224,6 +231,7 @@ GXSEnd:
 	ld [wGXScriptFlags], a
 	ld [wGXScriptDepth], a
 	ld [wJoyIgnore], a
+	ld [wGXFollow], a ; a script that ends mid-follow leaves nobody following
 	scf
 	ret
 
@@ -383,16 +391,10 @@ GXSReadVar:
 	add 7
 	jp GXScriptSetVar
 .badges
-	ld hl, wJohtoBadges
-	ld b, 1
+	ld hl, wJohtoBadges ; Lot 14a: the Johto badges only. Crystal's gym scripts act on the 6th and the 7th (`ifequal 6` / `ifequal 7`, the
+	ld b, 1             ; Rockets of Goldenrod and of the Radio Tower), and a champion of Kanto has eight more on top
 	call CountSetBits
 	ld a, c
-	push af
-	ld hl, wObtainedBadges
-	ld b, 1
-	call CountSetBits
-	pop af
-	add c
 	jp GXScriptSetVar
 .dexCaught
 	ld hl, wPokedexOwned
@@ -544,6 +546,20 @@ GXScriptSpecials:
 	special_entry GXSpecialPlaceMoney ; SPECIAL_PLACE_MONEY_TOP_RIGHT
 	special_entry PlayDefaultMusic   ; SPECIAL_PLAY_MAP_MUSIC
 	special_entry GXSpecialPlayCurMonCry ; SPECIAL_PLAY_CUR_MON_CRY
+	special_entry GXSpecialFindPartyMon ; SPECIAL_FIND_PARTY_MON_THAT_SPECIES_YOUR_TRAINER_ID
+	special_entry GXSpecialPlaySlowCry ; SPECIAL_PLAY_SLOW_CRY
+	special_entry GXSpecialCheckFirstMonIsEgg ; SPECIAL_CHECK_FIRST_MON_IS_EGG
+	special_entry GXSpecialFirstMonHappiness ; SPECIAL_GET_FIRST_POKEMON_HAPPINESS
+	special_entry GXSpecialDayCareMan ; SPECIAL_DAY_CARE_MAN
+	special_entry GXSpecialDayCareLady ; SPECIAL_DAY_CARE_LADY
+	special_entry GXSpecialGiveOddEgg ; SPECIAL_GIVE_ODD_EGG
+	special_entry GXSpecialCoinCaseBalance ; SPECIAL_DISPLAY_COIN_CASE_BALANCE
+	special_entry GXSpecialParked    ; SPECIAL_PARKED
+	special_entry JohtoInitRoamMons  ; SPECIAL_INIT_ROAM_MONS (Lot 15d)
+	special_entry JohtoMonCheck      ; SPECIAL_MON_CHECK
+	special_entry JohtoBeastsCheck   ; SPECIAL_BEASTS_CHECK
+	special_entry JohtoGiveDratini   ; SPECIAL_GIVE_DRATINI
+	special_entry GXSpecialMoveDeletion ; SPECIAL_MOVE_DELETION
 	assert_table_length NUM_GX_SPECIALS
 
 GXSpecialNop:
@@ -707,49 +723,9 @@ GXFacePlayer:
 	and a
 	ret z
 	ld b, a
-	swap a
-	add SPRITESTATEDATA2_MAPY ; offset 4; wSpriteStateData2 holds map y + 4, x + 4
-	ld l, a
-	ld h, HIGH(wSpriteStateData2)
-	ld a, [hli]
-	sub 4
-	ld c, a ; npc y
-	ld a, [hl]
-	sub 4
-	ld d, a ; npc x
-	ld a, [wYCoord]
-	sub c
-	ld c, a ; dy, signed
-	ld a, [wXCoord]
-	sub d
-	ld d, a ; dx, signed
-	ld a, c
-	call .abs
-	ld e, a
-	ld a, d
-	call .abs
-	cp e
-	jr c, .vertical ; |dx| < |dy|
-	jr z, .vertical
-	bit 7, d
-	ld c, RIGHT - DOWN
-	jr z, .turn
-	dec c ; LEFT
-	jr .turn
-.vertical
-	bit 7, c
-	ld c, UP - DOWN
-	jr nz, .turn
-	dec c ; DOWN
-.turn
+	call GXDirToPlayer
 	ld a, b
 	jp GXTurnObject
-.abs
-	bit 7, a
-	ret z
-	cpl
-	inc a
-	ret
 
 GXSFacePlayer:
 	call GXFacePlayer
@@ -815,39 +791,202 @@ GXMovementConvert:
 GXMovementPadMasks:
 	db PAD_DOWN, PAD_UP, PAD_LEFT, PAD_RIGHT
 
+; Scratch of one applymovement, in the unused tail of the NPC list's union (the NPC list is a few dozen bytes, the joypad list starts
+; 120 bytes in, the scratch 110 bytes in)
+DEF wGXMvObject   EQUS "wNPCMovementDirections + 110" ; the object that moves
+DEF wGXMvFollower EQUS "wNPCMovementDirections + 111" ; its follower ($ff: none)
+DEF wGXMvData     EQUS "wNPCMovementDirections + 112" ; the movement data (word)
+DEF wGXMvTrail    EQUS "wNPCMovementDirections + 114" ; 1: building a follower's list
+DEF wGXMvDir      EQUS "wNPCMovementDirections + 115" ; the direction a follower's list starts with
+DEF wGXMvWait     EQUS "wNPCMovementDirections + 116" ; the leader's final turn, kept while a follower's list is converted
+
 GXSApplyMovement:
 	call GXScriptFlush
 	call GXScriptObjArg
-	ld b, a ; the object
+	ld [wGXMvObject], a
 	call GXScriptWord ; de = the movement data
+	ld a, e
+	ld [wGXMvData], a
+	ld a, d
+	ld [wGXMvData + 1], a
 	ld hl, wGXScriptPos ; the position after the arguments goes to the stack, the data is read as if it were the script
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
 	push hl
-	ld a, e
-	ld [wGXScriptPos], a
-	ld a, d
-	ld [wGXScriptPos + 1], a
 	xor a
 	ld [wGXScriptWait], a
-	push bc
+	call GXFollowerOf
+	ld [wGXMvFollower], a
+	ld a, [wGXMvObject]
+	and a
+	jr nz, .npcLeads
+; the player leads. His follower's list goes first (MoveSprite clears the first joypad state), then his own
+	ld a, [wGXMvFollower]
+	inc a
+	jr z, .player
+	dec a
+	ld b, a
+	call GXDirToPlayer ; c = the follower's direction to the player
+	ld d, c
+	ld bc, 1 << 8 ; trailing, NPC bytes
+	call GXMvBuild
 	ld a, b
 	and a
-	jr z, .playerList
-	ld c, 0
-	ld hl, wNPCMovementDirections
-	call GXMovementConvert
+	jr z, .player
+	ld a, [wGXMvFollower]
+	call GXMvStartNPC
+.player
+	ld bc, 1 ; the whole movement, joypad masks
+	call GXMvBuild
+	call GXMvStartPlayer
+	ld a, [wGXMvFollower]
+	inc a
+	ld a, GXS_WAIT_PLAYER << GXS_WAIT_SHIFT
+	jr z, .waits
+	ld a, GXS_WAIT_BOTH << GXS_WAIT_SHIFT
+	jr .waits
+.npcLeads
+	ld bc, 0 ; the whole movement, NPC bytes
+	call GXMvBuild
+	ld a, [wGXMvObject]
+	call GXMvStartNPC
+	ld a, GXS_WAIT_NPC << GXS_WAIT_SHIFT
+	ld hl, wGXMvFollower
+	inc [hl]
+	jr z, .waits ; nobody follows
+	dec [hl]
+	ld a, [wGXMvObject]
+	ld b, a
+	call GXDirToPlayer
+	ld a, c
+	xor 1 ; the player's direction to him
+	ld d, a
+	ld bc, 1 << 8 | 1 ; trailing, joypad masks
+	call GXMvBuild
+	call GXMvStartPlayer
+	ld a, GXS_WAIT_BOTH << GXS_WAIT_SHIFT
+.waits
+	ld c, a
+	pop hl
+	ld a, l ; the script goes on after its arguments
+	ld [wGXScriptPos], a
+	ld a, h
+	ld [wGXScriptPos + 1], a
+	ld a, [wGXScriptWait] ; the turn that ends the leader's movement: bit 7, direction << 4, object
+	and a
+	jr z, .noTurn
+	ld hl, wGXMvObject
+	or [hl]
+	ld [wGXScriptWait], a
+.noTurn
+	ld a, c
+	jp GXScriptYield
+
+; a = the follower of the object in wGXMvObject: the one `follow` set (wGXFollow), $ff when the object leads nobody
+GXFollowerOf:
+	ld a, [wGXFollow]
+	bit 7, a
+	jr z, .none
+	ld c, a
+	and $3f
+	ld b, a ; the NPC of the pair
+	ld a, [wGXMvObject]
+	bit 6, c
+	jr z, .playerLeads
+	cp b ; the NPC leads: the player follows
+	jr nz, .none
+	xor a
+	ret
+.playerLeads
+	and a
+	jr nz, .none
+	ld a, b
+	ret
+.none
+	ld a, $ff
+	ret
+
+; c = 0 NPC bytes / 1 joypad masks, b = 0 the whole movement / 1 a follower's (the direction d first, then the movement without its last
+; step: it ends on the cell the leader left). Writes the list where its engine reads it; returns b = the steps (0: none).
+; The NPC list ends with -1.
+GXMvBuild:
+	ld a, b
+	ld [wGXMvTrail], a
+	ld a, d
+	ld [wGXMvDir], a
+	ld a, [wGXScriptWait]
+	ld [wGXMvWait], a
+	call GXMvBase
+	ld a, [wGXMvTrail]
+	and a
+	jr z, .convert
+	inc hl ; room for the first direction
+.convert
+	ld a, [wGXMvData]
+	ld [wGXScriptPos], a
+	ld a, [wGXMvData + 1]
+	ld [wGXScriptPos + 1], a
+	call GXMovementConvert ; b = steps, hl = after the last, c unchanged
+	ld a, [wGXMvTrail]
+	and a
+	jr z, .whole
+	ld a, [wGXMvWait]
+	ld [wGXScriptWait], a ; the leader's turn, not the follower's
+	ld a, b
+	and a
+	ret z
+	dec hl ; the last step is the leader's alone
+	bit 0, c
+	jr nz, .prefix
 	ld [hl], -1
-	jr .converted
-.playerList
-	ld c, 1
+.prefix
+	ld a, [wGXMvDir]
+	bit 0, c
+	jr nz, .padPrefix
+	rrca
+	rrca
+	jr .storePrefix
+.padPrefix
+	push hl
+	ld e, a
+	ld d, 0
+	ld hl, GXMovementPadMasks
+	add hl, de
+	ld a, [hl]
+	pop hl
+.storePrefix
+	push af
+	call GXMvBase
+	pop af
+	ld [hl], a
+	ret
+.whole
+	bit 0, c
+	ret nz
+	ld [hl], -1
+	ret
+
+; hl = where the list of mode c starts
+GXMvBase:
+	ld hl, wNPCMovementDirections
+	bit 0, c
+	ret z
 	ld hl, wSimulatedJoypadStatesEnd
-	call GXMovementConvert
+	ret
+
+; a = the sprite: it walks its list (wNPCMovementDirections)
+GXMvStartNPC:
+	ldh [hSpriteIndex], a
+	ld de, wNPCMovementDirections
+	jp MoveSprite
+
+; b = the steps of the list at wSimulatedJoypadStatesEnd: the player walks it (it is read from the last state down: reversed here)
+GXMvStartPlayer:
 	ld a, b
 	ld [wSimulatedJoypadStatesIndex], a
-	srl a ; the states are read from the last one down: reverse the list
-	jr z, .converted
+	srl a
+	jr z, .go
 	ld c, a
 	ld hl, wSimulatedJoypadStatesEnd
 	ld e, b
@@ -865,30 +1004,54 @@ GXSApplyMovement:
 	dec hl
 	dec c
 	jr nz, .swap
-.converted
-	pop bc ; b = the object
-	pop hl
-	ld a, l ; the script goes on after its arguments
-	ld [wGXScriptPos], a
-	ld a, h
-	ld [wGXScriptPos + 1], a
-	ld a, [wGXScriptWait]
-	and a
-	jr z, .noTurn
-	or b ; bit 7, direction << 4, object
-	ld [wGXScriptWait], a
-.noTurn
+.go
+	jp StartSimulatingJoypadStates
+
+; b = the sprite: c = the direction (0-3, Crystal's order) from it to the player, the larger axis deciding (ties: vertical)
+GXDirToPlayer:
 	ld a, b
-	and a
-	jr z, .player
-	ldh [hSpriteIndex], a
-	ld de, wNPCMovementDirections
-	call MoveSprite
-	ld a, GXS_WAIT_NPC << GXS_WAIT_SHIFT
-	jr GXScriptYield
-.player
-	call StartSimulatingJoypadStates
-	ld a, GXS_WAIT_PLAYER << GXS_WAIT_SHIFT
+	swap a
+	add SPRITESTATEDATA2_MAPY ; offset 4; wSpriteStateData2 holds map y + 4, x + 4
+	ld l, a
+	ld h, HIGH(wSpriteStateData2)
+	ld a, [hli]
+	sub 4
+	ld c, a ; npc y
+	ld a, [hl]
+	sub 4
+	ld d, a ; npc x
+	ld a, [wYCoord]
+	sub c
+	ld c, a ; dy, signed
+	ld a, [wXCoord]
+	sub d
+	ld d, a ; dx, signed
+	ld a, c
+	call .abs
+	ld e, a
+	ld a, d
+	call .abs
+	cp e
+	jr c, .vertical ; |dx| < |dy|
+	jr z, .vertical
+	bit 7, d
+	ld c, RIGHT - DOWN
+	ret z
+	dec c ; LEFT
+	ret
+.vertical
+	bit 7, c
+	ld c, UP - DOWN
+	ret nz
+	dec c ; DOWN
+	ret
+.abs
+	bit 7, a
+	ret z
+	cpl
+	inc a
+	ret
+
 ; a = the wait bits: stop this slice, the tick goes on when the wait is over
 GXScriptYield:
 	push af
@@ -1016,6 +1179,7 @@ GXScriptVarFromCarry:
 
 GXSVerboseGiveItem:
 	call GXSGiveItem
+GXVerboseGiven:
 	ret z ; GXScriptSetVar leaves z when nothing went in
 	ld de, GXReceivedItemText
 	ld a, BANK(GXReceivedItemText)
@@ -1036,6 +1200,12 @@ GXReceivedItemText:
 GXSCheckItem:
 	call GXScriptByte
 	ld b, a
+	cp ITEM_MACHINE ; GX (Lot 15d): the number follows the marker
+	jr nz, .check
+	call GXScriptByte
+	ld [wMachineNum], a
+	ld b, ITEM_MACHINE
+.check
 	call IsItemInBag
 	ld a, 0
 	jp z, GXScriptSetVar
@@ -1226,6 +1396,22 @@ GXScriptCommands:
 	dw GXSPhoneVar1           ; gxs_phonevar1
 	dw GXSPhoneVar2           ; gxs_phonevar2
 	dw GXSAskForPhoneNumber   ; gxs_askforphonenumber
+	dw GXSFollow              ; gxs_follow
+	dw GXSStopFollow          ; gxs_stopfollow
+	dw GXSLoadMenu            ; gxs_loadmenu
+	dw GXSVerticalMenu        ; gxs_verticalmenu
+	dw GXSCloseWindow         ; gxs_closewindow
+	dw GXSCheckPoke           ; gxs_checkpoke
+	dw GXSPokePic             ; gxs_pokepic
+	dw GXSClosePokePic        ; gxs_closepokepic
+	dw GXSCatchTutorial       ; gxs_catchtutorial
+	dw GXSVerboseGiveItemVar  ; gxs_verbosegiveitemvar
+	dw GXSGiveEgg             ; gxs_giveegg
+	dw GXSTrade               ; gxs_trade
+	dw GXSElevator            ; gxs_elevator
+	dw GXSSetSpecies          ; gxs_setspecies
+	dw GXS2DMenu              ; gxs_2dmenu
+	dw GXSWriteCmdQueue       ; gxs_writecmdqueue
 	assert_table_length NUM_GXS_COMMANDS
 
 
@@ -1234,6 +1420,7 @@ GXScriptCommands:
 INCLUDE "engine/gx/script_vm_cmds.asm"
 INCLUDE "engine/gx/script_vm_battle.asm"
 INCLUDE "engine/gx/script_vm_world.asm"
+INCLUDE "engine/gx/script_vm_14v.asm"
 INCLUDE "data/johto/marts.asm"
 INCLUDE "data/johto/fruit_trees.asm"
 INCLUDE "engine/gx/johto_events.asm"

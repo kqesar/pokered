@@ -27,7 +27,11 @@ MACRO object_event
 		db (\8) | (_OBJECT_IS_MON << BIT_OBJECT_MON)
 	ELIF _NARG > 6
 		db ITEM | \6
-		db \7
+		IF (\7) >= MACHINE_BASE
+			db ITEM_MACHINE, LOW(\7) ; GX (Lot 15d): a machine ball carries its number after the marker (LoadMapHeader, PickUpItem)
+		ELSE
+			db \7
+		ENDC
 	ELSE
 		db \6
 	ENDC

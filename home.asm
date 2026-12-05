@@ -181,6 +181,11 @@ InterruptWrapper:
 ; In some situations, DelayFrame is not called every frame, and this could be problematic.
 ; But I think when sprites are being animated or moved around, it is always called.
 DelayFrameHook:
+	; The flag DelayFrame waits on is set FIRST (as pokered does before its halt): set at the end, it lost a VBlank that
+	; arrived while PrepareOAMData ran (the handler cleared a flag that was not yet set, and DelayFrame then slept a whole
+	; extra frame: a 60 fps lag frame whenever the loop's work ended within one hook's length of the VBlank).
+	ld a, 1
+	ldh [hVBlankOccurred], a
 	push bc
 	push de
 	push hl
@@ -216,8 +221,6 @@ DelayFrameHook:
 	pop af
 	ldh [rWBK], a ; Restore wram bank
 
-	ld a, 1
-	ldh [hVBlankOccurred], a
 	pop hl
 	pop de
 	pop bc
@@ -256,7 +259,6 @@ INCLUDE "home/gx_hook.asm"
 
 ; GX 10.5b: the passable-tile lists of region 1's tilesets, from the converter: the engine reads them with plain loads, so they
 ; sit in ROM0 (the class tables of the same files stay out). Debug ROM only (docs/regions.md).
-IF DEF(_DEBUG)
 SECTION "Region 1 ROM0", ROM0
 
 DEF NO_COLL_CLASS EQU 1
@@ -265,10 +267,109 @@ INCLUDE "gfx/tilesets/johto/lab_elm_coll.asm"
 INCLUDE "gfx/tilesets/johto/house_players_1f_coll.asm"
 INCLUDE "gfx/tilesets/johto/room_players_2f_coll.asm"
 PURGE NO_COLL_CLASS
-ENDC
+
+; GX 12.2b / 14s: the field-move tick of OverworldLoop (HOOK_J_FIELD_TICK, engine/overworld/johto_field.asm) runs only on a map that needs it:
+; one with ice, or while the Waterfall climb is on (wJohtoTickNeeded, set at every map load and by the climb). A hook call costs
+; about 1,000 T-cycles and the 60 fps walk of a Johto route has no frame to spare for it; this test costs about 50. Keeps nothing.
+JohtoFieldTickSite::
+	ld a, [wJohtoTickNeeded]
+	and a
+	ret z
+	gxhook HOOK_J_FIELD_TICK
+	ret
+
+; GX 14s: copy c bytes (1-255) from a:hl (ROM) to de in VRAM bank b (0 or 1), screen on or off: each byte is written when the PPU
+; leaves VRAM open (HBlank, VBlank), as FarCopyToVRAMBank1 does for the follower (home/follower.asm). Interrupts are off meanwhile,
+; except for one instruction every 16 bytes (the interrupt wrapper does not save rVBK). Out: hl, de past the copied bytes. Keeps b. Used by the Johto sprite loader.
+Region1VRAMCopy::
+	ldh [hROMBankTemp], a
+	ldh a, [hLoadedROMBank]
+	push af
+	ldh a, [hROMBankTemp]
+	call SetRomBank
+	di
+	ld a, b
+	ldh [rVBK], a
+.loop
+	ldh a, [rSTAT]
+	and STAT_BUSY ; OAM scan or drawing
+	jr nz, .loop
+	ld a, [hli]
+	ld [de], a
+	inc de
+	dec c
+	jr z, .done
+	ld a, c
+	and $0f
+	jr nz, .loop
+	; every 16 bytes a pending interrupt gets in (a VBlank must not wait for a whole 192-byte copy and run in the visible frame:
+	; its OAM DMA and animated tiles need VRAM open); the wrapper does not save rVBK, so bank 0 for the moment
+	xor a
+	ldh [rVBK], a
+	ei
+	nop
+	di
+	ld a, b
+	ldh [rVBK], a
+	jr .loop
+.done
+	xor a
+	ldh [rVBK], a
+	ei
+	pop af
+	jp SetRomBank
 
 
 ; 11.5: the 9-bit move helpers (the "Home" window below $1665 is full: this section floats in the free tail of ROM0)
 SECTION "Moves16 ROM0", ROM0
 
 INCLUDE "home/moves16.asm"
+
+
+; Lot 15d: the machine names and the HM test (the "Home" window below $1665 is full too: floating, like the 9-bit move helpers)
+SECTION "Machines ROM0", ROM0
+
+GetMachineName::
+	gxhook HOOK_HOME_MACHINE_NAME
+	ret
+
+; sets carry if the machine is an HM, clears carry if it is a TM
+; Input: a = machine number (1-NUM_MACHINES)
+IsMachineHM::
+	cp NUM_TMS + 1
+	jr c, .notHM ; TM01-TM50
+	cp NUM_TM_HM + 1
+	ret c ; HM01-HM05 (carry)
+	cp NUM_TM_HM + NUM_TMS_2 + 1
+	jr c, .notHM ; TM51-TM83
+	scf ; HM06-HM07
+	ret
+.notHM
+	and a
+	ret
+
+; the machine of a list entry: wCurItem = the entry, a machine number -> the typed form (ITEM_MACHINE, wMachineNum)
+ListEntryToMachine:
+	ld a, [wCurItem]
+	ld [wMachineNum], a
+	ld a, ITEM_MACHINE
+	ld [wCurItem], a
+	ret
+
+; GiveItem of a machine: c = its number -> wMachineNum, the quantity is 1
+GiveMachineArg:
+	ld a, c
+	ld [wMachineNum], a
+	ld c, 1
+	ret
+
+; LoadMapHeader, a machine ball: hl = the object data after the marker, bc = the sprite's offset in wMapSpriteExtraData -> its number
+; is byte 1 of the entry (byte 0 is ITEM_MACHINE), hl moves past it
+LoadMachineBallNumber:
+	ld a, [hli]
+	push hl
+	ld hl, wMapSpriteExtraData + 1
+	add hl, bc
+	ld [hl], a
+	pop hl
+	ret

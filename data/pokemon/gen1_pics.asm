@@ -390,6 +390,7 @@ RedMonPics:
 	gen1_mon_pics SylveonPicFront, SylveonPicBack
 	INCBIN "gfx/pokemon/gsfront/annihilape.pic", 0, 1 ; sprite dimensions
 	gen1_mon_pics AnnihilapePicFront, AnnihilapePicBack
+INCLUDE "data/pokemon/johto/gen1_pics_red.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	INCBIN "gfx/pokemon/front/bulbasaur.pic", 0, 1 ; TEST_MON_1 (clone of BULBASAUR)
 	gen1_mon_pics BulbasaurPicFrontRed, BulbasaurPicBackGen1 ; TEST_MON_1 (clone of BULBASAUR)
@@ -788,6 +789,7 @@ YellowMonPics:
 	gen1_mon_pics SylveonPicFront, SylveonPicBack
 	INCBIN "gfx/pokemon/gsfront/annihilape.pic", 0, 1 ; sprite dimensions
 	gen1_mon_pics AnnihilapePicFront, AnnihilapePicBack
+INCLUDE "data/pokemon/johto/gen1_pics_yellow.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	INCBIN "gfx/pokemon/front_yellow/bulbasaur.pic", 0, 1 ; TEST_MON_1 (clone of BULBASAUR)
 	gen1_mon_pics BulbasaurPicFrontYellow, BulbasaurPicBackGen1 ; TEST_MON_1 (clone of BULBASAUR)

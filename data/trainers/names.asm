@@ -49,4 +49,5 @@ TrainerNames::
 	li "PETER"
 	li "JESSIE JAMES"
 	li "JAUNE"
+	INCLUDE "data/trainers/johto_names.inc"
 	assert_list_length NUM_TRAINERS

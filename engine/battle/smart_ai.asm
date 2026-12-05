@@ -17,14 +17,17 @@ DEF SMART_AI_NEUTRAL_SCORE EQU 64 ; scores are offense - defense + 64
 SmartSendOutTrainers:
 	db GIOVANNI, BROCK, MISTY, LT_SURGE, ERIKA, KOGA, BLAINE, SABRINA
 	db LORELEI, BRUNO, AGATHA, LANCE, RIVAL2, RIVAL3, COOLTRAINER_M, COOLTRAINER_F
+	johto_smart_send_trainers ; GX 14t: the Johto leaders, Elite Four, Champion, Red, Silver, the Rocket executives and the Cooltrainers
 	db -1 ; end
 
 ; trainers that also switch out of a bad matchup (gym leaders: rematches only)
 SmartSwitchTrainers:
 	db GIOVANNI, LORELEI, BRUNO, AGATHA, LANCE, RIVAL3
+	johto_smart_switch_trainers ; GX 14t: the Johto Elite Four, the Champion and Red
 	db -1 ; end
 SmartSwitchRematchTrainers:
 	db BROCK, MISTY, LT_SURGE, ERIKA, KOGA, BLAINE, SABRINA
+	johto_smart_switch_rematch_trainers ; GX 14t: the Johto gym leaders
 	db -1 ; end
 
 ; Called by EnemySendOutFirstMon (callfar). Returns in d the party index - 1

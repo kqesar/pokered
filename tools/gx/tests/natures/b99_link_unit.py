@@ -143,7 +143,7 @@ def partner_list(party, ext, chans=None, at=150, shift=0, reserved=None):
 check("E: constants: block 12 bytes (11.0: n = 7), slot bytes at offset 2 of the payload, items trusted $FF, 197 of 200 bytes, data level 1, partner values 1 and 2",
       C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES",
         "LINK_DATA_LEVEL", "LINK_PARTNER_GX", "LINK_PARTNER_MODERN", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10") ==
-      [12, 7, 2, 0xFF, 0xA1, 5, 1, 1, 2, 4, 5] and 150 + 35 + 12 == 197,
+      [12, 7, 2, 0xFF, 0xD0, 5, 1, 1, 2, 4, 5] and 150 + 35 + 12 == 197,
       C("LINK_EXT_LENGTH", "LINK_EXT_PAYLOAD_LENGTH", "LINK_EXT_SLOTS", "LINK_ITEMS_TRUSTED", "NUM_ITEMS", "NUM_BALL_CODES",
         "LINK_DATA_LEVEL", "LINK_PARTNER_GX", "LINK_PARTNER_MODERN", "LINK_EXT_MIN_V9", "LINK_EXT_MIN_V10"))
 bad = [slots for slots in itertools.product(range(4), repeat=6) if max(L.ext10(slots)) >= 0xFD]
@@ -165,17 +165,17 @@ for case in range(60):
     r = run(own, [e[0] for e in enc])
     sent, back = r[0], r[1]
     bad_ch += sent[150:185] != L.side_channel([e[1] for e in enc])
-    bad_ext += sent[185:197] != L.ext11(slots, species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI) or any(sent[197:])
+    bad_ext += sent[185:197] != L.ext11(slots, last_item=L.LAST_ITEM_90, species_hi=L.DEBUG_SPECIES_HI, move_hi=L.DEBUG_MOVE_HI) or any(sent[197:])
     bad_ff += max(sent[150:197]) >= 0xFD
     want = [L.decode_struct(e[0], e[1], v9=(L.slot_of(s), None)) for e, s in zip(enc, own)]
     bad_back += notypes(back[:n * S]) != notypes(b"".join(want))
     bad_junk += back[n * S:] != JUNK[n * S:]
     bad_nat += any(not 0x80 <= e[1][1] <= 0x98 for e in enc)
     for s, w in zip(own, want):  # a valid struct (item <= $A1, ball nibble, byte 26 0) comes back byte for byte
-        if s[24] <= 0xA1 and s[25] <= 0x0F and s[26] == 0:
+        if s[24] <= L.LAST_ITEM_90 and s[25] <= 0x0F and s[26] == 0:
             bad_valid += notypes(s) != notypes(w)
 check("A: the side channel sent = the model (item, ball, 0 after the nature byte; hacked values repaired)", not bad_ch, bad_ch)
-check("A: the extension block sent = n 7 (11.0: last move $C5, last item $A1, the slots of the party (model), data level 1, the debug ROM's species and move bounds), zeros after", not bad_ext, bad_ext)
+check("A: the extension block sent = n 7 (11.0: last move $C5, last item $A5, the slots of the party (model), data level 1, the debug ROM's species and move bounds), zeros after", not bad_ext, bad_ext)
 check("A: no $FD-$FF anywhere in the side channel and the block sent (60 parties, hacked items $FD-$FF among them)", not bad_ff, bad_ff)
 check("A: the nature bytes in the channel are $80-$98 (an 8.0 accepts only those): the slot is not in them", not bad_nat, bad_nat)
 check("A: our party after DecodeLinkParties = the model (slot, item, ball back; hacked bytes repaired)", not bad_back, bad_back)
@@ -191,7 +191,7 @@ own = [bytes(o) for o in own]
 enc = [L.encode_struct(s) for s in own]
 _, back, _, shared, _, _ = run(own, [e[0] for e in enc])
 check("A: our own key items and ball codes 5-15 are not touched by the exchange (the partner here echoes our list: shared item $A1)",
-      notypes(back[:3 * S]) == notypes(b"".join(own)) and shared == 0xA1, (shared, [(back[i * S + 24], back[i * S + 25]) for i in range(3)]))
+      notypes(back[:3 * S]) == notypes(b"".join(own)) and shared == L.LAST_ITEM_90, (shared, [(back[i * S + 24], back[i * S + 25]) for i in range(3)]))
 own0 = [bytes(L.random_v9_struct(rng))]
 _, _, _, shared, _, _ = run(own0, [L.encode_struct(own0[0])[0]], recv=lambda s: make_list())
 check("A: a stale wLinkSharedLastItem is reset by the exchange (a partner with no channel: 0, not the $FF of our own pass)", shared == 0, shared)
@@ -213,7 +213,7 @@ for k in range(-5, 6):
     _, _, enemy, shared, last_move, gxp = run([L.random_v9_struct(rng)], wire, recv=lambda s, l=lst: l)
     model = L.ext_fields(lst)
     want = [L.decode_struct(w, L.encode_struct(s)[1], v9=(slots[i], model[1])) for i, (w, s) in enumerate(zip(wire, party))]
-    if enemy[:6 * S] != b"".join(want) or shared != min(last_item, 0xA1) or model[1] != shared or last_move != L.LAST_MOVE_90 or gxp != 1:
+    if enemy[:6 * S] != b"".join(want) or shared != min(last_item, L.LAST_ITEM_90) or model[1] != shared or last_move != L.LAST_MOVE_90 or gxp != 1:
         bad.append((k, shared, hex(last_move), gxp, [i for i in range(6) if structs(enemy, 6)[i] != want[i]]))
 check("B: a 9.0 partner's party (items kept if holdable and known to both, ball < 5, slots; shifted -5..+5; last item $A1, $FF, $90, $8E)",
       not bad, bad[:3])
@@ -298,12 +298,12 @@ d_case("a length past the end of the list (n = 40)", L.ext_block(bytes([0xC0, 0x
 d_case("the last place that fits (channel at 156: the block ends at 199)", full, at=156, want_item=0xA1)
 d_case("cut by the end of the list (channel at 158)", full, at=158, want_last=0xBF)
 d_case("a later build: n = 7 (last move $C8, last item $FF, slots, level 5, 2 more bytes): read as 10.0, min(move), clamped item, level min(5, 1)",
-       L.ext_block(bytes([0xC8, 0xFF]) + L.pack_slots(slots) + bytes([5, 6, 7])), want_item=0xA1, want_gxp=2)
+       L.ext_block(bytes([0xC8, 0xFF]) + L.pack_slots(slots) + bytes([5, 6, 7])), want_item=L.LAST_ITEM_90, want_gxp=2)
 d_case("a 10.0 block with a data level of 0: the Gen 1 data, partner value 1", L.ext10(slots, level=0), want_item=0xA1, want_gxp=1)
 d_case("a data level of $7F (a later build, higher): the one level there is, 1", L.ext10(slots, level=0x7F), want_item=0xA1, want_gxp=2)
 d_case("an 8.0 block (n = 1): no level, partner value 1", L.EXT_80, want_last=0xC0, want_gxp=1)
 d_case("a last item of 0: the items are dropped, the slots kept", L.ext90(slots, last_item=0), want_item=0)
-d_case("a last item of $FF: clamped to $A1", L.ext90(slots, last_item=0xFF), want_item=0xA1)
+d_case("a last item of $FF: clamped to our last item $C3", L.ext90(slots, last_item=0xFF), want_item=L.LAST_ITEM_90)
 junk_bits = bytearray(L.pack_slots(slots))
 junk_bits[0] |= 0x40  # bit 6-7 belong to no Pokemon
 junk_bits[1] |= 0x40

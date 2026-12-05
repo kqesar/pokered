@@ -72,6 +72,20 @@ def _species_names():
     return names
 
 
+def _species_word_names():
+    """_species_names plus the species of 256 and above (Lot 13a: the 94 Johto ones, the debug ROM's three test species), keyed by the word."""
+    names = _species_names()
+    for line in open(REPO / "constants/johto_species_constants.asm"):
+        m = re.match(r"DEF (\w+) EQU FIRST_NEW_SPECIES \+ \d+ ; \$([0-9A-F]+)", line)
+        if m:
+            names[int(m.group(2), 16)] = m.group(1)
+    for line in open(REPO / "constants/pokemon_constants.asm"):
+        m = re.match(r"DEF (TEST_MON_\d) EQU .*; \$([0-9A-F]+)", line)
+        if m:
+            names[int(m.group(2), 16)] = m.group(1)
+    return names
+
+
 class GX:
     def __init__(self, name, debug=True, video=False, workdir=None, sav=None, rtc=None, feature=None,
                  rom_dir=None, own_consts=False):
@@ -631,9 +645,9 @@ class GX:
         the return): the routine never returns onto a hooked `halt`, a combination
         that wedged PyBoy for good on ReadTrainer (docs/tooling.md)."""
         rf = self.pb.register_file
-        # home-bank points the game reaches every frame with interrupts on:
+        # home-bank points the game reaches every frame with interrupts on (DelayFrame.check is the di of its wait loop, the halt keeps IME off):
         # DelayFrame's halt (overworld) and Joypad (menus that poll the pad)
-        spots = [self.sym["DelayFrame.halt"][1], self.sym["Joypad"][1]]
+        spots = [(self.sym.get("DelayFrame.check") or self.sym["DelayFrame.halt"])[1], self.sym["Joypad"][1]]  # .halt: builds before the race fix
         bank, target = self.sym[label]
         state = {"step": 0, "spots": list(spots)}
         result = {}
@@ -842,6 +856,32 @@ class GX:
         self.tick(hold)
         self.pb.button_release(button)
         self.tick(after)
+
+    def talk_to_object(self, index):
+        """Talk to object `index` of the map through the game's own overworld path: press A with IsSpriteOrSignInFrontOfPlayer
+        answering "that object" wherever the player stands (as if he faced it), so the text script, the battle start and the map
+        script run in the loop's real order. call_async("DisplayTextID") injects the call from a DelayFrame, at an arbitrary point
+        of the loop: the map script step that follows the text could run before the battle that the text starts."""
+        rf = self.pb.register_file
+        if not hasattr(self, "_talk"):
+            self._talk = {"index": None}
+            bank, addr = self.sym["IsSpriteOrSignInFrontOfPlayer"]
+
+            def hook(_):
+                if self._talk["index"] is None:
+                    return
+                self.w8("hTextID", self._talk["index"])
+                self.w8("hSpriteIndex", self._talk["index"])
+                self._talk["index"] = None
+                sp = rf.SP
+                rf.PC = self.pb.memory[sp] | self.pb.memory[sp + 1] << 8  # `ret`, carry clear (no bg event)
+                rf.SP = sp + 2
+                rf.F = rf.F & ~0x10
+
+            self.pb.hook_register(bank, addr, hook, None)
+        self._talk["index"] = index
+        self.wait_until(lambda: not self.r8("wStatusFlags5") & 0x24, max_frames=600)  # the half second of ignored input after a map load
+        self.press("a", after=0)
 
     def a_until(self, cond, max_presses=60, button="a", gap=12):
         for _ in range(max_presses):
@@ -1182,21 +1222,37 @@ class GX:
                 return i
         return None
 
+    def machine_number(self, item):
+        """The machine number (1-90) of "TM_X" / "HM_X" (a name) or of a number (Lot 15d: a machine is not an item id)."""
+        if isinstance(item, int):
+            return item
+        return self.const(item) - self.const("MACHINE_BASE")
+
     def _machine_bit(self, item):
-        c = self.const(item)
-        i = c - self.const("TM01") if c >= self.const("TM01") else c - self.const("HM01") + 50
-        return i // 8, i % 8
+        """(address of the byte, bit) of a machine in the TM case: bits 0-55 in wTMCaseFlags, 56 and above in wTMCaseFlags2."""
+        i = self.machine_number(item) - 1
+        if i < 56:
+            return self.addr("wTMCaseFlags") + i // 8, i % 8
+        return self.addr("wTMCaseFlags2") + (i - 56) // 8, i % 8
 
     def give_machine(self, item):
         """Put a TM / HM in the TM case (memory edit), with the TM CASE in the bag."""
-        byte, bit = self._machine_bit(item)
-        self.w8("wTMCaseFlags", self.r8("wTMCaseFlags", byte) | 1 << bit, byte)
+        a, bit = self._machine_bit(item)
+        self.pb.memory[a] = self.pb.memory[a] | 1 << bit
         if self.bag_index("TM_CASE") is None:
             self.give_item("TM_CASE")
 
+    def game_give_machine(self, item):
+        """GiveItem of a machine the way the game does it (b = ITEM_MACHINE, c = its number); returns the registers."""
+        return self.call("GiveItem", {"B": self.const("ITEM_MACHINE"), "C": self.machine_number(item)})
+
     def has_machine(self, item):
-        byte, bit = self._machine_bit(item)
-        return bool(self.r8("wTMCaseFlags", byte) >> bit & 1)
+        a, bit = self._machine_bit(item)
+        return bool(self.pb.memory[a] >> bit & 1)
+
+    def machine_bits(self):
+        """The 90 machines of the TM case as a set of numbers."""
+        return {n for n in range(1, 91) if self.has_machine(n)}
 
     def open_tm_case(self):
         """From the overworld: START > ITEM > TM CASE > USE, until the case list."""
@@ -1281,9 +1337,9 @@ class GX:
         n = self.r8("wEnemyPartyCount")
         out = []
         for i in range(min(n, 6)):
-            species = self.r8("wEnemyPartySpecies", i)
+            species = self.r8("wEnemyPartySpecies", i) | self.r8("wEnemyMon1Species", i * 44 + 26) << 8  # byte 26: the species high byte (11.4)
             level = self.r8("wEnemyMon1Level", i * 44)
-            out.append((self.species.get(species, hex(species)), level))
+            out.append((_species_word_names().get(species, hex(species)), level))
         return out
 
     def start_menu_entries(self):

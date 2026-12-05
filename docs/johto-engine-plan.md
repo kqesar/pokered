@@ -266,7 +266,7 @@ Sections 1.2 to 1.5 are the 8.0 measurement. See §1.0 for the numbers after 9.0
 | NPC sprites | 21.2 | |
 | Pokédex text | 16.6 | |
 | `bank31` | 16.0 | **dead**, see R1 (removed by 10.1) |
-| Trainer pics | 14.4 | |
+| Trainer pics | 14.4 | Johto classes' pictures done in 14t (about 10 KiB, two floating sections) |
 | Mega pics | 14.2 | |
 | Hidden events | 5.1 | |
 | Everything else (code, tables) | 154.5 | |
@@ -1502,6 +1502,13 @@ no check of the Old Man's bag list, which the first build broke (review C1: `Old
 read by the moved printer). Fixed: the list moved to ROM0 (4 B, ROM0 1,856 B free), `tools/gx/list_pointer_audit.py`
 (in `make check`) rejects any `wListPointer` list outside WRAM and ROM0, and `p1b_old_man_list.py` checks the screen on both ROMs.
 
+#### P2 as built (ROM0 won back after Lot 16; done)
+
+The release ROM had 236 B of ROM0 free and failed three floors (300, 390, 470). The Pokédex flag routines, `GetMachineName` and
+the 9-bit move lookups (`GetMoveName`, `MoveRowPointer`, `GetMoveAnimation`, `LoadMoveRow9`, `RemindEntryToMove`) moved to the
+"Moved from Home" ROMX section behind 12 `gxhook` stubs (ids `$40-$47`, `$4b-$4e`): **713 B free (+477)**, floors unchanged.
+Detail and the checks: [home-budget.md](home-budget.md#p2-rom0-won-back-after-johto-done).
+
 ### 5.2 Lot 11: Engine I, invisible (release 11.0, save v6)
 
 > **Rewritten at 10.6** (2026-12-03). The earlier table assumed T2 and a shifted 16-bit struct. The steps below follow
@@ -1935,8 +1942,8 @@ numbers and decisions are here. Tests: `tools/gx/tests/moves16/` (`b115a` to `b1
 - **Link: every move of 256+ is refused for every partner** (`LinkMovesUnknown`, with the name in the text) until 11.6 writes payload byte 5; the shared maximum stays `$C5`.
 - **I1 done.** The floors are an own list (`FLOOR_*` 1-14, `FloorNames`, `ELEVATORLISTMENU`, `GetFloorName`); 34 item ids (`$A2-$C3`) are free; `KeyItemFlags` covers every id below `HM01`.
 - **Machines.** `MigrateMachinesToBits` moves the machines of an old bag and PC box into the bits at every load (idempotent, no version gate; real 9.0 saves in
-  `b115d`).
-- **Deviation 3: the 55 machine item ids are NOT retired.** A data site that names a machine is one byte, so a machine-typed form needs a second byte or a mode: the
+  `b115d`). *Lot 15d: gated by the v7 stamp, `b15d_save_v7`.*
+- **Deviation 3: the 55 machine item ids are NOT retired** (*retired in Lot 15d*). A data site that names a machine is one byte, so a machine-typed form needs a second byte or a mode: the
   gift scripts (`lb bc, ITEM_MACHINE, tmnum` would do), the 30 ground balls (a map table), the mart and the prizes (a machine list mode), `GetItemName` / price /
   `AddItemToInventory` and the TM case list (a mode flag in the list menu). Measured at 157 lines in 70 files and 12 code areas, with no way to test the
   lists mode cheaply; the migration above is what makes it safe to do later in one step, and the plan's fallback (34 ids for Johto's items) holds until then.
@@ -2012,9 +2019,9 @@ second range lives in the GX block's SRAM (nothing lifted: the shape of the code
 | 12.1 (**done**, [as built](#121-as-built)) | **Regions, complete**: every map-indexed table, Fly, Teleport, Dig, Escape Rope; **blackout with the saved region byte** (the nurse sets map and region together); the audit of the 82 `wCurMap` readers in 36 files; the CONTINUE guard of 10.2 routed through the region tables | region test folder; Kanto full suite unchanged | Opus xhigh | A |
 | 12.2 (**done**, [as built](#122-as-built)) | **T1 in production**: the renderer of spike 10.5e as real code (attribute map in WRAM bank 2, bank-1 tiles at VRAM1 `$9000`, text-box precompute), **tileset reload at a connection** (`johto` to `johto_modern`: Routes 33 and 34, Azalea, Goldenrod), animated tiles per tileset, the **passable range check behind one hook** (the renumbering makes the passable ids contiguous, so 31 Johto lists do not cost 150-400 B of ROM0), the collision classes of §3.4 (ice, whirlpool, waterfall, pits, ledges, headbutt, Rock Smash) | VRAM read-back tests on every screen that touches the BG map, at 30 and 60 fps; frame-by-frame captures across each connection; `vblank_meter.py` | Opus xhigh | B |
 | 12.3 (**done**, [as built](#123-as-built)) | **Full VM** (about 110 commands; the ladder of 10.5c reaches 88 % of scripts with about 25 more), std scripts (nurse, mart, PC, bookshelves), object visibility by event, coord and bg events, scenes, callbacks, movement conversion | one test per command; nurse, mart and PC in Johto | Opus xhigh | C |
-| 12.4 | **Converter T1-R complete**: all maps, the tile **renumbering for per-tile collision** built for all 35 tilesets (pins, roofs, joint numbering across connections), events, scripts, French text (charmap mapping, `check_text.py`), wild data by time of day, trainers, items, event allocation. Everything assembles into the debug ROM, and nothing is reachable in the release ROM. **Fallback**: B's quadrant collision (about 8-10 hook sites, 0.3-0.5 KiB) for any tileset where the renumbering fails | assemble-all; `check_text` 0 lines too wide; the 10.5b scripted walk (game collision against Crystal's class, every cell) on all maps; random-walk smoke test (no crash, no warp into void) | Opus high | C |
-| 12.5 | **Johto badge byte** (W4), trainer card page 2, badge gating, Johto town map, Fly and landmarks | badge and Fly tests, trainer card sheet | Opus high | A |
-| 12.6 | **Johto palettes**: Crystal's rows by environment and period for Johto, **Crystal's indoor colour 0** for Johto interiors (Kanto unchanged), roofs by map group | contact sheets by period | Opus high | B |
+| 12.4 (**done**, [as built](#124-as-built)) | **Converter T1-R complete**: all maps, the tile **renumbering for per-tile collision** built for all 35 tilesets (pins, roofs, joint numbering across connections), events, scripts, French text (charmap mapping, `check_text.py`), wild data by time of day, trainers, items, event allocation. Everything assembles into the debug ROM, and nothing is reachable in the release ROM. **Fallback**: B's quadrant collision (about 8-10 hook sites, 0.3-0.5 KiB) for any tileset where the renumbering fails | assemble-all; `check_text` 0 lines too wide; the 10.5b scripted walk (game collision against Crystal's class, every cell) on all maps; random-walk smoke test (no crash, no warp into void) | Opus high | C |
+| 12.5 (**done**, [as built](#125-and-126-as-built)) | **Johto badge byte** (W4), trainer card page 2, badge gating, Johto town map, Fly and landmarks | badge and Fly tests, trainer card sheet | Opus high | A |
+| 12.6 (**done**, [as built](#125-and-126-as-built)) | **Johto palettes**: Crystal's rows by environment and period for Johto, **Crystal's indoor colour 0** for Johto interiors (Kanto unchanged), roofs by map group | contact sheets by period | Opus high | B |
 
 **Conflicts.**
 - Lanes A and C both extend map loading. 12.0 fixes the interface first: A owns `home/overworld.asm`, and C adds new
@@ -2135,6 +2142,143 @@ battles and `warp MAP, x, y` keep 10.5c's behaviour. (7) The nurse leaves the Ka
 `marts.asm` and `fruit_trees.asm`. Risky spots: `GXMapBank` clobbers `bc`; a text after `text_ram` needs `text_start`; the tick of a region-1 map must wait
 for the loaded header (`wCurMap` changes at the start of a warp); callbacks save and restore the 22 VM bytes on the stack.
 
+#### 12.5 and 12.6 as built
+
+Debug ROM only (the release ROM is byte-identical to the base). The page is [johto-town-map.md](johto-town-map.md). In short: Johto badges
+gate the field moves in region 1 by Crystal's rules (`GetFieldBadges`, 40 B of ROM0); the Town Map and the Fly menu have a Johto page
+(Crystal's tiles, 46 landmarks with the official French names, 12 fly points, 13 spawn points as fly warps and heal points) and a Kanto page,
+LEFT/RIGHT between them; Fly goes Johto to Kanto and back (`BIT_FLY_TO_JOHTO`); the trainer card has a second page of Johto badges;
+Johto's palettes are Crystal's rows by environment and period (morning, day, night, the fixed modes, the special tilesets, roofs by
+group), with the 10.6b fade following Johto's AUTO maps. Tests: `b125_badges`, `b125_fly`, `b125_townmap`, `b126_palettes`.
+
+- **Deviations.** (1) Trainer card badges are background tiles in GX's card layout, not Crystal's flashing sprites. (2) The water-palette
+  cycle is not built (not cheap: the animation program moves tiles, not colours). (3) Whirlpool and Waterfall gating exists
+  (`BIT_FIELD_WHIRLPOOL/WATERFALL`) but their field moves are Lot 15's. (4) Johto's stat boosts and obedience by badge are not ported.
+  (5) The Pokedex area page and the map-name sign are still Kanto-only / absent.
+- **Room.** ROM0 debug 367 B free (40 B), WRAM bank 2 +4 B (`W2_T1MapAttr`, `W2_T1PalDst`, `W2_T1PalSrc`), no WRAM0, no HRAM; one unused bit of
+  `wStatusFlags7`. Bank `$1C` was full to its pinned sections: the 896 B of place names moved to their own section in the same bank in the
+  debug ROM. `JohtoT1Palettes` (1.8 KB) is replaced by `JohtoBgRows` + `JohtoEnvColors` (about 0.5 KB).
+- **Found on the way.** The base's debug ROM did not link (`MartSignText` defined twice: the Johto copy is `JohtoMartSignText`). A `farcall`
+  returns with `a` clobbered, so a helper that answers in `a` and is called with `hl` live must be in ROM0. A full screen drawn over a
+  Johto map must stop the tile animations and reload the tile patterns on exit. A global suspension of `W2_T1Active` broke the
+  evolution's return; only the town map and the trainer card suspend it.
+- **Risky spots for the review.** `_RunPaletteCommand` (the two `cp`/`call z, GXT1Suspend`), `JohtoT1LoadPalettes` (no stack while bank 2 is
+  mapped; scratch bytes `W2_T1Tmp`, `W2_T1PalDst`, `W2_T1PalSrc`), `IsTintedMap` (bank 2 window, flags), `LoadSpecialWarpData` (the Fly bit
+  read before `.usedFlyWarp`), `ReloadTilesetTilePatterns` at every exit of the Johto pages.
+
+#### 12.4 as built
+
+The converter of all 224 region-1 maps, in the debug ROM only (the release ROM is byte-identical to the base). The page is
+[johto-converter.md](johto-converter.md); in short: `tools/gx/crystal_import/r1*.py` writes, for every map, its header and object data in the
+v2 layout, the events block, the scripts (Crystal's lines through the VM's macros), the official French text (found by label in
+pokecrystal-mobile-fra, bottom lines re-wrapped to the 17 tiles of GX's arrow), movements and `.blk`; and the region tables, gateways,
+scene slots, the event allocation (914 names, `data/johto/event_allocation.json`), the marts, fruit trees and new-game events, the wild
+data by period, the trainers' parties, the outdoor sprite sets and the one table of placeholder names (`constants/johto_aliases.asm`).
+`GXJ_TEST_A` / `GXJ_TEST_B` are ids 224 and 225.
+
+- **Collision (the plan's renumbering).** 12.2's renumbering already covers the 32 tilesets, so 12.4 added nothing to it except a fact the
+  scripted walk could not see: Crystal's `GetCoordTileCollision` answers "wall" for **block id 0** whatever the tileset's table says (the border
+  of most maps, and the void inside some). `Crystal(block0_wall=True)` applies it for the T1 pipeline; without it the player walked out of
+  gate maps. The quadrant fallback of B was not needed. The scripted walk compares the engine's verdict with Crystal's class on every cell of
+  the 224 maps (`b124_walk`); the random walk found no crash and no warp into the void.
+- **Engine and tileset fixes the real maps needed** (debug only): `RegionHeaderHook` doubled the map id in 8 bits; `LoadTilesetHeader` computed
+  `tileset * 12` with one carry (ids reach 55 now); the door, warp and counter tiles of the Johto tilesets (no door of a T1 map fired, no nurse
+  could be talked to); an NPC that starts off screen was hidden for good by `CheckSpriteAvailability` on a T1 map.
+- **One map = one bank.** Each map is a section of its own; the two blocks Crystal shares between maps are copied into the map that names them.
+  `GXRegion` no longer looks for a Kanto-style header (no such map is left).
+- **Deviations.** Trainer classes: Johto's were mapped to the nearest GX class (332 parties appended after the Kanto ones); **replaced by real classes in Lot 14t** ([johto-trainers.md](johto-trainers.md): 53 classes appended from `$32`, Crystal pictures in two new sections, palettes, AI, named party numbers, `PARTY_MOVES_HI`; status: done). Species, moves, items,
+  songs and pictures are placeholder aliases until 13a / 14. TMs and HMs are `POTION` (Q8). Wild data and the sprite lists have no engine
+  side yet (Lot 14). Outdoor maps take an existing pokered sprite set, with 65 objects redrawn with a picture of it (the sets table sits in the
+  full pinned bank 5). 25 texts have no French counterpart upstream and keep Crystal's English. 91 kinds of unsupported item, 242 uses, are listed
+  by the converter (`follow` / `stopfollow`, the menu headers, `trade`, `giveegg`, `elevator`, `pokepic`, `catchtutorial`, 67 `special` routines).
+- **Tests** (`tools/gx/tests/johto/`): `b124_converter`, `b124_walk`, `b124_scripts`. The 12.1 to 12.3 tests that named the old debug maps were
+  re-pointed at Route 26 and the converted maps (`region_tools`, `gxvm_session`: the hub's east door is `GATEWAY_TO_ROUTE_26`).
+- **Space.** Debug ROM, 2 MB: the converted data is 262,963 B of ROMX in 229 sections (the 224 maps 250 KB); ROMX free 782,891 B before,
+  520,877 B after (508.7 KiB); ROM0 410 B free (unchanged: no ROM0 code). Release: ROM0 572 B and ROMX 951,699 B free, byte-identical (SHA-1
+  `3743fdb5...`). `johto_budget`: central margin 194.9 KiB, worst case 76.3 KiB.
+
+#### 12.5 (Lot 14 prep, "14v"): the VM's stubbed commands, as built (debug ROM only; the release is byte-identical)
+
+12.4 left 91 kinds / 242 uses as no-op stubs. 14v writes the commands the Lot 14 maps reach and parks the rest on purpose; the commands, the specials,
+the state (2 B from the v6 persistent reserve), the deviations and the tests are in [script-vm.md](script-vm.md) "Lot 14v". Now: `follow` /
+`stopfollow`, the menu headers (`loadmenu`, `verticalmenu`, `_2dmenu`, `closewindow`), `trade`, `giveegg`, `elevator`, `pokepic`, `catchtutorial`,
+`checkpoke`, `verbosegiveitemvar` and 11 specials; the converter takes the official French menus and Crystal's real small constants
+([johto-converter.md](johto-converter.md)). Left: 12 stubbed uses (4 kinds: stone and command-queue tables, `credits`, none in a Lot 14 map), 6
+unsupported lines, 74 parked special uses (`b14v_stubs` prints them per map). Room: VM section 6.9 -> 8.5 KB, ROM0 0 B. Status: done (the rest
+of the Johto maps' commands wait for their lots: Kurt's Apricorns, the Move Tutor and the Bug-Catching Contest are the largest parked features).
+
+#### Lot 14, part A ("14a"): from Kanto into Johto, New Bark to Azalea, as built (debug ROM only; the release is byte-identical)
+
+The Route 22 hub's east door opens after Giovanni's rematch, a Kanto champion lands in New Bark Town, plays Elm, Mr. Pokemon, Silver, Violet
+(Falkner, Sprout Tower), the Slowpoke Well with Jessie, James and Meowth, and Azalea (Bugsy): badges 1 and 2. GX's edits are overlay files of the
+converter (`data/johto/story/`, see 14b and "Unified story patches" in [johto-story.md](johto-story.md)), so Crystal's scripts stay regenerable. Everything, the deviations (`VAR_BADGES` counts the Johto
+badges, the nurse sets a Johto heal point, the Mystery Egg is an event, the base's `MartSignText` link error) and the tests (`b14a_*`) are in
+[johto-story-a.md](johto-story-a.md). Room (debug): ROM0 410 -> 386 B free (the four heal points of `Region1FlyWarpDataPtr`), floating ROMX 371,004 B
+free in all; WRAM 0, one appended toggle, one new event bit (1130 of the Johto allocation). Status: done.
+
+#### 14b: the Goldenrod-Olivine story, as built (debug ROM; two key items in both)
+
+Story patches over the generated maps (`data/johto/story/`, `r1_story.py`), Yellow in the Burned Tower and the Olivine Lighthouse, the Bug-Catching
+Contest parked behind one line, French for the Pokecom, Bill's-sister and Battle Tower texts, `SQUIRTBOTTLE` / `SECRETPOTION` as real key items
+(`$A6`-`$A7`), one engine fix (a scripted NPC may walk off screen), and `b14b_*` tests that play Whitney, Sudowoodo, Morty, the Lighthouse cure,
+Jasmine and Chuck. Details, deviations and risky spots: [johto-story.md](johto-story.md). Status: done.
+
+#### Lot 14i: the real items of the Lot 14 maps, as built (debug and release ROM)
+
+28 items at the last free ids $A8-$C3 (key items, Apricorns, Lure Ball, status berries, Moomoo Milk, type boosters, treasures), 13 Crystal items spelled
+as the closest GX item, 15 items and 35 machines still placeholders, the marts' mail dropped; effects in `held_items.asm`, `item_effects.asm`,
+`modern_catch.asm`. No WRAM, ROM0 unchanged. Everything, with the list left for the coordinator, is in [johto-items.md](johto-items.md). Status: done.
+
+#### Lot 15, part C ("15c"): Route 42 to the Radio Tower and the Giovanni / Silver arc, as built (debug ROM only)
+
+Mahogany's HQ, Pryce, the Radio Tower takeover and the roadmap's arc: Giovanni answers the Rocket broadcast, Silver confronts him, chained fights Silver
+then Giovanni with no healing (the true double battle is not built), Jessie / James / Meowth at the HQ's B1F and the Tower's 5F (Johto-saga teams), key
+items without an id turned into story events (Basement Key, Card Key, Red Scale, Siphon), Peter greets the champion, Wesley's real Focus Band, and the two
+parked Rocket std scripts made real. Everything, the deviations and `b15c_*` are in [johto-story-c.md](johto-story-c.md). Room: ROM0 0 B, WRAM 0; eight
+event bits appended from the top of the free ones. Status: done.
+
+#### Lot 16, part A ("16a"): the Johto League and what follows it, as built (debug ROM only)
+
+The Johto Elite Four and Peter from the Kanto Indigo lobby (a gateway from the League door once the player has the eight Johto badges), the pair's surprise fight
+after Peter (it can be lost: `BATTLETYPE_CANLOSE` made real), the Hall of Fame, the pair settled in the Viridian gym and the Mahogany HQ (lairs, once per League
+won), the Kanto leaders' rematch behind the Johto League, Kanto's rumours and the invitation to see Yellow, a second, stronger Johto League. Everything, the
+deviations and `b16a_*` are in [johto-league.md](johto-league.md). Room: ROM0 6 B *freed* (debug), WRAM 0, bank 3 relieved of `push_boulder`; eight event bits
+and three toggles appended. Status: done; the release flip is Lot 16's. Lot 16b (Yellow's last fight, Route 28, Mt. Silver, Gold) sets `EVENT_L16A_YELLOW_FINAL_DONE`.
+
+#### Lot 16, part B ("16b"): Mt. Silver, Gold and Yellow's last fight, as built (debug ROM only)
+
+The hub's west guard steps away with the sixteen badges and the Johto League (Route 28, Mt. Silver); Gold, with a team of the manga (Typhlosion 82 ace), replaces Red at the
+summit (class `J_RED` renamed and re-pictured); Yellow, with a feathered hat, waits beside Pryce in Mahogany's gym after the League and her second party (68-72) ends
+the Kanto rumours (`EVENT_L16A_YELLOW_FINAL_DONE`). Everything, the deviations and `b16b_*` are in [johto-postgame.md](johto-postgame.md). Room: ROM0 0 B, WRAM 0;
+one toggle (`$F8`) and two event bits appended. Status: done; the release flip is Lot 16's.
+
+#### Lot 15, part D ("15d"): Route 44 to the legendary beasts, as built (debug ROM only)
+
+Ice Path (carpet warps, Strength boulders falling through holes by a stone table), Blackthorn, the Dragon Shrine (Rising Badge, Dratini with Extremespeed),
+Move Deleter, Tin Tower (Suicune, MonCheck / BeastsCheck, Rainbow Wing by event, Ho-Oh) and Crystal's roaming Raikou and Entei in the Johto block. Room: ROM0 0 B,
+WRAM 0, bank 3 +2 B, hooks `$f2` and `$f7`, no event. Open point: the way from Mahogany to the Ice Path door. Everything is in [johto-story-d.md](johto-story-d.md). Status: done.
+
+#### Lot 15, part D-bis ("15d-bis", branch name 15d): the machine ids retire, Crystal's 35 machines, the 13 missing items, save v7 (release ROM too)
+
+The user's decision of 2026-12-05: the 55 Gen 1 machine item ids are retired and Johto gets its TMs and its missing items. A machine is a number (1-90) that
+travels as `wCurItem = ITEM_MACHINE` (`$FD`) + `wMachineNum` and is listed by `MACHINELISTMENU`; the TM case grows to 90 bits (`wTMCaseFlags2`, 5 B of W1's
+persistent reserve); `CanLearnTM` answers for the 33 Crystal TMs and HM06 / HM07 (Waterfall, Whirlpool) from pokecrystal's `tmhm` lines (`MachineCompat`, a row per
+machine in the tutor's layout) or the tutor's rows; ids `$C4-$D0` are 13 items (five type boosters in a second `HeldTypeBoostTypes2` range, RAGECANDYBAR +20 HP,
+the key items and treasures), and the Lot 15c story stand-ins (Basement Key, Red Scale, Wesley's belt) are real items again. The **v7 stamp** of the plan's rule is
+implemented (`MigrateToV7`: machines to bits, then the stamp) because the ids can no longer be told apart without it. Deviation 3 of 11.5 is closed. Everything
+is in [tm-case.md](tm-case.md), [johto-items.md](johto-items.md), [save-v6-plan.md](save-v6-plan.md) and [link-protocol.md](link-protocol.md); tests `b15d_*`.
+Room: ROM0 542 to 483 B (floor 300; names / list-entry helpers, the machine loader hook, in two floating sections because the Home window below `$1665`
+is full: 8 bytes over in the debug ROM, solved by moving the helpers out), bank 3 had no room (`IsKeyItem_` simplified, one `jr` made a `jp`), floating ROMX 1.9 KB,
+WRAM 0 (the "already owned" byte of AddPartyMon became `wMachineNum`), HRAM 0. Status: done.
+
+#### Lot 16, release enablement ("16r"): Johto in the release ROM, as built
+
+The `IF DEF(_DEBUG)` gates that kept every Johto lane out of the release are gone; only test content stays debug-only. Merged with the machine lot (the
+TM case, HM06 / HM07, items `$C4-$D0`, save v7), the two stand-in story patches dropped, Waterfall / Whirlpool need the HM and the badge, ledges follow
+Crystal (Route 44's door can be walked), the Kanto side of the way (Prof. Oak's letter, the mother's call, the rumour, the guard), the Diploma counts Kanto only,
+and three cross-lane faults fixed. Release ROM0 236 B free (below the 300 B floor: an open point), floating ROMX 309 KiB. Everything is in
+[johto-release.md](johto-release.md) and [johto-chen-letter.md](johto-chen-letter.md). Status: done, pending the final review.
+
 ### 5.4 Lots 11-16 roadmap (revised at 10.6)
 
 Option E, effort in agent-steps (one Sonnet session of about 1-1.5 h plus its Opus review). At most 3-4 Sonnet writers
@@ -2163,6 +2307,39 @@ flowchart LR
 | 15 | 5-6 | about 30 % (Mahogany, Lake of Rage, Rocket HQ, Radio Tower, Ice Path, Blackthorn, Dragon's Den, roamers, Giovanni and Silver arc). The **true double battle** is costed and presented to the user at this lot's plan (chained battles are the default, decided 2026-12-03) | converter output |
 | 16 | 4-5 | about 15 % (League, Routes 26-28, Mt. Silver, post-game, rematches by map, since phone calls are parked) | converter output |
 | **11-16** | **47-53** | about 60 % lifted, 40 % new | |
+
+**13.0 as built (import pipeline, done 2026-12-03).** `tools/gx/johto_species/` lifts the 94 species (78 Gen 2 + 16
+relatives) into `data/pokemon/johto_staging/` and `gfx/pokemon/johto_staging/` in GX's formats, with pics, icons,
+follower views, cries, French names and Pokédex text; nothing is linked until Lot 11. The decisions it leaves open (Crystal or
+modern numbers, 17 abilities GX lacks, the relatives' evolutions) and the lists of missing moves and items are in
+[johto-species-import.md](johto-species-import.md).
+
+**13a as built (data wired in, done 2026-12-04, status: done; 13b below).** The 94 species are in every table of 11.4 / 11.5 in both ROMs
+(`NUM_NEW_SPECIES` 94, 97 in the debug ROM whose 3 test species now follow the Johto ones, numbers 288-290), with their learnsets and evolutions in the word format, 9-bit moves,
+tutor bits (rows of 37 B), the 4 new evolution items, the 17 stage V abilities (data only, effects inert) and the 70 new move constants (rows and effects still to write).
+Pictures, icons, views and cries were placeholders (a Kanto stand-in per species) until 13b. Ids, tables, room, deviations and
+tests: [johto-species-data.md](johto-species-data.md).
+
+**13b as built (pictures, icons, views, cries, 2026-12-04, status: done).** Each of the 94 species points at its own front / back picture (Crystal, Polished Crystal, pokecrystal16 for Ursaluna),
+party icon, follower views and cry header: sections in `gfx/pics_johto.asm`, `gfx/mon_icons_johto.asm`, `gfx/follower_views_johto.asm` (floating banks), rows in `data/pokemon/johto/`,
+all generated by `tools/gx/johto_species/wire.py`. Cost about 100 KiB of floating ROMX (907 to 805 KiB free; the plan said 129 KiB for data + graphics, 13a measured 22 and 13b about 100); ROM0, WRAM and HRAM
+unchanged, the ROM stays 2 MB. The budget's species item is `built: 94`. Details, the follower review pass and the audition of the 16 provisional cries:
+[johto-species-data.md](johto-species-data.md#lot-13b-the-assets).
+
+**13c as built (the 70 moves, status: done except the 17 abilities and the review).** Rows, French names, flags and split bits (`tools/gx/gen_johto_moves.py`), 43 new
+effects behind one dispatch hook, 24 hook sites in the Battle Core, a priority hook that replaces the QUICK ATTACK / COUNTER tests, the trainer AI's layer for the new moves, the
+egg moves of 256+ restored (`egg_move_hi`), the debug clone rows removed (the tests of 11.5 use the real moves). What each move does, the hooks, the state (28 B of W1) and every
+deviation: [johto-moves.md](johto-moves.md).
+
+**Lot 14 prep as built (2026-12-05, debug ROM only, release byte-identical, status: done).** Three engine pieces that the 224 converted maps were waiting for.
+(w) Wild Pokemon: Johto grass by period, water, the 13 fishing groups with their day / night rows, Headbutt trees and Rock Smash, in the 11.4 f format, with the grass / water
+decision made from the tile class: [johto-wild-engine.md](johto-wild-engine.md). (s) Sprites: every Johto object shows its own Crystal picture (83 sheets, ids appended after `$52`),
+per-map lists and region-wide slots in both VRAM banks through one hook, the 65 redraws gone, the follower on object palette 7 on the 17 fruit-tree maps:
+[johto-sprites.md](johto-sprites.md). (m) 12.2b: ice, pits, waterfall and whirlpool, the CASCADE / SIPHON party-menu entries and one HM-gate hook (`JohtoFieldMoveGate`) for 12.5's
+badges: [johto-field-moves.md](johto-field-moves.md). The party menu has one table for all four region-1 field moves (`JohtoFieldMoveData`, names 10-13). Hook ids used: `$f4`, `$f5`
+(field moves), `$f6` (sprites). ROM0 debug: 407 to 345 B free (the VRAM copy helper, the tick filter); Home has 4 B left below `$1665`.
+Known fragility: the "no lag frame at 60 fps" assertion of `b122_render` for Route 32 flips with the sub-frame phase a map load ends at (0, 4 and 8 nops in the map-loaded hook
+fail, 1 and 2 pass); the stall is one VBlank entered 72 cycles late, not a cost of the new code. `b101_dmg_error` fails at the base too (its floating-ROMX floor predates 13c).
 
 Releases: 11.0 (invisible, save v6), 14.0, 15.0, 16.0. Lot 12 and 13 ship inside them. The options of a new game
 (Nuzlocke, randomizer) stay a proposed **Lot 17**, outside this plan.

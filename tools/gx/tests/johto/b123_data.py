@@ -1,6 +1,6 @@
 """B12.3 (data family): the script VM's commands about its own data (docs/script-vm.md "Lot 12.3"), debug ROM.
 
-  layout     the release ROM has no new VM code; every opcode of 10.5c keeps its number (the new ones come after $30)
+  layout     the release ROM has the VM code (Lot 16); every opcode of 10.5c keeps its number (the new ones come after $30)
   std        jumpstd / callstd (a real std script, a parked one, an id past the table)
   sdefer     the deferred script runs after the one that deferred it
   scenes     setscene writes the Johto block, setmapscene / checkmapscene by slot (the slot $ff answers $ff)
@@ -28,7 +28,7 @@ var = s.var
 
 # ===================================================================================================== layout
 rel_sym = (gx.src / "pokered.sym").read_text()
-s.check("layout: no VM routine in the release ROM", all(f" {n}" not in rel_sym for n in ("GXSJumpStd", "GXEngineFlagLocate", "GXStdNurse")),
+s.check("layout: the VM routines are in the release ROM (Lot 16: Johto is released)", all(f" {n}" in rel_sym for n in ("GXSJumpStd", "GXEngineFlagLocate", "GXStdNurse")),
         "release symbol file")
 old = ["end", "sjump", "scall", "farsjump", "farscall", "iffalse", "iftrue", "ifequal", "ifnotequal", "ifgreater", "ifless", "setval",
        "addval", "readvar", "checkevent", "setevent", "clearevent", "checkscene", "setscene", "special", "callasm", "opentext",
@@ -173,7 +173,7 @@ for day, want in ((0, 0), (1, 1), (6, 6), (7, 0), (8, 1), (200, 4)):
 gx.w8("wJohtoBadges", 0b10110000)
 gx.w8("wObtainedBadges", 0b00000111)
 run(asm().readvar("VAR_BADGES"))
-s.check("readvar: VAR_BADGES counts the Johto and the Kanto badges", var() == 6, var())
+s.check("readvar: VAR_BADGES counts the Johto badges only (Lot 14a: a Kanto champion has 8 more, Crystal's gyms act on the 6th and 7th)", var() == 3, var())
 n_own = bin(gx.r8("wPokedexOwned", 0)).count("1")
 for i in range(gx.addr("wPokedexOwnedEnd") - gx.addr("wPokedexOwned")):
     gx.w8("wPokedexOwned", 0, i)
@@ -300,13 +300,13 @@ for v, want in ((0, "0"), (7, "7"), (42, "42"), (100, "100"), (200, "200"), (255
     got = s.text_of(s.buf("wStringBuffer"))
     s.check(f"getnum: {v} is written as '{want}' in buffer 3", got == want, got)
 run(asm().op("getmonname", ("w", C("PIKACHU")), C("STRING_BUFFER_4")))
-got = s.text_of(s.buf("wBuffer"))
-s.check("getmonname: the species name goes to buffer 4 (the odd numbers are wBuffer)", got == "PIKACHU", got)
+got = s.text_of(s.buf("wBuffer", off=1))
+s.check("getmonname: the species name goes to buffer 4 (the odd numbers are wBuffer + 1: byte 0 is FarCopyData's)", got == "PIKACHU", got)
 run(asm().op("getitemname", C("POTION"), C("STRING_BUFFER_3")))
 got = s.text_of(s.buf("wStringBuffer"))
 s.check("getitemname: the item name goes to buffer 3", got == "POTION", got)
 run(asm().op("gettrainername", C("YOUNGSTER"), 1, C("STRING_BUFFER_4")))
-got = s.text_of(s.buf("wBuffer"))
+got = s.text_of(s.buf("wBuffer", off=1))
 s.check("gettrainername: the class name goes to buffer 4 (it is GetTrainerName's, not empty)", got and got == s.text_of(s.buf("wTrainerName")), got)
 txt = s.TXT
 cm = __import__("gxvm_tools").charmap()

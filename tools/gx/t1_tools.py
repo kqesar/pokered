@@ -23,7 +23,7 @@ W2_T1_ACTIVE = 0xD1EB
 
 class Reference:
     def __init__(self, crystal=None):
-        self.crystal = crystal or Crystal("~/wd/pokecrystal")
+        self.crystal = crystal or Crystal("~/wd/pokecrystal", block0_wall=True)
         self._cache = {}
 
     def anim_ids(self, tileset):
@@ -43,7 +43,7 @@ class Reference:
         if roof:
             for i, t in enumerate(c.roof_tiles(roof)):
                 tiles[ROOF_TILE + i] = t
-        neighbours = [(d, t) for d, t, _ in m.connections if t in T1.DEBUG_MAPS]
+        neighbours = [(d, t) for d, t, _ in m.connections]  # (12.4: every map is converted, so every neighbour is in the game)
         buf, _, _ = build_buffer(c, map_name, neighbours)
         anim = self.anim_ids(m.tileset)
         rows, cols = len(buf), len(buf[0])

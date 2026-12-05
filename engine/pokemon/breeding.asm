@@ -18,10 +18,11 @@ DEF wBreedMother EQUS "wEnemyMon + 2 * BM_SIZE"
 ; whether the egg's species was owned / seen before _AddPartyMon marked it
 DEF wBreedDexOwned EQUS "wEnemyMon + 2 * BM_SIZE + 1"
 DEF wBreedDexSeen EQUS "wEnemyMon + 2 * BM_SIZE + 2"
-; the moves the father can pass on, and the other parent's (the mother's, or the Ditto's)
+; the moves the father can pass on, and the other parent's (the mother's, or the Ditto's): each a copy of a parent's
+; BM_MOVES block (the four low bytes, then their high bits)
 DEF wBreedHeritable EQUS "wEnemyMon + 2 * BM_SIZE + 3"
-DEF wBreedOther EQUS "wEnemyMon + 2 * BM_SIZE + 3 + NUM_MOVES"
-DEF BREED_SCRATCH_SIZE EQU 2 * BM_SIZE + 3 + 2 * NUM_MOVES
+DEF wBreedOther EQUS "wEnemyMon + 2 * BM_SIZE + 3 + NUM_MOVES + 1"
+DEF BREED_SCRATCH_SIZE EQU 2 * BM_SIZE + 3 + 2 * (NUM_MOVES + 1)
 	ASSERT BREED_SCRATCH_SIZE <= wEnemyMonBaseExp + 1 - wEnemyMon, "breeding scratch does not fit wEnemyMon" ; battle_struct (29 B) and, since the species is a word (11.4 b), the battle's base stats and catch rate that follow it (nothing reads them outside a battle)
 
 ; ---------------------------------------------------------------- SRAM
@@ -137,24 +138,22 @@ CopyBreedParent:
 	pop hl
 	ld bc, MON_MOVES
 	add hl, bc
-	push hl ; GX 11.5: a move of 256 and above is not passed on (the copy holds a 0 for it: the inheritance skips it; Lot 13 gives it a place)
+	push hl ; GX 13c: the four low bytes, then the four high bits (byte MON_BALL & MOVE_HI_MASK): a move of 256 and above is passed on too
 	ld bc, MON_BALL - MON_MOVES
 	add hl, bc
 	ld a, [hl]
-	swap a
-	ld b, a ; the four high bits, in bits 0-3
+	and MOVE_HI_MASK
+	ld b, a
 	pop hl
 	ld c, NUM_MOVES
 .copyMove
 	ld a, [hli]
-	srl b
-	jr nc, .storeMove
-	xor a
-.storeMove
 	ld [de], a
 	inc de
 	dec c
 	jr nz, .copyMove
+	ld a, b
+	ld [de], a ; BM_MOVES_HI
 	ret
 
 ; hl = a parent (wBreedMon1 or wBreedMon2) -> a = its species' low byte and [wCurSpeciesHi] = its high byte: the arguments of
@@ -678,6 +677,7 @@ CreateEgg::
 	ld e, l
 	call NewEggMovesPtr
 	predef LoadMovePPs
+MakePartyMonEgg:: ; the party mon just added becomes an egg: 0 HP, the hatch counter, the stats, the name, EGG in the species list (CreateEgg, GiveEggMon)
 	; 0 HP, the hatch counter (cycles of the species) in the happiness byte
 	call NewEggStruct
 	ld bc, MON_HP
@@ -735,10 +735,51 @@ EggNickname:
 	db "OEUF@"
 EggNicknameEnd:
 
+; Lot 14v, the script command `giveegg` (Crystal's Script_giveegg: an egg of a given species, as Violet's Pokémon Center hands out Togepi's):
+; wCurPartySpecies/Hi = the species. Carry set when the party is full (nothing is done). The egg is at EGG_LEVEL, a random nature,
+; DVs and ability, the moves its species has at that level; like CreateEgg's it is neither seen nor owned. Called with farcall.
+GiveEggMon::
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH
+	ccf
+	ret c
+	ld hl, wPokedexOwned
+	ld b, FLAG_TEST
+	call BreedDexFlag
+	ld a, c
+	ld [wBreedDexOwned], a
+	ld hl, wPokedexSeen
+	ld b, FLAG_TEST
+	call BreedDexFlag
+	ld a, c
+	ld [wBreedDexSeen], a
+	ld a, EGG_LEVEL
+	ld [wCurEnemyLevel], a
+	ld a, $40 ; the player's party, without the nickname question (CreateEgg's)
+	ld [wMonDataLocation], a
+	call AddPartyMon
+	xor a
+	ld [wMonDataLocation], a
+	ld a, [wBreedDexOwned]
+	and a
+	jr nz, .ownedKept
+	ld hl, wPokedexOwned
+	ld b, FLAG_RESET
+	call BreedDexFlag
+.ownedKept
+	ld a, [wBreedDexSeen]
+	and a
+	jr nz, .seenKept
+	ld hl, wPokedexSeen
+	ld b, FLAG_RESET
+	call BreedDexFlag
+.seenKept
+	jp MakePartyMonEgg
+
 ; hl = the moves of the new party mon; clobbers a and bc
 NewEggMovesPtr:
 	call NewEggStruct
-	ld bc, MON_MOVES ; move-lo ok (the high bits are read from byte 25 (the copy zeroes a move of 256 and above))
+	ld bc, MON_MOVES ; move-lo ok (a pointer: the callers read both halves, StructKnowsMove9 / SetStructMove9)
 	add hl, bc
 	ret
 
@@ -806,34 +847,32 @@ InheritEggDVs:
 ; - it is an egg move of the egg's species, or
 ; - the mother also knows it and the egg's species learns it by level, or
 ; - it is a TM or an HM that the egg's species can learn.
+; A move is 9 bits (GX 13c): the father's list is a BM_MOVES block (the low bytes and their high bits), a move travels in de
+; (d = the high bit, e = the low byte), and an egg move of 256 and above is written `egg_move_hi` (0, low byte) in its list.
 InitEggMoves:
 	call SetBreedMoveLists
-	ld de, wBreedHeritable
-	ld b, NUM_MOVES
+	ld c, 0 ; the father's slot
 .loop
-	ld a, [de]
+	ld hl, wBreedHeritable
+	ld a, [wBreedHeritable + NUM_MOVES]
+	ld b, a
+	call GetMove9Bits ; de = the move (keeps hl, bc)
+	ld a, e
 	and a
-	ret z
-	push de
+	ret z ; no more moves
 	push bc
 	call .try
 	pop bc
-	pop de
-	inc de
-	dec b
+	inc c
+	ld a, c
+	cp NUM_MOVES
 	jr nz, .loop
 	ret
 
-.try ; a = a move of the father
-	ld d, a
+.try ; de = a move of the father
 	call NewEggMovesPtr
-	ld b, NUM_MOVES
-.known
-	ld a, [hli]
-	cp d
-	ret z ; the egg knows it
-	dec b
-	jr nz, .known
+	call StructKnowsMove9 ; (keeps bc, de, hl)
+	ret c ; the egg knows it
 	call GetEggMove
 	ret nc
 	; LoadEggMove: the first free slot, or the last one after the others moved up
@@ -855,8 +894,7 @@ InitEggMoves:
 	inc hl
 	ld a, [hld]
 	ld [hli], a
-	ld [hl], d
-	call NewEggStruct ; GX 11.5: the high bits move up with the moves (slot 3 gets 0: the inherited move is below 256)
+	call NewEggStruct ; the high bits move up with the moves (slot 3 gets 0, SetStructMove9 below sets it)
 	ld bc, MON_BALL
 	add hl, bc
 	ld a, [hl]
@@ -868,24 +906,19 @@ InitEggMoves:
 	and BALL_MASK
 	or c
 	ld [hl], a
-	ret
+	call NewEggMovesPtr
+	ld c, NUM_MOVES - 1
+	jp SetStructMove9 ; the move, both halves, in the last slot
 .put
-	dec hl
-	ld [hl], d
-	ld a, NUM_MOVES ; GX 11.5: the slot's high bit is cleared (the inherited move is below 256)
-	sub b
-	call MoveHiMask
-	cpl
-	ld e, a
-	call NewEggStruct
-	ld bc, MON_BALL
-	add hl, bc
-	ld a, [hl]
-	and e
-	ld [hl], a
-	ret
+	ld a, NUM_MOVES
+	sub b ; the free slot
+	push af
+	call NewEggMovesPtr ; (clobbers a, bc)
+	pop af
+	ld c, a
+	jp SetStructMove9
 
-; d = a move of the father, carry if the egg inherits it. Keeps d.
+; de = a move of the father (d = the high bit, e = the low byte), carry if the egg inherits it. Keeps de.
 GetEggMove:
 	ld a, [wCurPartySpeciesHi]
 	ld [wCurSpeciesHi], a
@@ -900,6 +933,15 @@ GetEggMove:
 	ld a, [hli]
 	cp -1
 	jr z, .notEggMove
+	ld b, 0
+	and a
+	jr nz, .gotLow
+	inc b ; a 0 before the byte: the move has a high bit
+	ld a, [hli]
+.gotLow
+	cp e
+	jr nz, .eggMoves
+	ld a, b
 	cp d
 	jr nz, .eggMoves
 	scf
@@ -907,16 +949,9 @@ GetEggMove:
 .notEggMove
 	; the mother knows it too, and the egg's species learns it by level
 	ld hl, wBreedOther
-	ld b, NUM_MOVES
-.motherKnows
-	ld a, [hli]
-	cp d
-	jr z, .levelUp
-	dec b
-	jr nz, .motherKnows
-	jr .tmhm
-.levelUp
-	push de ; d = the move
+	call BreedListKnows
+	jr nc, .tmhm
+	push de ; the move
 	ld a, [wCurPartySpecies]
 	ld e, a
 	ld a, [wCurPartySpeciesHi]
@@ -927,12 +962,12 @@ GetEggMove:
 	pop de
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
-	ld e, a
+	ld c, a
 	inc hl
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	ld h, a
-	ld l, e
+	ld l, c
 .skipEvolutions
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
@@ -949,27 +984,33 @@ GetEggMove:
 	ld a, BANK(EvosMovesPointerTable)
 	call GetFarByte
 	inc hl
-	bit 7, c
-	jr nz, .learnset ; a move of 256 and above is not the move of the parent
+	cp e
+	jr nz, .learnset
+	ld a, c
+	rlca ; bit 0 = the high bit of the learnset's move
+	and 1
 	cp d
 	jr nz, .learnset
 	scf
 	ret
 .tmhm
+	ld a, d
+	and a
+	ret nz ; a move of 256 and above is no machine move (the machines are Kanto's 55 moves)
 	ld hl, TechnicalMachines
 	ld b, NUM_TM_HM
 .machines
 	ld a, BANK(TechnicalMachines)
 	call GetFarByte
 	inc hl
-	cp d
+	cp e
 	jr z, .isMachine
 	dec b
 	jr nz, .machines
 	and a ; no carry
 	ret
 .isMachine
-	ld a, d
+	ld a, e
 	ld [wMoveNum], a
 	xor a
 	ld [wMoveNumHi], a
@@ -980,6 +1021,40 @@ GetEggMove:
 	and a ; no carry
 	ret z
 	scf
+	ret
+
+; hl = a BM_MOVES block (four low bytes, then their high bits in the layout of MON_BALL), de = a move -> carry if the block holds it
+; (the low byte and the high bit, as StructKnowsMove9 does for a struct). Keeps bc, de, hl.
+BreedListKnows:
+	push bc
+	push hl
+	ld bc, NUM_MOVES
+	add hl, bc
+	ld a, [hl]
+	swap a ; the four high bits in bits 0-3
+	ld b, a
+	pop hl
+	push hl
+	ld c, NUM_MOVES
+.loop
+	ld a, [hli]
+	cp e
+	jr nz, .next
+	ld a, b
+	and 1
+	cp d
+	jr z, .known
+.next
+	srl b
+	dec c
+	jr nz, .loop
+	and a
+	jr .done
+.known
+	scf
+.done
+	pop hl
+	pop bc
 	ret
 
 ; Fills wBreedHeritable with the father's moves and wBreedOther with the other parent's
@@ -1024,11 +1099,11 @@ SetBreedMoveLists:
 .copy
 	push de
 	ld de, wBreedHeritable
-	ld bc, NUM_MOVES
+	ld bc, NUM_MOVES + 1 ; the low bytes and the high bits
 	call CopyData
 	pop hl
 	ld de, wBreedOther
-	ld bc, NUM_MOVES
+	ld bc, NUM_MOVES + 1
 	jp CopyData
 
 ; ---------------------------------------------------------------- the old man (Route 5)

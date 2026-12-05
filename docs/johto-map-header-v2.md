@@ -942,5 +942,12 @@ Johto's data is credited to [pret/pokecrystal](https://github.com/pret/pokecryst
 the scene bytes are read through the Johto block's **planned** play copy (`GXJOHTO_PLAY`, 11.6 has not landed); the engine's tick of a region-1 map waits until
 the load hook says the header of `wCurMap` is loaded (`wCurMap` changes at the start of a warp); 13 event bits are named by GX itself (the 8 "until map
 reload" events in byte 319, `EVENT_JOHTO_EVENTS_INIT` and the four `EVENT_JOHTO_*`), so §12.1's counts were 1,990 free bits and 176 whole free bytes (1,983 and 175 once Yellow appended 7 events);
-the sprite lists and bank-1 VRAM slots of §10 are **not built**; `johto_trainer` headers keep Crystal's after-battle script as a script pointer
+the sprite lists and bank-1 VRAM slots of §10 were not built in 12.3 (Lot 14s built them); `johto_trainer` headers keep Crystal's after-battle script as a script pointer
 (`scripttalkafter`). The macros of §4-§8 exist (`macros/scripts/johto_maps.asm`) and the debug maps `GxjTestA` / `GxjTestB` use all of them.
+
+## 21. As built in 12.4
+
+The converter writes this layout for all 224 maps ([johto-converter.md](johto-converter.md)). Differences from the spec: each map is a ROMX section of its own
+(the `Region1NoScript` stub is a stub per map, the optional 4th argument of `johto_map_header`); the 12.2 and 12.3 debug maps became ids 224 and 225; the
+event allocation is `data/johto/event_allocation.json` (914 names); scene slots are 52; one arrival-only warp (Kurt's house); the sprite lists and the region-wide
+slots are loaded since Lot 14s ([johto-sprites.md](johto-sprites.md): the bank-1 slots are as specified, the loader copies with the screen on instead of HBlank DMA); Route 26's and Route 28's gateways are `GATEWAY_TO_HUB_EAST` / `_WEST`, the hub's doors `GATEWAY_TO_ROUTE_26` / `_28`.

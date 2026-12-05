@@ -281,7 +281,7 @@ MACRO daycare_keeper
 	text_end
 ENDM
 
-DaycareGentlemanText:
+DaycareGentlemanText::
 	text_asm
 	daycare_keeper Gentleman, DaycareGentlemanEnd
 
@@ -289,7 +289,7 @@ DaycareGentlemanEnd:
 	farcall BreedingUpdate ; GX: a new pair can breed, an emptied slot stops it
 	jp TextScriptEnd
 
-DaycareGrannyText:
+DaycareGrannyText::
 	text_asm
 	farcall EnterGrannySlot ; slot 2 plays slot 1's part
 	daycare_keeper Granny, DaycareGrannyEnd

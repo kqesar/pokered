@@ -32,7 +32,7 @@ def check(name, cond, detail=""):
     print(f"{'OK  ' if cond else 'FAIL'} {name}: {detail}")
 
 
-crystal = Crystal(CRYSTAL)
+crystal = Crystal(CRYSTAL, block0_wall=True)
 with tempfile.TemporaryDirectory() as tmp:
     out = pathlib.Path(tmp)
     for d in ("data/tilesets", "constants", "data/maps/johto"):

@@ -217,6 +217,11 @@ AIMoveChoiceModification3:
 	jr z, .nextMove
 	cp ATTRACT_EFFECT ; B9.14: its type (Normal) is no effectiveness either
 	jr z, .nextMove
+	cp FIRST_JOHTO_EFFECT ; Lot 13c: the status moves of the new set (their type is no effectiveness either)
+	jr c, .notNewStatus
+	cp LAST_JOHTO_RESIDUAL1 + 1
+	jr c, .nextMove
+.notNewStatus
 	push hl
 	push bc
 	push de
@@ -293,6 +298,9 @@ AIMoveChoiceModification4:
 	ld b, a
 	gxhook HOOK_WEATHER_AI ; B9.13: a = the weather's adjustment of this move (keeps bc, de, hl)
 	add b
+	ld b, a
+	gxhook HOOK_J_AI ; Lot 13c: the new moves (keeps bc, de, hl)
+	add b
 	pop de
 	pop bc
 	pop hl
@@ -368,6 +376,8 @@ AISmartMoveAdjustment:
 	ld a, [wEnemyMoveEffect]
 	cp WEATHER_EFFECT
 	jp z, .neutral ; B9.13: HOOK_WEATHER_AI rates a weather move
+	cp FIRST_JOHTO_EFFECT
+	jp nc, .neutral ; Lot 13c: HOOK_J_AI rates the new status moves (johto_ai.asm)
 	cp POISON_EFFECT
 	ld b, STEEL
 	jr z, .statusTypeCheck ; e.g. Poison types can't be poisoned
@@ -827,8 +837,12 @@ SwitchEnemyMon:
 	ld hl, wEnemyMonHP
 	ld bc, MON_STATUS + 1 - MON_HP ; also copies party pos in-between HP and status
 	call CopyData
+	ld a, 1
+	gxhook HOOK_J_TRAP ; Lot 13c: REGARD NOIR / TOILE hold the enemy's Pokemon too
+	jr c, .heldIn
 	gxhook HOOK_ABILITY_AI_WITHDRAW ; GX: PIEGE SABLE / MAGNEPIEGE keep it in, MEDIC NATURE and REGE-FORCE on the way out
 	jr nc, .notTrapped
+.heldIn
 	and a ; no switch: the AI plays a move
 	ret
 .notTrapped

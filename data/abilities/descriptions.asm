@@ -145,4 +145,21 @@ AbilityDescriptions::
 	ability_desc "Ignore PROTECTION,", "MUR LUMIERE, BRUME", "et CLONAGE." ; INFILTRATION
 	ability_desc "Ignore les stats", "modifiées de", "l'adversaire." ; INCONSCIENT
 	ability_desc "Attaque deux fois,", "la 2e à 1/4 de la", "puissance." ; AMOUR FILIAL
+	ability_desc "Immunisé contre la", "Plante, qui monte", "son ATTAQUE." ; HERBIVORE
+	ability_desc "Taux de coups", "critiques plus", "élevé." ; CHANCEUX
+	ability_desc "Sans effet en", "combat simple.", "" ; PLUS
+	ability_desc "Son ATTAQUE", "est doublée.", "" ; COLOFORCE
+	ability_desc "Chaque tour, une", "stat monte de 2 et", "une autre baisse." ; LUNATIQUE
+	ability_desc "Sa VITESSE monte", "d'un niveau à", "chaque tour." ; TURBO
+	ability_desc "Sans effet en", "combat simple.", "" ; TELEPATHE
+	ability_desc "Vole l'objet de", "l'attaquant qui le", "touche au contact." ; PICKPOCKET
+	ability_desc "Immunisé contre", "le gel.", "" ; ARMUMAGMA
+	ability_desc "Ses attaques de", "statut passent en", "premier." ; FARCEUR
+	ability_desc "Les changements de", "stats sont", "inversés." ; CONTESTATION
+	ability_desc "Peut ramasser du", "MIEL après un", "combat." ; CHERCHE MIEL
+	ability_desc "Ne peut pas être", "forcé à changer", "de POKéMON." ; VENTOUSE
+	ability_desc "Empoisonné, il", "regagne 1/8 de ses", "PV par tour." ; SOIN POISON
+	ability_desc "Immunisé contre", "les attaques de", "balle et de bombe." ; PARE-BALLES
+	ability_desc "Remange sa BAIE", "mangée au tour", "suivant." ; RUMINANT
+	ability_desc "Empêche les", "attaques de", "priorité adverses." ; ARMURE CAUDAL
 	assert_table_length NUM_ABILITIES

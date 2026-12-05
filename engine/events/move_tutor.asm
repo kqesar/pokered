@@ -617,6 +617,8 @@ CanLearnTutorMove:
 	ld hl, TutorCompatibility
 	ld bc, TUTOR_FLAGS_LENGTH
 	call AddNTimes
+; hl = a row of bits (one per species slot): c = 1 if [wCurPartySpecies] is in it (also MachineCompat's rows, Lot 15d)
+CanLearnTutorRow:
 	ld a, [wCurPartySpecies]
 	ld e, a
 	ld a, [wCurPartySpeciesHi]
@@ -648,6 +650,7 @@ CanLearnTutorMove:
 	ret
 
 INCLUDE "data/moves/tutor_moves.asm"
+INCLUDE "data/moves/machine_compat.asm"
 
 MoveTutorIntroText:
 	text "Je suis le MAITRE"

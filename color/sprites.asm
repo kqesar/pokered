@@ -64,10 +64,19 @@ LoadOverworldSpritePalettes:
 ; (shiny or not, per [wFollowerFlags]), whatever wram bank is mapped (wFollower* are in
 ; wram0): PAL_* [wFollowerPalette] for the transparent and the outline colors, then the
 ; icon colors of FollowerPalettes in place of its two middle ones (docs/follower.md)
+MACRO ld_e_follower_palette ; e = the follower's object palette, clobbers a
+	ld e, FOLLOWER_PALETTE
+	ld a, [wFollowerFlags] ; GX 14s: palette 7 on a Johto map whose fruit trees use palette 6
+	bit BIT_FOLLOWER_PAL7, a
+	jr z, .six\@
+	inc e
+.six\@
+ENDM
+
 LoadFollowerPalette::
 	ld a, [wFollowerPalette]
 	ld d, a
-	ld e, FOLLOWER_PALETTE
+	ld_e_follower_palette
 	call LoadSGBPalette_Sprite
 	ldh a, [rWBK]
 	ld b, a
@@ -79,7 +88,7 @@ LoadFollowerPalette::
 	ldh [rWBK], a
 	ld a, [wFollowerTilesSpecies]
 	ld d, a
-	ld e, FOLLOWER_PALETTE
+	ld_e_follower_palette
 	ld a, c
 	or_species_hi_into_e
 	ld hl, wFollowerFlags
@@ -99,7 +108,14 @@ LoadFollowerPalette::
 	ld a, [W2_TintOn] ; the follower's colours are tinted by the filter at morning and night (10.6b)
 	and a
 	jr z, .noTint
-	ld [W2_TintPalMask + 8 + FOLLOWER_PALETTE], a
+	ld c, a ; GX 14s: the mask byte of palette 6, or of 7 on a map with fruit trees
+	ld hl, W2_TintPalMask + 8 + FOLLOWER_PALETTE
+	ld a, [wFollowerFlags]
+	bit BIT_FOLLOWER_PAL7, a
+	jr z, .maskSix
+	inc hl
+.maskSix
+	ld [hl], c
 .noTint
 	ld a, b
 	ldh [rWBK], a
@@ -231,6 +247,8 @@ ColorOverworldSprite::
 	ld e, a
 	ld d, wSpriteStateData1 >> 8
 	ld a, [de] ; Load A with picture ID
+	cp FIRST_R1_SPRITE ; GX 14s: one of Johto's pictures: its attribute (palette, VRAM bank) is in the sprite state
+	jr nc, .r1Picture
 	dec a
 
 	ld de, SpritePaletteAssignments
@@ -255,6 +273,13 @@ ColorOverworldSprite::
 	ldh a, [hSpriteOffset2]
 	swap a
 	and 3
+	jr .norandomColor
+.r1Picture
+	ld a, e
+	add SPRITESTATEDATA2_ATTR
+	ld e, a
+	inc d ; sprite state data 2
+	ld a, [de] ; palette | OAM_BANK1, from the loader (engine/overworld/johto_sprites.asm)
 
 .norandomColor
 

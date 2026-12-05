@@ -5,6 +5,7 @@
 ; wPlayerUsedMove / wEnemyUsedMove are still written here (Mirror Move reads them).
 
 DisplayUsedMoveText:
+	gxhook HOOK_J_USED_MOVE ; Lot 13c: the mover has acted (DESTINY BOND, PROTECT, FURY CUTTER)
 	ld hl, UsedMoveText
 	jp PrintText
 

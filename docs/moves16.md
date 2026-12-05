@@ -21,10 +21,9 @@ new move**, so `cp STRUGGLE`, `cp EXPLOSION` or `cp REST` stay 8-bit and correct
 `LOW_KICK`...) also matches a new move with that low byte, so every comparison of a move that can be new tests the high bit first
 (below, "What a compare does"). The checker `tools/gx/move_width.py` knows this rule: it counts only those constants.
 
-The release has `NUM_NEW_MOVES` = 0 (Lot 13 writes the 70 rows, names and effects); the debug ROM has a **test row for each of the 70**: the
-row of `$100 + k` is a clone of the Kanto move `k` (POUND to STRENGTH), named `ESSAI01`-`ESSAI70`, so that a test move behaves like a move
-whose effect is known, and its low byte is a Kanto id on purpose (a code that still compares the low byte shows itself: the clone of COUNTER
-is `$144`). `TEST_MOVE_1-3` are ESSAI01-03, taught by TEST_MON_1's learnset at levels 98-100.
+**Lot 13c:** `NUM_NEW_MOVES` is 70 in every build: the rows, names, flags and effects are real ([johto-moves.md](johto-moves.md)); the clone rows `ESSAI01-70` of 11.5 are gone.
+`M(k) = $100 + k` is still the id of the k-th move in the tests, so the low-byte collisions are real ones (REVERSAL has CUT's low byte, ROCK SMASH COUNTER's, `$144`).
+`TEST_MOVE_1-3` (debug) are SKETCH, TRIPLE_KICK and THIEF, taught by TEST_MON_1's learnset at levels 98-100.
 
 ## Where the two halves live
 
@@ -91,8 +90,8 @@ a move (`GetMoveName` and `DrawListMenuInfoBox` do it, and the Reminder's choice
 Kanto-id moves only (the TM bits are the 55 Kanto moves: `CanLearnTM` answers "no" for a move with a high bit). The **Deleter** shifts the high bits with the
 moves it moves up. The **Day Care** repair (`ConvertDayCare2Play`-time validation of a slot) accepts a new move by `NUM_NEW_MOVES` and compacts the bits with the moves.
 
-**Breeding** passes on only moves below 256 (a parent's new move is a 0 in the scratch copy, so the inheritance skips it; Lot 13 gives it a place in
-`BM_MOVES`), and the egg-move code clears or shifts the high bits of the egg's own moves when it writes an inherited one.
+**Breeding** passes on moves of 256+ too (Lot 13c): the scratch copy `BM_MOVES` has a `BM_MOVES_HI` byte (the high bits in the layout of byte `MON_BALL`), the egg-move
+lists write a 9-bit move as `egg_move_hi`, and the inheritance compares and writes both halves ([breeding.md](breeding.md#the-egg-createegg)).
 
 **The link refuses every move of 256+, for every partner, until 11.6** (`LinkMovesUnknown`: before a trade or a battle starts, with the move's name in the
 text, like the species). Payload byte 5 of the extension block (the highest move above `$FF` this build knows, 0 today) is 11.6's, and the shared maximum
@@ -103,21 +102,23 @@ stays the `$C5` of byte 0: a partner built after 11.0 advertises a range, a part
 
 **I1 is done:** the 14 elevator floors are not items. `FLOOR_*` is an index 1-14 into `FloorNames`, the elevator menu is the list type `ELEVATORLISTMENU`
 (names from `GetFloorName`, list type `FLOOR_NAME`), `ItemNames`, `ItemPrices` and `KeyItemFlags` end at `NUM_ITEMS` (`KeyItemFlags` keeps a bit for every
-number below `HM01`, so the 34 ids `$A2-$C3` read as "not a key item"): **34 item ids are free**.
+number below `HM01`, so the 34 ids `$A2-$C3` read as "not a key item"): **34 item ids were free** (Lot 13a, 14b and 14i used them all, Lot 15d took 13 of the 55 retired machine ids: [johto-items.md](johto-items.md)).
 
-**The machines of a v5 file are bits.** `MigrateMachinesToBits` (engine/items/tm_case.asm) runs at every CONTINUE (after the PC list is loaded and the
-transient bytes cleared): the machines of the PC box (SRAM) and of the bag go into `wTMCaseFlags`, the TM CASE is given if a bit is set, nothing is
-version-gated, a file that holds none is untouched, a file loaded and not saved is migrated again at its next load. Collapsing to one bit loses the extra
-copies of a machine (no sell value). This is what lets the item ids `$C4-$FA` be reused safely.
+**The machines of an older file are bits.** `MigrateMachinesToBits` (engine/items/tm_case.asm) moves the machines of the PC box (SRAM) and of the bag into the
+TM case bits and gives the TM CASE if a bit is set. 11.5 ran it at every CONTINUE with no version gate; **since Lot 15d it runs once, from `MigrateToV7`,
+for a file of version 6 or older** (the ids `$C4-$FA` are items now, so a v7 bag must never be scanned for machines). Collapsing to one bit loses the extra
+copies of a machine (no sell value).
 
-**Not done in 11.5: retiring the 55 item ids themselves** (the data sites that name a machine: 28 gift scripts, 30 ground balls, the mart and the prizes,
-the item-name and price code, the TM case). It needs a machine-typed form for each kind of site and a mode flag for the list menus; the plan's fallback applies
-(the window `$C4-$FA` stays: 34 ids for Johto's items, the cut list is in [save-v6-plan.md](save-v6-plan.md#items-i1-and-the-machine-ids)). See
-[johto-engine-plan.md](johto-engine-plan.md#115-as-built).
+**Done in Lot 15d: the 55 item ids are retired.** The 11.5 migration is what made it safe, and the version stamp is what made it final: a file older than
+v7 gets its machines moved into the bits once, at the load, before the stamp ([save-v6-plan.md](save-v6-plan.md#items-i1-and-the-machine-ids)); from
+v7 on `$C4-$FA` are items. A machine is a number (1-90), travels as `wCurItem = ITEM_MACHINE` + `wMachineNum`, and is listed by `MACHINELISTMENU`
+([tm-case.md](tm-case.md)); the gift scripts, ground balls, marts, prizes, the Johto VM and the converter name machines by number through macros.
+Deviation 3 of 11.5 (the retirement as a separate, later step with the plan's fallback) is closed. The tutor and the machines teach 9-bit moves now
+(`CanLearnTM` of a move of 256 and above reads `TechnicalMachines2` and `MachineCompat`), which the paragraph on the tutor above did not.
 
 ## Tests
 
 `tools/gx/tests/moves16/`: `b115a_tables` (ids against the base, the 70 rows and names of the debug ROM, the RAM layout, the checker at 0),
 `b115b_battle` (menu, both sides, AI, Mirror Move, Metronome, Transform, Disable, Struggle, COUNTER's low byte), `b115c_menus` (learnset, learn, forget, HM,
 status screen, PP Up / Ether against the Kanto move, field-move collisions, the Reminder and the Deleter by their NPCs, the elevator menu, the helpers against
-models), `b115d_machine_migration` (real 9.0 saves), `b115e_kanto_parity` (the base build's release ROM and this one, seeded), `b115f_link_refusal`.
+models), `b15d_save_v7` (every fixture, the 11.5 migration made final by the Lot 15d stamp), `b115e_kanto_parity` (the base build's release ROM and this one, seeded), `b115f_link_refusal`.

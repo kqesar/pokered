@@ -670,6 +670,7 @@ ClearTimeTint:
 ; Loading a map. Called when first loading, and when transitioning between maps.
 SetPal_Overworld:
 	farcall SetOverworldTint ; GX: time-of-day colours of this map (color/time_of_day.asm)
+	farcall GXT1Resume ; GX 12.5: the map is on screen again: its attribute map colours it (full screens suspended it)
 	ld a, 2
 	ldh [rWBK], a
 	dec a ; ld a, 1
@@ -785,12 +786,10 @@ LoadClassicOverworldPalettes:
 
 ; d = PAL_* of the current map, as chosen by SetPal_Overworld in the original game
 GetClassicOverworldPalette:
-IF DEF(_DEBUG)
 	ld d, PAL_ROUTE ; GX 12.1: region 1 has no classic palette (its colours are 12.6's): a Kanto map id means nothing there
 	ld a, [wCurRegion]
 	dec a
 	ret z
-ENDC
 	ld a, [wCurMapTileset]
 	ld d, PAL_GRAYMON
 	cp CEMETERY ; Pokémon Tower or Agatha's room
@@ -1181,5 +1180,8 @@ INCLUDE "color/super_palettes.asm"
 INCLUDE "data/pokemon/follower_palettes.asm"
 
 INCLUDE "color/data/badgepalettemap.asm"
+
+; Lot 13a: the DMG error screen (1.2 KB, reached by jpfar) left bank $2C, which the 94 Johto species' palettes filled
+SECTION "DMG Error", ROMX
 
 INCLUDE "color/dmg.asm"

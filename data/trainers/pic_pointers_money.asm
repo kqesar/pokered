@@ -56,4 +56,5 @@ TrainerPicAndMoneyPointers::
 	pic_money LancePic,        9900
 	pic_money JessieJamesPic,  4000
 	pic_money YellowPic,       7000
+	INCLUDE "data/trainers/johto_pic_money.inc"
 	assert_table_length NUM_TRAINERS

@@ -18,7 +18,6 @@ SetLastBlackoutMap:
 .notresthouse
 	ld a, [wLastMap]
 	ld [wLastBlackoutMap], a
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 12.1: the point and its region are set together: wLastMap is a map of this region
 	cp REGION_JOHTO
 	ld a, REGION_KANTO
@@ -26,7 +25,6 @@ IF DEF(_DEBUG)
 	ld a, REGION_JOHTO
 .setRegion
 	ld [wLastBlackoutRegion], a
-ENDC
 .done
 	pop hl
 	ret

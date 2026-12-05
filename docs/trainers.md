@@ -78,6 +78,7 @@ end_party                        ; a 0 level
 | `PARTY_MOVES` | 4 move ids | 0 = keep the move the level gave; only the id is written, never the PP (what the Elite Four's `TeamMoves` did) |
 | `PARTY_LONE` | none | the party takes the gym leader's lone move when `wLoneAttackNo` is set (`LoneMoves`, picked by the gym script) |
 | `PARTY_DVS` | reserved | not read |
+| `PARTY_MOVES_HI` | one byte: bit j = the high bit of move j | with `PARTY_MOVES`; a move of 256 and above (the Johto parties, [johto-trainers.md](johto-trainers.md)) |
 
 The species is a **word** (`dw`; the high byte is read and skipped until 11.4 widens `wCurPartySpecies`). Each record is
 `3 + item + nature + 4 * moves` bytes, so skipping a party to reach the n-th costs one multiply-free loop (`PartyRecordSize`).
@@ -102,6 +103,8 @@ The Elite Four's Blizzard / Fissure / Toxic / Barrier (mon 5, slot 3), the Champ
 fields of their parties now. The old code applied them to every party of those classes; the converter did the same.
 
 ### Adding a trainer
+
+(The Johto classes are generated: `tools/gx/crystal_import/r1_classes.py` appends them after YELLOW with one `INCLUDE` a table, see [johto-trainers.md](johto-trainers.md). The steps below are for a hand-made class.)
 
 Add the class to `constants/trainer_constants.asm` (a `trainer_const`), a row to each class table
 (`names.asm`, `name_pointers.asm`, `pic_pointers_money.asm`, `ai_pointers.asm`, `move_choices.asm`, `TrainerPalettes`, and the

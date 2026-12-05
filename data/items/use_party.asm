@@ -71,7 +71,13 @@ UsableItems_PartyMenu:
 	db PROTECTOR
 	db ELECTIRIZER
 	db MAGMARIZER
+	db DUSK_STONE   ; Lot 13a
+	db PEAT_BLOCK
+	db RAZOR_CLAW
+	db RAZOR_FANG
 	db BERRY        ; GX (B9.3): the berries heal from the bag
 	db GOLD_BERRY
 	db MIRACLEBERRY
+	db MOOMOO_MILK  ; Lot 14i
+	db RAGECANDYBAR ; Lot 15d
 	db -1 ; end

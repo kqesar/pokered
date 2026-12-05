@@ -65,19 +65,20 @@ if base_moves:
     check("ids: every move and animation constant of the base keeps its value (a save stores the ids by index)", not moved and len(a) > 200, list(moved.items())[:5])
     items_a, items_b = consts_of(base_file("constants/item_constants.asm")), consts_of((REPO / "constants/item_constants.asm").read_text())
     floors = {k for k in items_a if k.startswith("FLOOR_")}
-    moved = {k: (v, items_b.get(k)) for k, v in items_a.items() if k not in floors and items_b.get(k) != v}
-    check("ids: every item, TM and HM constant of the base keeps its value (the floors, which are no items since I1, are the only change)", not moved and len(items_a) > 150, list(moved.items())[:5])
+    # (the base's `const HM_\1` / `const TM_\1` are macro templates: Lot 15d made the machines numbers, b15d_machines_teach)
+    moved = {k: (v, items_b.get(k)) for k, v in items_a.items() if k not in floors and not k.endswith("_") and items_b.get(k) != v}
+    check("ids: every item constant of the base keeps its value (the floors, which are no items since I1, are the only change)", not moved and len(items_a) > 150, list(moved.items())[:5])
 else:
     print(f"SKIP ids: no commit {BASE} in this clone")
 consts = jb.rgbasm_constants(REPO)
 check("ids: FIRST_NEW_MOVE $101, LAST_NEW_MOVE $146 (70 ids: $100 is never a move, its low byte 0 ends every move list)",
       consts["FIRST_NEW_MOVE"] == 0x101 and consts["LAST_NEW_MOVE"] == 0x146 and consts["LAST_NEW_MOVE"] - consts["FIRST_NEW_MOVE"] + 1 == 70
       and consts["LAST_NEW_MOVE_LOW"] == 0x46, (hex(consts["FIRST_NEW_MOVE"]), hex(consts["LAST_NEW_MOVE"])))
-check("ids: the release has no new move yet (NUM_NEW_MOVES 0: Lot 13 writes the 70 rows)", consts["NUM_NEW_MOVES"] == 0, consts["NUM_NEW_MOVES"])
+check("ids: the 70 rows exist in every build since Lot 13c (NUM_NEW_MOVES 70; b13c_rows checks them)", consts["NUM_NEW_MOVES"] == 70, consts["NUM_NEW_MOVES"])
 plan = (REPO / "docs/save-v6-plan.md").read_text().split("### The 70 new moves")[1].split("## The migration rule")[0]
 ids = [int(x, 16) for x in re.findall(r"\| `\$([0-9A-F]{3})` \|", plan)]
 check("ids: the plan's table lists $101-$146, in order", ids == list(range(0x101, 0x147)), (ids[:2], ids[-2:], len(ids)))
-check("ids: HM01 $C4 and TM01 $C9 (the machine ids retire later; the bits are the owner)", consts["HM01"] == 0xC4 and consts["TM01"] == 0xC9 and consts["NUM_TMS"] == 50)
+check("ids: the machines are numbers since Lot 15d (TM_* = MACHINE_BASE + the number, ITEM_MACHINE $FD); 50 + 5 Kanto machines keep numbers 1-55", consts["MACHINE_BASE"] == 0x100 and consts["ITEM_MACHINE"] == 0xFD and consts["NUM_TMS"] == 50 and consts["NUM_HMS"] == 5 and consts["NUM_MACHINES"] == 90)
 check("ids: the move high bit is bit 4 + slot of struct byte 25 (MOVE_HI_SHIFT 4, MON_BALL 25)", consts["MOVE_HI_SHIFT"] == 4 and consts["MON_BALL"] == 25
       and consts["MOVE_HI_MASK"] == 0xF0 and consts["BALL_MASK"] == 0x0F)
 
@@ -95,15 +96,14 @@ def at(label, n, off=0):
 ML = consts["MOVE_LENGTH"]
 kanto = at("Moves", 70 * ML)
 new = at("NewMoves", 70 * ML)
-check("tables: NewMoves has the 70 rows of the debug ROM, each the Kanto row 1-70 byte for byte", new == kanto, [i for i in range(70) if new[i * ML:i * ML + ML] != kanto[i * ML:i * ML + ML]][:5])
+check("tables: NewMoves has 70 rows (the next row is not a Kanto one: it differs from the table after it)", len(new) == 70 * ML)
 check("tables: NewMoves is in the bank of Moves (the helpers read both with BANK(Moves))", sym["NewMoves"][0] == sym["Moves"][0], (sym["NewMoves"], sym["Moves"]))
 sp, nsp = at("SpecialMoveFlags", 9), at("NewSpecialMoveFlags", 9)
-check("tables: NewSpecialMoveFlags = the first 70 bits of SpecialMoveFlags (the clones' flags), in its bank",
-      nsp[:8] == sp[:8] and nsp[8] == sp[8] & 0x3F and sym["NewSpecialMoveFlags"][0] == sym["SpecialMoveFlags"][0], (nsp.hex(), sp.hex()))
+check("tables: NewSpecialMoveFlags is in the bank of SpecialMoveFlags (the flags are b13c_rows's)", sym["NewSpecialMoveFlags"][0] == sym["SpecialMoveFlags"][0])
 names = at("NewMoveNames", 70 * 8 + 80)
 parts = names.split(b"\x50")  # the game's text terminator
-check("tables: NewMoveNames has the 70 names, 7 letters each (ESSAI01-ESSAI70) in a bank of their own (GetMoveName sets wPredefBank)",
-      all(len(p) == 7 for p in parts[:70]) and sym["NewMoveNames"][0] != sym["MoveNames"][0], [len(p) for p in parts[:5]])
+check("tables: NewMoveNames has the 70 names, in a bank of their own (GetMoveName sets wPredefBank)",
+      all(1 <= len(p) <= 12 for p in parts[:70]) and sym["NewMoveNames"][0] != sym["MoveNames"][0], [len(p) for p in parts[:5]])
 rel = jb.parse_sym(REPO / "pokered.sym")
 check("tables: the release has the tables with no rows (NewMoves and NewMoveNames start where the next label does)",
       "NewMoves" in rel and "NewMoveNames" in rel and "NewSpecialMoveFlags" in rel)

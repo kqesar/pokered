@@ -32,7 +32,7 @@ flowchart TB
 | tiles | `JohtoT1Tiles` (`HOOK_T1_TILES`, end of `LoadTilesetTilePatternData`, LCD off) | the second half of the graphics (`wTilesetGfxPtr + $600`) to VRAM bank 1 `$9000`, and the map's roof over bank-0 numbers `$0a-$12`. Menus, battles and evolutions reload bank 0 only and leave bank 1 alone |
 | tileset rows | `Tilesets` after `Plateau`, `johto_tileset` macro (`data/tilesets/johto_t1_rows.asm`) | ids appended after GX's 24 (`TILESET_R1_*`); same 12-byte row, so `LoadTilesetHeader` needs no hook; debug ROM until Lot 14 |
 | attribute table | `JohtoT1Attr_*` in the bank of the T1 code, 256 B, page-aligned | `JohtoT1Tileset` (end of `LoadTilesetHeader`) sets `W2_T1Active` and the table's page; the view loop does `ld a, [bc]` |
-| palettes | `JohtoT1LoadPalettes` (end of `LoadTilesetPalette`) | Crystal's seven BG palettes of the tileset's usual environment (day) over palettes 0-6, the map's roof colours in palette 6. Crystal's periods and roof nights per map are 12.6's |
+| palettes | `JohtoT1LoadPalettes` (end of `LoadTilesetPalette`) | since 12.6 Crystal's rows by the map's environment and period over palettes 0-6, special tileset palettes, the roof pair of the day or the night in palette 6: [johto-town-map.md](johto-town-map.md#palettes-by-environment-and-period-126) (12.2 had one day set per tileset) |
 | roofs | `JohtoT1MapRoofs` (map id, roof + 1, colour group) | a sparse list for the debug maps; the roof nibble of header v2's `Region1MapAttributes` replaces it when 12.4 lands |
 
 ## The tile renumbering (collision)
@@ -71,7 +71,7 @@ copied to `W2_T1Anim*` (`$d990-$d9c4`); `JohtoT1AnimateStep` (colour bank, in `G
 TILEANIM_T1`) reads the schedule with plain loads (about 55 M-cycles when idle), and only when a tile is due calls the ROM0
 helper `JohtoT1CopyFrame`, which switches to the frames' bank, copies 16 bytes and switches back. A frame that already spent
 most of VBlank (`rLY >= 152`, a text box's rows) skips its tile and tries again next cycle. Not done: Crystal's water-palette
-and cave-entrance palette cycling (12.6), the forest trees' Celebi event (Lot 16).
+and cave-entrance palette cycling (not built in 12.6), the forest trees' Celebi event (Lot 16).
 
 ## Budget (measured, `tools/gx/vblank_meter.py`, T-cycles; VBlank = 9,120)
 
@@ -89,6 +89,9 @@ of one bank (tables + code + frames) with 600 B to spare; WRAM bank 2 `$d083-$d1
 
 ## Tests (`tools/gx/tests/johto/`)
 
+*Since 12.4 the six debug maps are the converted ones: `b122_connections` and `b122_render` were re-pointed at them at the Lot 13 integration (arrival cells rewritten with `Region.set_arrival`, see johto-converter.md); `b122_collision`, `b122_anim` and `b122_converter` pass on the real maps.*
+
+
 `b122_render` (VRAM read-back on arrival, 30/60 fps walking, text box, START menu, Pokédex, party, bag, town map, wild battle,
 evolution, hatch, VBlank meter), `b122_connections` (every crossing both ways, frame by frame, contact sheets in
 `~/Images/pokemon-gx-tests/t1-renderer/`), `b122_collision` (every cell, the class routine, ledges), `b122_anim`,
@@ -96,7 +99,6 @@ evolution, hatch, VBlank meter), `b122_connections` (every crossing both ways, f
 
 ## Not built in 12.2 (and why)
 
-Ice sliding, pit falls, waterfall and whirlpool movement, headbutt trees and Rock Smash rocks: the classes are in the band
-tables and `JohtoT1TileClass` answers them, but their effects belong to maps no debug map contains (Ice Path, Whirl Islands,
-the pits of Burned Tower) and to the field-move scripts (Lot 15); wiring them untested would be guesswork. Only ledges, which
-the debug maps have, are wired and tested.
+Ice sliding, pit falls, waterfall and whirlpool movement were built in 12.2b ([johto-field-moves.md](johto-field-moves.md)); what is left is
+headbutt trees and Rock Smash rocks (the wild encounters of Lot 14) and the field-move scripts of Cut, Surf, Strength and Flash (Lot 15).
+Only ledges had debug maps in 12.2: the converted maps of 12.4 let 12.2b test the rest on real cells.

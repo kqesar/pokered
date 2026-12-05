@@ -67,7 +67,7 @@ VermilionGymLTSurgeReceiveTM24Script:
 	ldh [hTextID], a
 	call DisplayTextID
 	SetEvent EVENT_BEAT_LT_SURGE
-	lb bc, TM_THUNDERBOLT, 1
+	lb bc, ITEM_MACHINE, THUNDERBOLT_TMNUM
 	call GiveItem
 	jr nc, .bag_full
 	ld a, TEXT_VERMILIONGYM_LT_SURGE_RECEIVED_TM24
@@ -120,7 +120,7 @@ VermilionGymLTSurgeText:
 	call DisableWaitingAfterTextDisplay
 	jr .text_script_end
 .gotTM ; GX: the TM comes first, so a TM refused for a full bag is still given after the League
-	CheckEvent EVENT_BEAT_ELITE_FOUR
+	CheckKantoRematch ; Lot 16a: after the Johto League (debug ROM), docs/johto-league.md
 	jr nz, .rematch
 .got_tm24_already
 	ld hl, .PostBattleAdviceText

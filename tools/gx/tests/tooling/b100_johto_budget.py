@@ -83,7 +83,7 @@ check("RAM map: WRAM0 / HRAM / SRAM free bytes",
       {k: v["free"] for k, v in ram.items()})
 
 consts = jb.rgbasm_constants()
-check("constants: rgbasm state file of includes.asm", consts.get("NUM_EVENTS") == 0xA00 and "HM01" in consts,
+check("constants: rgbasm state file of includes.asm", consts.get("NUM_EVENTS") == 0xA00 and "ITEM_MACHINE" in consts,
       len(consts))
 
 # ---------------------------------------------------------------- projection
@@ -132,6 +132,7 @@ check("build: floating ROMX free is the sum over banks $01-$7f", 0 < room["romx_
 named = sum(1 for line in open(REPO / "constants/event_constants.asm", encoding="utf-8")
             if line.strip().startswith("const EVENT_"))
 named += 8  # 12.3: Crystal's EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1-8, named in constants/johto_object_constants.asm
+named += len(__import__("json").loads((REPO / "data/johto/event_allocation.json").read_text()))  # 12.4: the converter's allocation
 check("build: free event flags = NUM_EVENTS - named flags", room["events"] == (0xA00 - named, 0xA00), room["events"])
 check("build: toggles = 256 bits of wToggleableObjectFlags - NUM_TOGGLEABLE_OBJECTS",
       room["toggles"][1] == 256 and room["toggles"][0] == 256 - consts["NUM_TOGGLEABLE_OBJECTS"], room["toggles"])

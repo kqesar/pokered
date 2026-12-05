@@ -114,9 +114,15 @@ DEF NOT_VBLANKED EQU 1
 	nop
 	;ld a, NOT_VBLANKED
 	;ldh [hVBlankOccurred], a
-.halt
-	halt
+.check ; (the harness calls routines from here: IME is 1 at this point, not at the halt)
+	di ; GX: the flag test and the halt are one step: a VBlank between them would sleep a whole frame (up to the next STAT interrupt)
 	ldh a, [hVBlankOccurred]
 	and a
-	jr nz, .halt
+	jr z, .done ; the VBlank came while DelayFrameHook ran (it set the flag first): that is the frame waited for
+	halt ; IME = 0: wakes on a pending interrupt without serving it (and does not sleep if one is already pending)
+	nop  ; (the halt bug runs the next byte twice)
+	ei   ; served after the jr, before the di
+	jr .check
+.done
+	ei
 	ret

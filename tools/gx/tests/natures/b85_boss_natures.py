@@ -67,7 +67,9 @@ for cls, no, natures, species in RECORDS:
     slots_ok = all(r[1][NAT] >> 5 & 3 for r in runs[0])
     want = [MARK | C(n) for n in natures]
     sp = [gx.species[s] for s, _ in runs[0]]
-    raw_ok = all(N.is_v5_struct(raw) and raw[N.MON_EVS:N.MON_EVS + 6] == bytes(6) and (raw[27], raw[28]) == (0x98, 0x88)
+    species = [gx.species[C(n) & 0xFF] for n in species]  # (the enemy list holds the low byte: a 256+ species of the debug Jessie / James party, 14a, reads as its clone)
+    raw_ok = all(N.is_v5_struct(raw[:N.MON_BALL] + bytes([raw[N.MON_BALL] & N.BALL_MASK, 0]) + raw[N.MON_SPARE + 1:]) and  # (v6, docs/save-v6-plan.md: byte 26 is the species' high byte and byte 25's high nibble the moves' ninth bits: the debug Jessie / James party has a 256+ species and 9-bit moves)
+                  raw[N.MON_EVS:N.MON_EVS + 6] == bytes(6) and (raw[27], raw[28]) == (0x98, 0x88)
                  for _, raw in runs[0])
     if got != want or sp != species or not raw_ok or not slots_ok:
         bad.append((cls, no, [hex(g) for g in got], [hex(w) for w in want], sp))

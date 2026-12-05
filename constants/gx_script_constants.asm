@@ -8,9 +8,12 @@ DEF MARTTYPE_BARGAIN  EQU 1
 DEF MARTTYPE_PHARMACY EQU 2
 DEF MARTTYPE_ROOFTOP  EQU 3
 ; the marts of data/johto/marts.asm (Crystal's MART_* ids: the converter appends them)
-	const_def
-	const GXJ_MART ; the debug mart of data/maps/johto/GxjTestB.asm
-DEF NUM_JOHTO_MARTS EQU const_value
+INCLUDE "constants/johto_mart_constants.asm" ; GXJ_MART (the debug mart of data/maps/johto/GxjTestB.asm), then Crystal's (Lot 12.4)
+; Crystal's menu constants (the header of loadmenu, docs/script-vm.md "Lot 14v"): the VM's own values
+DEF TEXTBOX_Y EQU 12
+DEF MENU_BACKUP_TILES EQU 1
+DEF STATICMENU_CURSOR EQU 1
+DEF STATICMENU_DISABLE_B EQU 2
 DEF LAST_TALKED EQU $fe ; Crystal's -2: the object the player last talked to (an object argument only)
 DEF MUSIC_NONE EQU 0 ; playmusic MUSIC_NONE stops the music
 DEF YOUR_MONEY EQU 0
@@ -65,9 +68,9 @@ DEF STRING_BUFFER_3 EQU 2
 DEF STRING_BUFFER_4 EQU 3
 DEF STRING_BUFFER_5 EQU 4
 DEF wStringBuffer1 EQUS "wStringBuffer"
-DEF wStringBuffer2 EQUS "wBuffer"
+DEF wStringBuffer2 EQUS "(wBuffer + 1)" ; +1: FarCopyData keeps its bank in wBuffer + 0 (12.0 review I2)
 DEF wStringBuffer3 EQUS "wStringBuffer"
-DEF wStringBuffer4 EQUS "wBuffer"
+DEF wStringBuffer4 EQUS "(wBuffer + 1)"
 DEF wStringBuffer5 EQUS "wStringBuffer"
 
 ; special ids (the table GXScriptSpecials in engine/gx/script_vm.asm)
@@ -90,7 +93,35 @@ DEF wStringBuffer5 EQUS "wStringBuffer"
 	const SPECIAL_PLACE_MONEY_TOP_RIGHT ; the money box
 	const SPECIAL_PLAY_MAP_MUSIC
 	const SPECIAL_PLAY_CUR_MON_CRY  ; the species in wCurPartySpecies
+; Lot 14v: the specials of the Johto maps that GX can do (Crystal's names in snake case), and the parked ones
+	const SPECIAL_FIND_PARTY_MON_THAT_SPECIES_YOUR_TRAINER_ID ; the var is 1 when the party has the species (setspecies); the OT is not looked at
+	const SPECIAL_PLAY_SLOW_CRY     ; the cry of the species of setspecies (at the normal speed)
+	const SPECIAL_CHECK_FIRST_MON_IS_EGG ; the var is 1 when the first party member is an egg
+	const SPECIAL_GET_FIRST_POKEMON_HAPPINESS ; the var is the happiness of the first Pokemon that is not an egg, its name goes to string buffer 3
+	const SPECIAL_DAY_CARE_MAN      ; GX's Day Care keeper, the Gentleman's dialogue (scripts/Daycare.asm)
+	const SPECIAL_DAY_CARE_LADY     ; and the Granny's
+	const SPECIAL_GIVE_ODD_EGG      ; an egg of one of the seven baby Pokemon at random
+	const SPECIAL_DISPLAY_COIN_CASE_BALANCE ; the coins box at the top right
+	const SPECIAL_PARKED            ; a feature GX has not got (Bug-Catching Contest, Slot Machine, Unown, the phone ...): nothing, the var is 0
+	const SPECIAL_INIT_ROAM_MONS    ; Lot 15d: Raikou and Entei start to roam (engine/overworld/johto_roam.asm)
+	const SPECIAL_MON_CHECK         ; the var is 1 when the player owns the species of setspecies
+	const SPECIAL_BEASTS_CHECK      ; the var is 1 when Raikou, Entei and Suicune are all owned
+	const SPECIAL_GIVE_DRATINI      ; the var 0: the last Dratini of the party gets EXTREMESPEED, 1: its normal moves
+	const SPECIAL_MOVE_DELETION     ; GX's Move Deleter (engine/events/move_tutor.asm), the one of Mr. Psychic's house: Blackthorn's Move Deleter
 	const NUM_GX_SPECIALS
+; the same routine under other names of Crystal's
+DEF SPECIAL_RELOAD_SPRITES_NO_PALETTES EQU SPECIAL_RELOAD_SPRITES
+DEF SPECIAL_LOAD_USED_SPRITES_GFX      EQU SPECIAL_RELOAD_SPRITES
+DEF SPECIAL_REFRESH_SPRITES            EQU SPECIAL_RELOAD_SPRITES
+DEF SPECIAL_UPDATE_SPRITES             EQU SPECIAL_RELOAD_SPRITES
+DEF SPECIAL_PLAYERS_HOUSE_PC           EQU SPECIAL_POKECENTER_PC
+; the ones GX has nothing to do for (the clock is the console's, a bedroom has no decorations, there are no trainer rankings)
+DEF SPECIAL_STUBBED_TRAINER_RANKINGS_HEALINGS EQU SPECIAL_NOP
+DEF SPECIAL_SET_DAY_OF_WEEK                   EQU SPECIAL_NOP
+DEF SPECIAL_INITIAL_SET_DST_FLAG              EQU SPECIAL_NOP
+DEF SPECIAL_INITIAL_CLEAR_DST_FLAG            EQU SPECIAL_NOP
+DEF SPECIAL_TOGGLE_DECORATIONS_VISIBILITY     EQU SPECIAL_NOP
+DEF SPECIAL_TOGGLE_MAPTILE_DECORATIONS        EQU SPECIAL_NOP
 
 ; opcodes
 	const_def
@@ -207,7 +238,26 @@ DEF wStringBuffer5 EQUS "wStringBuffer"
 	const gxs_phonevar1                 ; $6d checkcellnum: one byte, the var is 0
 	const gxs_phonevar2                 ; $6e checkpokemail: a word, the var is 0
 	const gxs_askforphonenumber         ; $6f one byte, the var is 1 (refused)
+; Lot 14v: the commands that were no-op stubs (docs/script-vm.md "Lot 14v")
+	const gxs_follow                    ; $70 leader, follower (an object each; one of them is the player)
+	const gxs_stopfollow                ; $71
+	const gxs_loadmenu                  ; $72 header (a word)
+	const gxs_verticalmenu              ; $73
+	const gxs_closewindow               ; $74
+	const gxs_checkpoke                 ; $75 species (a word)
+	const gxs_pokepic                   ; $76 species (a word; 0: the var)
+	const gxs_closepokepic              ; $77
+	const gxs_catchtutorial             ; $78 battle type (ignored)
+	const gxs_verbosegiveitemvar        ; $79 item, variable
+	const gxs_giveegg                   ; $7a species (a word), level
+	const gxs_trade                     ; $7b trade (0-6)
+	const gxs_elevator                  ; $7c table (a word)
+	const gxs_setspecies                ; $7d species (a word): the var gets its low byte, wCurPartySpeciesHi its high byte (the specials that read a species from the var)
+	const gxs_2dmenu                    ; $7e the grid menu of a loadmenu header
+	const gxs_writecmdqueue             ; $7f a command queue (a word): Crystal's CMDQUEUE_STONETABLE is kept for the map's tick (Lot 15d, docs/johto-story-d.md)
 DEF NUM_GXS_COMMANDS EQU const_value
+DEF CMDQUEUE_STONETABLE EQU 2 ; (Crystal's value) the one command queue type of Crystal's maps that GX runs: boulders on the warps of the map (Ice Path, Blackthorn's gym)
+DEF JOHTO_STONE_TABLE   EQU GXJOHTO_PLAY + 252 ; the stone table of the loaded map: bank, address (0 = none). Written by writecmdqueue
 
 ; ---------------------------------------------------------------------------------------------- VM state
 ; wGXScriptFlags
@@ -222,6 +272,7 @@ DEF GXS_WAIT_MASK  EQU %00111000
 	const GXS_WAIT_NPC    ; an NPC movement (BIT_SCRIPTED_NPC_MOVEMENT)
 	const GXS_WAIT_PLAYER ; the player's simulated joypad states
 	const GXS_WAIT_BATTLE ; a battle started by startbattle
+	const GXS_WAIT_BOTH   ; 14v: both an NPC movement and the player's (follow)
 DEF GXS_MAX_DEPTH EQU 4 ; scall frames
 ; wGXScriptFlags2 (12.3)
 DEF GXS2_BATTLED     EQU 0 ; Crystal's wRunningTrainerBattleScript: this script is the one after a trainer battle
@@ -258,21 +309,21 @@ FOR i, 16
 	DEF EVENT_GXJ_{d:i} EQU 308 * 8 + i
 ENDR
 ; Crystal's event names of the ported scripts, mapped onto them (the converter's allocator does this for the whole corpus)
-DEF EVENT_TALKED_TO_MOM_AFTER_MYSTERY_EGG_QUEST EQU EVENT_GXVM_0
-DEF EVENT_GAVE_MYSTERY_EGG_TO_ELM               EQU EVENT_GXVM_1
-DEF EVENT_GOT_A_POKEMON_FROM_ELM                EQU EVENT_GXVM_2
-DEF EVENT_DUDE_TALKED_TO_YOU                    EQU EVENT_GXVM_3
-DEF EVENT_LEARNED_TO_CATCH_POKEMON              EQU EVENT_GXVM_4
+DEF GXVMT_EVENT_TALKED_TO_MOM_AFTER_MYSTERY_EGG_QUEST EQU EVENT_GXVM_0
+DEF GXVMT_EVENT_GAVE_MYSTERY_EGG_TO_ELM               EQU EVENT_GXVM_1
+DEF GXVMT_EVENT_GOT_A_POKEMON_FROM_ELM                EQU EVENT_GXVM_2
+DEF GXVMT_EVENT_DUDE_TALKED_TO_YOU                    EQU EVENT_GXVM_3
+DEF GXVMT_EVENT_LEARNED_TO_CATCH_POKEMON              EQU EVENT_GXVM_4
 ; scenes of the Route 29 coord event
-DEF SCENE_ROUTE29_NOOP           EQU 0
-DEF SCENE_ROUTE29_CATCH_TUTORIAL EQU 1
-DEF SCENE_ELMSLAB_MEET_ELM       EQU 2
-DEF SCENE_ELMSLAB_CANT_LEAVE     EQU 3
+DEF GXVMT_SCENE_ROUTE29_NOOP           EQU 0
+DEF GXVMT_SCENE_ROUTE29_CATCH_TUTORIAL EQU 1
+DEF GXVMT_SCENE_ELMSLAB_MEET_ELM       EQU 2
+DEF GXVMT_SCENE_ELMSLAB_CANT_LEAVE     EQU 3
 ; the objects of the ported scripts, on the sprites of PALLET_TOWN (1 = Prof. Oak, hidden at first, stands in for Elm; 2 = the girl; 3 = the fisher)
-DEF NEWBARKTOWN_TEACHER      EQU 2
-DEF NEWBARKTOWN_FISHER       EQU 3
-DEF ROUTE29_COOLTRAINER_M1   EQU 3
-DEF ELMSLAB_ELM              EQU 1
+DEF GXVMT_NEWBARKTOWN_TEACHER      EQU 2
+DEF GXVMT_NEWBARKTOWN_FISHER       EQU 3
+DEF GXVMT_ROUTE29_COOLTRAINER_M1   EQU 3
+DEF GXVMT_ELMSLAB_ELM              EQU 1
 DEF MUSIC_MOM                EQU MUSIC_MEET_FEMALE_TRAINER ; Crystal's songs have no id in GX yet: the converter will allocate them
 DEF SFX_GLASS_TING           EQU SFX_TINK
 DEF SFX_TACKLE               EQU SFX_COLLISION

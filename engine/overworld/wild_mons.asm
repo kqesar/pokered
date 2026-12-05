@@ -82,12 +82,12 @@ LoadGrassWildData:
 
 GetMapWildData:
 ; hl = wild data of the current map (bank of NothingWildMons)
-IF DEF(_DEBUG)
-	ld a, [wCurRegion] ; GX 10.5b: region 1 has no wild data yet
+	ld a, [wCurRegion] ; GX Lot 14w: region 1 has its own table, in the same bank as the Kanto data
 	dec a
-	ld hl, NothingWildMons
-	ret z
-ENDC
+	jr nz, .kanto
+	farcall JohtoMapWildData
+	ret
+.kanto
 	ld hl, WildDataPointers
 	ld a, [wCurMap] ; region: aware, region 1 returned above
 	ld c, a

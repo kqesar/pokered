@@ -9,6 +9,12 @@ ViridianForestSouthGate_TextPointers:
 ViridianForestSouthGateGirlText:
 	text_asm
 	ld hl, .Text
+	farcall JohtoLeagueRumourDue ; Lot 16a: after the Johto League, where Yellow went (docs/johto-league.md)
+	ld a, d
+	and a
+	ld hl, .JohtoRumourText
+	jr nz, .print
+	ld hl, .Text
 ; GX 11.x: after the League, until Yellow has told her secret, the rumour of the boy in the forest (docs/yellow.md)
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	jr z, .print
@@ -25,6 +31,10 @@ ViridianForestSouthGateGirlText:
 
 .YellowRumourText:
 	text_far _YellowRumourGateText
+	text_end
+
+.JohtoRumourText:
+	text_far _L16aRumourGateText
 	text_end
 
 ViridianForestSouthGateLittleGirlText:

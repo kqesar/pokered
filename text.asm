@@ -278,6 +278,12 @@ SECTION "Pokédex Text GX", ROMX
 INCLUDE "data/pokemon/dex_text_gx.asm"
 
 
+; Lot 13a: the French Pokédex texts of the 94 Johto species (floating: the pinned banks are full)
+SECTION "Pokédex Text Johto", ROMX
+
+INCLUDE "data/pokemon/johto/dex_text.asm"
+
+
 SECTION "Move Names", ROMX
 
 INCLUDE "data/moves/names.asm"

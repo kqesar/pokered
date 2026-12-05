@@ -50,6 +50,7 @@ OverworldLoopLessDelay::
 	and a
 	jp nz, .moveAhead ; if the player sprite has not yet completed the walking animation
 	call JoypadOverworld ; get joypad state (which is possibly simulated)
+	call JohtoFieldTickSite ; GX 12.2b: region 1: ice and the waterfall climb keep a direction on the pad (docs/johto-field-moves.md)
 	farcall SafariZoneCheck
 	ld a, [wSafariZoneGameOver]
 	and a
@@ -97,10 +98,8 @@ OverworldLoopLessDelay::
 	and a
 	jp z, OverworldLoop ; jump if a hidden event or bookshelf was found, but not if a card key door was found
 	call IsSpriteOrSignInFrontOfPlayer
-IF DEF(_DEBUG)
 	gxhook HOOK_GX_BGEVENT ; GX 12.3: region 1: an object found does not turn to the player; no object: the bg events of the map
 	jp c, OverworldLoop
-ENDC
 	ldh a, [hTextID]
 	and a
 	jr nz, .displayDialogue
@@ -345,7 +344,7 @@ ENDC
 	ld_kanto_map ; region: Kanto id (OAKS_LAB)
 	cp OAKS_LAB
 	jp z, .noFaintCheck ; no blacking out if the player lost to the rival in Oak's lab
-	callfar AnyPartyAlive
+	gxhook HOOK_GX_CANLOSE ; GX Lot 16a: AnyPartyAlive, but a script's battle that can be lost (Crystal's BATTLETYPE_CANLOSE) leaves d = 1
 	ld a, d
 	and a
 	jr z, .allPokemonFainted
@@ -502,9 +501,7 @@ WarpFound1::
 	ldh [hWarpDestinationMap], a
 
 WarpFound2::
-IF DEF(_DEBUG)
 	gxhook HOOK_REGION_GATEWAY ; GX 10.5b: a warp to GATEWAY changes region (engine/overworld/region.asm)
-ENDC
 	ld a, [wNumberOfWarps]
 	sub c
 	ld [wWarpedFromWhichWarp], a ; save ID of used warp
@@ -519,13 +516,11 @@ ENDC
 	ld [wUnusedLastMapWidth], a
 	ldh a, [hWarpDestinationMap]
 	ld [wCurMap], a ; region: aware, id bookkeeping inside one region (the byte changes only in a warp)
-IF DEF(_DEBUG)
 	ld b, a ; GX 12.1: a Johto map with Rock Tunnel's id would get its dark palette and fade
 	ld a, [wCurRegion]
 	dec a
 	ld a, b
 	jr z, .notRockTunnel
-ENDC
 	cp ROCK_TUNNEL_1F
 	jr nz, .notRockTunnel
 	ld a, $06
@@ -708,9 +703,7 @@ CheckMapConnections::
 	ld a, $ff ; GX 12.2: not a warp: LoadTilesetHeader must not place the player at the stale warp of the last map change
 	ld [wDestinationWarpID], a ; (region 1 always places the player: Johto's tilesets are shared by maps that are not connected)
 	call LoadMapHeader
-IF DEF(_DEBUG)
 	gxhook HOOK_GX_CONNECTION ; GX 12.3: a coord event may fire on the first cell of the new map
-ENDC
 	call PlayDefaultMusicFadeOutCurrent
 	ld b, SET_PAL_OVERWORLD
 	call RunPaletteCommand
@@ -742,14 +735,12 @@ PlayMapChangeSound::
 
 CheckIfInOutsideMap::
 ; If the player is in an outside map (a town or route), set the z flag
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 12.1: in region 1 the map's environment says it (Crystal's CheckOutdoorMap)
 	dec a
 	jr nz, .kanto
 	gxhook HOOK_REGION_OUTSIDE ; the body is in ROMX (engine/overworld/region.asm)
 	ret
 .kanto
-ENDC
 	ld a, [wCurMapTileset]
 	and a ; most towns/routes have tileset 0 (OVERWORLD)
 	ret z
@@ -763,11 +754,9 @@ ENDC
 ; "function 2" passes when the the tile in front of the player is among a certain set
 ; sets carry if the check passes, otherwise clears carry
 ExtraWarpCheck::
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 10.5b: in region 1 a warp is a door tile or the edge of the map, even outdoors
 	dec a
 	jr z, .useFunction1
-ENDC
 	ld_kanto_map ; region: Kanto id (SS_ANNE_3F and the Kanto dungeons, region 1 returned above)
 	cp SS_ANNE_3F
 	jr z, .useFunction1
@@ -894,14 +883,12 @@ IsBikeRidingAllowed::
 ; or maps with tilesets in BikeRidingTilesets.
 ; Return carry if biking is allowed.
 
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 12.1: region 1 follows Crystal: a town, a route, a cave or a gate (the map's environment)
 	dec a
 	jr nz, .kanto
 	gxhook HOOK_REGION_BIKE ; the body is in ROMX (engine/overworld/region.asm)
 	ret
 .kanto
-ENDC
 	ld_kanto_map
 	cp ROUTE_23
 	jr z, .allowed
@@ -926,7 +913,6 @@ ENDC
 
 INCLUDE "data/tilesets/bike_riding_tilesets.asm"
 
-IF DEF(_DEBUG)
 ; GX 12.1 (docs/regions.md): the helpers of the region audit, debug ROM only until Johto ships (14.0).
 
 ; The id of the current map as a KANTO map: wCurMap, or NO_KANTO_MAP in region 1, where the same number is another map
@@ -973,7 +959,6 @@ GetR1Environment::
 	and R1_ENV_MASK
 	pop bc
 	ret
-ENDC
 
 ; load the tile pattern data of the current tileset into VRAM
 LoadTilesetTilePatternData::
@@ -1117,9 +1102,7 @@ LoadTileBlockMap::
 	ldh [hEastWestConnectedMapWidth], a
 	call LoadEastWestConnectionsTileMap
 .done
-IF DEF(_DEBUG)
 	gxhook HOOK_GX_TILES ; GX 12.3: the TILES callback of a Johto map
-ENDC
 	ret
 
 LoadNorthSouthConnectionsTileMap::
@@ -1353,6 +1336,8 @@ CollisionCheckOnLand::
 	jr c, .collision
 	call CheckTilePassable
 	jr nc, .noCollision
+	gxhook HOOK_J_HOP ; GX Lot 16: a Johto hop cell is walked on from any side (Crystal's LAND ledges); carry = it is one
+	jr c, .noCollision
 .collision
 
 ;	ld a, [wChannelSoundIDs + CHAN5]
@@ -2020,6 +2005,15 @@ CollisionCheckOnWater::
 	call CheckForJumpingAndTilePairCollisions
 	jr c, .collision
 	predef GetTileAndCoordsInFrontOfPlayer ; get tile in front of player (puts it in c and [wTileInFrontOfPlayer])
+	gxhook HOOK_J_SURF_COLL ; GX 12.2b: a = 0 Kanto's rules go on, 1 keep surfing, 2 collision, 3 stop surfing (region 1: the tile's class)
+	and a
+	jr z, .kantoRules
+	dec a
+	jr z, .noCollision
+	dec a
+	jr z, .collision
+	jr .stopSurfing
+.kantoRules
 	ld a, [wTileInFrontOfPlayer]
 	cp $14 ; water tile
 	jr z, .noCollision ; keep surfing if it's a water tile
@@ -2086,9 +2080,7 @@ RunMapScript::
 	pop de
 	pop hl
 	call RunNPCMovementScript
-IF DEF(_DEBUG)
 	gxhook HOOK_GX_SCRIPT_TICK ; the script VM spike (10.5c): not in the release ROM
-ENDC
 	ld a, [wCurMap] ; region: aware, SwitchToMapRomBank reads the region's bank table
 	call SwitchToMapRomBank
 	ld hl, wCurMapScriptPtr
@@ -2146,9 +2138,7 @@ LoadMapHeader::
 	ld [wCurMapTileset], a
 	ldh [hPreviousTileset], a
 	farcall GetMapHeaderPointer ; hl = base of map header (the table is in ROMX, P1 / docs/home-budget.md)
-IF DEF(_DEBUG)
 	gxhook HOOK_REGION_HEADER ; GX 10.5b: the header of a map of region 1
-ENDC
 	ld de, wCurMapHeader
 	ld c, wCurMapHeaderEnd - wCurMapHeader
 .copyFixedHeaderLoop
@@ -2338,16 +2328,16 @@ ENDC
 	pop hl
 	jr .nextSprite
 .itemBallSprite
-	ld a, [hli]
-	ldh [hLoadSpriteTemp1], a ; save item number
+	ld a, [hli] ; item number
 	push hl
 	ld hl, wMapSpriteExtraData
 	add hl, bc
-	ldh a, [hLoadSpriteTemp1]
 	ld [hli], a ; store item number in byte 0 of the entry
-	xor a
+	cp ITEM_MACHINE ; GX (Lot 15d): a machine ball has its number after the marker (byte 1 of the entry)
+	ld a, 0
 	ld [hl], a ; zero byte 1, since it is not used
 	pop hl
+	call z, LoadMachineBallNumber
 	jr .nextSprite
 .regularSprite
 	push hl
@@ -2369,9 +2359,7 @@ ENDC
 	dec b
 	jp nz, .loadSpriteLoop
 .finishUp
-IF DEF(_DEBUG)
 	gxhook HOOK_GX_MAP_LOADED ; GX 12.3: the events of a Johto map (engine/gx/johto_events.asm), region 1 only
-ENDC
 	gxhook HOOK_SAVED_MAP_PLACE ; GX: the saved cell is kept, or the player goes to warp 1 (hl = the def_warps_to table)
 	predef LoadTilesetHeader
 	callfar LoadWildData
@@ -2395,9 +2383,7 @@ ENDC
 	add hl, bc
 	ld a, [hli]
 	ld [wMapMusicSoundID], a ; music 1
-IF DEF(_DEBUG)
 	gxhook HOOK_REGION_SONG ; GX 10.5b: the song of a map of region 1
-ENDC
 	ld a, [hl]
 
 ; give vanilla red a fair shot at running our savs
@@ -2482,9 +2468,7 @@ SwitchToMapRomBank::
 	ld hl, MapHeaderBanks
 	add hl, bc
 	ld a, [hl]
-IF DEF(_DEBUG)
 	gxhook HOOK_REGION_BANK ; GX 10.5b: a map of region 1 has its own bank table (engine/overworld/region.asm)
-ENDC
 	ldh [hMapROMBank], a
 	call BankswitchBack
 	ldh a, [hMapROMBank]

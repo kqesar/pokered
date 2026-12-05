@@ -5,7 +5,7 @@
 
 ; A region-1 map's header: pokered's 10 bytes, but the text-pointer field points to the events block and the map script is the
 ; bank's `ret` stub (Region1NoScript, one per bank). The connections and end_map_header are pokered's.
-;\1 map name, \2 map id, \3 tileset
+;\1 map name, \2 map id, \3 tileset, \4 (optional) the script pointer
 MACRO johto_map_header
 	REDEF CURRENT_MAP_ID EQUS "\2"
 	DEF CURRENT_MAP_WIDTH = \2_WIDTH
@@ -16,7 +16,11 @@ MACRO johto_map_header
 	db CURRENT_MAP_HEIGHT, CURRENT_MAP_WIDTH
 	dw \1_Blocks
 	dw \1_Events
+IF _NARG > 3
+	dw \4 ; the map's own `ret` stub, in its own bank (Lot 12.4: a map is a section of its own)
+ELSE
 	dw Region1NoScript
+ENDC
 	db MAP_CONNECTIONS_\2
 	DEF MAP_CONNECTIONS_\2 = 0
 ENDM
@@ -156,13 +160,8 @@ MACRO johto_bg_event
 ENDM
 
 ; data a bg event or an object points to
-MACRO itemball ; \1 item, \2 quantity
-	db \1
-IF _NARG > 1
-	db \2
-ELSE
-	db 1
-ENDC
+MACRO itemball ; \1 item, \2 quantity (a machine: item_qty, macros/scripts/gx_script.asm)
+	item_qty \#
 ENDM
 
 MACRO hiddenitem ; \1 item, \2 event flag
@@ -181,4 +180,11 @@ MACRO johto_trainer
 	db \2 ; trainer class
 	db \3 ; party number
 	dw \4, \5, \6, \7
+ENDM
+
+; GX 14t: the first line of a Johto party in data/trainers/johto_parties.asm (written by tools/gx/crystal_import/r1_trainers.py).
+; \1 = the party's constant (R1PARTY_*): a party's number is its position in its class's list, and the build checks it.
+MACRO r1_party
+	DEF __r1_party_no += 1
+	ASSERT \1 == __r1_party_no, "\1 is not at its number in its class's party list"
 ENDM

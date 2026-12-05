@@ -40,6 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from apply_bps import BpsError, apply_patch  # noqa: E402
 from make_bps import create_patch  # noqa: E402
+from spoilers import SPOILER  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 RED = {"name": "Pokémon Red Version (USA, Europe)", "sha1": "ea9bcae617fdf159b045185467ae58b2e4a48b9a",
@@ -76,13 +77,13 @@ OLD_BACK_FR = ("Retour en arrière : ne reviens jamais à la 5.11 (ni à une ver
 CREDITS_FR = [
     "Pokémon est une marque de Nintendo, Game Freak et Creatures Inc. Pokémon GX est un projet de fan, non officiel et sans lien avec eux ; la ROM n'est pas fournie, seuls des patchs le sont.",
     "Base du jeu : [pret/pokered](https://github.com/pret/pokered), désassemblage de Pokémon Rouge / Bleu.",
-    "Sprites, palettes (dont les couleurs de chaque espèce, normale et chromatique, et celles du matin et de la nuit des cartes extérieures, fenêtres allumées et paires de couleurs des toits comprises), cris et animation des chromatiques de 2e génération ; bonheur, horloge, rencontres selon l'heure et écrans de réglage de l'horloge, portés de [pret/pokecrystal](https://github.com/pret/pokecrystal), dont le format des équipes de dresseurs (un octet de drapeaux par équipe, puis niveau et espèce par Pokémon et champs facultatifs) et la classe de dresseur séparée des numéros d'espèce ; plan du carrefour de la route 22, d'après un bâtiment de Cristal.",
-    "Sprites de 4e génération et suivantes, icônes de l'équipe : [Polished Crystal](https://github.com/Rangi42/polishedcrystal) et ses artistes.",
+    "Sprites, palettes (dont les couleurs de chaque espèce, normale et chromatique, et celles du matin et de la nuit des cartes extérieures, fenêtres allumées et paires de couleurs des toits comprises), cris et animation des chromatiques de 2e génération ; bonheur, horloge, rencontres selon l'heure et écrans de réglage de l'horloge, portés de [pret/pokecrystal](https://github.com/pret/pokecrystal), dont le format des équipes de dresseurs (un octet de drapeaux par équipe, puis niveau et espèce par Pokémon et champs facultatifs) et la classe de dresseur séparée des numéros d'espèce ; plan du carrefour de la route 22, d'après un bâtiment de Cristal ; cartes supplémentaires, avec leurs tuiles, événements, scripts, boutiques et équipes de dresseurs (images de combat, palettes, gains et IA), convertis par un convertisseur de cartes ; plan de la ville, points de Vol, badges et couleurs par environnement et par période ; événements spéciaux portés pour de nouvelles rencontres.",
+    "Sprites de 4e génération et suivantes, icônes de l'équipe : [Polished Crystal](https://github.com/Rangi42/polishedcrystal) et ses artistes. Sprites de Pokémon supplémentaires (face et dos) : [DanielOlivaw/pokecrystal16](https://github.com/DanielOlivaw/pokecrystal16) (extension de pokecrystal16 d'aaaaaa123456789 et vulcandth) et ses artistes.",
     "Sprites de 3e génération : [pret/pokeemerald](https://github.com/pret/pokeemerald), convertis en 4 teintes.",
     "Pokémon suiveur (vues de face, de dos et de profil) : réduit des sprites de déplacement de [rh-hideout/pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion) (RHH, Rom Hacking Hideout) et de leurs artistes.",
     "Icônes de l'équipe : icônes de boîte de 8e génération de [PokeAPI/sprites](https://github.com/PokeAPI/sprites), réduites à la main en 16x16.",
     "Données des Pokémon (types et statistiques de base modernes compris), des talents et des objets tenus : [PokeAPI](https://github.com/PokeAPI/pokeapi) (commit `2829e849`).",
-    "Textes des objets tenus, des talents, de la météo et des scripts standards (infirmière, bibliothèques, panneaux, arbres à baies) : [gb-mobile/pokecrystal-mobile-fra](https://github.com/gb-mobile/pokecrystal-mobile-fra) (Cristal FR).",
+    "Données de Pokémon supplémentaires (attaques apprises, évolutions, capacités d'oeuf, listes de CT) : [pret/pokecrystal](https://github.com/pret/pokecrystal). Leurs noms, catégories et textes de Pokédex en français, et les textes des objets tenus, des talents, de la météo, des scripts standards (infirmière, bibliothèques, panneaux, arbres à baies), des dialogues, panneaux et phrases de dresseurs, et les noms des classes de dresseurs : [gb-mobile/pokecrystal-mobile-fra](https://github.com/gb-mobile/pokecrystal-mobile-fra) (Cristal FR).",
     "Moteur de couleurs : pokered-gbc.",
     "Textes et mise en page en français : [einstein95/pokered-fr](https://github.com/einstein95/pokered-fr).",
     "Sprites, scènes et musique de personnages de Pokémon Jaune : [pret/pokeyellow](https://github.com/pret/pokeyellow) ; leurs répliques : [Narishma-gb/pokeyellow-fr](https://github.com/Narishma-gb/pokeyellow-fr).",
@@ -245,6 +246,9 @@ def render_texts(folder, rel, previous):
     md += ["", "## Contrôle", "", f"La ROM obtenue doit avoir le SHA1 `{rel['sha1']}`.", "", "## Crédits", ""]
     md += [f"- {c}" for c in CREDITS_FR]
     md.append("")
+    hits = sorted(set(SPOILER.findall("\n".join(md))))
+    if hits:  # the page and the notes keep the next region a secret (tools/gx/release/spoilers.py)
+        sys.exit(f"spoiler in the notes of {rel['version']}: {hits}")
     (folder / "notes-fr.md").write_text("\n".join(md))
 
 

@@ -1,4 +1,4 @@
-# Abilities: data, slots and battle effects (Batch 9, B9.4, B9.8, B9.10, B9.12, B9.13 and B9.14)
+# Abilities: data, slots and battle effects (Batch 9, B9.4, B9.8, B9.10, B9.12, B9.13 and B9.14; Lot 13c)
 
 Gen 3 gave every Pokémon one or two abilities, and Gen 5 a hidden third. Batch 9 brings them to GX in
 three layers; this page covers the data layer (B9.4), the effects in battle of the 58 first abilities (B9.8) and of the 38 next ones (B9.10), and the effects outside the battle (B9.10):
@@ -9,6 +9,7 @@ three layers; this page covers the data layer (B9.4), the effects in battle of t
 | B9.7 | the status screen page 3 ("INFOS": name and description) | [status-page3.md](status-page3.md) |
 | **B9.8** | the effects in battle of abilities 1-58 (stage I), MODERN rules, never in a link battle | [In battle](#in-battle-b98-stage-i) |
 | **B9.10** | stage II (abilities 59-96) in battle, and the field effects (wild nature and items, egg cycle, RAMASSAGE, the egg's ability) | [Stage II](#stage-ii-b910) and [Field effects](#field-effects-b910) |
+| **Lot 13c** | stage V (abilities 128-144, the Johto species') in battle | [Stage V](#stage-v-lot-13c) |
 
 The decisions behind it (the storage of the slot, hidden abilities, Mega abilities) are
 [D7 to D13 of the Batch 9 plan](batch9-plan.md#d7--nombre-de-talents), and B9.12 widened the set from 96 to **127**
@@ -132,17 +133,18 @@ whether Mold Breaker ignores it, so this is a choice, not a fact.
 
 ### The stage switch
 
-`ABILITIES_STAGE` in `constants/ability_constants.asm` (1 to 4) is the one constant that decides which stages exist. It
-is **4**: B9.10 set 2, B9.13 set 3 (the weather abilities, [weather.md](weather.md)) and B9.14 sets 4, every ability active (B9.11 asserts it).
+`ABILITIES_STAGE` in `constants/ability_constants.asm` (1 to 5) is the one constant that decides which stages exist. It
+is **5**: B9.10 set 2, B9.13 set 3 (the weather abilities, [weather.md](weather.md)), B9.14 set 4 (the first 127 abilities active, B9.11 asserts it) and
+Lot 13c sets 5, the 17 abilities of the Johto species (128-144: the data came with Lot 13a, the effects are [Stage V](#stage-v-lot-13c)).
 `ABILITIES_STAGE_II` (= `ABILITIES_STAGE >= 2`) is kept as an alias so that code written for the older switch still builds.
 Everything below follows from it:
 
-| `ABILITIES_STAGE` | 1 (B9.8) | 2 (B9.10) | 3 (B9.13) | 4 (B9.14, now) |
-|-|-|-|-|-|
-| `ABILITY_LAST_ACTIVE` | 58 | 96 | 111 | 127 |
-| `GetSpeciesAbility` on a slot above it | ability 1 | ability 1 | ability 1 | the ability |
-| alpha Pokémon | wild slot | the hidden slot, when the species has one | same | same |
-| `GetMegaAbility` on an ability above it | 0: the form keeps its own ability | the ability | the ability | the ability |
+| `ABILITIES_STAGE` | 1 (B9.8) | 2 (B9.10) | 3 (B9.13) | 4 (B9.14) | 5 (13c, now) |
+|-|-|-|-|-|-|
+| `ABILITY_LAST_ACTIVE` | 58 | 96 | 111 | 127 | 144 (`LAST_STAGE_V_ABILITY` = `NUM_ABILITIES`) |
+| `GetSpeciesAbility` on a slot above it | ability 1 | ability 1 | ability 1 | ability 1 above 127 | the ability |
+| alpha Pokémon | wild slot | the hidden slot, when the species has one | same | same | same |
+| `GetMegaAbility` on an ability above it | 0: the form keeps its own ability | the ability | the ability | the ability | the ability (no Mega form has a stage V ability: the table is unchanged) |
 
 `b94_slots.py` reads the switch from the build, so the same test runs against every stage.
 
@@ -451,6 +453,70 @@ power. GEN 1 rules and link battles keep 50 and the flinch.
 
 `abilities/b910_families.py` (one scripted turn per ability family, both sides, wild and trainer: every damage factor against the turn without the ability, SANS LIMITE and SERENITE over 40 seeds, MULTI-COUPS, the hit reactions and the KO, TOXITOUCHE with forced draws, SUINTEMENT on a drain and a leech seed, ACHARNE and COEUR DE COQ, accuracy, trap, the order routine and an end-to-end order, DELESTAGE's flag, the Mega forms put on the field), `b910_off.py` (36 ability and move pairs on both sides in GEN 1: the same turn as without the ability; the new hooks called alone in a GEN 1 and a link battle), `b910_stack.py`, `b910_texts.py` (contact sheets in `~/Images/pokemon-gx-tests/b910/`), `b910_field.py` (below), and `b98_review.py` (the stage II Mega forms).
 
+## Stage V (Lot 13c)
+
+The 17 abilities of the Johto species (128-144, `ABILITIES_STAGE` 5) work in battle: MODERN rules only, never in a link battle (every entry point goes
+through a routine that already tested `ModernRulesActive`, or reads the ability with `AbilityOfSide`, which answers 0 otherwise).
+
+**Why the code is where it is.** A routine that needs `HeldHeal`, `AbilityChangeStat` or `AbilityAnnounce` takes its arguments in `bc` and `d`, and a
+`callfar` cannot pass them (it loads `b` with the bank, and `a` is lost). So the new routines are the file `engine/battle/abilities_v.asm`, **in the section of
+`held_items.asm` and `abilities.asm`** (`"Held Items"`, floating, 9.7 KB before: it has the room), with its two texts (`data/text/text_gx_abilities_v.asm`).
+Most abilities are one row or one case in the existing stage I routines, the rest are entry points those routines jump to; two hooks are retargeted in
+`engine/gx/hooks.asm`. One new hook id (`HOOK_ABILITY_MOVE_PRIORITY`) reaches the Johto Moves bank's `JMovePriority`, so that the priority of a move has one source of truth.
+
+| Ability | Rule (the latest games' unless said) | Where |
+|---------|--------------------------------------|-------|
+| HERBIVORE (Sap Sipper) | a Grass damaging move does nothing and gives Attack +1; a Grass status move that goes against the holder (a reflectable one: LEECH SEED, SPORE...) is absorbed the same way; BRISE MOULE ignores it | a row of `AbilityTypeImmunities` (`ABILITY_ACT_ATTACK`), so the trainer AI knows it; `AbilityBlockedV` for the status moves |
+| CHANCEUX (Super Luck) | +1 critical-hit stage, on top of a high-critical move, FOCUS ENERGY and the items (stage 1 is 1/8) | `CritBonusV`, the new target of `HOOK_HELD_CRIT_BONUS`: `HeldCritBonus`, then +1 |
+| PLUS (Plus) | **inert in a single battle**: it needs an ally with PLUS or MINUS (GX has no double battle) | data only |
+| COLOFORCE (Huge Power) | the Attack x2: a physical move's damage x2, as a damage factor like AGITATION's and GUTS's (the formula's constant term is not doubled, so the result is within a point or two of a doubled stat) | `AbilityDamageII` |
+| LUNATIQUE (Moody) | at the end of the holder's turn a random stat that can still rise goes +2, then another that can still fall goes -1 (Attack, Defense, Speed, Special, Accuracy, Evasion, Sp. Def). Each draw (`HOOK_BATTLE_RANDOM`, mod 7) picks a start and the first stat that qualifies is taken: no rejection loop, a capped stat is skipped | `AbilityEndTurnV` -> `AbilityMoody` |
+| TURBO (Speed Boost) | Speed +1 at the end of each turn the holder moved in (silent at +6). The end-of-turn call is made for the Pokémon that just attacked, so the turn a Pokémon comes in on (it has no move) gives no boost: Gen 7+'s rule | `AbilityEndTurnV` |
+| TELEPATHE (Telepathy) | **inert in a single battle**: it protects from an ally's attacks | data only |
+| PICKPOCKET (Pickpocket) | after a hit that makes contact the holder takes the attacker's item, if it holds nothing itself, the attacker has an item and no COLLANT (Sticky Hold), and the holder is still up behind no substitute. The attacker loses it (cache, party struct, DELESTAGE's flag; **not** the berry record, so RECOLTE does not regrow a stolen berry) and the holder gets it (`AbilityGiveBack`) | `AbilityPickpocket`, jumped to from `AbilityAfterDamage` |
+| ARMUMAGMA (Magma Armor) | cannot be frozen (Ice Beam, Blizzard, Powder Snow...); BRISE MOULE ignores it | `WeatherFreeze` (`HOOK_WEATHER_FREEZE`) |
+| FARCEUR (Prankster) | its status moves go at priority +1 (two +1 moves tie: the speeds decide); they fail against a Dark type (reflectable moves only, the ones that go against the foe) | `PriorityV` (new target of `HOOK_J_PRIORITY`), `AbilityBlockedV` |
+| CONTESTATION (Contrary) | stat changes are reversed: the holder's own raises (SWORDS DANCE...) lower, a foe's drops (GROWL, PSYCHIC's side effect...) raise, an ability's change (INTIMIDATION...) too | the first lines of `AbilityChangeStat` (every ability-made change), `AbilityBlockedV` for the moves (below) |
+| CHERCHE MIEL (Honey Gather) | **inert**: it picks Honey up in the overworld and GX has no Honey | data only |
+| VENTOUSE (Suction Cups) | ROAR and WHIRLWIND fail against the holder ("Sans effet"); TELEPORT, which has the same effect but acts on the user, is untouched | `AbilityBlockedV` |
+| SOIN POISON (Poison Heal) | a poisoned or badly poisoned holder gains 1/8 of its max HP at the end of the turn instead of losing any (nothing at full HP; a burn still hurts) | `AbilityResidual` -> `AbilityPoisonHeal` |
+| PARE-BALLES (Bulletproof) | EGG BOMB, BARRAGE, SHADOW BALL, SLUDGE BOMB, OCTAZOOKA and ZAP CANNON do nothing to the holder. `MoveFlags` has no ball flag, so it is a short list of GX move ids (`BulletproofMoves`: low byte and high bit) | `AbilityHitTestV` |
+| RUMINANT (Cud Chew) | the berry the holder ate comes back at the end of the **next** turn, once: BAIE and BAIE DOREE heal 10 / 30 HP whenever there is room (no half-HP condition), BAIE MIRACLE cures a status or confusion | state below |
+| ARMURE CAUDAL (Armor Tail) | the foe's moves with priority above 0 fail against the holder: QUICK ATTACK, MACH PUNCH, EXTREMESPEED, and a reflectable status move boosted by FARCEUR. Self-targeting priority moves (PROTECT) are not affected | `AbilityHitTestV` (damaging), `AbilityBlockedV` (status) |
+
+**Edits to the stage I code** (small; the existing tests and the parity test prove they changed nothing for the first 127 abilities): rows in `AbilityTypeImmunities`;
+`AbilityHitTest_` calls `AbilityHitTestV` after the flag immunities; `AbilityEffectBlocked` calls `AbilityBlockedV` at `.target` (keeps `bc`, returns carry = skip); the
+`.others` chain of `AbilityAfterDamage` gets PICKPOCKET; `AbilityEndTurn`'s `ret nz` became `jp nz, AbilityEndTurnV` (+0 bytes); `AbilityResidual`, `AbilityDamageII` and
+`AbilityChangeStat` get a case each; `AbilityTurnStart` calls `AbilityTurnStartV`; `AbilityLoad` clears RUMINANT's bits; `AbilityRecordBerry` ends with `jp AbilityCudChewAte`;
+`HeldEatItem` gets a second label, `HeldDropItem`, after its call to `AbilityRecordBerry` (PICKPOCKET removes an item without recording a berry); `WeatherFreeze` checks ARMUMAGMA.
+A trap met on the way: after `cp X` / `ret nz` the carry is left set when `a < X`, and every hook here answers in the carry, so a "no" always goes through `and a` or an explicit `jp nz, .none`.
+
+**CONTESTATION and the stat moves.** `StatModifierUpEffect` / `StatModifierDownEffect` (the Battle Core's `effects.asm`) have no hook, and the drop move runs its own accuracy
+test inside the effect. Rather than add a site there, the `HOOK_ABILITY_EFFECT_PRE` path takes the effect over when the affected side has CONTESTATION: it decodes the effect id
+(`ContraryDecode`: the 6 +1, 6 +2, 6 -1, 6 -2 and 4 side effects, the Special going to Sp. Def for AMNESIA and every drop, as `RemapSpecialStatMod` does), calls `AbilityChangeStat`
+with the move's own direction (which reverses it) and skips the vanilla effect. A drop move first does what the effect would have done: a substitute leaves the effect to fail as
+usual, then `callfar MoveHitTest`; an invulnerable target or a miss prints the miss text (`ConditionalPrintButItFailed`); a side effect rolls its 33 % through
+`HOOK_ABILITY_SIDE_RANDOM`. Differences from the vanilla texts: the stat text is the abilities' ("gagne / perd") and the stat animation is not played.
+
+**RUMINANT's state** is four bits of `wBattleGXFlags4` (3-6: "ate" and "armed" for each side, cleared at battle start and at each send-out). `AbilityRecordBerry` sets "ate" when a berry goes,
+`AbilityTurnStart` turns "ate" into "armed" at the start of the next turn, and the holder's end of turn (`AbilityCudChew`) eats the armed berry. A berry is only eaten in the berry phase of an end
+of turn, so "ate" always precedes the next turn start and the second meal is at the end of the next turn, whichever side attacked first. (A tick at the end of each Pokémon's own turn could not
+do this: the first attacker's tick comes before the second attacker's berry phase, so the two sides would differ by a turn.)
+
+**Not done, on purpose.** LEECH SEED does not drain a poisoned SOIN POISON holder in the same turn (the residual hook skips poison, burn and seed together, as GARDE MAGIK needs); the trainer AI
+does not know PARE-BALLES, ARMURE CAUDAL or FARCEUR's priority when it chooses a move; the three inert abilities have no code.
+
+**Hook ids.** One: `HOOK_ABILITY_MOVE_PRIORITY` (`constants/gx_hook_constants.asm`, after `HOOK_ABILITY_AI_WITHDRAW`, in B9.8's block), whose table entry is `JMovePriority`. Two retargets in
+`engine/gx/hooks.asm`: `HOOK_HELD_CRIT_BONUS` -> `CritBonusV`, `HOOK_J_PRIORITY` -> `PriorityV` (it is `JohtoPriority` when no FARCEUR is out, under GEN 1 rules and in a link battle).
+No site was added to `core.asm`, `effects.asm` or any file of the move lot.
+
+### Tests
+
+`abilities/b13c_abilities.py` (each ability on both sides in a trainer battle: the same turn with and without it, LUNATIQUE's draws given, 40 seeds for CHANCEUX, a seed search for the freeze and the stat
+side effect, the 9-bit moves through the routines, `PriorityV` for the brackets of the old and new moves and an end-to-end order, the three inert abilities against a plain turn, and each
+ability's turn under GEN 1 rules), `b13c_off.py` (link battle: every entry point called with the ability in both caches), `b13c_parity.py` (a sample of 44 abilities of stages I-IV, 9 scenes, both sides, on
+this build and on a base build: the same HP, stages, status, items and texts; and the ability of the 193 Kanto species in the three slots), `b13c_stack.py` (the deepest of each new path).
+
 ## Field effects (B9.10)
 
 `engine/pokemon/ability_field.asm`, in the floating section `"Abilities"` (it calls `GetMonAbility` directly); the callers in other
@@ -519,7 +585,7 @@ The tooling pins PokeAPI at the same commit as the EV yields (`gen_ev_yields.py`
 
 | Script | What it checks |
 |--------|----------------|
-| `tools/gx/tests/abilities/b94_data.py` | reads the ROM tables: every species equals the plan's Appendix A (names, 1 / 2 / hidden), the "species normal / hidden" counts, family and stage of the 127 abilities against the plan's table and the addendum's, names (13 or fewer, bytes = charmap), descriptions (3 x 18 tiles, French, bytes = source), the Mega table against the plan's, move flags, the stage constant (1-4: 58, 96, 111, 127) |
+| `tools/gx/tests/abilities/b94_data.py` | reads the ROM tables: every species equals the plan's Appendix A (names, 1 / 2 / hidden), the "species normal / hidden" counts, family and stage of the 127 abilities against the plan's table and the addendum's, names (13 or fewer, bytes = charmap), descriptions (3 x 18 tiles, French, bytes = source), the Mega table against the plan's, move flags, the stage constant (1-5: 58, 96, 111, 127, 144) |
 | `tools/gx/tests/abilities/b912_data.py` | the addendum's hand-typed table of the 87 changed species against `MonAbilities` (an independent reading of the generated appendix), no stand-in left, every ability reachable but the five Mega-only ones, species picked by ability (never by name) |
 | `tools/gx/tests/abilities/b910_*.py` | stage II and the field effects: see [Stage II](#stage-ii-b910) and [Field effects](#field-effects-b910) |
 | `tools/gx/tests/abilities/b94_slots.py` | runs the routines: `GetMonAbility` for 202 species indexes x 3 slots against a model, the derived slot (360 cases), fallbacks, `GetNewMonAbilitySlot` for every origin (draws of 40, trainer and boss rules on 784 and 60 cases, registers kept), `GetMegaAbility` |

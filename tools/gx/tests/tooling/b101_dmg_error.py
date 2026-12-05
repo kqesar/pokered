@@ -88,7 +88,16 @@ free = int(re.search(r"Floating ROMX sections: (\d+) bytes free", out).group(1))
 # 10.1 measured exactly +16,384 (972,170 B); every later Lot 10 step (the 10.2 hub: -348 B) spends part of
 # it, so the figure to hold is the 9.0 one: the blob's 16 KiB paid for the content added since
 # Yellow (docs/yellow.md) spends about 4.5 KB of it (sprite, picture, texts, code): the floor is lowered by 5,000
-check("map: floating ROMX free is not below the 9.0 figure less Yellow's 5,000 (950786); 10.1 alone gave +16384", free >= 950_786, free)
+# Lot 13a spent 22,838 B of the floating ROMX on the data of the 94 Johto species (docs/johto-species-data.md): the floor is lowered by 23,000
+# Lot 13b's assets (the pictures, icons, follower views and cries of the 94 species) spent another 104,000 B: 951,517 free before 13a/13b, 824,330 after
+# Lot 13c spent 9,853 B (824,330 -> 814,477, measured on the johto-int merge): the code, text and data of the 70 Gen 2 moves (docs/johto-moves.md)
+# and of the 17 Gen 2 abilities: the floor is lowered by 10,000
+# Lot 14t (Johto trainers: classes, pictures, parties) spent 15,556 B of the release ROM's floating ROMX (814,477 -> 798,921, measured
+# by building the johto-int merges ec002360 and 218d4e05); the 13c review fixes cost 386 B more (-> 798,535) and the 14w merge 3 B (798,532):
+# the floor is lowered by 15,800 more, 1,532 B under the 798,532 measured (the margin the earlier floors kept)
+# Lot 16 (Johto in the release): everything Johto built behind _DEBUG now takes the release's floating ROMX too (the 224 maps, the 31 tilesets, the sprites,
+# the wild data, the VM and the story): 316,976 B free measured on the release build, the floor keeps a 1,000 B margin
+check("map: floating ROMX free is not below 315,000 (the 9.0 figure less every lot up to 15d, then Lot 16: all of Johto in the release; 316,976 measured)", free >= 315_000, free)
 shutil.rmtree(work, ignore_errors=True)
 
 print("PASS" if ok else "FAIL")

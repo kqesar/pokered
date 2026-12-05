@@ -103,7 +103,5 @@ ELSE
 ENDC
 
 	assert_table_length NUM_MUSIC_SONGS
-IF DEF(_DEBUG)
 	dba Music_NewBarkTown ; MUSIC_NEW_BARK_TOWN (10.5b)
 	dba Music_ElmsLab     ; MUSIC_ELMS_LAB
-ENDC

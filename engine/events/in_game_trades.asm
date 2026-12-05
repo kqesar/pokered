@@ -23,10 +23,16 @@ DoInGameTradeDialogue:
 	ASSERT NUM_NPC_TRADES <= 16, "InGameTrade: the entry offset is wWhichTrade * 16 in one byte"
 	ASSERT TRADE_ENTRY_SIZE == 16
 	ld a, [wWhichTrade]
+	cp TRADE_JOHTO
+	jr c, .kanto
+	ld hl, wStringBuffer ; Lot 14v: Crystal's trades are rows of the script VM's bank (JohtoTradeMons), copied here by `trade`
+	jr .gotRow
+.kanto
 	swap a
 	ld c, a
 	ld b, 0
 	add hl, bc
+.gotRow
 	ld a, [hli]
 	ld [wInGameTradeGiveMonSpecies], a
 	ld a, [hli]
@@ -60,9 +66,7 @@ DoInGameTradeDialogue:
 	ld a, [wInGameTradeReceiveMonSpecies]
 	ld de, wInGameTradeReceiveMonName
 	call InGameTrade_GetMonName
-	ld hl, wCompletedInGameTradeFlags
-	ld a, [wWhichTrade]
-	ld c, a
+	call InGameTradeFlagBit
 	ld b, FLAG_TEST
 	predef FlagActionPredef
 	ld a, c
@@ -99,6 +103,19 @@ DoInGameTradeDialogue:
 	ld h, [hl]
 	ld l, a
 	jp PrintText
+
+; hl = the flag array and c = the bit of the trade in wWhichTrade: the 16 Kanto flags (the debug rows included), and for Crystal's
+; trades (TRADE_JOHTO on) the byte wGXJohtoTrades
+InGameTradeFlagBit:
+	ld a, [wWhichTrade]
+	ld c, a
+	ld hl, wCompletedInGameTradeFlags
+	cp TRADE_JOHTO
+	ret c
+	ld hl, wGXJohtoTrades
+	sub TRADE_JOHTO
+	ld c, a
+	ret
 
 ; copies the name of species b:a (high byte, low byte) to de
 InGameTrade_GetMonName:
@@ -142,9 +159,7 @@ InGameTrade_DoTrade:
 	call AddNTimes
 	ld a, [hl]
 	ld [wCurEnemyLevel], a
-	ld hl, wCompletedInGameTradeFlags
-	ld a, [wWhichTrade]
-	ld c, a
+	call InGameTradeFlagBit
 	ld b, FLAG_SET
 	predef FlagActionPredef
 	ld hl, ConnectCableText

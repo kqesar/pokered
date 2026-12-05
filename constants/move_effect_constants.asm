@@ -91,4 +91,53 @@
 	const LEECH_SEED_EFFECT          ; $54
 	const SPLASH_EFFECT              ; $55
 	const DISABLE_EFFECT             ; $56
+; Lot 13c: the effects of the 70 Crystal moves ($57 and above: _JumpMoveEffect hands them to HOOK_J_EFFECT, engine/battle/johto_moves*.asm,
+; table JohtoEffectPointers, docs/johto-moves.md). The first block are status moves that do everything themselves (ResidualEffects1).
+DEF FIRST_JOHTO_EFFECT EQU const_value
+	const SKETCH_EFFECT              ; $57
+	const TRAP_EFFECT                ; $58 MEAN_LOOK, SPIDER_WEB
+	const LOCK_ON_EFFECT             ; $59 LOCK_ON, MIND_READER
+	const NIGHTMARE_EFFECT           ; $5A
+	const CURSE_EFFECT               ; $5B
+	const CONVERSION2_EFFECT         ; $5C
+	const SPITE_EFFECT               ; $5D
+	const PROTECT_EFFECT             ; $5E PROTECT, DETECT
+	const ENDURE_EFFECT              ; $5F
+	const BELLY_DRUM_EFFECT          ; $60
+	const SPIKES_EFFECT              ; $61
+	const FORESIGHT_EFFECT           ; $62
+	const DESTINY_BOND_EFFECT        ; $63
+	const PERISH_SONG_EFFECT         ; $64
+	const SWAGGER_EFFECT             ; $65
+	const HEAL_BELL_EFFECT           ; $66
+	const SAFEGUARD_EFFECT           ; $67
+	const PAIN_SPLIT_EFFECT          ; $68
+	const BATON_PASS_EFFECT          ; $69
+	const ENCORE_EFFECT              ; $6A
+	const DAY_HEAL_EFFECT            ; $6B MORNING_SUN, SYNTHESIS, MOONLIGHT
+	const PSYCH_UP_EFFECT            ; $6C
+	const FUTURE_SIGHT_EFFECT        ; $6D
+	const PRESENT_HEAL_EFFECT        ; $6E PRESENT's healing case (HOOK_J_MOVE_LOAD swaps the effect of the row)
+DEF LAST_JOHTO_RESIDUAL1 EQU const_value - 1
+; the rest: damage moves (the effect runs after the damage, or shapes it) and the two that call another move
+	const SLEEP_TALK_EFFECT          ; $6F (called like METRONOME_EFFECT)
+	const TRIPLE_KICK_EFFECT         ; $70
+	const THIEF_EFFECT               ; $71
+	const SNORE_EFFECT               ; $72
+	const FLAIL_EFFECT               ; $73 FLAIL, REVERSAL
+	const PRESENT_EFFECT             ; $74
+	const MAGNITUDE_EFFECT           ; $75
+	const FURY_CUTTER_EFFECT         ; $76
+	const ROLLOUT_EFFECT             ; $77
+	const FALSE_SWIPE_EFFECT         ; $78
+	const PURSUIT_EFFECT             ; $79
+	const RAPID_SPIN_EFFECT          ; $7A
+	const BEAT_UP_EFFECT             ; $7B
+	const MIRROR_COAT_EFFECT         ; $7C
+	const MUD_SLAP_EFFECT            ; $7D accuracy -1, 100 %
+	const OCTAZOOKA_EFFECT           ; $7E accuracy -1, 50 %
+	const PARALYZE_100_EFFECT        ; $7F ZAP_CANNON
+	const CONFUSION_100_EFFECT       ; $80 DYNAMICPUNCH
+	const DEFENSE_UP_SIDE_EFFECT     ; $81 STEEL_WING (10 % of Defense +1)
+	const ALL_UP_SIDE_EFFECT         ; $82 ANCIENTPOWER (10 % of every stat +1)
 DEF NUM_MOVE_EFFECTS EQU const_value - 1

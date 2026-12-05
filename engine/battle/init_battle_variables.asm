@@ -23,6 +23,12 @@ InitBattleVariables:
 	ld [wBattleWeather], a ; B9.13: no weather
 	ld [wBattleGXFlags3], a ; B9.13: nobody has just come in
 	ld [wBattleGXFlags4], a ; B9.14: bounce, gas
+	ld hl, wGXMoveBattleState ; Lot 13c: the state of the new moves' effects
+	ld b, 2 * MOVE_STATE_SIZE
+.clearMoveState
+	ld [hli], a
+	dec b
+	jr nz, .clearMoveState
 	ld hl, wPlayerHPBarColor
 	ld [hli], a ; wPlayerHPBarColor
 	ld [hl], a ; wEnemyHPBarColor

@@ -118,12 +118,14 @@ MACRO debug_object
 	db BANK(\3)
 ENDM
 
-GXDebugObjects:
-	debug_object PALLET_TOWN, 2, NewBarkTownTeacherScript
-	debug_object PALLET_TOWN, 3, NewBarkTownFisherScript
-	debug_object PALLET_TOWN, 4, NewBarkTownSign
+GXDebugObjects: ; the spike's talks on Pallet Town: the debug ROM only
+IF DEF(_DEBUG)
+	debug_object PALLET_TOWN, 2, VmtNewBarkTownTeacherScript
+	debug_object PALLET_TOWN, 3, VmtNewBarkTownFisherScript
+	debug_object PALLET_TOWN, 4, VmtNewBarkTownSign
 	debug_object PALLET_TOWN, 5, GXTestFarScript
-	debug_object PALLET_TOWN, 6, NewBarkTownElmsLabSign
+	debug_object PALLET_TOWN, 6, VmtNewBarkTownElmsLabSign
+ENDC
 	db -1
 
 ; No script is running: the coord event under the player, if the scene matches (Crystal's coord_event). Crystal looks
@@ -209,9 +211,11 @@ MACRO debug_coord_event
 	db BANK(\5)
 ENDM
 
-GXDebugCoordEvents:
-	debug_coord_event PALLET_TOWN, SCENE_ROUTE29_CATCH_TUTORIAL, 12, 10, Route29Tutorial1
-	debug_coord_event PALLET_TOWN, SCENE_ELMSLAB_MEET_ELM,       12,  9, ElmsLabWalkUpToElmScript
+GXDebugCoordEvents: ; the spike's two tests on Pallet Town: the debug ROM only
+IF DEF(_DEBUG)
+	debug_coord_event PALLET_TOWN, GXVMT_SCENE_ROUTE29_CATCH_TUTORIAL, 12, 10, VmtRoute29Tutorial1
+	debug_coord_event PALLET_TOWN, GXVMT_SCENE_ELMSLAB_MEET_ELM,       12,  9, VmtElmsLabWalkUpToElmScript
+ENDC
 	db -1
 
 

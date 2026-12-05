@@ -596,18 +596,51 @@ GetMonFieldMoves:
 	call MoveHiMask
 	ld hl, wMovesHi
 	and [hl]
-	jr nz, .nextMove ; a move of 256 and above is not a field move
+	jr nz, .wideMove ; a move of 256 and above: only Johto's table has field moves of that kind
 .kantoMove
 	ld hl, FieldMoveDisplayData
 .fieldMoveLoop
 	ld a, [hli]
 	cp $ff
-	jr z, .nextMove ; if the move is not a field move
+	jr z, .johtoMove ; GX 12.2b: not Kanto's: Johto's table
 	cp b
 	jr z, .foundFieldMove
 	inc hl
 	inc hl
 	jr .fieldMoveLoop
+.wideMove
+	ld a, 1
+	jr .johtoLookup
+.johtoMove
+	xor a
+.johtoLookup ; GX 12.2b: region 1's field moves, WATERFALL and WHIRLPOOL (JohtoFieldMoveData, data/moves/field_moves.asm); a = the ninth bit, b = the low byte
+	push de ; the pointer into the party Pokemon's moves
+	ld d, a
+	ld a, [wCurRegion]
+	dec a
+	jr nz, .johtoNone
+	ld hl, JohtoFieldMoveData
+.johtoLoop
+	ld a, [hli] ; the low byte
+	cp $ff
+	jr z, .johtoNone
+	cp b
+	jr nz, .johtoSkipBit
+	ld a, [hli] ; the ninth bit
+	cp d
+	jr z, .johtoFound ; hl: the name index, then the column, as in FieldMoveDisplayData
+	jr .johtoSkipName
+.johtoSkipBit
+	inc hl
+.johtoSkipName
+	inc hl
+	inc hl
+	jr .johtoLoop
+.johtoNone
+	pop de
+	jr .nextMove
+.johtoFound
+	pop de
 .foundFieldMove
 	ld a, [wNumFieldMoves]
 	cp NUM_MOVES ; GX: the menu has room for 4 field moves

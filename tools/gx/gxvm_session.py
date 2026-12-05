@@ -84,8 +84,8 @@ class VMSession:
         """A new game's Johto block: format byte 1, all else 0 (11.6 does this at New Game)."""
         self.gx.set_sram(1, self.C("GXJOHTO_PLAY"), bytes([1]) + bytes(255))
 
-    def buf(self, label, n=12):
-        a = self.gx.addr(label)
+    def buf(self, label, n=12, off=0):
+        a = self.gx.addr(label) + off
         return bytes(self.gx.mem(a + i) for i in range(n))
 
     # ------------------------------------------------------------------------------- the Johto debug maps
@@ -96,9 +96,9 @@ class VMSession:
         gx.tick(30)
         self.init_johto_block()
         gx.w8("hWarpDestinationMap", self.C("GATEWAY"))
-        gx.w8("wDestinationWarpID", self.C("GATEWAY_TO_NEW_BARK"))
+        gx.w8("wDestinationWarpID", self.C("GATEWAY_TO_ROUTE_26"))
         gx.set_bit("wStatusFlags3", self.C("BIT_WARP_FROM_CUR_SCRIPT"))
-        done = gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == self.C("NEW_BARK_TOWN"), 900)
+        done = gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == self.C("ROUTE_26"), 900)
         gx.wait_ready(extra=40)
         gx.tick(60)
         return done

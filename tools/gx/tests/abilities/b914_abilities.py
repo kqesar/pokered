@@ -38,8 +38,8 @@ def printed(label, regs=None, max_frames=3000):
 def sym(name):
     return gx.sym[name][1]
 
-report(C("ABILITIES_STAGE") == 4 and C("ABILITY_LAST_ACTIVE") == C("NUM_ABILITIES") == 127,
-       f"stage {C('ABILITIES_STAGE')}: every one of the {C('NUM_ABILITIES')} abilities is active")
+report(C("ABILITIES_STAGE") == 5 and C("LAST_STAGE_IV_ABILITY") == 127 and C("ABILITY_LAST_ACTIVE") == C("LAST_STAGE_V_ABILITY") == 144 == C("NUM_ABILITIES"),
+       f"stage {C('ABILITIES_STAGE')}: the 144 abilities are active (Lot 13c built the 17 of stage V; stages I-IV end at 127)")
 
 # ---------------------------------------------------------------- Low Kick by weight
 # (species, weight in 0.1 kg from the Pokédex, the power)

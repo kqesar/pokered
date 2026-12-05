@@ -39,3 +39,8 @@ flowchart LR
 `tools/gx/tests/post-game-battles/g8_post_game_battles.py` (video): two random trainers (6 different pool
 species at levels 97-100 for a level-100 party, flags cleared afterwards) and the
 mirror match (same species, levels and moves).
+
+## After the Johto League (Lot 16a)
+
+The seven gym leaders' rematch (B5.12) needs the **Johto** League in the debug ROM (`CheckKantoRematch`; the release keeps the Kanto League until Lot 16), and Giovanni's
+rematch, which starts his departure, still comes after the Kanto League: [johto-league.md](johto-league.md#the-other-seven-kanto-leaders).

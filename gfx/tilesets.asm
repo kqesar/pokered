@@ -64,7 +64,6 @@ Underground_Block:: INCBIN "gfx/blocksets/underground.bst"
 
 
 ; GX 10.5b: the converter's tilesets of region 1 (docs/regions.md): debug ROM only. Their passable lists are in ROM0 (home.asm).
-IF DEF(_DEBUG)
 SECTION "Region 1 Tilesets", ROMX
 
 JohtoNewBark_GFX::   INCBIN "gfx/tilesets/johto/johto_newbark.2bpp"
@@ -75,4 +74,3 @@ HousePlayers1F_GFX:: INCBIN "gfx/tilesets/johto/house_players_1f.2bpp"
 HousePlayers1F_Block:: INCBIN "gfx/tilesets/johto/house_players_1f.bst"
 RoomPlayers2F_GFX::  INCBIN "gfx/tilesets/johto/room_players_2f.2bpp"
 RoomPlayers2F_Block:: INCBIN "gfx/tilesets/johto/room_players_2f.bst"
-ENDC

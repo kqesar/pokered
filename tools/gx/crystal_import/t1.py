@@ -381,9 +381,10 @@ def build_all(crystal, out):
         verify(crystal, r, perms)
     emit_tables(crystal, out, results, maps)
     emit_gfx(out, results)
-    emit_rows(out, results)
+    emit_rows(out, results, crystal)
+    emit_warp_tiles(crystal, out, results)
     emit_constants(crystal, out, results)
-    emit_debug_maps(crystal, out)
+    # the debug maps of 12.2 are converted maps since 12.4 (r1.py): emit_debug_maps stays for reference, no longer run
     (gfx / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     return results
 
@@ -434,17 +435,36 @@ def emit_tables(crystal, out, results, maps):
             L.append(f"\tdb {start}, ${c:02x} ; {crystal.coll_name(c)}")
         L.append("\tdb $ff")
     L.append("")
-    # palettes: 7 palettes of the tileset's usual environment, day
-    L += ["JohtoT1Palettes:", "\ttable_width 2, JohtoT1Palettes"]
-    L += [f"\tdw JohtoT1Palettes_{ident(n)}" for n in names] + ["\tassert_table_length NUM_JOHTO_TILESETS", ""]
-    for r in results:
-        env = environment_of(crystal, r.name, maps)
-        pals = crystal.bg_palettes(env, "day")
-        L.append(f"JohtoT1Palettes_{ident(r.name)}: ; Crystal's {env} day rows, palettes 0-6 (7 is the text box)")
-        for pname in PALETTE_NAMES[:7]:
-            L.append(f"\t; {pname}")
-            for (rr, g, b) in pals[pname]:
-                L.append(f"\tRGB {rr:02d}, {g:02d}, {b:02d}")
+    # palettes (Lot 12.6): Crystal's LoadMapPals, not one set per tileset. A map's seven BG palettes are picked by its environment
+    # and the period; the rows are bg_tiles.pal, the choice is environment_colors.asm, and the tilesets that have a palette of
+    # their own (LoadSpecialMapPalette) override them
+    L += ["JohtoBgRows: ; Crystal's gfx/tilesets/bg_tiles.pal (TilesetBGPalette): 42 rows of 4 colours"]
+    for row in crystal.bg_rows():
+        L.append("\tRGB " + ", ".join(f"{rr:02d}, {g:02d}, {b:02d}" for (rr, g, b) in row))
+    L.append("")
+    classes = [("OUTDOOR", "TOWN"), ("INDOOR", "INDOOR"), ("DUNGEON", "CAVE"), ("ENV5", "ENVIRONMENT_5")]
+    L += ["JohtoEnvColors: ; data/maps/environment_colors.asm: per class (outdoor, indoor, dungeon, environment 5) and period (morn, day, nite, dark), 8 row numbers"]
+    for name, env in classes:
+        L.append(f"\t; {name}")
+        for period, idx in zip(("morn", "day", "nite", "dark"), crystal.environment_rows(env)):
+            L.append("\tdb " + ", ".join(f"${i:02x}" for i in idx) + f" ; {period}")
+    L += ["",
+          "JohtoEnvClass: ; R1_ENV_* (1-7) -> its class in JohtoEnvColors; entry 0 is Crystal's unused environment",
+          "\tdb 0, 0, 0, 1, 2, 3, 1, 2 ; -, TOWN, ROUTE, INDOOR, CAVE, ENVIRONMENT_5, GATE, DUNGEON", "",
+          "JohtoPeriodOfCode: ; the clock's code (0 day, 1 morning, 2 night: W2_PeriodRows), then 3 + PALETTE_DAY .. PALETTE_DARK -> morn 0, day 1, nite 2, dark 3",
+          "\tdb 1, 0, 2, 1, 2, 0, 3", ""]
+    special = [("HOUSE", "house.pal", 0), ("RADIO_TOWER", "radio_tower.pal", 0), ("ICE_PATH", "ice_path.pal", "INDOOR")]
+    L += ["JohtoSpecialPals: ; LoadSpecialMapPalette: tileset, the environment that keeps the rows instead (0 = none), the 8 palettes"]
+    for ts, f, excl in special:
+        L.append(f"\tdb TILESET_R1_{ts}, {'R1_ENV_' + excl if excl else 0}")
+        L.append(f"\tdw JohtoSpecialPal_{ts}")
+    L += ["\tdb $ff", ""]
+    for ts, f, excl in special:
+        L.append(f"JohtoSpecialPal_{ts}: ; gfx/tilesets/{f}")
+        for line in (crystal.root / "gfx/tilesets" / f).read_text().splitlines():
+            m = re.match(r"\s*RGB\s+(\d+),\s*(\d+),\s*(\d+)", line)
+            if m:
+                L.append("\tRGB " + ", ".join(f"{int(v):02d}" for v in m.groups()))
     L.append("")
     # animations
     L += ["JohtoT1Anims:", "\ttable_width 2, JohtoT1Anims"]
@@ -546,13 +566,51 @@ def emit_gfx(out, results):
     (out / "data/tilesets/johto_t1_gfx.asm").write_text("\n".join(L) + "\n")
 
 
-def emit_rows(out, results):
+def emit_rows(out, results, crystal):
     L = [HEADER, "; Rows of the Johto tilesets, appended to Tilesets (ids from FIRST_JOHTO_TILESET). johto_tileset: name, first",
          "; passable number, 3 counter tiles, grass tile, animations."]
     for r in results:
         anim = "TILEANIM_T1" if r.name in ANIM_TARGETS else "TILEANIM_NONE"
-        L.append(f"\tjohto_tileset JohtoT1{ident(r.name)}, {r.lo}, -1, -1, -1, -1, {anim} ; {const_name(r.name)}")
+        # the counter tiles a talk reaches over (pokered's three numbers): the first three numbers of the class's band (Lot 12.4)
+        counters = [-1, -1, -1]
+        for i, (start, c) in enumerate(r.bands):
+            if crystal.coll_name(c) == "COUNTER":
+                end = r.bands[i + 1][0] if i + 1 < len(r.bands) else r.lo
+                nums = list(range(start, end))[:3]
+                counters = nums + [-1] * (3 - len(nums))
+        L.append(f"\tjohto_tileset JohtoT1{ident(r.name)}, {r.lo}, {counters[0]}, {counters[1]}, {counters[2]}, -1, {anim} ; {const_name(r.name)}")
     (out / "data/tilesets/johto_t1_rows.asm").write_text("\n".join(L) + "\n")
+
+
+DOOR_CLASSES = ("DOOR", "DOOR_75", "DOOR_79", "DOOR_7D")
+WARP_CLASSES = ("LADDER", "STAIRCASE", "STAIRCASE_73", "CAVE", "CAVE_74", "WARP_PANEL", "PIT")
+
+
+def emit_warp_tiles(crystal, out, results):
+    """data/tilesets/johto_t1_warps.asm (Lot 12.4): the tiles a warp fires on when the player stands on it, as pokered's door and warp
+    tile lists: a door (the player walks one step out after the warp) and the ladders, stairs, cave mouths, panels and pits (the warp at
+    once). The mats at the edge of an interior (WARP_CARPET_*) are the edge test of ExtraWarpCheck, as in Kanto's houses."""
+    names = {}
+    for kind, classes in (("Door", DOOR_CLASSES), ("Warp", WARP_CLASSES)):
+        for r in results:
+            nums = []
+            for i, (start, c) in enumerate(r.bands):
+                if crystal.coll_name(c) in classes:
+                    end = r.bands[i + 1][0] if i + 1 < len(r.bands) else 96
+                    nums += list(range(start, end))
+            # a band is a class; the passable bands (doors are passable) extend to 95
+            if nums:
+                names.setdefault(kind, {})[r.name] = nums
+    L = [HEADER, "; The door and warp tiles of the Johto tilesets, by tile number: read by IsPlayerStandingOnDoorTile and",
+         "; IsPlayerStandingOnDoorTileOrWarpTile in region 1 (Region1DoorTileIDPointers / Region1WarpTileIDPointers)."]
+    for kind in ("Door", "Warp"):
+        L += ["", f"MACRO r1_{kind.lower()}_pointers"]
+        L += [f"\tdbw {const_name(n)}, .R1{kind}_{ident(n)}" for n in names.get(kind, {})]
+        L += ["ENDM", "", f"MACRO r1_{kind.lower()}_lists"]
+        for n, nums in names.get(kind, {}).items():
+            L += [f".R1{kind}_{ident(n)}:", f"\t{kind.lower()}_tiles " + ", ".join(f"${v:02x}" for v in nums)]
+        L += ["ENDM"]
+    (out / "data/tilesets/johto_t1_warps.asm").write_text("\n".join(L) + "\n")
 
 
 def emit_constants(crystal, out, results):
@@ -701,7 +759,7 @@ def main():
     ap.add_argument("--pokecrystal", default="~/wd/pokecrystal")
     ap.add_argument("--out", default=str(REPO))
     a = ap.parse_args()
-    crystal = Crystal(a.pokecrystal)
+    crystal = Crystal(a.pokecrystal, block0_wall=True)
     results = build_all(crystal, Path(a.out))
     for r in results:
         print(f"{r.name:24s} slots {len(r.slots):3d}  first passable {r.lo:2d}  bands {len(r.bands)}")

@@ -104,9 +104,16 @@ PrepareOAMData::
 
 	; Sprites $a and $b have one face (and therefore 4 tiles instead of 12).
 	; As a result, sprite $b's tile offset is less than normal.
-	cp $b
-	jr nz, .notFourTileSprite
+	cp $b ; GX 14s: Johto's bank-1 still slots $c and $d are at tiles $f8 and $fc
+	jr c, .notFourTileSprite
+	sub $c
+	jr nc, .highStill
 	ld a, $a * 12 + 4
+	jr .next2
+.highStill
+	add a
+	add a
+	add $f8
 	jr .next2
 
 .notFourTileSprite

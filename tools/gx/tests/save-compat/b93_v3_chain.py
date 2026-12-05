@@ -44,7 +44,7 @@ for label, name, rtc in (("v3", "v3_14480da6.sav", "v3_14480da6.rtc"), ("v2", "v
     check(f"{label}: CONTINUE", gx.continue_game())
     gx.settle(stable=20)
     hits = [gx.hits[w] for w in WATCH]
-    check(f"{label}: one load ran MigrateToV4, MigrateToV5, FinishMigration and SaveMainData once each", hits == [1, 1, 1, 1], hits)
+    check(f"{label}: one load ran MigrateToV4, MigrateToV5, FinishMigration once each and SaveMainData 3 times (the migration save, then the two of MigrateToV7, Lot 15d)", hits == [1, 1, 1, 3], hits)
     check(f"{label}: wGXSaveVersion 5, every WRAM struct passes IsV5BoxMon", gx.r8("wGXSaveVersion") & 0x7F == S.CURRENT and gx.assert_v4_structs())
     out = TMP / f"{label}.sav"
     gx.stop_save(out, TMP / f"{label}.rtc")

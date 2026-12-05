@@ -158,6 +158,16 @@ ForceTintRefresh:
 ; the Indigo Plateau (Route 23). Houses, shops, gyms, caves... stay at day colours.
 IsTintedMap:
 	ld a, [wCurMapTileset]
+	cp FIRST_JOHTO_TILESET
+	jr c, .gx
+	ld a, 2 ; GX 12.6: a Johto map follows the clock when its palette mode is PALETTE_AUTO (Crystal's rule, W2_T1MapAttr bits 4-6)
+	ldh [rWBK], a
+	ld a, [W2_T1MapAttr]
+	and %01110000
+	ld a, 0 ; (no flags)
+	ldh [rWBK], a
+	ret ; z = automatic
+.gx
 	and a ; OVERWORLD
 	ret z
 	cp FOREST
@@ -277,8 +287,13 @@ SetPeriodState:
 	ld [W2_TintPalMask + 7], a
 	jr .maskDone
 .gbcMask
-	ld a, c
-	ld [W2_TintPalMask + 8 + FOLLOWER_PALETTE], a
+	ld hl, W2_TintPalMask + 8 + FOLLOWER_PALETTE ; GX 14s: palette 7 on a map with fruit trees
+	ld a, [wFollowerFlags]
+	bit BIT_FOLLOWER_PAL7, a
+	jr z, .maskSix
+	inc hl
+.maskSix
+	ld [hl], c
 .maskDone
 	xor a
 	ldh [rWBK], a
@@ -351,8 +366,14 @@ BeginPeriodFade:
 	jr z, .done
 	ld a, 2
 	ldh [rWBK], a
-	ld hl, W2_FadeFrom + 64 + FOLLOWER_PALETTE * 8 ; the follower's colours stay: the filter fades them
+	ld a, [wFollowerFlags] ; GX 14s: palette 7 on a map with fruit trees
+	bit BIT_FOLLOWER_PAL7, a
+	ld hl, W2_FadeFrom + 64 + FOLLOWER_PALETTE * 8
 	ld de, W2_FadeTo + 64 + FOLLOWER_PALETTE * 8
+	jr z, .copyFollower
+	ld hl, W2_FadeFrom + 64 + (FOLLOWER_PALETTE + 1) * 8
+	ld de, W2_FadeTo + 64 + (FOLLOWER_PALETTE + 1) * 8
+.copyFollower
 	ld b, 8
 	call CopyPaletteBytes
 .done

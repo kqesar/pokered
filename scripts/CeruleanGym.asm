@@ -48,7 +48,7 @@ CeruleanGymReceiveTM11:
 	ldh [hTextID], a
 	call DisplayTextID
 	SetEvent EVENT_BEAT_MISTY
-	lb bc, TM_BUBBLEBEAM, 1
+	lb bc, ITEM_MACHINE, BUBBLEBEAM_TMNUM
 	call GiveItem
 	jr nc, .BagFull
 	ld a, TEXT_CERULEANGYM_MISTY_RECEIVED_TM11
@@ -98,7 +98,7 @@ CeruleanGymMistyText:
 	call DisableWaitingAfterTextDisplay
 	jr .done
 .gotTM ; GX: the TM comes first, so a TM refused for a full bag is still given after the League
-	CheckEvent EVENT_BEAT_ELITE_FOUR
+	CheckKantoRematch ; Lot 16a: after the Johto League (debug ROM), docs/johto-league.md
 	jr nz, .rematch
 .afterBeat
 	ld hl, .TM11ExplanationText

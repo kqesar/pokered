@@ -4,15 +4,10 @@ GetQuantityOfItemInBag:
 	call GetPredefRegisters
 ; GX: TMs and HMs are in the TM case (an older save may still have some in the bag)
 	ld a, b
-	cp HM01
-	jr c, .bag
-	ld d, b
+	cp ITEM_MACHINE ; (Lot 15d: the number is in wMachineNum)
+	jr nz, .bag
 	callfar TMCaseHasMachine ; e = 1 if owned
-	ld b, d
-	ld a, e
-	and a
-	jr z, .bag
-	ld b, a
+	ld b, e
 	ret
 .bag
 	ld hl, wNumBagItems

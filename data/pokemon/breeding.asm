@@ -198,6 +198,7 @@ BaseGender::
 	db GENDER_UNKNOWN ; porygon-z
 	db GENDER_F12_5   ; sylveon
 	db GENDER_F50     ; annihilape
+INCLUDE "data/pokemon/johto/breeding_gender.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	db GENDER_F12_5 ; TEST_MON_1 (clone of BULBASAUR)
 	db GENDER_F12_5 ; TEST_MON_2 (clone of CHARIZARD)
@@ -401,6 +402,7 @@ BaseEggGroups::
 	dn EGG_MINERAL, EGG_MINERAL ; porygon-z
 	dn EGG_GROUND, EGG_GROUND ; sylveon
 	dn EGG_GROUND, EGG_GROUND ; annihilape
+INCLUDE "data/pokemon/johto/breeding_egg_groups.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	dn EGG_MONSTER, EGG_PLANT ; TEST_MON_1 (clone of BULBASAUR)
 	dn EGG_MONSTER, EGG_DRAGON ; TEST_MON_2 (clone of CHARIZARD)
@@ -604,6 +606,7 @@ BaseEggCycles::
 	db  20 ; porygon-z
 	db  35 ; sylveon
 	db  20 ; annihilape
+INCLUDE "data/pokemon/johto/breeding_egg_cycles.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	db  20 ; TEST_MON_1 (clone of BULBASAUR)
 	db  20 ; TEST_MON_2 (clone of CHARIZARD)
@@ -807,6 +810,7 @@ EggSpecies::
 	dw PORYGON    ; porygon-z
 	dw EEVEE      ; sylveon
 	dw MANKEY     ; annihilape
+INCLUDE "data/pokemon/johto/breeding_egg_species.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	dw BULBASAUR ; TEST_MON_1 (clone of BULBASAUR)
 	dw CHARMANDER ; TEST_MON_2 (clone of CHARIZARD)
@@ -1010,6 +1014,7 @@ EggMovePointers::
 	dw NoEggMoves           ; porygon-z
 	dw NoEggMoves           ; sylveon
 	dw NoEggMoves           ; annihilape
+INCLUDE "data/pokemon/johto/breeding_egg_move_pointers.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	dw BulbasaurEggMoves ; TEST_MON_1 (clone of BULBASAUR)
 	dw NoEggMoves ; TEST_MON_2 (clone of CHARIZARD)
@@ -1196,3 +1201,5 @@ HappinyEggMoves: ; happiny
 
 MunchlaxEggMoves: ; munchlax
 	db DOUBLE_EDGE, COUNTER, FISSURE, -1
+
+INCLUDE "data/pokemon/johto/breeding_egg_moves.asm"

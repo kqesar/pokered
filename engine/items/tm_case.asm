@@ -1,23 +1,25 @@
 ; TM case (GX, batch 4), see docs/tm-case.md. TMs and HMs no longer take bag slots:
-; owning one is a bit of wTMCaseFlags (TM01-TM50 then HM01-HM05), and the key item
-; TM CASE lists them. AddItemToInventory_ sends machines here when they go to the
-; bag, GetQuantityOfItemInBag answers from here, and opening the bag moves the
-; machines of older saves into the case.
+; owning one is a bit of wTMCaseFlags / wTMCaseFlags2 (machine number - 1), and the key item
+; TM CASE lists them. Since Lot 15d a machine is not an item at all: it travels as wCurItem = ITEM_MACHINE with its number in
+; wMachineNum. AddItemToInventory_ sends it here when it is given, GetQuantityOfItemInBag answers from here, and
+; MigrateMachinesToBits (once, for a file older than version 7) moves the machines of an old bag and PC box into the case.
 
-; a = TM / HM item -> c = its bit in wTMCaseFlags
-MachineFlagIndex:
-	sub TM01 ; underflows for the HMs, which come before the TMs
-	jr nc, .gotIndex
-	add NUM_TMS + NUM_HMS ; HM01 -> 50
-.gotIndex
+; a = machine number (1-NUM_MACHINES) -> hl = the flag array, c = its bit in it
+MachineFlagArray::
+	dec a
 	ld c, a
+	ld hl, wTMCaseFlags
+	cp TM_CASE_BYTES_1 * 8
+	ret c
+	sub TM_CASE_BYTES_1 * 8
+	ld c, a
+	ld hl, wTMCaseFlags2
 	ret
 
-; [wCurItem] = TM / HM item going to the bag: owned from now on. Always succeeds.
+; [wMachineNum] = a machine going to the bag: owned from now on. Always succeeds.
 AddMachineToTMCase::
-	ld a, [wCurItem]
-	call MachineFlagIndex
-	ld hl, wTMCaseFlags
+	ld a, [wMachineNum]
+	call MachineFlagArray
 	ld b, FLAG_SET
 	predef FlagActionPredef
 	; fallthrough
@@ -62,11 +64,10 @@ GiveTMCaseIfMissing:
 	ld [wCurItem], a
 	ret
 
-; d = TM / HM item -> e = 1 if the case holds it, else 0
+; [wMachineNum] -> e = 1 if the case holds it, else 0
 TMCaseHasMachine::
-	ld a, d
-	call MachineFlagIndex
-	ld hl, wTMCaseFlags
+	ld a, [wMachineNum]
+	call MachineFlagArray
 	ld b, FLAG_TEST
 	predef FlagActionPredef
 	ld e, 0
@@ -76,11 +77,22 @@ TMCaseHasMachine::
 	inc e
 	ret
 
-; TryLoadSaveFile (GX 11.5): the machines of an older save's bag AND PC box become bits of the case. The machine ids retire (docs/save-v6-plan.md,
-; "Items: I1, and the machine ids"), so no list may hold one by the time the id is reused. Idempotent and not gated by a version: it runs
-; at every load, finds nothing in a file that has none (every v6 file written since, the bag and the PC never take a machine again),
-; and a file loaded and not saved is migrated again at its next load. Collapsing to one bit loses the extra copies of a machine
-; (there is no sell value to keep). Keeps the three item variables of the caller.
+; The machine of an old item id (before Lot 15d: HM01-HM05 = $C4-$C8, TM01-TM50 = $C9-$FA) -> its number (HM01 51, TM01 1); a >= LEGACY_HM01
+LegacyMachineNumber:
+	cp LEGACY_TM01
+	jr nc, .tm
+	sub LEGACY_HM01 - NUM_TMS - 1 ; HM01 -> 51
+	ret
+.tm
+	sub LEGACY_TM01 - 1 ; TM01 -> 1
+	ret
+
+; TryLoadSaveFile (Lot 15d, MigrateToV7): the machines of a file of version 6 or older, in its bag AND PC box, become bits of the case. Before
+; Lot 15d a machine was the item id $C4-$FA, which the new items use now, so this runs ONLY for a file the version byte says is older
+; than 7 (the stamp is what makes the ids reusable: docs/save-v6-plan.md "Items: I1, and the machine ids"). Idempotent (a cut leaves
+; a v6 file and the step runs again), and collapsing to one bit loses the extra copies of a machine (there is no sell value to
+; keep). The PC play copy (SRAM) is migrated in place; MigrateToV7 saves it and the main data. Keeps the three item variables of
+; the caller. An id above $FA (never an item) is dropped with its quantity.
 MigrateMachinesToBits::
 	ld a, [wCurItem]
 	push af
@@ -96,7 +108,7 @@ MigrateMachinesToBits::
 	ld a, [hli]
 	cp $ff
 	jr z, .pcDone
-	cp HM01
+	cp LEGACY_HM01
 	jr nc, .pcMachine
 	inc hl
 	inc c
@@ -110,10 +122,7 @@ MigrateMachinesToBits::
 	ld hl, sGXPCItems
 	call RemoveItemFromInventory
 	ld a, [wCurItem]
-	call MachineFlagIndex
-	ld hl, wTMCaseFlags
-	ld b, FLAG_SET
-	predef FlagActionPredef
+	call SetLegacyMachineBit
 	jr .pc ; the list moved: start again
 .pcDone
 	callfar CloseGXExtSRAM
@@ -126,7 +135,16 @@ MigrateMachinesToBits::
 	ld [wCurItem], a
 	ret
 
-; StartMenu_Item: machines left in the bag by an older save go to the case.
+; a = an old machine id: its bit is set (an id above $FA sets nothing)
+SetLegacyMachineBit:
+	cp LEGACY_TM01 + NUM_TMS
+	ret nc
+	call LegacyMachineNumber
+	call MachineFlagArray
+	ld b, FLAG_SET
+	predef_jump FlagActionPredef
+
+; the machines left in the bag by a file of version 6 or older go to the case
 MigrateBagMachines::
 	ld hl, wBagItems
 	ld c, 0 ; index
@@ -134,7 +152,7 @@ MigrateBagMachines::
 	ld a, [hli]
 	cp $ff
 	jr z, .done
-	cp HM01
+	cp LEGACY_HM01
 	jr nc, .machine
 	inc hl
 	inc c
@@ -148,20 +166,29 @@ MigrateBagMachines::
 	ld hl, wNumBagItems
 	call RemoveItemFromInventory
 	ld a, [wCurItem]
-	call MachineFlagIndex
-	ld hl, wTMCaseFlags
-	ld b, FLAG_SET
-	predef FlagActionPredef
+	call SetLegacyMachineBit
 	jr MigrateBagMachines ; the list moved: start again
 .done
+	; fallthrough
+
+; StartMenu_Item (and the end of the migration): the TM CASE goes in the bag if a machine is owned and it was not given yet (the bag was full
+; when the first machine came). Keeps nothing: it is called with the item variables free.
+GiveTMCaseIfAnyMachine::
 	ld hl, wTMCaseFlags
-	ld b, (NUM_TM_HM + 7) / 8
+	ld b, TM_CASE_BYTES_1 ; (the two arrays are not adjacent: wTMCaseFlags2 is checked below)
 	xor a
 .anyMachine
 	or [hl]
 	inc hl
 	dec b
 	jr nz, .anyMachine
+	ld hl, wTMCaseFlags2
+	ld b, TM_CASE_BYTES_2
+.anyMachine2
+	or [hl]
+	inc hl
+	dec b
+	jr nz, .anyMachine2
 	and a
 	ret z
 	jp GiveTMCaseIfMissing
@@ -192,7 +219,7 @@ TMCaseMenu::
 	ld [wListPointer + 1], a
 	xor a
 	ld [wPrintItemPrices], a
-	ld a, PRICEDITEMLISTMENU ; one byte per entry, no quantity
+	ld a, MACHINELISTMENU ; one byte per entry (a machine number), no quantity
 	ld [wListMenuID], a
 	ld a, b
 	ld [wCurrentMenuItem], a
@@ -211,7 +238,7 @@ TMCaseMenu::
 	push af
 	xor a
 	ld [wPseudoItemID], a
-	call UseItem ; ItemUseTMHM with [wCurItem]
+	call UseItem ; ItemUseTMHM (the list left wCurItem = ITEM_MACHINE and wMachineNum = the machine)
 	ld a, [wActionResultOrTookBattleTurn]
 	cp 2 ; NO to "Teach ... ?": no party menu shown
 	jr z, .noPartyMenu
@@ -237,14 +264,17 @@ TMCaseMenu::
 	line "est vide."
 	prompt
 
-; wTileMapBackup = count, machine items (TM01-TM50, then HM01-HM05), $ff
+; wTileMapBackup = count, the machine numbers owned (TM01-TM50, TM51-TM83, then HM01-HM05, HM06-HM07), $ff
 BuildTMCaseList:
 	ld de, wTileMapBackup + 1
-	ld c, 0 ; machine index
+	ld c, 1 ; the display index: 1-83 the TMs, 84-90 the HMs
 .loop
 	push bc
 	push de
-	ld hl, wTMCaseFlags
+	ld a, c
+	call DisplayIndexToMachine
+	ld [wMachineNum], a
+	call MachineFlagArray
 	ld b, FLAG_TEST
 	predef FlagActionPredef
 	ld a, c
@@ -252,24 +282,35 @@ BuildTMCaseList:
 	pop bc
 	and a
 	jr z, .next
+	push de
 	ld a, c
-	cp NUM_TMS
-	jr nc, .hm
-	add TM01
-	jr .store
-.hm
-	add HM01 - NUM_TMS
-.store
+	call DisplayIndexToMachine
+	pop de
 	ld [de], a
 	inc de
 .next
 	inc c
 	ld a, c
-	cp NUM_TM_HM
+	cp NUM_MACHINES + 1
 	jr c, .loop
 	ld a, $ff
 	ld [de], a
 	ld a, e
 	sub LOW(wTileMapBackup + 1)
 	ld [wTileMapBackup], a
+	ret
+
+; a = 1-90, the order the case lists in (the TMs by their number, then the HMs) -> the machine number
+; 1-50 -> 1-50, 51-83 -> 56-88 (+5), 84-88 -> 51-55 (-33), 89-90 -> 89-90
+DisplayIndexToMachine:
+	cp NUM_TMS + 1
+	ret c
+	cp NUM_TMS + NUM_TMS_2 + 1
+	jr nc, .hm
+	add NUM_HMS
+	ret
+.hm
+	cp NUM_TMS + NUM_TMS_2 + NUM_HMS + 1
+	ret nc ; HM06-HM07
+	sub NUM_TMS_2 ; 84 -> 51
 	ret

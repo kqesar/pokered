@@ -16,6 +16,8 @@ SpecialEffects:
 	db ATTACK_TWICE_EFFECT
 	db JUMP_KICK_EFFECT
 	db RECOIL_EFFECT
+	db TRIPLE_KICK_EFFECT ; Lot 13c: armed after the first hit (AlwaysHappenSideEffects)
+	db BEAT_UP_EFFECT
 	; fallthrough
 SpecialEffectsCont:
 ; damaging moves whose effect is executed prior to damage calculation

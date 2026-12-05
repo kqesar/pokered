@@ -26,8 +26,8 @@ GetName::
 	cp ITEM_NAME
 	ld a, [wNameListIndex]
 	jr nz, .notMachine
-	cp HM01
-	jp nc, GetMachineName
+	cp ITEM_MACHINE ; (its number is in wMachineNum)
+	jp z, GetMachineName
 .notMachine
 
 	ldh a, [hLoadedROMBank]

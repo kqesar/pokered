@@ -31,6 +31,7 @@ DEF SLOTS_SOMEONESKEYS EQU $ff
 	const TRADE_FOR_CRINKLES
 	const TRADE_FOR_SPOT
 DEF NUM_NPC_TRADES EQU const_value
+DEF TRADE_JOHTO EQU NUM_NPC_TRADES + 2 ; Lot 14v (debug ROM): the rows of Crystal's seven trades, after the two debug rows (data/events/trades.asm)
 
 ; in game trade dialog sets
 ; InGameTradeTextPointers indexes (see engine/events/in_game_trades.asm)

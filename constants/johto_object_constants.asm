@@ -87,6 +87,7 @@ DEF NUM_SPRITEMOVEDATA EQU const_value
 DEF SPRITESTATEDATA2_RADIUS EQU $01 ; dn radius y, radius x
 DEF SPRITESTATEDATA2_FLAGS  EQU $0a ; bit 7 hidden, bits 4-5 the object type, bits 0-3 the palette nibble
 DEF SPRITESTATEDATA2_KIND   EQU $0b ; Crystal's SPRITEMOVEDATA_*
+DEF SPRITESTATEDATA2_ATTR   EQU $0c ; Lot 14s: the OAM attribute of a Johto picture (palette 0-7, bit 3 = VRAM bank 1), set by the sprite loader
 DEF OBJ_HIDDEN_F EQU 7
 
 ; Crystal's "until map reload" events (EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1-8) share one whole free byte of wEventFlags, the last one

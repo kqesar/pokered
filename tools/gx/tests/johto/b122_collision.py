@@ -6,8 +6,8 @@ wTilesetCollisionPtr is the window JohtoPassableIdentity + first. On the six map
   - walkable in the game (the tile the engine tests, in the ROM's list) = walkable in Crystal (land, not a talk cell, not a hop
     or one-way cell): no cell differs;
   - JohtoT1TileClass (the band table, farcall) returns Crystal's COLL_* value for every probe tile of every cell;
-  - the hop cells: a HOP_DOWN cell is entered from above (the player jumps it and lands two cells further) and refuses every
-    other direction; HOP_LEFT likewise (Route 33); (the corner classes HOP_DOWN_LEFT and HOP_DOWN_RIGHT take two inputs: JohtoLedgeInputs, read by the same routine);
+  - the hop cells (Lot 16: Crystal's rule): a hop cell is LAND, walked on from any side; standing on it and pressing its direction the player
+    jumps the wall cell beyond and lands two cells further (before Lot 16 the hop cell ahead was jumped at once and was a wall otherwise); HOP_LEFT likewise (Route 33); (the corner classes HOP_DOWN_LEFT and HOP_DOWN_RIGHT take two inputs: JohtoLedgeInputs, read by the same routine);
   - every tileset of the 32: each class its cells use has a band, passable classes are exactly the suffix (offline, converter).
 Needs ~/wd/pokecrystal ($CRYSTAL_DIR)."""
 import os
@@ -80,9 +80,9 @@ def goto(name):
 
 
 gx.w8("hWarpDestinationMap", C("GATEWAY"))
-gx.w8("wDestinationWarpID", C("GATEWAY_TO_NEW_BARK"))
+gx.w8("wDestinationWarpID", C("GATEWAY_TO_ROUTE_26"))
 gx.set_bit("wStatusFlags3", BIT_WARP)
-gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("NEW_BARK_TOWN"), 900)
+gx.wait_until(lambda: gx.r8("wCurRegion") == 1 and gx.cur_map() == C("ROUTE_26"), 900)
 gx.wait_ready(extra=40)
 gx.tick(60)
 
@@ -112,36 +112,45 @@ cls = ref.cell_class("Route33")
 check("Route 33 has the hop cells the test uses", COLL["HOP_DOWN"] == cls[(10, 12)] and COLL["HOP_LEFT"] == cls[(9, 10)], "")
 gx.walk_to(10, 11)
 settled()
-check("the ledge cell (10, 12) is not walkable on its own", gx.pos() == (10, 11), gx.pos())
+gx.step("down")
+settled()
+check("HOP_DOWN: a hop cell is walked on (Crystal's LAND ledge): a step down from (10, 11) stands on (10, 12)", gx.pos() == (10, 12), gx.pos())
+gx.step("right")
+gx.step("right")
+settled()
+check("HOP_DOWN: and along the row of hop cells (11, 12), (12, 12)", gx.pos() == (12, 12), gx.pos())
+gx.step("left")
+gx.step("left")
+settled()
 gx.pb.button_press("down")
-for _ in range(60):
+for _ in range(80):
     gx.tick()
-    if gx.pos()[1] >= 13 and gx.r8("wWalkCounter") == 0:
+    if gx.pos()[1] >= 14 and gx.r8("wWalkCounter") == 0:
         break
 gx.pb.button_release("down")
 settled()
-check("HOP_DOWN: entered from above, the player jumps it and lands two cells down", gx.pos() == (10, 13), gx.pos())
+check("HOP_DOWN: standing on it and pressing down, the player jumps the cliff cell and lands two cells down (Crystal's .TryJump)", gx.pos() == (10, 14), gx.pos())
 gx.step("up")
 settled()
-check("HOP_DOWN: entered from below, the cell is a wall", gx.pos() == (10, 13), gx.pos())
-gx.step("left")
-gx.step("left")
-settled()
-# HOP_LEFT at (9, 10), (9, 11): from (10, 11) walking left
+check("HOP_DOWN: the cliff cell (10, 13) below the ledge is a wall from below", gx.pos() == (10, 14), gx.pos())
+# HOP_LEFT at (9, 10), (9, 11): from (10, 10) walking left onto it, then left again
 goto("Route33")
 gx.walk_to(10, 10)
 settled()
+gx.step("left")
+settled()
+check("HOP_LEFT: a step left from (10, 10) stands on (9, 10)", gx.pos() == (9, 10), gx.pos())
 gx.pb.button_press("left")
-for _ in range(60):
+for _ in range(80):
     gx.tick()
-    if gx.pos()[0] <= 8 and gx.r8("wWalkCounter") == 0:
+    if gx.pos()[0] <= 7 and gx.r8("wWalkCounter") == 0:
         break
 gx.pb.button_release("left")
 settled()
-check("HOP_LEFT: entered from the right, the player jumps it and lands two cells left", gx.pos() == (8, 10), gx.pos())
+check("HOP_LEFT: standing on it and pressing left, the player jumps (8, 10) and lands two cells left", gx.pos() == (7, 10), gx.pos())
 gx.step("right")
 settled()
-check("HOP_LEFT: entered from the left, the cell is a wall", gx.pos() == (8, 10), gx.pos())
+check("HOP_LEFT: the cell (8, 10) beside the ledge is a wall from the left", gx.pos() == (7, 10), gx.pos())
 # ---------------------------------------------------------------- Kanto: the ledges of Route 22/ Pallet are unchanged (own tests); here only the tileset test
 check("Kanto tilesets are below FIRST_JOHTO_TILESET", C("FIRST_JOHTO_TILESET") == C("NUM_TILESETS"), C("FIRST_JOHTO_TILESET"))
 

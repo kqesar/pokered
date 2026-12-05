@@ -119,7 +119,7 @@ PokecenterSignText:
 	cont "CENTRE #MON!!!"
 	done
 
-MartSignText:
+JohtoMartSignText:
 	text "Pour tout"
 	line "acheter, pour"
 	cont "tout trouver:"
@@ -161,4 +161,23 @@ FruitPackIsFullText:
 GXNothingHereText:
 	text "Il n'y a rien"
 	line "ici..."
+	done
+
+RadioTowerBroadcastText:
+	text "Une radio grésille"
+	line "dans l'ARENE..."
+
+	para "...Bzzt! Ici la"
+	line "TEAM ROCKET!"
+
+	para "Nous tenons la"
+	line "TOUR RADIO de"
+	cont "DOUBLONVILLE!"
+
+	para "BOSS GIOVANNI,"
+	line "nous vous"
+	cont "appelons!"
+
+	para "Revenez diriger"
+	line "la TEAM!"
 	done

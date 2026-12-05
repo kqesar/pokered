@@ -120,6 +120,10 @@ def main():
     rtc = LOT11.with_suffix(".rtc")
     check("A: the lot11-int file is v6 with the PC list and no Johto block (zeros there)", S.version(orig) == 6 and not any(S.johto(orig)) and not any(S.johto(orig, "saved"))
           and S.johto_sum(orig) == 0 and V.list_ok(orig[V.PLAY:V.PLAY + V.PC_SIZE]))
+    # Lot 15d: a v6 file is stamped v7 by the load (MigrateToV7, b15d_save_v7): these cases are about the Johto block, so their input is the v7 file
+    # (the same bytes, the stamp and its keyed checksum): the load then changes nothing else, as it did for v6 before
+    S.set_version(orig, 7)
+    S.fix_main_sum(orig, keyed=True)
     want_pc = V.pc_list(orig[V.PLAY:V.PLAY + V.PC_SIZE])
     cell = None
     variants = {"zeros": orig, "ff": with_johto(orig, bytes([0xFF]) * JN, bytes([0xFF]) * JN, csum=0xFF),
@@ -140,9 +144,9 @@ def main():
     dump, hits, status, cont, saved, saved_ok = load("A_again", f1, rtc, hooks=("LoadGXJohto", "SaveGXJohto"), save=True)
     check("A again: a second load takes the saved block and saves nothing (LoadGXJohto once, SaveGXJohto not)", cont and hits["LoadGXJohto"] == 1 and hits["SaveGXJohto"] == 0, hits)
     check("A again: the file is unchanged by the load", not diffs(dump, f1), diffs(dump, f1)[:8])
-    check("A again: START > SAUVER: play = saved = a new block, checksum right, PC list as it was, v6, keyed checksum", saved_ok
+    check("A again: START > SAUVER: play = saved = a new block, checksum right, PC list as it was, v7, keyed checksum", saved_ok
           and S.johto(bytearray(saved)) == NEW and S.johto(bytearray(saved), "saved") == NEW and S.johto_sum(bytearray(saved)) == S.checksum(NEW)
-          and V.pc_list(saved[V.SAVED:V.SAVED + V.PC_SIZE]) == want_pc and S.version(bytearray(saved)) == 6 and S.main_sum_kind(bytearray(saved)) == "keyed")
+          and V.pc_list(saved[V.SAVED:V.SAVED + V.PC_SIZE]) == want_pc and S.version(bytearray(saved)) == 7 and S.main_sum_kind(bytearray(saved)) == "keyed")
 
     # ---------------------------------------------------------------------------------------------------- B
     base = bytearray(want_file)
@@ -206,9 +210,9 @@ def main():
 
     # ---------------------------------------------------------------------------------------------------- D
     fut = bytearray(base)
-    S.set_version(fut, 7)
+    S.set_version(fut, 8)
     S.fix_main_sum(fut, keyed=True)
-    for label, data in (("a version 7 file, keyed checksum right", fut),):
+    for label, data in (("a version 8 file, keyed checksum right", fut),):
         path = TMP / "D.sav"
         path.write_bytes(bytes(data))
         g = GX("b116s_D", debug=False, sav=path, rtc=rtc, feature="save-compat", video=False)
@@ -252,13 +256,13 @@ def main():
     g.close()
     check("F: the debug ROM loads the full file (TryLoadSaveFile, status 2), the block loader ran", status == 2 and hits["LoadGXJohto"] == 1, (status, hits))
     check("F: the party holds test species of 256+ after the load (the species words)", any(w >= 0x100 for w in party_words), [hex(w) for w in party_words])
-    check("F: SaveGameData (called directly) rewrote the file: version 6 after it", S.version(bytearray(saved)) == 6)
+    check("F: SaveGameData (called directly) rewrote the file: version 7 after it", S.version(bytearray(saved)) == 7)
     # a party is refreshed by the load (types and stats from the base data); every other byte of every struct must be as it was
     party = S.fpos(1, A("sPartyData")) + A("wPartyMons") - A("wPartyDataStart")
     refresh = set()
     for i in range(6):
         refresh |= {party + i * 44 + k for k in [5, 6] + list(range(34, 44))}
-    d = diffs(saved, bytes(full), NOISE | refresh | {S.fpos(1, A("sMainDataCheckSum")), V.main_off(A("wStatusFlags5"))})
+    d = diffs(saved, bytes(full), NOISE | refresh | {S.fpos(1, A("sMainDataCheckSum")), V.main_off(A("wStatusFlags5")), V.main_off(A("wGXSaveVersion"))})  # (the version byte: v6 file, v7 after the load)
     check("F: after the save every byte of the file is as it was (except the refreshed types and stats of the party, the clock and the main checksum)", not d, d[:10])
     before = {(loc, i): bytes(b) for loc, i, b in S.structs(full)}
     after = {(loc, i): bytes(b) for loc, i, b in S.structs(bytearray(saved))}
@@ -270,7 +274,7 @@ def main():
     chk = bytearray(saved)
     S.recalc_box_checksums(chk)
     check("F: the box checksums are right after the save, version 6, keyed main checksum, the PC block and the Johto block sealed",
-          bytes(chk) == bytes(saved) and S.version(sv) == 6 and S.main_sum_kind(sv) == "keyed" and V.list_ok(sv[V.SAVED:V.SAVED + V.PC_SIZE])
+          bytes(chk) == bytes(saved) and S.version(sv) == 7 and S.main_sum_kind(sv) == "keyed" and V.list_ok(sv[V.SAVED:V.SAVED + V.PC_SIZE])
           and S.johto_sum(sv) == S.checksum(S.johto(sv, "saved")))
     lo, hi = S.fpos(1, A("sGXDexOwnedExt")), S.fpos(1, A("sGXDexSeenExt")) + 12
     check("F: the Pokedex flags 201-296 survived the load and the save in both copies, the GX block checksum right",
@@ -288,7 +292,7 @@ def main():
     check("G: the fixture is a v5 file with a sound block X in the tail", S.version(raw5) == 5 and S.johto(raw5) == X and S.johto(raw5, "saved") == X)
     dump, hits, status, cont = load("G_stale", raw5, v5.with_suffix(".rtc"), hooks=("MigrateToV6", "LoadGXJohto"))
     d = bytearray(dump)
-    check("G: the v5 file migrates (v6, CONTINUE, MigrateToV6 and LoadGXJohto each once)", S.version(d) == 6 and cont and hits["MigrateToV6"] == 1 and hits["LoadGXJohto"] == 1, (S.version(d), cont, hits))
+    check("G: the v5 file migrates (v7: v6 by MigrateToV6, then the stamp; CONTINUE, MigrateToV6 and LoadGXJohto each once)", S.version(d) == 7 and cont and hits["MigrateToV6"] == 1 and hits["LoadGXJohto"] == 1, (S.version(d), cont, hits))
     check("G: the stale block X is not adopted: play = saved = a new block, checksum right", S.johto(d) == NEW and S.johto(d, "saved") == NEW and S.johto_sum(d) == S.checksum(NEW),
           (S.johto(d)[:4].hex(), S.johto(d, "saved")[:4].hex()))
 

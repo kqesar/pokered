@@ -161,7 +161,7 @@ def _num(s):
 class Corpus:
     def __init__(self, root):
         self.root = Path(root).expanduser()
-        self.crystal = Crystal(self.root)
+        self.crystal = Crystal(self.root, block0_wall=True)
         self.johto = region1_maps(self.root)
         self.johto_set = set(self.johto)
         self.map_rows = self._map_rows()
@@ -402,6 +402,11 @@ def gx_events(root=REPO):
     """Free event bits of this build: unnamed, outside every window a script clears or sets as a range."""
     consts = rgbasm_constants(root)
     n = consts["NUM_EVENTS"]
+    # the converter's own allocation (data/johto/event_allocation.json, constants/johto_event_constants.asm) is not GX's: the dry run
+    # reads the state without it, so it keeps giving the numbers the converter allocated (Lot 12.4)
+    alloc_path = root / "data/johto/event_allocation.json"
+    mine = set(json.loads(alloc_path.read_text())) if alloc_path.exists() else set()
+    consts = {k: v for k, v in consts.items() if k not in mine}
     named = {v for k, v in consts.items() if k.startswith("EVENT_") and 0 <= v < n}
     windows = set(range(consts["INDIGO_PLATEAU_EVENTS_START"], consts["INDIGO_PLATEAU_EVENTS_END"] + 1))
     windows |= set(range(0x1B8, 0x1C0))  # EVENT_1B8..EVENT_1BF: a list in CeladonCity.asm, kept out to be safe

@@ -164,7 +164,7 @@ else:
 
 # ---------------------------------------------------------------- items
 check("ZINC = $77 and EVERSTONE = $78, right after SALAMENCITE; NUM_ITEMS = $A1 (the 21 mints of B8.4, the 20 held items of B9.3 follow)",
-      (salamencite, zinc, everstone, num_items) == (0x76, 0x77, 0x78, 0xA1), (salamencite, zinc, everstone, num_items))
+      (salamencite, zinc, everstone, num_items) == (0x76, 0x77, 0x78, 0xD0), (salamencite, zinc, everstone, num_items))
 o = off("ItemNames")
 names_it = []
 p = o

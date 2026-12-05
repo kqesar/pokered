@@ -36,13 +36,13 @@ for line in open(work / "pokered_debug.sym"):
     if len(parts) == 2 and ":" in parts[0] and not line.startswith(";"):
         b, a = parts[0].split(":")
         sym[parts[1]] = (int(b, 16), int(a, 16))
-T1, T2, T3 = 0x0101, 0x0102, 0x0103
+T1, T2, T3 = 0x015F, 0x0160, 0x0161  # Lot 13a: the test species come after the 94 Johto ones ($0101 + 94)
 BULBASAUR_ID = 0x99  # the internal index of BULBASAUR
 raw = bytearray((work / "pokered_debug.gbc").read_bytes())
 bank, addr = sym["EggSpecies"]
 base = bank * 0x4000 + addr - 0x4000
-FIRST_NEW_DEX = 194
-for k, sp in enumerate((T1, T2, BULBASAUR_ID)):  # the rows of dex 194 and 195 name the test species themselves, dex 196 a Kanto species
+FIRST_NEW_DEX = 288  # the Pokédex number of TEST_MON_1 (Lot 13a: 194 + 94)
+for k, sp in enumerate((T1, T2, BULBASAUR_ID)):  # the rows of dex 288 and 289 name the test species themselves, dex 290 a Kanto species
     o = base + 2 * (FIRST_NEW_DEX + k - 1)
     raw[o], raw[o + 1] = sp & 0xFF, sp >> 8
 (work / "pokered_debug.gbc").write_bytes(bytes(raw))
@@ -330,7 +330,7 @@ hat = pstruct(e_slot)
 check("hatched: the list holds the species' low byte, byte 26 stays 1, the party size is unchanged",
       party_word(e_slot) == T1 and gx.r8("wPartyCount") == 6 and hat[HI] == 1, (hex(party_word(e_slot)), hat[HI]))
 check("hatched: the default nickname is the species name (GetMonName with the high byte)", nick(e_slot) == "ESSAI1", nick(e_slot))
-check("hatched: Pokédex seen and owned for number 194", dex_bit("wPokedexOwned", FIRST_NEW_DEX) and dex_bit("wPokedexSeen", FIRST_NEW_DEX))
+check(f"hatched: Pokédex seen and owned for number {FIRST_NEW_DEX}", dex_bit("wPokedexOwned", FIRST_NEW_DEX) and dex_bit("wPokedexSeen", FIRST_NEW_DEX))
 check("hatched: full HP, happiness 120, level 5, the DVs the egg carried",
       hat[C("MON_HP"):C("MON_HP") + 2] == hat[C("MON_MAXHP"):C("MON_MAXHP") + 2] and hat[C("MON_HAPPINESS")] == 120
       and hat[C("MON_DVS"):C("MON_DVS") + 2] == egg_before[C("MON_DVS"):C("MON_DVS") + 2], hat.hex())

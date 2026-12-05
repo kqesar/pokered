@@ -13,12 +13,19 @@ FieldMoveOnA::
 	tx_pre_jump FollowerTalkScript
 .notFollower
 	predef GetTileAndCoordsInFrontOfPlayer
+	callfar JohtoFieldMoveOnA ; GX 12.2b: region 1, the surfer faces a waterfall or a whirlpool (engine/overworld/johto_field.asm)
+	ret c
+	ld a, [wCurRegion] ; GX Lot 14w: region 1's field moves (headbutt; the others come with Lot 15)
+	dec a
+	jr nz, .kantoMoves
+	farjp JohtoWildFieldMoveOnA
+.kantoMoves
 	call IsCutTreeInFront
 	jr nc, .notTree
 	ld d, CUT ; move-lo ok (a Kanto field move: StructKnowsMove9 asks for a high bit of 0)
 	call FindPartyMonForFieldMove
 	jr nc, .treeInfo
-	ld a, [wObtainedBadges]
+	ld_field_badges ; GX 12.5: Crystal's badges in region 1
 	bit BIT_CASCADEBADGE, a
 	jr z, .treeInfo
 	call EnableAutoTextBoxDrawing
@@ -42,7 +49,7 @@ FieldMoveOnA::
 	ld d, SURF ; move-lo ok (the same)
 	call FindPartyMonForFieldMove
 	ret nc
-	ld a, [wObtainedBadges]
+	ld_field_badges ; GX 12.5: Crystal's badges in region 1
 	bit BIT_SOULBADGE, a
 	ret z
 	call EnableAutoTextBoxDrawing
@@ -209,7 +216,8 @@ FieldMoveHM:
 	ld a, [hli]
 	jr nz, .find
 	push de
-	ld b, a
+	ld [wMachineNum], a ; GX (Lot 15d): the table names the HM by its machine number
+	ld b, ITEM_MACHINE
 	predef GetQuantityOfItemInBag
 	pop de
 	ld a, b
@@ -256,13 +264,13 @@ KnowsMoveNum:
 	ld d, a
 	jp StructKnowsMove9 ; GX 11.5: carry if the struct knows the move (low byte and high bit)
 
-; HM moves usable without teaching them, and their item
+; HM moves usable without teaching them, and their machine number
 FieldMoveHMs:
-	db CUT,      HM_CUT
-	db FLY,      HM_FLY
-	db SURF,     HM_SURF
-	db STRENGTH, HM_STRENGTH
-	db FLASH,    HM_FLASH
+	db CUT,      CUT_TMNUM
+	db FLY,      FLY_TMNUM
+	db SURF,     SURF_TMNUM
+	db STRENGTH, STRENGTH_TMNUM
+	db FLASH,    FLASH_TMNUM
 	db -1
 
 CutTreeInfoText::
@@ -361,7 +369,7 @@ FlashPromptIfDark::
 	and a
 	ret z ; already lit
 	set BIT_CUR_MAP_FLASH_OFFERED, [hl]
-	ld a, [wObtainedBadges]
+	ld_field_badges ; GX 12.5: Crystal's badges in region 1
 	bit BIT_BOULDERBADGE, a
 	ret z
 	ld d, FLASH
@@ -401,7 +409,7 @@ BoulderStrengthPrompt::
 	ld d, STRENGTH ; move-lo ok (the same)
 	call FindPartyMonForFieldMove
 	jr nc, .info
-	ld a, [wObtainedBadges]
+	ld_field_badges ; GX 12.5: Crystal's badges in region 1
 	bit BIT_RAINBOWBADGE, a
 	jr z, .info
 	ld hl, StrengthPromptText

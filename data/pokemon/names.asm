@@ -197,6 +197,7 @@ MonsterNames::
 	dname "NYMPHALI"
 	dname "COURROUSIN"
 	dname "OEUF" ; EGG
+INCLUDE "data/pokemon/johto/names.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	dname "ESSAI1" ; TEST_MON_1
 	dname "ESSAI2" ; TEST_MON_2

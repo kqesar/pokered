@@ -36,9 +36,7 @@ RoofPalettes:
 	dw IndigoRoof    ; ROUTE_23
 	dw CeruleanRoof  ; ROUTE_24
 	dw CeruleanRoof  ; ROUTE_25
-IF DEF(_DEBUG)
 	dw JohtoNewBarkRoof ; region 1 (10.5b): its outdoor maps follow, at FIRST_INDOOR_MAP + the map id
-ENDC
 
 PalletRoof:
 	RGB 31,31,31

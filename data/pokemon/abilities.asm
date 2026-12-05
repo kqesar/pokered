@@ -207,6 +207,7 @@ MonAbilities::
 	mon_abilities CUTE_CHARM, NONE, PIXILATE ; $C3 SYLVEON (#700)
 	mon_abilities VITAL_SPIRIT, INNER_FOCUS, DEFIANT ; $C4 ANNIHILAPE (#979)
 	mon_abilities NONE, NONE, NONE ; $C5 EGG
+INCLUDE "data/pokemon/johto/abilities.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	mon_abilities OVERGROW, NONE, CHLOROPHYLL ; TEST_MON_1 (clone of BULBASAUR)
 	mon_abilities BLAZE, NONE, SOLAR_POWER ; TEST_MON_2 (clone of CHARIZARD)

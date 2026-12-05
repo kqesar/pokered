@@ -20,7 +20,6 @@ LoadTilesetPalette:
 	jr c, .gxTileset
 	xor a
 .gxTileset
-IF DEF(_DEBUG)
 	ld b, a
 	ld a, [wCurRegion] ; GX 10.5b: bit 7 of the saved tileset id says "region 1" for the palette map below
 	dec a
@@ -28,7 +27,6 @@ IF DEF(_DEBUG)
 	jr nz, .tilesetOfRegion
 	set 7, a
 .tilesetOfRegion
-ENDC
 	ld b, a
 	ld a, $02
 	ldh [rWBK], a
@@ -39,9 +37,7 @@ ENDC
 
 	ld a, b ; Get wCurMapTileset
 	push af
-IF DEF(_DEBUG)
 	and $7f
-ENDC
 	ld hl, MapPaletteSets
 	ld b, 0
 	ld c, a
@@ -84,16 +80,12 @@ ENDC
 
 	; Start copying palette assignments
 	pop af ; Retrieve wCurMapTileset
-IF DEF(_DEBUG)
 	ld hl, MapPaletteAssignments
 	bit 7, a
 	jr z, .palMapOfKanto
 	and $7f
 	ld hl, Region1MapPaletteAssignments
 .palMapOfKanto
-ELSE
-	ld hl, MapPaletteAssignments
-ENDC
 	ld b, 0
 	ld c, a
 	add hl, bc
@@ -194,7 +186,6 @@ LoadTownPalette:
 
 	; Get the current map.
 	ld a, [wCurMap] ; region: aware, the roof index is shifted in region 1 just below
-IF DEF(_DEBUG)
 	ld c, a
 	ld a, [wCurRegion] ; GX 10.5b: region 1's roof colours follow Kanto's in RoofPalettes
 	dec a
@@ -202,7 +193,6 @@ IF DEF(_DEBUG)
 	jr nz, .roofOfKanto
 	add FIRST_INDOOR_MAP
 .roofOfKanto
-ENDC
 	ld c, a
 	cp ROUTE_6 ; Route 6 has 2 rows in saffron city; check if player is there or not.
 	jr nz, .notRoute6
@@ -257,7 +247,6 @@ ENDC
 	ldh [rWBK], a ; Restore wram bank
 	ret
 
-IF DEF(_DEBUG)
 ; GX 10.5b: region 1's per-tile palette maps, from the converter (gfx/tilesets/johto/*_palmap.asm), indexed like
 ; MapPaletteAssignments by the tileset id the subset borrows: the other ids keep Kanto's map. The colours still come
 ; from MapPaletteSets (the GX set the subset names), only the roof pair of New Bark Town is Crystal's.
@@ -297,4 +286,3 @@ HousePlayers1FPalMap:
 	INCLUDE "gfx/tilesets/johto/house_players_1f_palmap.asm"
 RoomPlayers2FPalMap:
 	INCLUDE "gfx/tilesets/johto/room_players_2f_palmap.asm"
-ENDC

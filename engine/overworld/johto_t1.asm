@@ -52,19 +52,23 @@ JohtoT1CopyFrame::
 
 SECTION "Johto T1", ROMX, ALIGN[8]
 
-IF DEF(_DEBUG)
 INCLUDE "data/tilesets/johto_t1_tables.asm"
 INCLUDE "data/maps/johto/t1_roofs.asm"
-ELSE
-; Nothing in the release ROM has a Johto tileset yet (Lot 14): the labels exist, the routines never read them.
-JohtoT1AttrPages:
-JohtoT1Bands:
-JohtoT1Palettes:
-JohtoT1Anims:
-JohtoT1Roofs:
-JohtoT1RoofColours:
-JohtoT1MapRoofs:
-ENDC
+
+
+; GX 12.5: SetPal_Overworld (farcall): the overworld is on screen again, so a Johto tileset's attribute map colours it (see
+; GXT1Suspend, engine/gfx/palettes.asm). A Kanto tileset leaves W2_T1Active alone (0). Clobbers a.
+GXT1Resume::
+	ld a, [wCurMapTileset]
+	sub FIRST_JOHTO_TILESET
+	ret c
+	ld a, 2
+	ldh [rWBK], a
+	ld a, 1
+	ld [W2_T1Active], a
+	xor a
+	ldh [rWBK], a
+	ret
 
 
 ; HOOK_T1_MAPVIEW, at LoadCurrentMapView .copyToVisibleAreaBuffer, hl = the view's top-left cell in wSurroundingTiles.
@@ -72,12 +76,19 @@ ENDC
 ; W2_T1AttrMap (attributes first: a VBlank in between shows the old tiles); returns carry, the site skips its own copy.
 ; Other maps: no carry, nothing done. No stack use while WRAM bank 2 is mapped. Clobbers a, bc, de, hl.
 JohtoT1MapView::
+	; GX 12.5: a full screen (town map, trainer card...) suspends W2_T1Active (GXT1Suspend), so that its tile-based palettes are
+	; not the map's; a map view being drawn brings it back, from the tileset that is loaded (wCurMapTileset: bank 1 first)
+	ld a, [wCurMapTileset]
+	sub FIRST_JOHTO_TILESET
 	ld a, 2
 	ldh [rWBK], a
-	ld a, [W2_T1Active]
-	and a
-	jr nz, .t1
-	ldh [rWBK], a ; a = 0
+	jr c, .notT1
+	ld a, 1
+	ld [W2_T1Active], a
+	jr .t1
+.notT1
+	xor a
+	ldh [rWBK], a
 	ret ; no carry
 .t1
 	ld a, [W2_T1AttrPage]
@@ -357,6 +368,15 @@ JohtoT1Reload::
 	ld a, c
 	and a
 	ret z
+	ld c, 0
+	call GetR1MapAttr ; GX 12.6: the map entered has its own environment and palette mode (keeps b)
+	ld e, a
+	ld a, 2
+	ldh [rWBK], a
+	ld a, e
+	ld [W2_T1MapAttr], a
+	xor a
+	ldh [rWBK], a
 	ld a, [wCurMapTileset]
 	cp b
 	jr nz, .newTileset
@@ -392,6 +412,11 @@ JohtoT1Tileset::
 	ldh [rWBK], a
 	ret
 .t1
+	push af
+	ld c, 0
+	call GetR1MapAttr ; GX 12.6: the map's environment and palette mode (byte 0 of Region1MapAttributes), kept in e until bank 2 is mapped
+	ld e, a
+	pop af
 	ld c, a
 	ld b, 0
 	ld hl, JohtoT1AttrPages
@@ -407,6 +432,8 @@ JohtoT1Tileset::
 	ldh [rWBK], a
 	ld a, d
 	ld [W2_T1AttrPage], a
+	ld a, e
+	ld [W2_T1MapAttr], a
 	ld a, 1
 	ld [W2_T1Active], a
 	xor a
@@ -432,37 +459,146 @@ JohtoT1Tileset::
 	ldh [rWBK], a
 	ret
 
-; Called at the end of LoadTilesetPalette (farcall), d = the WRAM bank to leave mapped: for a Johto tileset, Crystal's
-; seven BG palettes of the tileset's usual environment (day) over palettes 0-6 (7 stays the text box), and the colours of
-; the map's roof in palette 6. The period rows of 10.6b (Kanto nights) and the roof colours by period are 12.6's.
+; Called at the end of LoadTilesetPalette (farcall), d = the WRAM bank to leave mapped: for a Johto tileset, Crystal's LoadMapPals (Lot 12.6).
+; The seven BG palettes (0-6; 7 stays the text box) are the rows its environment and the period choose (JohtoEnvColors over JohtoBgRows),
+; unless the tileset has a palette of its own (JohtoSpecialPals: house, radio tower, ice path); the roof of the map (palette 6, colours 1
+; and 2) takes its map group's day pair, or the night pair at night (JohtoT1MapRoofs). The period is the map's palette mode
+; (PALETTE_DAY, _NITE, _MORN, _DARK fix it) or, for PALETTE_AUTO, the clock's: W2_PeriodRows, which SetPeriodState keeps for the maps
+; IsTintedMap names. The environment and the mode are W2_T1MapAttr (byte 0 of Region1MapAttributes, stored when the map loads).
 ; Keeps d (no stack use while bank 2 is mapped). Clobbers a, bc, e, hl.
 JohtoT1LoadPalettes::
 	xor a
 	ldh [rWBK], a
 	ld a, [wCurMapTileset]
 	sub FIRST_JOHTO_TILESET
-	jr c, .leave
-	add a
-	ld c, a
-	ld b, 0
-	ld hl, JohtoT1Palettes
-	add hl, bc
-	ld a, [hli]
-	ld b, [hl]
-	ld c, a ; bc = the tileset's 7 palettes
+	jp c, .leave
+	ld c, a ; the tileset
 	ld a, [wCurMap] ; region: aware, only for a Johto tileset (region 1)
 	ld e, a
 	ld a, 2
 	ldh [rWBK], a
-	ld hl, W2_BgPaletteData
-.copy
-	ld a, [bc]
-	inc bc
-	ld [hli], a
+	ld a, e
+	ld [W2_T1Tmp], a ; the map (the roof's search)
+	ld a, c
+	ld [W2_T1Tmp + 1], a ; the tileset (the special palettes' search)
+	ld a, [W2_T1MapAttr]
+	ld b, a
+	ld a, [W2_PeriodRows]
+	ld c, a ; the clock's period code
+	ld a, b
+	swap a
+	and 7 ; the palette mode
+	jr z, .auto
+	add 2 ; PALETTE_DAY .. PALETTE_DARK follow the clock's three codes in JohtoPeriodOfCode
+	jr .code
+.auto
+	ld a, c
+.code
+	ld hl, JohtoPeriodOfCode
+	add l
+	ld l, a
+	jr nc, .noCarry1
+	inc h
+.noCarry1
+	ld a, [hl]
+	ld c, a ; c = the period: 0 morning, 1 day, 2 night, 3 dark
+	ld a, b
+	and R1_ENV_MASK
+	ld hl, JohtoEnvClass
+	add l
+	ld l, a
+	jr nc, .noCarry2
+	inc h
+.noCarry2
+	ld a, [hl] ; the environment's class
+	swap a
+	add a ; class * 32
+	ld b, a
+	ld a, c
+	add a
+	add a
+	add a ; period * 8
+	add b
+	ld l, a
+	ld h, 0
+	ld bc, JohtoEnvColors
+	add hl, bc ; the 8 row numbers of this class and period
+	xor a
+	ld [W2_T1PalDst], a ; the offset of the palette being written
 	ld a, l
-	cp LOW(W2_BgPaletteData + 7 * 8)
+	ld [W2_T1PalSrc], a ; the next row number
+	ld a, h
+	ld [W2_T1PalSrc + 1], a
+.palette
+	ld a, [W2_T1PalSrc]
+	ld l, a
+	ld a, [W2_T1PalSrc + 1]
+	ld h, a
+	ld a, [hli]
+	ld c, a
+	ld a, l
+	ld [W2_T1PalSrc], a
+	ld a, h
+	ld [W2_T1PalSrc + 1], a
+	ld l, c
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld bc, JohtoBgRows
+	add hl, bc ; the row, 8 bytes
+	ld a, [W2_T1PalDst]
+	ld c, a
+	ld b, HIGH(W2_BgPaletteData)
+REPT 8
+	ld a, [hli]
+	ld [bc], a
+	inc c
+ENDR
+	ld a, c
+	ld [W2_T1PalDst], a
+	cp 7 * 8
+	jr nz, .palette
+	; a tileset with a palette of its own
+	ld hl, JohtoSpecialPals
+.special
+	ld a, [hli]
+	cp $ff
+	jr z, .roof
+	ld b, a
+	ld a, [W2_T1Tmp + 1]
+	add FIRST_JOHTO_TILESET ; (the table holds tileset ids)
+	cp b
+	jr nz, .nextSpecial
+	ld a, [hli]
+	ld c, a ; the environment that keeps the rows (0: none)
+	ld a, [W2_T1MapAttr]
+	and R1_ENV_MASK
+	cp c
+	jr z, .roof ; (c = 0 never matches: an environment is 1-7)
+	ld a, [hli]
+	ld c, a
+	ld a, [hl]
+	ld h, a
+	ld l, c
+	ld bc, W2_BgPaletteData
+.copy
+	ld a, [hli]
+	ld [bc], a
+	inc c
+	ld a, c
+	cp 7 * 8
 	jr nz, .copy
-	ld hl, JohtoT1MapRoofs ; the roof of the map: (map, roof + 1, colour group)
+	jr .roof
+.nextSpecial
+	inc hl
+	inc hl
+	inc hl
+	jr .special
+.roof
+	ld a, [W2_T1Tmp]
+	ld e, a ; the map
+	ld hl, JohtoT1MapRoofs ; (map, roof + 1, colour group)
 .search
 	ld a, [hli]
 	cp $ff
@@ -482,14 +618,33 @@ JohtoT1LoadPalettes::
 	add hl, hl
 	ld bc, JohtoT1RoofColours
 	add hl, bc
+	ld a, [W2_T1MapAttr]
+	swap a
+	and 7
+	jr nz, .fixedMode ; the clock decides for PALETTE_AUTO only
+	ld a, [W2_PeriodRows]
+	cp 2
+	jr nz, .dayPair
+	jr .nightPair
+.fixedMode
+	cp R1_PAL_NITE
+	jr z, .nightPair
+	cp R1_PAL_DARK ; (Crystal: the night pair from NITE_F on, dark included)
+	jr nz, .dayPair
+.nightPair
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+.dayPair
 	ld bc, W2_BgPaletteData + 6 * 8 + 2 ; colours 1 and 2 of palette 6
-.roof
+.roofColours
 	ld a, [hli]
 	ld [bc], a
 	inc bc
 	ld a, c
 	cp LOW(W2_BgPaletteData + 6 * 8 + 6)
-	jr nz, .roof
+	jr nz, .roofColours
 .leave
 	ld a, d
 	ldh [rWBK], a
@@ -535,7 +690,15 @@ JohtoT1TileClass::
 	xor a
 	ret
 
-; Crystal's hop classes: the directions a ledge cell can be entered from (the input that makes the player jump it)
+; GX 12.2b (engine/overworld/johto_field.asm): JohtoT1TileClass for a farcall from another bank. Bankswitch clobbers a, b and c, so
+; the tile goes in e and the class comes back in e. Clobbers b, c, d, hl.
+JohtoT1ClassOfE::
+	ld a, e
+	call JohtoT1TileClass
+	ld e, a
+	ret
+
+; Crystal's hop classes: the inputs that make the player jump from a hop cell (Crystal's .ledge_table: FACE_* of each COLL_HOP_*)
 JohtoLedgeInputs:
 	db PAD_RIGHT            ; COLL_HOP_RIGHT
 	db PAD_LEFT             ; COLL_HOP_LEFT
@@ -546,11 +709,12 @@ JohtoLedgeInputs:
 	db PAD_UP | PAD_RIGHT   ; COLL_HOP_UP_RIGHT
 	db PAD_UP | PAD_LEFT    ; COLL_HOP_UP_LEFT
 
-; HandleLedges for a Johto tileset (farcall from engine/overworld/ledges.asm): is the tile in front of the player a hop cell
-; that can be entered in the direction he faces and holds? e = that input (the jump), z = no ledge. Clobbers all.
+; HandleLedges for a Johto tileset (farcall from engine/overworld/ledges.asm), Crystal's rule (player_movement.asm .TryJump, which
+; reads the tile the player STANDS on): a hop cell is walked on like floor (JohtoHopAheadHook), and the jump starts from it, when the
+; player faces the input of its class. Lot 16 changed this from "the hop cell ahead is jumped at once" (a ledge row is the rim of
+; a plateau in Crystal: Route 44's door is reached by walking along one). e = that input (the jump), z = no ledge. Clobbers all.
 JohtoT1LedgeInput::
-	predef GetTileAndCoordsInFrontOfPlayer
-	ld a, [wTileInFrontOfPlayer]
+	lda_coord 8, 9 ; the player's own cell (its bottom-left tile, the probe of the quadrant)
 	call JohtoT1TileClass
 	sub COLL_HOP_RIGHT
 	jr c, .none
@@ -560,7 +724,7 @@ JohtoT1LedgeInput::
 	ld d, 0
 	ld hl, JohtoLedgeInputs
 	add hl, de
-	ld c, [hl] ; the inputs that enter this cell
+	ld c, [hl] ; the inputs that jump from this cell
 	ld a, [wSpritePlayerStateData1FacingDirection]
 	srl a
 	srl a ; down 0, up 1, left 2, right 3
@@ -583,3 +747,22 @@ JohtoT1LedgeInput::
 	ret
 .padOfFacing
 	db PAD_DOWN, PAD_UP, PAD_LEFT, PAD_RIGHT
+
+; HOOK_J_HOP (home/overworld.asm CollisionCheckOnLand, after CheckTilePassable said "not passable"): carry = the tile ahead is one of
+; Crystal's hop cells, which every direction may walk onto (their classes are LAND in Crystal's permission table; the jump is taken
+; from the cell, JohtoT1LedgeInput). wTileInFrontOfPlayer is set by CheckTilePassable. Clobbers a, b, c, d, e, hl.
+JohtoHopAheadHook::
+	ld a, [wCurMapTileset]
+	cp FIRST_JOHTO_TILESET
+	jr c, .no
+	ld a, [wTileInFrontOfPlayer]
+	call JohtoT1TileClass
+	sub COLL_HOP_RIGHT
+	jr c, .no
+	cp COLL_HOP_UP_LEFT - COLL_HOP_RIGHT + 1
+	jr nc, .no
+	scf
+	ret
+.no
+	and a
+	ret

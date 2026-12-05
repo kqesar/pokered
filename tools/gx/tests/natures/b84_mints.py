@@ -163,7 +163,7 @@ src = {n: (REPO / n).read_text() for n in ("data/items/names.asm", "data/items/p
 ids = [C(m) for m in MINTS]
 check("item IDs $79-$8D, in the order of the natures", ids == list(range(FIRST, FIRST + 21)), [hex(i) for i in ids])
 check("FIRST_MINT / LAST_MINT / NUM_MINTS", C("FIRST_MINT", "LAST_MINT", "NUM_MINTS") == [0x79, 0x8D, 21], C("FIRST_MINT", "LAST_MINT", "NUM_MINTS"))
-check("the floors are not items any more (I1, 11.5: indexes 1-14 of FloorNames); the items stop at $A1 (B9.3)", C("FLOOR_B2F") == 1 and C("FLOOR_B4F") == 14 and C("NUM_ITEMS") == 0xA1,
+check("the floors are not items any more (I1, 11.5: indexes 1-14 of FloorNames); the items stop at $C3 (B9.3 stopped at $A1, 13a appended four, 14b two, 14i 28)", C("FLOOR_B2F") == 1 and C("FLOOR_B4F") == 14 and C("NUM_ITEMS") == 0xD0,
       (C("FLOOR_B2F"), C("FLOOR_B4F")))
 check("MintNatures = the 20 natures that change a stat + SERIEUX, by nature index",
       [rom.byte("MintNatures", i) for i in range(21)] == EXPECTED and len(EXPECTED) == 21 and len(set(EXPECTED)) == 21,

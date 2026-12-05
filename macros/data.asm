@@ -69,6 +69,26 @@ MACRO? wild_mon ; level, species
 	db (\1) | (HIGH(\2) << 7), LOW(\2)
 ENDM
 
+; Lot 14w (docs/johto-wild-engine.md): the rows of Johto's fishing and tree tables, 3 bytes like a wild_mon row with a leading byte
+; (the level byte carries the species' high byte). fish_time: the level byte $ff says "read Region1TimeFishGroups[group]".
+MACRO? fish_mon ; chance, level, species
+	ASSERT (\2) >= 1 && (\2) < $80 && HIGH(\3) <= 1, "fish_mon: level 1-127, species below $0200"
+	db \1, (\2) | (HIGH(\3) << 7), LOW(\3)
+ENDM
+
+MACRO? fish_time ; chance, time group
+	db \1, $ff, \2
+ENDM
+
+MACRO? fish_time_row ; day species, level, night species, level
+	db LOW(\1), (\2) | (HIGH(\1) << 7), LOW(\3), (\4) | (HIGH(\3) << 7)
+ENDM
+
+MACRO? tree_mon ; percent, species, level
+	ASSERT (\3) >= 1 && (\3) < $80 && HIGH(\2) <= 1, "tree_mon: level 1-127, species below $0200"
+	db \1, (\3) | (HIGH(\2) << 7), LOW(\2)
+ENDM
+
 MACRO? dn ; nybbles
 	REPT _NARG / 2
 		db ((\1) << 4) | (\2)
@@ -122,6 +142,7 @@ ENDM
 ;   party_flat LEVEL, SPECIES...: a party without flags whose Pokémon share one level
 MACRO trainer_party
 	DEF _party_flags = \1
+	ASSERT !((\1) & PARTY_MOVES_HI) || ((\1) & PARTY_MOVES), "trainer_party: PARTY_MOVES_HI needs PARTY_MOVES"
 	db \1
 ENDM
 
@@ -141,7 +162,14 @@ MACRO party_mon
 		DEF _party_args -= 1
 	ENDC
 	IF _party_flags & PARTY_MOVES
-		db \1, \2, \3, \4
+		IF _party_flags & PARTY_MOVES_HI
+			; GX 14t: moves of 256 and above (the Johto parties): the low bytes, then the high bits, bit j for move j
+			db LOW(\1), LOW(\2), LOW(\3), LOW(\4)
+			db ((\1) >> 8) | (((\2) >> 8) << 1) | (((\3) >> 8) << 2) | (((\4) >> 8) << 3)
+		ELSE
+			ASSERT (\1) < 256 && (\2) < 256 && (\3) < 256 && (\4) < 256, "party_mon: a move of 256 and above needs PARTY_MOVES_HI"
+			db \1, \2, \3, \4
+		ENDC
 		DEF _party_args -= NUM_MOVES
 	ENDC
 	ASSERT _party_args == 0, "party_mon: the fields do not match the flags of trainer_party"
@@ -172,4 +200,11 @@ MACRO? learn_move_hi ; level, move
 	ASSERT (\1) >= 1 && (\1) <= MAX_LEVEL, "learn_move_hi: the level must be 1-100"
 	ASSERT (\2) >= FIRST_NEW_MOVE && (\2) <= LAST_NEW_MOVE, "learn_move_hi: a move $101-$146 (below 256 it is `db level, MOVE`)"
 	db (\1) | $80, LOW(\2)
+ENDM
+
+; One egg move of 256 and above in an egg-move list (GX 13c): a 0 before the low byte (0 is no move) marks the high bit; a move below 256
+; is the plain `db MOVE` it always was. GetEggMove (engine/pokemon/breeding.asm) is the reader; the list still ends with `db -1`.
+MACRO? egg_move_hi ; move
+	ASSERT (\1) >= FIRST_NEW_MOVE && (\1) <= LAST_NEW_MOVE, "egg_move_hi: a move $101-$146 (below 256 it is a plain `db MOVE`)"
+	db 0, LOW(\1)
 ENDM

@@ -62,7 +62,6 @@ INCLUDE "engine/menus/draw_badges.asm"
 INCLUDE "engine/overworld/update_map.asm"
 INCLUDE "engine/overworld/cut.asm"
 INCLUDE "engine/overworld/toggleable_objects.asm"
-INCLUDE "engine/overworld/push_boulder.asm"
 INCLUDE "engine/pokemon/add_mon.asm"
 INCLUDE "engine/flag_action.asm"
 INCLUDE "engine/events/heal_party.asm"
@@ -256,6 +255,12 @@ INCLUDE "engine/battle/held_items.asm"
 INCLUDE "engine/battle/weather.asm" ; B9.13: weather (docs/weather.md), the same section
 
 
+; Lot 13c: the effects of the 70 Crystal moves (docs/johto-moves.md). Floating sections of their own, reached through the rst $30 hooks.
+INCLUDE "engine/battle/johto_moves.asm"
+INCLUDE "engine/battle/johto_move_hooks.asm"
+INCLUDE "engine/battle/johto_ai.asm"
+
+
 ; B9.14: ATTRACTION, infatuation, the last abilities, Low Kick by weight. A section of its own: "Held Items" is full.
 SECTION "Abilities IV", ROMX
 
@@ -350,6 +355,7 @@ INCLUDE "engine/events/starter_dex.asm"
 SECTION "Wild Data", ROMX
 
 INCLUDE "data/wild/maps.asm"
+INCLUDE "data/wild/johto_wild.asm" ; Lot 14w: region 1's wild data, fishing and tree tables (docs/johto-wild-engine.md)
 
 
 SECTION "Hidden Events 3", ROMX
@@ -503,9 +509,11 @@ SECTION "Mon Icons Engine", ROMX
 INCLUDE "engine/gfx/mon_icons_gx.asm"
 INCLUDE "engine/overworld/follower.asm"
 INCLUDE "gfx/mon_icons_gx.asm"
+INCLUDE "gfx/mon_icons_johto.asm"
 
 
 INCLUDE "gfx/follower_views.asm"
+INCLUDE "gfx/follower_views_johto.asm"
 
 
 SECTION "Clock", ROMX
@@ -515,6 +523,12 @@ INCLUDE "engine/rtc/rtc.asm"
 INCLUDE "engine/rtc/timeset.asm"
 INCLUDE "engine/events/happiness_events.asm"
 INCLUDE "engine/events/yellow.asm" ; Yellow (docs/yellow.md): reads the happiness tiers and shares RefreshDailyFlags
+
+
+SECTION "Push Boulder", ROMX
+
+; moved out of bank3 (full, Lot 16a): only reached through farcall (home/overworld.asm)
+INCLUDE "engine/overworld/push_boulder.asm"
 
 
 SECTION "Bookshelf Texts", ROMX
@@ -688,6 +702,9 @@ SECTION "Moved from Home", ROMX
 INCLUDE "engine/gfx/unpack_sprite.asm"
 INCLUDE "engine/menus/list_menu_entries.asm"
 INCLUDE "engine/overworld/map_header_pointer.asm"
+INCLUDE "engine/gx/home_dex_flags.asm" ; P2
+INCLUDE "engine/gx/home_machine_name.asm"
+INCLUDE "engine/gx/home_moves16_moved.asm"
 
 
 ; The rst $30 hook table (B9.1, docs/hooks.md): GXHookDispatch switches to its bank to read it.
@@ -697,9 +714,11 @@ INCLUDE "engine/gx/hooks.asm"
 
 IF DEF(_DEBUG)
 INCLUDE "engine/gx/hook_tests.asm" ; its own sections, pinned to banks $7c-$7e
+ENDC
 
-; The script VM spike (10.5c, docs/script-vm.md): debug build only. The VM floats; its test content is pinned to $79-$7a.
+; The script VM (10.5c, docs/script-vm.md), every build. The VM floats; its test content (debug build only) is pinned to $79-$7a.
 INCLUDE "engine/gx/script_vm.asm"
+IF DEF(_DEBUG)
 INCLUDE "engine/gx/script_vm_test.asm"
 ENDC
 
@@ -717,16 +736,33 @@ Rom2MBCheck::
 
 
 ; GX 10.5b: the region switch (docs/regions.md), debug ROM only
-IF DEF(_DEBUG)
 SECTION "Region", ROMX
 
 INCLUDE "engine/overworld/region.asm"
-ENDC
+INCLUDE "engine/items/johto_town_map.asm"
+INCLUDE "engine/menus/johto_trainer_card.asm"
+INCLUDE "data/maps/johto/fly_points.asm"
+
+INCLUDE "engine/overworld/field_badges.asm" ; ROM0, its own section
+
+; GX Lot 14w: Johto's wild Pokémon, fishing, headbutt trees and Rock Smash rocks (docs/johto-wild-engine.md)
+SECTION "Johto Wild", ROMX
+
+INCLUDE "engine/overworld/johto_wild.asm"
+INCLUDE "engine/overworld/johto_roam.asm" ; Lot 15d: roaming beasts, MonCheck, BeastsCheck, GiveDratini, the carpet hook (docs/johto-story-d.md): it calls
+; JWFeetClass with a plain `call`, so it stays in this section (included after johto_league.asm it landed in that file's section and, in another
+; bank, crashed at the first step of every region-1 map: the merge of 15d and 16a)
+
+; GX Lot 16a: the Johto League and what follows it (docs/johto-league.md); its own sections
+INCLUDE "engine/events/johto_league.asm"
+INCLUDE "engine/events/chen_letter.asm" ; Lot 16: the Kanto side of the way to Johto (docs/johto-chen-letter.md)
+
+
+; GX 12.2b: ice, pits, waterfall, whirlpool (docs/johto-field-moves.md), debug ROM only until Lot 14
+INCLUDE "engine/overworld/johto_field.asm"
 
 
 ; GX 12.2: the T1 renderer (docs/t1-renderer.md): the code is in every build and inert on Kanto's tile format; the
 ; Johto tilesets (graphics and blocksets, converter output) are debug ROM only until Lot 14
 INCLUDE "engine/overworld/johto_t1.asm"
-IF DEF(_DEBUG)
 INCLUDE "data/tilesets/johto_t1_gfx.asm"
-ENDC

@@ -154,3 +154,43 @@ DEF BIT_WEATHER_SOLAR_FAST   EQU 7
 DEF BIT_BATTLE_BOUNCING   EQU 0 ; MIROIR MAGIK is running a bounced move (it is never bounced twice)
 DEF BIT_BATTLE_GAS_PLAYER EQU 1 ; the side announced its GAZ INHIBIT. (when it goes, the foe's entry ability works again)
 DEF BIT_BATTLE_GAS_ENEMY  EQU 2
+; Lot 13c (stage V), RUMINANT: the berry each side ate comes back at the end of the NEXT turn. "ate" is set when the berry goes (AbilityRecordBerry),
+; the start of the next turn turns it into "armed" (AbilityTurnStartV), and the holder's end of turn eats it again (AbilityCudChew).
+DEF BIT_BATTLE_CUD_ATE_PLAYER   EQU 3
+DEF BIT_BATTLE_CUD_ARMED_PLAYER EQU 4
+DEF BIT_BATTLE_CUD_ATE_ENEMY    EQU 5
+DEF BIT_BATTLE_CUD_ARMED_ENEMY  EQU 6
+
+; Lot 13c: the battle state of the new moves' effects, MOVE_STATE_SIZE bytes for each side (wPlayerMoveState, wEnemyMoveState: ram/wram.asm,
+; transient: cleared at the start of every battle by InitBattleVariables, and the part that belongs to a Pokemon (everything but the side's
+; Safeguard / Spikes and the Future Sight it cast) when it leaves the field).
+DEF MOVE_STATE_SIZE EQU 14
+rsreset
+DEF MS_FLAGS        rb ; bits MSF_*
+DEF MS_PROTECT      rb ; consecutive successful PROTECT / DETECT / ENDURE (the chance halves each time)
+DEF MS_PERISH       rb ; PERISH SONG count (0 = not under it; 3, 2, 1, then the Pokemon faints)
+DEF MS_ENCORE       rb ; ENCORE turns left
+DEF MS_ENCORE_MOVE  rb ; the encored move, low byte
+DEF MS_ENCORE_HI    rb ; its high bit
+DEF MS_ROLLOUT      rb ; ROLLOUT: hits already dealt in this run (0 = not rolling)
+DEF MS_FURY         rb ; FURY CUTTER: consecutive hits so far
+DEF MS_SAFEGUARD    rb ; RUNE PROTECT turns left (the side's)
+DEF MS_SPIKES       rb ; layers of PICOTS on this side's field (the Pokemon that comes in here is hurt)
+DEF MS_FUTURE       rb ; PRESCIENCE: turns left before the hit this side's Pokemon cast (0 = none)
+DEF MS_FUTURE_DMG   rb 2 ; ... and its damage (big endian)
+DEF MS_MISC         rb ; bits MSM_*
+	ASSERT _RS == MOVE_STATE_SIZE
+DEF MSF_PROTECTED    EQU 0 ; PROTECT / DETECT this turn
+DEF MSF_ENDURING     EQU 1 ; TENACITE this turn
+DEF MSF_DESTINY_BOND EQU 2 ; PRLVT DESTIN until the Pokemon's next move
+DEF MSF_FORESEEN     EQU 3 ; CLAIRVOYANCE was cast on this Pokemon (its Ghost type is hit by Normal / Fighting, the target's evasion is ignored)
+DEF MSF_NIGHTMARE    EQU 4 ; CAUCHEMAR: loses 1/4 of its HP each turn while asleep
+DEF MSF_CURSED       EQU 5 ; MALEDICTION (Ghost): loses 1/4 of its HP each turn
+DEF MSF_TRAPPED      EQU 6 ; REGARD NOIR / TOILE: cannot switch
+DEF MSF_LOCKED_ON    EQU 7 ; this Pokemon's next move cannot miss (LIRE-ESPRIT / VERROUILLAGE)
+DEF MSM_SWITCHED_IN  EQU 0 ; came in this turn (POURSUITE)
+DEF MSM_MULTI        EQU 1 ; a multi-hit move of the new set is running (TRIPLE PIED / BASTON)
+DEF MSM_ACTED     EQU 2 ; the Pokemon has moved this turn (PROTECT fails when the foe moved first)
+DEF MSM_FURY_HIT  EQU 3 ; the last FURY CUTTER hit (the power keeps doubling while it is the Pokemon's previous move)
+DEF MSM_WENT EQU 5 ; the Pokemon's turn is over this turn, whether it moved or not (PROTECT fails when the foe went first)
+DEF MSM_ROLLOUT_ARMED EQU 4 ; the last ROLLOUT hit forced the next turn

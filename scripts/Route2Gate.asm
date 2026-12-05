@@ -12,7 +12,9 @@ Route2GateOaksAideText:
 	jr nz, .got_item
 	ld a, 10
 	ldh [hOaksAideRequirement], a
-	ld a, HM_FLASH
+	ld a, FLASH_TMNUM
+	ld [wMachineNum], a ; (OaksAideScript gives it)
+	ld a, ITEM_MACHINE
 	ldh [hOaksAideRewardItem], a
 	ld [wNamedObjectIndex], a
 	call GetItemName

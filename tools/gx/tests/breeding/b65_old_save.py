@@ -49,7 +49,7 @@ def into_room(gx):
 old = (FIX / "v2_205ed4d4.sav").read_bytes()
 gx = load("b65_old_save", FIX / "v2_205ed4d4.sav", FIX / "v2_205ed4d4.rtc")
 C = gx.const
-check("version 6 (the migrations of Batch 7, B9.3 and Lot 11.1 on a version 2 file)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 6)
+check("version 7 (the migrations of Batch 7, B9.3 Lot 11.1 and Lot 15d on a version 2 file)", gx.r8("wGXSaveVersion") & 0x7F == gx.const("GX_SAVE_VERSION") == 7)
 check("both copies of the block are empty", not any(gx.sram(1, S.A("sGXExtPlay"), 128)) and not any(gx.sram(1, S.A("sGXExtSaved"), 128)))
 s1 = D.slot1(gx)
 check("the gentleman's mon of the old save is there, the old woman's slot is empty",

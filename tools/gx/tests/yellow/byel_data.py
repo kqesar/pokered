@@ -88,8 +88,8 @@ else:
     check("ids: the 7 new events follow the last of 10.0", len(new_ev) == 7 and all(v > top_ev for v in new_ev.values()), (top_ev, new_ev))
     check("ids: the new class YELLOW is $31, after JESSIE_JAMES ($30)", num(v_now["YELLOW"]) == 0x31 and num(v_old["JESSIE_JAMES"]) == 0x30)
     check("ids: SPRITE_YELLOW is $52, after SPRITE_MEOWTH", num(v_now["SPRITE_YELLOW"]) == 0x52 and num(v_old["SPRITE_MEOWTH"]) == 0x51)
-    check("ids: the 4 toggles are $F0-$F3 and NUM_TOGGLEABLE_OBJECTS $F4",
-          num(v_now["FIRST_YELLOW_TOGGLE"]) == 0xF0 and num(v_now["NUM_TOGGLEABLE_OBJECTS"]) == 0xF4, (v_now["FIRST_YELLOW_TOGGLE"], v_now["NUM_TOGGLEABLE_OBJECTS"]))
+    check("ids: the 4 toggles are $F0-$F3 (and NUM_TOGGLEABLE_OBJECTS $F9 since Johto's five, 14a-16a, follow them)",
+          num(v_now["FIRST_YELLOW_TOGGLE"]) == 0xF0 and num(v_now["NUM_TOGGLEABLE_OBJECTS"]) == 0xF9, (v_now["FIRST_YELLOW_TOGGLE"], v_now["NUM_TOGGLEABLE_OBJECTS"]))
 
     def syms(src):
         d = {}
@@ -137,7 +137,7 @@ else:
     check("objects: the object list of every 10.0 map starts with the same sprites (the new objects are appended)", not bad, list(bad)[:6])
     changed = [f.stem for f in sorted((OLD / "data/maps/objects").glob("*.asm"))
                if OBJ.findall(f.read_text()) != OBJ.findall(read(f"data/maps/objects/{f.name}"))]
-    check("objects: only Viridian Forest, Vermilion City and the Indigo Plateau got objects", changed == ["IndigoPlateau", "VermilionCity", "ViridianForest"], changed)
+    check("objects: only Viridian Forest, Vermilion City and the Indigo Plateau got objects (the Viridian gym too since Lot 16a: the pair's lair, debug ROM)", changed in (["IndigoPlateau", "VermilionCity", "ViridianForest"], ["IndigoPlateau", "VermilionCity", "ViridianForest", "ViridianGym"]), changed)
 
     # sprite sets: the old ones are byte for byte, but the Indigo slot
     def sets(src):
@@ -169,7 +169,7 @@ gx = GX("byel_data", video=False, feature="yellow")
 gx.boot_debug()
 C = gx.const
 names = re.findall(r'li "([^"]*)"', read("data/trainers/names.asm"))
-check("tables: NUM_TRAINERS is 49 and the names end with JAUNE", C("NUM_TRAINERS") == 49 and len(names) == 49 and names[-1] == "JAUNE", (C("NUM_TRAINERS"), names[-3:]))
+check("tables: the Kanto tables end with YELLOW ($31, 49 names, the last JAUNE); the Johto classes follow from $32 (14t)", C("YELLOW") == 0x31 and C("FIRST_JOHTO_CLASS") == 0x32 and len(names) == 49 and names[-1] == "JAUNE", (C("YELLOW"), names[-3:]))
 pal = re.findall(r"db (PAL_\w+)", read("data/pokemon/palettes.asm").split("TrainerPalettes:")[1].split("assert_table_length")[0])
 check("tables: TrainerPalettes has one row per class, YELLOW's is PAL_STRAW_HAT", len(pal) == 50 and pal[-1] == "PAL_STRAW_HAT", pal[-2:])
 ai = re.findall(r"dbw \d+, (\w+) ; (\w+)", read("data/trainers/ai_pointers.asm"))
@@ -180,7 +180,7 @@ pics = re.findall(r"pic_money (\w+),\s*(\d+)", read("data/trainers/pic_pointers_
 check("tables: the picture table ends with YellowPic, 7000", len(pics) == 49 and pics[-1] == ("YellowPic", "7000"), pics[-1])
 parties = T.parse_parties(read("data/trainers/parties.asm"))
 mine = [p for p in parties if p["cls"] == "YELLOW"]
-check("tables: one party for the class YELLOW", len(mine) == 1 and mine[0]["no"] == 1, [(p["cls"], p["no"]) for p in mine])
+check("tables: party 1 of the class YELLOW is the Kanto one (the debug ROM adds her last fight, party 2: Lot 16b)", len(mine) in (1, 2) and mine[0]["no"] == 1, [(p["cls"], p["no"]) for p in mine])
 check("tables: a name pointer for every class", read("data/trainers/name_pointers.asm").count("\tdw wTrainerName\n") + read("data/trainers/name_pointers.asm").count("\tdw .") == 49)
 
 # ------------------------------------------------------------------------------------------------ the party

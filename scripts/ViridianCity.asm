@@ -206,9 +206,20 @@ ViridianCityGirlText:
 	jr .text_script_end
 .got_pokedex
 	ld hl, .WhenIGoShopText
+	farcall JohtoLeagueRumourDue ; Lot 16a: after the Johto League, the gym and where Yellow went (docs/johto-league.md)
+	ld a, d
+	and a
+	ld hl, .JohtoRumourText
+	jr nz, .print
+	ld hl, .WhenIGoShopText
 ; GX 11.x: after the League, until Yellow has told her secret, the rumour of the boy in the forest (docs/yellow.md)
 	CheckEvent EVENT_BEAT_ELITE_FOUR
 	jr z, .print
+; GX Lot 16: until Giovanni has left his gym again, the rumour that it has reopened comes first (docs/johto-chen-letter.md)
+	CheckEvent EVENT_GIOVANNI_LEFT_GYM
+	ld hl, .GiovanniRumourText
+	jr z, .print
+	ld hl, .WhenIGoShopText
 	CheckEvent EVENT_YELLOW_REVEALED
 	jr nz, .print
 	ld hl, .YellowRumourText
@@ -225,8 +236,16 @@ ViridianCityGirlText:
 	text_far _ViridianCityGirlWhenIGoShopText
 	text_end
 
+.GiovanniRumourText:
+	text_far _ChenLetterGirlRumourText
+	text_end
+
 .YellowRumourText:
 	text_far _YellowRumourCityText
+	text_end
+
+.JohtoRumourText:
+	text_far _L16aRumourCityText
 	text_end
 
 ViridianCityOldManSleepyText:
@@ -248,7 +267,7 @@ ViridianCityFisherText:
 	jr nz, .got_item
 	ld hl, .YouCanHaveThisText
 	call PrintText
-	lb bc, TM_DREAM_EATER, 1
+	lb bc, ITEM_MACHINE, DREAM_EATER_TMNUM
 	call GiveItem
 	jr nc, .bag_full
 	ld hl, .ReceivedTM42Text

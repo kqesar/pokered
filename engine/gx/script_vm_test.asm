@@ -2,7 +2,7 @@
 ; real pokecrystal scripts (pokecrystal-mobile-fra for the French text), assembled with the VM's own macros as they stand:
 ;   New Bark Town    the teacher (event checks, faceplayer, text), the fisher (jumptextfaceplayer), two signs (jumptext)
 ;   Route 29         the catching tutorial dude: turnobject, showemote, applymovement, yesorno, events
-;   Elm's Lab        the intro (ElmsLabWalkUpToElmScript): the player's walk, emotes, a yes/no that loops, sounds, pause
+;   Elm's Lab        the intro (VmtElmsLabWalkUpToElmScript): the player's walk, emotes, a yes/no that loops, sounds, pause
 ; They run on the sprites of PALLET_TOWN: no map file is touched. The bridge is script_vm_bridge.asm.
 ;
 ; Pinned banks $79 (scripts, their text and movement, as in Crystal where they share a bank) and $7a (the far side:
@@ -14,48 +14,48 @@
 
 SECTION "GX Script Test Scripts", ROMX, BANK[$79]
 
-NewBarkTownTeacherScript:
+VmtNewBarkTownTeacherScript:
 	faceplayer
 	opentext
-	checkevent EVENT_TALKED_TO_MOM_AFTER_MYSTERY_EGG_QUEST
+	checkevent GXVMT_EVENT_TALKED_TO_MOM_AFTER_MYSTERY_EGG_QUEST
 	iftrue .CallMom
-	checkevent EVENT_GAVE_MYSTERY_EGG_TO_ELM
+	checkevent GXVMT_EVENT_GAVE_MYSTERY_EGG_TO_ELM
 	iftrue .TellMomYoureLeaving
-	checkevent EVENT_GOT_A_POKEMON_FROM_ELM
+	checkevent GXVMT_EVENT_GOT_A_POKEMON_FROM_ELM
 	iftrue .MonIsAdorable
-	writetext Text_GearIsImpressive
+	writetext VmtText_GearIsImpressive
 	waitbutton
 	closetext
 	end
 
 .MonIsAdorable:
-	writetext Text_YourMonIsAdorable
+	writetext VmtText_YourMonIsAdorable
 	waitbutton
 	closetext
 	end
 
 .TellMomYoureLeaving:
-	writetext Text_TellMomIfLeaving
+	writetext VmtText_TellMomIfLeaving
 	waitbutton
 	closetext
 	end
 
 .CallMom:
-	writetext Text_CallMomOnGear
+	writetext VmtText_CallMomOnGear
 	waitbutton
 	closetext
 	end
 
-NewBarkTownFisherScript:
-	jumptextfaceplayer Text_ElmDiscoveredNewMon
+VmtNewBarkTownFisherScript:
+	jumptextfaceplayer VmtText_ElmDiscoveredNewMon
 
-NewBarkTownSign:
+VmtNewBarkTownSign:
 	jumptext VmTestSignText
 
-NewBarkTownElmsLabSign:
+VmtNewBarkTownElmsLabSign:
 	jumptext VmTestElmsLabSignText
 
-Text_GearIsImpressive:
+VmtText_GearIsImpressive:
 	text "Oh! Ton #MATOS"
 	line "est balèze!"
 
@@ -63,13 +63,13 @@ Text_GearIsImpressive:
 	line "l'a acheté?"
 	done
 
-Text_YourMonIsAdorable:
+VmtText_YourMonIsAdorable:
 	text "Oh! Ton #MON"
 	line "est adorable!"
 	cont "Je veux le même!"
 	done
 
-Text_TellMomIfLeaving:
+VmtText_TellMomIfLeaving:
 	text "Salut <PLAYER>!"
 	line "Tu pars déjà?"
 
@@ -78,7 +78,7 @@ Text_TellMomIfLeaving:
 	cont "maman."
 	done
 
-Text_CallMomOnGear:
+VmtText_CallMomOnGear:
 	text "Appelle ta maman"
 	line "avec ton #-"
 	cont "MATOS, donne-lui"
@@ -86,7 +86,7 @@ Text_CallMomOnGear:
 	para "de tes nouvelles."
 	done
 
-Text_ElmDiscoveredNewMon:
+VmtText_ElmDiscoveredNewMon:
 	text "Yo, <PLAYER>!"
 
 	para "Il paraît que le"
@@ -109,53 +109,53 @@ VmTestElmsLabSignText:
 	done
 
 ; ================================================================================================ Route 29
-; maps/Route29.asm: Route29Tutorial1, without follow / stopfollow / loadwildmon / catchtutorial (Full set), which
+; maps/Route29.asm: VmtRoute29Tutorial1, without follow / stopfollow / loadwildmon / catchtutorial (Full set), which
 ; are replaced by the one fight the VM has (a stub) so that the script still reaches its debriefing
 
-Route29Tutorial1:
-	turnobject ROUTE29_COOLTRAINER_M1, UP
-	showemote EMOTE_SHOCK, ROUTE29_COOLTRAINER_M1, 15
-	applymovement ROUTE29_COOLTRAINER_M1, DudeMovementData1a
+VmtRoute29Tutorial1:
+	turnobject GXVMT_ROUTE29_COOLTRAINER_M1, UP
+	showemote EMOTE_SHOCK, GXVMT_ROUTE29_COOLTRAINER_M1, 15
+	applymovement GXVMT_ROUTE29_COOLTRAINER_M1, VmtDudeMovementData1a
 	turnobject PLAYER, LEFT
-	setevent EVENT_DUDE_TALKED_TO_YOU
+	setevent GXVMT_EVENT_DUDE_TALKED_TO_YOU
 	opentext
-	writetext CatchingTutorialIntroText
+	writetext VmtCatchingTutorialIntroText
 	yesorno
-	iffalse Script_RefusedTutorial1
+	iffalse VmtScript_RefusedTutorial1
 	closetext
-	applymovement ROUTE29_COOLTRAINER_M1, DudeMovementData1b
-	turnobject ROUTE29_COOLTRAINER_M1, UP
+	applymovement GXVMT_ROUTE29_COOLTRAINER_M1, VmtDudeMovementData1b
+	turnobject GXVMT_ROUTE29_COOLTRAINER_M1, UP
 	opentext
-	writetext CatchingTutorialDebriefText
+	writetext VmtCatchingTutorialDebriefText
 	waitbutton
 	closetext
-	setscene SCENE_ROUTE29_NOOP
-	setevent EVENT_LEARNED_TO_CATCH_POKEMON
+	setscene GXVMT_SCENE_ROUTE29_NOOP
+	setevent GXVMT_EVENT_LEARNED_TO_CATCH_POKEMON
 	end
 
-Script_RefusedTutorial1:
-	writetext CatchingTutorialDeclinedText
+VmtScript_RefusedTutorial1:
+	writetext VmtCatchingTutorialDeclinedText
 	waitbutton
 	closetext
-	applymovement ROUTE29_COOLTRAINER_M1, DudeMovementData1b
-	setscene SCENE_ROUTE29_NOOP
+	applymovement GXVMT_ROUTE29_COOLTRAINER_M1, VmtDudeMovementData1b
+	setscene GXVMT_SCENE_ROUTE29_NOOP
 	end
 
 ; The walks are Crystal's shape on the free cells of Pallet Town (the dude is its fisher, at 11, 14): right 2 and down 1,
 ; and back up and left 2. Crystal's own data (up 4, right 2; left 2, down 4) leads into Pallet's houses.
-DudeMovementData1a:
+VmtDudeMovementData1a:
 	step RIGHT
 	step RIGHT
 	step DOWN
 	step_end
 
-DudeMovementData1b:
+VmtDudeMovementData1b:
 	step UP
 	step LEFT
 	step LEFT
 	step_end
 
-CatchingTutorialIntroText:
+VmtCatchingTutorialIntroText:
 	text "J'te connais toi."
 	line "Combien de"
 	cont "#MON as-tu"
@@ -167,7 +167,7 @@ CatchingTutorialIntroText:
 	cont "#MON?"
 	done
 
-CatchingTutorialDebriefText:
+VmtCatchingTutorialDebriefText:
 	text "Voilà comment il"
 	line "faut faire."
 
@@ -177,7 +177,7 @@ CatchingTutorialDebriefText:
 	cont "facile à attraper."
 	done
 
-CatchingTutorialDeclinedText:
+VmtCatchingTutorialDeclinedText:
 	text "Oh. Bon."
 
 	para "En tout cas, tu"
@@ -188,51 +188,51 @@ CatchingTutorialDeclinedText:
 	done
 
 ; ================================================================================================ Elm's Lab
-; maps/ElmsLab.asm: ElmsLabWalkUpToElmScript, whole
+; maps/ElmsLab.asm: VmtElmsLabWalkUpToElmScript, whole
 
-ElmsLabWalkUpToElmScript:
-	applymovement PLAYER, ElmsLab_WalkUpToElmMovement
-	showemote EMOTE_SHOCK, ELMSLAB_ELM, 15
-	turnobject ELMSLAB_ELM, RIGHT
+VmtElmsLabWalkUpToElmScript:
+	applymovement PLAYER, VmtElmsLab_WalkUpToElmMovement
+	showemote EMOTE_SHOCK, GXVMT_ELMSLAB_ELM, 15
+	turnobject GXVMT_ELMSLAB_ELM, RIGHT
 	opentext
-	writetext ElmText_Intro
+	writetext VmtElmText_Intro
 .MustSayYes:
 	yesorno
 	iftrue .ElmGetsEmail
-	writetext ElmText_Refused
+	writetext VmtElmText_Refused
 	sjump .MustSayYes
 
 .ElmGetsEmail:
-	writetext ElmText_Accepted
+	writetext VmtElmText_Accepted
 	promptbutton
-	writetext ElmText_ResearchAmbitions
+	writetext VmtElmText_ResearchAmbitions
 	waitbutton
 	closetext
 	playsound SFX_GLASS_TING
 	pause 30
-	showemote EMOTE_SHOCK, ELMSLAB_ELM, 10
-	turnobject ELMSLAB_ELM, DOWN
+	showemote EMOTE_SHOCK, GXVMT_ELMSLAB_ELM, 10
+	turnobject GXVMT_ELMSLAB_ELM, DOWN
 	opentext
-	writetext ElmText_GotAnEmail
+	writetext VmtElmText_GotAnEmail
 	waitbutton
 	closetext
 	opentext
-	turnobject ELMSLAB_ELM, RIGHT
-	writetext ElmText_MissionFromMrPokemon
+	turnobject GXVMT_ELMSLAB_ELM, RIGHT
+	writetext VmtElmText_MissionFromMrPokemon
 	waitbutton
 	closetext
-	applymovement ELMSLAB_ELM, ElmsLab_ElmToDefaultPositionMovement1
+	applymovement GXVMT_ELMSLAB_ELM, VmtElmsLab_ElmToDefaultPositionMovement1
 	turnobject PLAYER, UP
-	applymovement ELMSLAB_ELM, ElmsLab_ElmToDefaultPositionMovement2
+	applymovement GXVMT_ELMSLAB_ELM, VmtElmsLab_ElmToDefaultPositionMovement2
 	turnobject PLAYER, RIGHT
 	opentext
-	writetext ElmText_ChooseAPokemon
+	writetext VmtElmText_ChooseAPokemon
 	waitbutton
-	setscene SCENE_ELMSLAB_CANT_LEAVE
+	setscene GXVMT_SCENE_ELMSLAB_CANT_LEAVE
 	closetext
 	end
 
-ElmsLab_WalkUpToElmMovement:
+VmtElmsLab_WalkUpToElmMovement:
 	step UP
 	step UP
 	step UP
@@ -243,18 +243,18 @@ ElmsLab_WalkUpToElmMovement:
 	turn_head LEFT
 	step_end
 
-ElmsLab_ElmToDefaultPositionMovement1:
+VmtElmsLab_ElmToDefaultPositionMovement1:
 	step UP
 	step_end
 
-ElmsLab_ElmToDefaultPositionMovement2:
+VmtElmsLab_ElmToDefaultPositionMovement2:
 	step RIGHT
 	step RIGHT
 	step UP
 	turn_head DOWN
 	step_end
 
-ElmText_Intro:
+VmtElmText_Intro:
 	text "ORME: <PLAYER>!"
 	line "Te voilà!"
 
@@ -287,18 +287,18 @@ ElmText_Intro:
 	line "#MON."
 	done
 
-ElmText_Accepted:
+VmtElmText_Accepted:
 	text "Merci, <PLAYER>!"
 
 	para "Tu es chic!"
 	done
 
-ElmText_Refused:
+VmtElmText_Refused:
 	text "Mais..."
 	line "J'en ai besoin!"
 	done
 
-ElmText_ResearchAmbitions:
+VmtElmText_ResearchAmbitions:
 	text "Mes recherches"
 	line "terminées, nous"
 
@@ -311,7 +311,7 @@ ElmText_ResearchAmbitions:
 	line "rien!"
 	done
 
-ElmText_GotAnEmail:
+VmtElmText_GotAnEmail:
 	text "Oh! J'ai reçu un"
 	line "e-mail!"
 
@@ -321,7 +321,7 @@ ElmText_GotAnEmail:
 	para "OK..."
 	done
 
-ElmText_MissionFromMrPokemon:
+VmtElmText_MissionFromMrPokemon:
 	text "Ecoute voir."
 
 	para "J'ai un ami du nom"
@@ -350,7 +350,7 @@ ElmText_MissionFromMrPokemon:
 	line "y aller pour moi?"
 	done
 
-ElmText_ChooseAPokemon:
+VmtElmText_ChooseAPokemon:
 	text "Je veux que tu"
 	line "entraînes l'un"
 

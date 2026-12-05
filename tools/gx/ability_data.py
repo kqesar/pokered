@@ -74,6 +74,12 @@ ABILITIES = [
     ("light-metal", 7, 4), ("gluttony", 9, 4), ("magic-bounce", 0, 4), ("neutralizing-gas", 8, 4), ("imposter", 8, 4),
     ("forewarn", 8, 4), ("anticipation", 8, 4), ("frisk", 8, 4), ("infiltrator", 6, 4), ("unaware", 7, 4),
     ("parental-bond", 6, 4),
+    # Stage V (Lot 13a data, Lot 13c effects): the 17 abilities the Johto species use that stages I-IV do not have. ABILITY_LAST_ACTIVE
+    # is the last of them (144) since 13c; PLUS, TELEPATHE and CHERCHE MIEL have no trigger in a single battle (docs/abilities.md "Stage V").
+    ("sap-sipper", 0, 5), ("super-luck", 6, 5), ("plus", 11, 5), ("huge-power", 6, 5), ("moody", 9, 5),
+    ("speed-boost", 9, 5), ("telepathy", 11, 5), ("pickpocket", 4, 5), ("magma-armor", 1, 5), ("prankster", 6, 5),
+    ("contrary", 3, 5), ("honey-gather", 9, 5), ("suction-cups", 9, 5), ("poison-heal", 9, 5), ("bulletproof", 0, 5),
+    ("cud-chew", 9, 5), ("armor-tail", 7, 5),
 ]
 
 # the four abilities only a Mega Evolution has among 1-96 (stage II, numbers 93-96), and the one of stage IV (127)
@@ -82,7 +88,7 @@ MEGA_ONLY_LAST = "parental-bond"
 
 # French names (PokeAPI language 5, capitals, no accent, "oe" for the ligature) that are over 13 letters: the official
 # short name of the Gen 3-5 games ("Ecaille Spe.", Pokepedia); Gaz Inhibiteur (14) is cut the same way (W7)
-NAME_OVERRIDES = {"marvel-scale": "ECAILLE SPE.", "neutralizing-gas": "GAZ INHIBIT."}
+NAME_OVERRIDES = {"marvel-scale": "ECAILLE SPE.", "neutralizing-gas": "GAZ INHIBIT.", "armor-tail": "ARMURE CAUDAL"}  # Lot 13a: Armure Caudale is 14 letters
 
 # Mold Breaker ignores these on the target ("breakable": the abilities that act on an incoming move or
 # effect, the list of the Showdown and Bulbapedia data restricted to the 96)
@@ -95,6 +101,8 @@ BREAKABLE = {
     # B9.12: the Gen 9 list restricted to the 127
     "sand-veil", "snow-cloak", "leaf-guard", "sticky-hold", "heavy-metal", "light-metal", "magic-bounce", "unaware",
     "friend-guard",
+    # Lot 13a (stage V)
+    "sap-sipper", "magma-armor", "suction-cups", "bulletproof", "contrary", "armor-tail",
 }
 # immune to Intimidate (the Gen 8 rule of the plan), and what Calque cannot copy
 NO_INTIMIDATE = {"own-tempo", "oblivious", "inner-focus", "scrappy"}
@@ -255,4 +263,22 @@ DESCRIPTIONS = {
     "infiltrator": ("Ignore PROTECTION,", "MUR LUMIERE, BRUME", "et CLONAGE."),
     "unaware": ("Ignore les stats", "modifiées de", "l'adversaire."),
     "parental-bond": ("Attaque deux fois,", "la 2e à 1/4 de la", "puissance."),
+    # Stage V (Lot 13a: data only, the effects are not built)
+    "sap-sipper": ("Immunisé contre la", "Plante, qui monte", "son ATTAQUE."),
+    "super-luck": ("Taux de coups", "critiques plus", "élevé."),
+    "plus": ("Sans effet en", "combat simple."),
+    "huge-power": ("Son ATTAQUE", "est doublée."),
+    "moody": ("Chaque tour, une", "stat monte de 2 et", "une autre baisse."),
+    "speed-boost": ("Sa VITESSE monte", "d'un niveau à", "chaque tour."),
+    "telepathy": ("Sans effet en", "combat simple."),
+    "pickpocket": ("Vole l'objet de", "l'attaquant qui le", "touche au contact."),
+    "magma-armor": ("Immunisé contre", "le gel."),
+    "prankster": ("Ses attaques de", "statut passent en", "premier."),
+    "contrary": ("Les changements de", "stats sont", "inversés."),
+    "honey-gather": ("Peut ramasser du", "MIEL après un", "combat."),
+    "suction-cups": ("Ne peut pas être", "forcé à changer", "de POKéMON."),
+    "poison-heal": ("Empoisonné, il", "regagne 1/8 de ses", "PV par tour."),
+    "bulletproof": ("Immunisé contre", "les attaques de", "balle et de bombe."),
+    "cud-chew": ("Remange sa BAIE", "mangée au tour", "suivant."),
+    "armor-tail": ("Empêche les", "attaques de", "priorité adverses."),
 }

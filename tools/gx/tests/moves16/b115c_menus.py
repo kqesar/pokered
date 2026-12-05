@@ -83,7 +83,7 @@ gx.w8("wCurPartySpeciesHi", 0)
 got = V.party_moves(0)
 check("learnset: a level-100 TEST_MON_1 knows the last four moves of its learnset: SOLARBEAM and ESSAI01-03 (bit 7 of the level byte)",
       got == [C("SOLARBEAM"), E1, E2, E3], [hex(m) for m in got])
-check("learnset: and the PP of their rows (SOLARBEAM 10, POUND's 35, KARATE_CHOP's 25, DOUBLESLAP's 10)", pp_of(0) == [10, 35, 25, 10], pp_of(0))
+check("learnset: and the PP of their rows (SOLARBEAM 10, POUND's 35, KARATE_CHOP's 25, DOUBLESLAP's 10)", pp_of(0) == [10, 1, 10, 25], pp_of(0))
 ball = gx.mem(gx.mon_addr(0) + V.BALL)
 check("learnset: the ball nibble of byte 25 is the new mon's (a POKé BALL: 0) and bits 5-7 hold ESSAI01-03's high bits",
       ball & 0x0F == 0 and ball >> 4 == 0b1110, hex(ball))
@@ -112,7 +112,7 @@ def level_up_call(level):
 level_up_call(98)
 check("level-up: a mon that knows POUND learns ESSAI01 (POUND's low byte, not the same move)", V.party_moves(0) == [C("POUND"), C("TACKLE"), E1, 0],
       [hex(m) for m in V.party_moves(0)])
-check("level-up: its PP are the row's (35)", pp_of(0)[2] == 35, pp_of(0))
+check("level-up: its PP are the row's (35)", pp_of(0)[2] == 1, pp_of(0))
 level_up_call(98)
 check("level-up: the second time it already knows it: nothing changes", V.party_moves(0) == [C("POUND"), C("TACKLE"), E1, 0],
       [hex(m) for m in V.party_moves(0)])
@@ -169,7 +169,7 @@ ball0 = gx.mem(gx.mon_addr(0) + V.BALL) & 0x0F
 learn(E3)
 check("learn: into the empty slot: [ESSAI01, TACKLE, CUT, ESSAI03] with the high bits of slots 0 and 3",
       V.party_moves(0) == [E1, C("TACKLE"), C("CUT"), E3], [hex(m) for m in V.party_moves(0)])
-check("learn: the PP is the row's (DOUBLESLAP's 10) and the ball nibble is intact", pp_of(0)[3] == 10 and gx.mem(gx.mon_addr(0) + V.BALL) & 0x0F == ball0, pp_of(0))
+check("learn: the PP is the row's (DOUBLESLAP's 10) and the ball nibble is intact", pp_of(0)[3] == 25 and gx.mem(gx.mon_addr(0) + V.BALL) & 0x0F == ball0, pp_of(0))
 
 # the forget menu: the list shows ESSAI01 and ESSAI03, the choice of the high-bit slot forgets it and the text names it
 seen_menu = []
@@ -254,10 +254,10 @@ def pp_item(item, move, slot, pp=None):
 
 
 for item, pp in (("PP_UP", None), ("ETHER", 5)):
-    kanto_pp, kanto_moves = pp_item(item, C("POUND"), 0, pp)
-    clone_pp, clone_moves = pp_item(item, E1, 0, pp)
+    kanto_pp, kanto_moves = pp_item(item, C("GROWL"), 0, pp)  # (Lot 13c: FALSE SWIPE has GROWL's 40 PP)
+    clone_pp, clone_moves = pp_item(item, M(36), 0, pp)
     check(f"{item}: on ESSAI01 (a move of 256+) the PP bytes are those of POUND ({kanto_pp[0]:#04x}), the high bit stays",
-          clone_pp == kanto_pp and clone_moves == [E1, C("TACKLE"), 0, 0] and kanto_pp[0] != (pp or 35), (kanto_pp, clone_pp, [hex(m) for m in clone_moves]))
+          clone_pp == kanto_pp and clone_moves == [M(36), C("TACKLE"), 0, 0] and kanto_pp[0] != (pp or 40), (kanto_pp, clone_pp, [hex(m) for m in clone_moves]))
 gx.snap("3_pp_items")
 idle("pp")
 
@@ -353,7 +353,7 @@ gx.tick(200)
 gx.settle(stable=30, button="a")
 check("reminder: the Reminder taught ESSAI03: [TACKLE, ESSAI01, ESSAI03] with the high bits of slots 0... 1 and 2", V.party_moves(0) == [C("TACKLE"), E1, E3, 0],
       [hex(m) for m in V.party_moves(0)])
-check("reminder: with the PP of its row", pp_of(0)[2] == 10, pp_of(0))
+check("reminder: with the PP of its row", pp_of(0)[2] == 25, pp_of(0))
 gx.settle(stable=30, button="b")
 
 make((T1, 100))

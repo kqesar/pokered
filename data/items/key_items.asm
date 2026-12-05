@@ -161,9 +161,52 @@ KeyItemFlags:
 	dbit FALSE ; AMULET_COIN
 	dbit FALSE ; SMOKE_BALL
 	dbit FALSE ; SOOTHE_BELL
-; GX: the ids from NUM_ITEMS + 1 to HM01 - 1 have no item (the elevator floors left them in 11.5, I1), so that IsKeyItem_ reads a
-; defined bit for every number below HM01 (a new item takes its bit from here)
-REPT HM01 - 1 - NUM_ITEMS
-	dbit FALSE
-ENDR
-	end_bit_array HM01 - 1
+	dbit FALSE ; DUSK_STONE
+	dbit FALSE ; PEAT_BLOCK
+	dbit FALSE ; RAZOR_CLAW
+	dbit FALSE ; RAZOR_FANG
+	dbit TRUE  ; SQUIRTBOTTLE
+	dbit TRUE  ; SECRETPOTION
+	dbit TRUE  ; CLEAR_BELL
+	dbit TRUE  ; PASS
+	dbit FALSE ; RED_APRICORN
+	dbit FALSE ; BLU_APRICORN
+	dbit FALSE ; YLW_APRICORN
+	dbit FALSE ; GRN_APRICORN
+	dbit FALSE ; WHT_APRICORN
+	dbit FALSE ; BLK_APRICORN
+	dbit FALSE ; PNK_APRICORN
+	dbit FALSE ; LURE_BALL
+	dbit FALSE ; PSNCUREBERRY
+	dbit FALSE ; PRZCUREBERRY
+	dbit FALSE ; BURNT_BERRY
+	dbit FALSE ; ICE_BERRY
+	dbit FALSE ; MINT_BERRY
+	dbit FALSE ; BITTER_BERRY
+	dbit FALSE ; MOOMOO_MILK
+	dbit FALSE ; CHARCOAL
+	dbit FALSE ; HARD_STONE
+	dbit FALSE ; MAGNET
+	dbit FALSE ; MIRACLE_SEED
+	dbit FALSE ; MYSTIC_WATER
+	dbit FALSE ; POISON_BARB
+	dbit FALSE ; SHARP_BEAK
+	dbit FALSE ; SOFT_SAND
+	dbit FALSE ; PINK_BOW
+	dbit FALSE ; STAR_PIECE
+	dbit FALSE ; STARDUST
+	dbit FALSE ; BLACKBELT_I
+	dbit FALSE ; BLACKGLASSES
+	dbit FALSE ; DRAGON_FANG
+	dbit FALSE ; NEVERMELTICE
+	dbit FALSE ; SPELL_TAG
+	dbit TRUE  ; BASEMENT_KEY
+	dbit TRUE  ; BLUE_CARD
+	dbit TRUE  ; RAINBOW_WING
+	dbit TRUE  ; SILVER_WING
+	dbit TRUE  ; RED_SCALE
+	dbit FALSE ; SLOWPOKETAIL
+	dbit FALSE ; TINYMUSHROOM
+	dbit FALSE ; RAGECANDYBAR
+; GX: one bit per item id (a machine is not an item: IsKeyItem_ answers for ITEM_MACHINE before reading this table)
+	end_bit_array NUM_ITEMS

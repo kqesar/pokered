@@ -1211,7 +1211,7 @@ wLinkSharedLastItem:: db ; B9.9: the last item ID both cable partners know (0: a
 wCaptureBall:: db        ; B9.7: the ball ItemUseBall threw; wCurItem does not survive until GetNewMonBall (a union with wCurPartySpecies), which uses it up
 wBattleWeather:: db      ; B9.13 (docs/batch9-abilities-complete.md): the weather, its turns; cleared at battle start
 wBattleGXFlags3:: db     ; B9.13: bit 0-1 the side's Pokémon came in after the start of the turn (weather); cleared at battle start
-wBattleGXFlags4:: db     ; B9.14: bounce in progress, GAZ INHIBIT. announced (each side); cleared at battle start
+wBattleGXFlags4:: db     ; B9.14: bounce in progress, GAZ INHIBIT. announced (each side); 13c: RUMINANT ate / armed (bits 3-6); cleared at battle start
 
 wListPointer:: dw
 
@@ -1854,7 +1854,10 @@ wSerialPlayerDataBlock:: ; ds $1a8
 ; that case, this would be ESCAPE_ROPE.
 wPseudoItemID:: db
 
-wUnusedAlreadyOwnedFlag:: db
+; GX (Lot 15d): the number (1-NUM_MACHINES) of the machine that wCurItem = ITEM_MACHINE names (constants/item_constants.asm). It was the
+; "already owned" flag of AddPartyMon, written and never read; a Pokémon added in the middle of a machine flow would only
+; change a number that every machine routine sets again before reading. Not saved.
+wMachineNum:: db
 
 	ds 2 ; with the 4 bytes around it, the 6-byte preamble of wSerialPlayerDataBlock: the link block puts wPlayerName at +6
 
@@ -2113,7 +2116,10 @@ wMovesHi:: db                ; wMoves / wMonHMoves: the four slot bits, struct l
 wMoveArgHi:: db              ; the high bit of the move a lookup routine is handed in `a` (consumed): MoveRowPointer, the animation lookup
 wMoveSpare:: db
 wMoveRemap::                 ; the first REMIND_NEW_MAX bytes of the next block: the Move Reminder's list, outside a battle (engine/events/move_tutor.asm)
-wGXMoveBattleState:: ds 28   ; Lot 13: the battle state of the new moves' effects
+wGXMoveBattleState::         ; Lot 13c: the battle state of the new moves' effects, MOVE_STATE_SIZE bytes per side (offsets MS_*, constants/battle_constants.asm)
+wPlayerMoveState:: ds MOVE_STATE_SIZE
+wEnemyMoveState:: ds MOVE_STATE_SIZE
+	ASSERT @ - wGXMoveBattleState == 28, "11.5: 28 bytes of battle state for the 70 moves (save-v6-plan.md)"
 	ASSERT wGXMoveBattleState - wGXMoveReserve == 16, "11.5: 16 bytes of move high bits (save-v6-plan.md)"
 wGXV6TransientEnd::
 	ASSERT wGXV6TransientEnd - wGXV6Transient == GX_PC_TRANSIENT_SIZE, "W1: 67 transient bytes"
@@ -2125,7 +2131,15 @@ wPlayerStarterHi:: db
 wRivalStarterHi:: db
 wGrassMonsHi:: ds NUM_WILDMONS      ; high byte of the species of wGrassMons slot 0-9 (the slots are 2 bytes, level then species)
 wWaterMonsHi:: ds NUM_WILDMONS      ; the same for wWaterMons
-wGXV6PersistentReserve:: ds GX_PC_PERSISTENT_SIZE - 3 - 2 * NUM_WILDMONS
+; Lot 14v: the script VM's follow state (docs/script-vm.md "Lot 14v"): bit 7 a follow is on, bit 6 the NPC leads (else the player does),
+; bits 0-5 the NPC's sprite index. Taken from the reserve; set by `follow`, cleared by `stopfollow` and at the end of every script
+; (a script never lives across a save, so the byte is 0 in every file).
+wGXFollow:: db
+; Lot 14v: the NPC trades of Johto that were done, one bit each (bit n = NPC_TRADE n; the seven of Crystal)
+wGXJohtoTrades:: db
+; Lot 15d: the TM case bits of the machines 56-90 (idx = number - 1 = 55 and above: bit 55 is the spare bit of wTMCaseFlags, 56-95 are here), 5 bytes, saved
+wTMCaseFlags2:: ds TM_CASE_BYTES_2
+wGXV6PersistentReserve:: ds GX_PC_PERSISTENT_SIZE - 3 - 2 * NUM_WILDMONS - 2 - TM_CASE_BYTES_2
 wGXV6PersistentEnd::
 	ASSERT wGXV6PersistentEnd - wGXV6Transient == GX_PC_ITEMS_SIZE, "W1: the freed range is the 102 bytes of the old PC list"
 
@@ -2146,7 +2160,7 @@ wToggleableObjectFlags:: flag_array $100
 wToggleableObjectFlagsEnd::
 
 ; GX: TMs and HMs in the TM case (TM01-TM50, HM01-HM05); was 7 unused bytes
-wTMCaseFlags:: flag_array NUM_TM_HM
+wTMCaseFlags:: ds TM_CASE_BYTES_1
 
 ; saved copy of SPRITESTATEDATA1_IMAGEINDEX (used for sprite facing/anim)
 wSavedSpriteImageIndex:: db

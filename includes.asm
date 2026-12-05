@@ -52,7 +52,7 @@ INCLUDE "constants/sprite_data_constants.asm"
 INCLUDE "constants/palette_constants.asm"
 INCLUDE "constants/list_constants.asm"
 INCLUDE "constants/map_constants.asm"
-INCLUDE "data/maps/johto/t1_maps.inc"
+INCLUDE "data/maps/johto/r1_maps.inc"
 INCLUDE "constants/johto_map_constants.asm"
 INCLUDE "constants/map_data_constants.asm"
 INCLUDE "constants/map_object_constants.asm"
@@ -63,6 +63,8 @@ INCLUDE "constants/credits_constants.asm"
 INCLUDE "constants/music_constants.asm"
 INCLUDE "constants/tileset_constants.asm"
 INCLUDE "constants/johto_tileset_constants.asm"
+INCLUDE "constants/johto_field_constants.asm"
+INCLUDE "data/tilesets/johto_t1_warps.asm" ; macros only: the door and warp tile lists of the Johto tilesets
 INCLUDE "constants/event_constants.asm"
 INCLUDE "constants/text_constants.asm"
 INCLUDE "constants/time_constants.asm"
@@ -73,7 +75,14 @@ INCLUDE "constants/gx_script_constants.asm"
 INCLUDE "constants/johto_engine_flag_constants.asm"
 INCLUDE "constants/johto_std_constants.asm"
 INCLUDE "constants/johto_object_constants.asm"
+INCLUDE "constants/johto_sprite_constants.asm" ; Lot 14s: SPRITE_R1_*, Crystal's own pictures (tools/gx/crystal_import/r1_sprites.py)
+INCLUDE "constants/johto_event_constants.asm" ; Lot 12.4: the allocation of Crystal's event names
 INCLUDE "macros/scripts/gx_script.asm"
+INCLUDE "constants/johto_aliases.asm" ; Lot 12.4: placeholders for the Crystal names GX lacks (tools/gx/crystal_import/r1_names.py)
+INCLUDE "constants/johto_fruittree_constants.asm"
+INCLUDE "constants/johto_trainer_constants.asm"
+INCLUDE "data/trainers/johto_class_lists.inc" ; macros only (GX 14t): the Johto classes in the engine's lists by class (smart AI, encounter music, happiness)
+INCLUDE "macros/scripts/johto_stubs.asm" ; Lot 12.4: the Crystal commands the VM lacks, as no-op bytes
 
 INCLUDE "color/wram.asm"
 INCLUDE "color/data/map_palette_constants.asm"

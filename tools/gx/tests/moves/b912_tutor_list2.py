@@ -103,6 +103,9 @@ else:
     rom_rows = [[gx.pb.memory[cbank, cbase + r * C("TUTOR_FLAGS_LENGTH") + i] for i in range(C("TUTOR_FLAGS_LENGTH"))] for r in range(27)]
     for row in rom_rows:
         row[-1] &= ~C("TUTOR_TEST_BITS") & 0xFF  # 11.4: the test species of the debug ROM learn the universal moves
+    # Lot 13a: the rows are 37 B now. The 25 first bytes are 8.0's, except bits 5-7 of byte 24 (the species slots after EGG: the first three Johto species)
+    rom_rows = [row[:24] + [row[24] & 0x1F] for row in rom_rows]
+    old_rows = [row[:24] + [row[24] & 0x1F] for row in old_rows]
     rom_price = [price(first + r) for r in range(27)]
     check("list 1 (27 moves): every compatibility row equals 8.0's, ANNIHILAPE still learns NIGHT_SLASH",
           len(old_rows) == 27 and rom_rows == old_rows and

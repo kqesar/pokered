@@ -73,7 +73,7 @@ check("TM taught and kept", C("DOUBLE_TEAM") in pidgey_moves and gx.has_machine(
       f"Pidgey knows Double Team: {C('DOUBLE_TEAM') in pidgey_moves}, still in the case: {gx.has_machine('TM_DOUBLE_TEAM')}")
 for item, expect in (("TM_MEGA_PUNCH", "006000"), ("TM_SWORDS_DANCE", "004000"),
                      ("TM_HYPER_BEAM", "010000")):
-    gx.w8("wCurItem", C(item))
+    gx.w8("wMachineNum", gx.machine_number(item))
     gx.call("GetMachinePrice")
     got = "".join(f"{gx.r8('hItemPrice', i):02x}" for i in range(3))
     check(f"{item} price x2", got == expect[-6:] if len(expect) == 6 else False, got)

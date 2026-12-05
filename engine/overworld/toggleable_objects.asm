@@ -1,5 +1,4 @@
 MarkTownVisitedAndLoadToggleableObjects::
-IF DEF(_DEBUG)
 	ld a, [wCurRegion] ; GX 10.5b: region 1 has no toggles and no fly list yet: no Kanto town is marked visited
 	dec a
 	jr nz, .kanto
@@ -7,7 +6,6 @@ IF DEF(_DEBUG)
 	ld [wToggleableObjectList], a
 	ret
 .kanto
-ENDC
 	ld a, [wCurMap] ; region: aware, region 1 returned above
 	cp FIRST_ROUTE_MAP
 	jr nc, .notInTown
@@ -175,10 +173,8 @@ InitializeToggleableObjectsFlags:
 
 ; tests if current object is toggled off/has been hidden
 IsObjectHidden:
-IF DEF(_DEBUG)
 	gxhook HOOK_GX_HIDDEN ; GX 12.3: region 1 keeps the hidden bit in the sprite state (engine/gx/johto_events.asm)
 	ret c
-ENDC
 	ldh a, [hCurrentSpriteOffset]
 	swap a
 	ld b, a

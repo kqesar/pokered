@@ -219,15 +219,17 @@ DEF EGG EQU NUM_POKEMON_INDEXES + 1
 ; The low byte of a new id is never $00, EGG ($C5) or $FF either: the 8-bit species lists keep only the
 ; low byte, where those three are an empty slot, the egg marker and the list terminator.
 DEF FIRST_NEW_SPECIES EQU $0101
-; The debug ROM carries 3 test species (clones of existing data, ids whose low byte is a Kanto species, so
-; an access that still reads 8 bits shows the wrong species); the release carries none until Lot 13.
-DEF TEST_MON_1 EQU FIRST_NEW_SPECIES     ; $0101, low byte RHYDON,     data of BULBASAUR
-DEF TEST_MON_2 EQU FIRST_NEW_SPECIES + 1 ; $0102, low byte KANGASKHAN, data of CHARIZARD
-DEF TEST_MON_3 EQU FIRST_NEW_SPECIES + 2 ; $0103, low byte NIDORAN_M,  data of MEWTWO
+; The 94 Johto species (Lot 13a: tools/gx/johto_species/wire.py): FIRST_NEW_SPECIES + k in national Pokédex order, DEF CHIKORITA ... DEF DUDUNSPARCE
+INCLUDE "constants/johto_species_constants.asm"
+; The debug ROM carries 3 test species AFTER them (clones of existing data, ids whose low byte is a Kanto species, so an access
+; that still reads 8 bits shows the wrong species); the release carries none. Their Pokédex numbers are 288-290.
+DEF TEST_MON_1 EQU FIRST_NEW_SPECIES + NUM_JOHTO_SPECIES     ; $015F, data of BULBASAUR
+DEF TEST_MON_2 EQU FIRST_NEW_SPECIES + NUM_JOHTO_SPECIES + 1 ; $0160, data of CHARIZARD
+DEF TEST_MON_3 EQU FIRST_NEW_SPECIES + NUM_JOHTO_SPECIES + 2 ; $0161, data of MEWTWO
 IF DEF(_DEBUG)
-DEF NUM_NEW_SPECIES EQU 3
+DEF NUM_NEW_SPECIES EQU NUM_JOHTO_SPECIES + 3
 ELSE
-DEF NUM_NEW_SPECIES EQU 0
+DEF NUM_NEW_SPECIES EQU NUM_JOHTO_SPECIES
 ENDC
 ; Tables indexed by species have one row per slot: slots 1..EGG are the ids, then the new species follow EGG.
 ; SPECIES_SLOT_SHIFT is what SpeciesToSlot subtracts from an id of FIRST_NEW_SPECIES and above.
@@ -236,9 +238,15 @@ DEF SPECIES_SLOT_SHIFT EQU FIRST_NEW_SPECIES - (EGG + 1)
 
 ; bit arrays over the species slots (Move Tutor compatibility): bit slot - 1
 DEF TUTOR_FLAGS_LENGTH EQU (NUM_SPECIES_SLOTS + 7) / 8
-; the bits of the test species in the last byte of a row (the new slots start at bit EGG, in byte TUTOR_FLAGS_LENGTH - 1)
-DEF TUTOR_TEST_BITS EQU ((1 << NUM_NEW_SPECIES) - 1) << (EGG % 8)
-ASSERT EGG / 8 == TUTOR_FLAGS_LENGTH - 1 && (EGG % 8) + NUM_NEW_SPECIES <= 8, "the test species' tutor bits are in the last byte"
+; the bits of the test species (the debug ROM's last 3 slots) in the last byte of a row: the row holds one bit per slot, the Johto species
+; first, so the test species are the top 3 bits of the species. 0 in the release.
+DEF TUTOR_TEST_FIRST_BIT EQU EGG + NUM_JOHTO_SPECIES ; the bit index of TEST_MON_1: slot EGG + 94 + 1, bit slot - 1
+IF DEF(_DEBUG)
+DEF TUTOR_TEST_BITS EQU ((1 << (NUM_NEW_SPECIES - NUM_JOHTO_SPECIES)) - 1) << (TUTOR_TEST_FIRST_BIT % 8)
+	ASSERT TUTOR_TEST_FIRST_BIT / 8 == TUTOR_FLAGS_LENGTH - 1 && (TUTOR_TEST_FIRST_BIT % 8) + 3 <= 8, "the test species' tutor bits are in the last byte"
+ELSE
+DEF TUTOR_TEST_BITS EQU 0
+ENDC
 
 ; starters
 DEF STARTER1 EQU CHARMANDER

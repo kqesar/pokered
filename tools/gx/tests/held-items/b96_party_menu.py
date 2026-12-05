@@ -188,7 +188,7 @@ leave()
 T.set_bag(gx, [("BICYCLE", 1), ("BERRY", 3)])
 for label, byte in (("a key item (BICYCLE)", C("BICYCLE")), ("$ff", 0xFF), ("a TM", 0xC9),
                     ("a Mega Stone", C("VENUSAURITE")), ("COIN", C("COIN")),
-                    ("past the last item", C("SOOTHE_BELL") + 1)):
+                    ("past the last item", C("NUM_ITEMS") + 1)):
     T.set_item(gx, SLOT, byte)
     bag_before = T.bag(gx)
     t = held_menu(SLOT, "PRENDRE")

@@ -1,7 +1,7 @@
 ; Modern catch formula (Options > BATTLE RULES: MODERN), see docs/battle-rules.md.
 ;
 ; a = (3 * MaxHP - 2 * HP) * CatchRate * Ball / (3 * MaxHP) * Status
-;   Ball:   Poké Ball 1, Great Ball / Safari Ball 1.5, Ultra Ball 2
+;   Ball:   Poké Ball 1, Great Ball / Safari Ball 1.5, Ultra Ball 2, Lure Ball 3 on a Water type else 1 (Lot 14i)
 ;           (the Master Ball is handled by ItemUseBall)
 ;   Status: sleep / freeze 2.5, paralysis / poison / burn 1.5 (Gen 5+)
 ; a >= 255: caught. Otherwise caught with probability a / 256 (Gen 3-4: 4 shake
@@ -72,8 +72,23 @@ ModernCatchCalc::
 	jr z, .gotBall
 	dec b
 	cp POKE_BALL
-	jr nz, .gotBall ; Great Ball, Safari Ball
+	jr nz, .notPokeBall
 	dec b
+	jr .gotBall
+.notPokeBall
+	cp LURE_BALL
+	jr nz, .gotBall ; Great Ball, Safari Ball
+; Lot 14i: Crystal's Lure Ball is x4 on a Pokémon that bit the lure; the hook leaves no flag in the battle, so the stand-in is
+; x3 on a Water type (what a lure fishes), x1 otherwise
+	ld b, 2
+	ld a, [wEnemyMonType1]
+	cp WATER
+	jr z, .lureBonus
+	ld a, [wEnemyMonType2]
+	cp WATER
+	jr nz, .gotBall
+.lureBonus
+	ld b, 6
 .gotBall
 	ld a, b
 	ldh [hMultiplier], a

@@ -205,6 +205,7 @@ EVYields::
 	ev_yield 0, 0, 0, 0, 3, 0 ; porygon-z: 3 SpA
 	ev_yield 0, 0, 0, 0, 0, 2 ; sylveon: 2 SpD
 	ev_yield 0, 3, 0, 0, 0, 0 ; annihilape: 3 Atk
+INCLUDE "data/pokemon/johto/ev_yields.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	ev_yield 0, 0, 0, 0, 1, 0 ; TEST_MON_1 (clone of BULBASAUR)
 	ev_yield 0, 0, 0, 0, 3, 0 ; TEST_MON_2 (clone of CHARIZARD)

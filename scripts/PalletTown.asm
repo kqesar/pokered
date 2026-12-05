@@ -4,6 +4,16 @@ PalletTown_Script:
 	SetEvent EVENT_PALLET_AFTER_GETTING_POKEBALLS
 .next
 	call EnableAutoTextBoxDrawing
+	farcall ChenLetterMomDue ; GX Lot 16: the mother's call at the first return to Pallet Town after the League (docs/johto-chen-letter.md)
+	ld a, d
+	and a
+	jr z, .noMomCall
+	xor a
+	ldh [hJoyHeld], a
+	ld a, TEXT_PALLETTOWN_MOM
+	ldh [hTextID], a
+	call DisplayTextID
+.noMomCall
 	ld hl, PalletTown_ScriptPointers
 	ld a, [wPalletTownCurScript]
 	jp CallFunctionInTable
@@ -158,6 +168,27 @@ PalletTown_TextPointers:
 	dw_const PalletTownSignText,             TEXT_PALLETTOWN_SIGN
 	dw_const PalletTownPlayersHouseSignText, TEXT_PALLETTOWN_PLAYERSHOUSE_SIGN
 	dw_const PalletTownRivalsHouseSignText,  TEXT_PALLETTOWN_RIVALSHOUSE_SIGN
+	dw_const PalletTownMomText,              TEXT_PALLETTOWN_MOM
+
+PalletTownMomText:
+	text_asm
+	farcall ChenLetterMomPick ; her words depend on Giovanni (the gym has reopened, or Prof. Oak is looking for the player)
+	ld hl, .GymText
+	ld a, e
+	and a
+	jr z, .print
+	ld hl, .OakText
+.print
+	call PrintText
+	jp TextScriptEnd
+
+.GymText:
+	text_far _ChenLetterMomGymText
+	text_end
+
+.OakText:
+	text_far _ChenLetterMomChenText
+	text_end
 
 PalletTownOakText:
 	text_asm

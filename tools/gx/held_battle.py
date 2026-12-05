@@ -25,6 +25,12 @@ class BattleRun:
         self.seed = 0
         gx.boot_debug()
         gx.watch("HandleMenuInput")
+        if "JohtoEscape" in gx.sym:
+            # Lot 13c base d3bb49ee: JohtoEscape (HOOK_J_ESCAPE) returns whatever carry the core had when nothing holds the
+            # player (its `bit` leaves the carry alone, set by TryRunningFromBattle's `cp LINK_STATE_BATTLING`), so no wild
+            # battle can be left. Clear the carry on entry, as the fixed routine does, so that the scripted battles can run.
+            bank, addr = gx.sym["JohtoEscape"]
+            gx.pb.hook_register(bank, addr, lambda _: setattr(gx.pb.register_file, "F", gx.pb.register_file.F & 0xE0), None)
         bank, addr = gx.sym["BattleRandom"]
         gx.pb.hook_register(bank, addr, self._random, None)
         self.dispatch_return = gx.sym["GXHookDispatch"][1] + 4   # after `push af` + `call .dispatch`

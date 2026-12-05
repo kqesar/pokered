@@ -195,6 +195,7 @@ BaseSpecialDefense:
 	db  75 ; porygon-z
 	db 130 ; sylveon
 	db  90 ; annihilape
+INCLUDE "data/pokemon/johto/base_special_defense.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	db  65 ; TEST_MON_1 (clone of BULBASAUR)
 	db  85 ; TEST_MON_2 (clone of CHARIZARD)

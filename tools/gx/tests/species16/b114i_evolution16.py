@@ -387,11 +387,16 @@ dex = C("FIRST_NEW_DEX")
 for flags in ("wPokedexOwned", "wPokedexSeen"):
     gx.w8(flags, gx.r8(flags, (dex - 1) // 8) | 1 << ((dex - 1) % 8), (dex - 1) // 8)
 ev.make([("TEST_MON_1", 5)])
-gx.w8("wPokedexNum", T1 & 0xFF)
-gx.w8("wPokedexNumHi", T1 >> 8)
-gx.w8("wCurPartySpecies", T1 & 0xFF)
-gx.w8("wCurPartySpeciesHi", T1 >> 8)
-done = gx.call_async("ShowPokedexData")
+
+
+def _args():  # at the instant the routine is entered: the frame the game finishes first may use wPokedexNum as a scratch byte
+    gx.w8("wPokedexNum", T1 & 0xFF)
+    gx.w8("wPokedexNumHi", T1 >> 8)
+    gx.w8("wCurPartySpecies", T1 & 0xFF)
+    gx.w8("wCurPartySpeciesHi", T1 >> 8)
+
+
+done = gx.call_async("ShowPokedexData", on_start=_args)
 pages = []
 gx.watch("PokedexGXShowPage")
 last = gx.hits["PokedexGXShowPage"]

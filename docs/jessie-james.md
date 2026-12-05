@@ -140,6 +140,19 @@ balls picked up, the player in each of the four maps before and after the origin
 not, and one in Pallet Town) and loads them here: all 228 toggle bits and every event flag of 9.0 are the save's, the 12 new toggles are
 hidden, Zapdos, Moltres, Articuno, Bill, the boulder and the fossils read what the save said, and the scene plays.
 
+## Johto: the Rocket HQ and the Radio Tower (Lot 15c)
+
+Two more Johto scenes, parties 6 and 7 of the same class (debug ROM only): B1F of the Mahogany HQ (Meowth 22, Wobbuffet 22, Arbok 23, Weezing 23) and the
+corridor of the Goldenrod Radio Tower's 5F (Meowth 36, Lickitung 37, Victreebel 37, Wobbuffet 37, Arbok 38, Weezing 38), with the teams of the Johto saga
+sourced from Pokepedia. They want the Team Rocket's seat, and do not want Giovanni back. Scenes, lines, the reasoning of the places and the tests:
+[johto-story-c.md](johto-story-c.md).
+
+## Johto: the League, the Viridian gym and the Mahogany HQ (Lot 16a)
+
+Three more parties of the class (debug ROM): **8** at the Johto League (the surprise after Peter, Meowth 52 ... Lickitung 57, a defeat does not cost the title), **9** in
+the Viridian gym they take over (Meowth 76 ... Lickitung 82, four moves each) and **10** in the Mahogany HQ (Wobbuffet 72 ... the Gyarados of James's Magikarp 78),
+the two lairs once per League won. Scenes, lines, the objects and the tests: [johto-league.md](johto-league.md).
+
 ## Limits
 
 - No in-progress event: the scene only sets its event at the very end, so a power cut mid-scene replays it from the trigger cell.
@@ -147,3 +160,12 @@ hidden, Zapdos, Moltres, Articuno, Bill, the boulder and the fossils read what t
 - Mt. Moon B2F also opens on (12-13, 5) into the same room: only (3, 5) triggers, as in Yellow.
 - `b103_jessie_james.py` patches the map header of the save it reloads: CONTINUE keeps the saved map header (script, text and block pointers), and the test's save is made by the debug ROM, whose addresses differ from the release ROM's. That is a general CONTINUE issue (it also hits a save from an older build), being fixed in the 10.2 lane; the patch stays until then (see "Old saves").
 - Meowth's palette is the overworld brown, not its follower cream (no free object palette).
+
+## Johto: the Slowpoke Well (Lot 14a)
+
+They reappear in Johto at the Slowpoke Well, in the place of the four grunts, after Giovanni has left and the Team Rocket is theirs (the
+scene, the objects and the lines are in [johto-story-a.md](johto-story-a.md)). A fifth party of the class, **debug ROM only** (`IF DEF(_DEBUG)`
+in `data/trainers/parties.asm`: the release keeps its four, byte for byte): Meowth 14 (Amulet Coin, Jolly), Koffing 15 (Bright Powder, Bold),
+Wobbuffet 15 (Leftovers, Calm), Arbok 17 (Expert Belt, Adamant): their Kanto team of the anime with Wobbuffet of the Johto saga, at the
+levels of the grunts and the leaders of the first chapters. Their scene is a VM script (`MUSIC_MEET_JESSIE_JAMES`, `loadtrainer JESSIE_JAMES, 5`),
+not the `jj_*` asm macros of the Kanto scenes.

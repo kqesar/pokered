@@ -43,15 +43,15 @@ def rgb(v):
 
 
 sgb = {m[1]: [int(x) for x in m[0].replace(" ", "").split(",")]
-       for m in re.findall(r"RGB ([\d, ]+);\s*(PAL_\w+)", (REPO / "data/sgb/sgb_palettes.asm").read_text())}
+       for m in re.findall(r"RGB ([\d, ]+);\s*(PAL_\w+)", (REPO / "data/sgb/sgb_palettes.asm").read_text() + (REPO / "data/sgb/johto_trainer_palettes.asm").read_text())}
 classic = (REPO / "data/sgb/sgb_palettes_classic.asm").read_text()
 red_tab, yellow_tab = classic.split("SuperPalettesYellow:")
 classic_tabs = {n: {m[1]: [int(x) for x in m[0].replace(" ", "").split(",")] for m in re.findall(r"RGB ([\d, ]+);\s*(PAL_\w+)", t)}
                 for n, t in (("RED", red_tab), ("YELLOW", yellow_tab))}
 trainer_pals = re.findall(r"db (PAL_\w+)", (REPO / "data/pokemon/palettes.asm").read_text().split("TrainerPalettes:")[1]
-                          .split("assert_table_length")[0])
+                          .split("assert_table_length")[0] + (REPO / "data/trainers/johto_palettes.inc").read_text())  # + the Johto rows (14t)
 classes = [(m.group(1), int(m.group(2), 16)) for m in re.finditer(r"trainer_const (\w+)\s*; \$([0-9A-F]+)",
-                                                                  (REPO / "constants/trainer_constants.asm").read_text())]
+                                                                  (REPO / "constants/trainer_constants.asm").read_text() + (REPO / "constants/johto_trainer_classes.asm").read_text())]
 check("one palette per class in TrainerPalettes", len(trainer_pals) == len(classes) == C("NUM_TRAINERS") + 1, (len(trainer_pals), len(classes)))
 
 

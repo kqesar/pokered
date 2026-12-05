@@ -10,4 +10,6 @@ AlwaysHappenSideEffects:
 	db RECOIL_EFFECT
 	db TWINEEDLE_EFFECT
 	db RAGE_EFFECT
+	db TRIPLE_KICK_EFFECT ; Lot 13c
+	db BEAT_UP_EFFECT
 	db -1 ; end

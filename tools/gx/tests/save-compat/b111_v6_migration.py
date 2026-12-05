@@ -67,7 +67,7 @@ def one(job):
     pc = g.pc_items()
     pc_saved = g.pc_items(saved=True)
     g.close()
-    check("version 6 in WRAM", ver == 6, ver)
+    check("version 7 in WRAM (the v6 step, then the Lot 15d stamp)", ver == 7, ver)
     check("W1 range ($d546-$d5ab) and wJohtoBadges are zero in WRAM", zero)
     check("MigrateToV6 and FinishMigration ran once; the PC block loader did not", hits["MigrateToV6"] == 1
           and hits["FinishMigration"] == 1 and hits["LoadGXPCItems"] == 0, hits)
@@ -99,15 +99,23 @@ def one(job):
                     break
             play[0] -= 1
         want[V.PLAY:V.PLAY + V.PC_SIZE] = bytes(play)
+        want[V.SAVED:V.SAVED + V.PC_SIZE] = bytes(play)  # Lot 15d: MigrateToV7 saves the migrated list too (the saved copy, its checksum) before the stamp
+        want[V.SUM] = S.checksum(play)
     noisy = V.noise()
+    # Lot 15d: a file with machines in its bag also loses them there (MigrateToV7) and gets the TM CASE and the bits: the bag, the case and the
+    # persistent reserve are not modelled here (b15d_save_v7 proves them against the file's own items)
+    has_machines = any(x[0] >= HM01 for x in V.pc_list(f5[V.RANGE:V.RANGE + V.PC_SIZE])) or any(
+        f5[V.main_off(A("wBagItems")) + 2 * k] >= HM01 for k in range(f5[V.main_off(A("wNumBagItems"))]))
+    if has_machines:
+        noisy = set(noisy) | set(range(V.main_off(A("wNumBagItems")), V.main_off(A("wBagItems")) + 42)) | set(range(V.main_off(A("wTMCaseFlags")), V.main_off(A("wTMCaseFlags")) + 7)) | set(range(V.main_off(A("wTMCaseFlags2")), V.main_off(A("wTMCaseFlags2")) + 5))
     diff = [o for o in range(len(want)) if want[o] != f6[o] and o not in noisy]
     check("the file this build wrote = the model, byte for byte (the machines of the PC box leave the play copy: 11.5)", not diff and len(f6) == len(want), diff[:8])
-    check("keyed main checksum valid, version 6", S.main_sum_kind(bytearray(f6)) == "keyed" and S.version(bytearray(f6)) == 6)
+    check("keyed main checksum valid, version 7", S.main_sum_kind(bytearray(f6)) == "keyed" and S.version(bytearray(f6)) == 7)
     blk = f6[V.SAVED:V.SAVED + V.PC_SIZE]
     check("the PC block: the saved copy is well formed, its checksum right",
           V.list_ok(blk) and f6[V.SUM] == S.checksum(blk), V.pc_list(blk)[:3])
     check("the PC list in the game = the old list of the file without its machines (they are bits: 11.5)", pc == kept_list, (pc[:3], kept_list[:3]))
-    check("the saved copy of the list is the old list of the file (the commit)", pc_saved == old_list, (pc_saved[:3], old_list[:3]))
+    check("the saved copy of the list is the old list of the file without its machines (Lot 15d: MigrateToV7 saves it migrated, before the stamp)", pc_saved == kept_list, (pc_saved[:3], kept_list[:3]))
     meta = V.FIX / f"{name}.json"
     if meta.exists():
         want_pc = [tuple(x) for x in json.loads(meta.read_text()).get("pc_items", [])]
@@ -138,7 +146,7 @@ def one(job):
         blk2 = saved[V.PLAY:V.PLAY + V.PC_SIZE]
         check("after START > SAUVER: play = saved, checksum right, list unchanged", blk2 == saved[V.SAVED:V.SAVED + V.PC_SIZE]
               and saved[V.SUM] == S.checksum(blk2) and V.pc_list(blk2) == pc and S.main_sum_kind(bytearray(saved)) == "keyed"
-              and S.version(bytearray(saved)) == 6)
+              and S.version(bytearray(saved)) == 7)
         g2.close()
     return out
 

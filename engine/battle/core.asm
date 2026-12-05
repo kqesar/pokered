@@ -164,6 +164,7 @@ MainInBattleLoop:
 	jp z, HandleEnemyMonFainted ; if enemy mon HP is 0, jump
 	gxhook HOOK_WEATHER_TICK ; GX: the weather's end of turn; carry = a Pokemon fainted: back to the HP checks
 	jr c, MainInBattleLoop
+	gxhook HOOK_J_TURN ; Lot 13c: PROTECT, ENDURE... last one turn
 	call SaveScreenTilesToBuffer1
 	xor a
 	ld [wFirstMonsNotOutYet], a
@@ -219,8 +220,12 @@ MainInBattleLoop:
 	call DrawHUDsAndHPBars
 	pop af
 	jp nz, MainInBattleLoop ; if the player didn't select a move, jump
+	xor a
+	gxhook HOOK_J_SELECT ; Lot 13c: ENCORE puts the player's last move back
 .selectEnemyMove
 	call SelectEnemyMove
+	ld a, 1
+	gxhook HOOK_J_SELECT ; Lot 13c: ENCORE puts the enemy's last move back
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr nz, .noLinkBattle
@@ -254,28 +259,11 @@ MainInBattleLoop:
 	callfar SwitchEnemyMon
 .noLinkBattle
 	callfar WeatherTurnStart ; GX: Mega Evolution before the moves (MegaTurnStart), then the weather tick becomes pending
-	ld a, [wPlayerSelectedMove]
-	cp QUICK_ATTACK
-	jr nz, .playerDidNotUseQuickAttack
-	ld a, [wEnemySelectedMove] ; move-lo ok (QUICK_ATTACK is above the low bytes of the new moves)
-	cp QUICK_ATTACK
-	jr z, .compareSpeed  ; if both used Quick Attack
-	jp .playerMovesFirst ; if player used Quick Attack and enemy didn't
-.playerDidNotUseQuickAttack
-	ld a, [wEnemySelectedMove]
-	cp QUICK_ATTACK
-	jr z, .enemyMovesFirst ; if enemy used Quick Attack and player didn't
-	ld_move_for_cp wPlayerSelectedMove, wPlayerSelectedMoveHi
-	cp COUNTER
-	jr nz, .playerDidNotUseCounter
-	ld_move_for_cp wEnemySelectedMove, wEnemySelectedMoveHi
-	cp COUNTER
-	jr z, .compareSpeed ; if both used Counter
-	jr .enemyMovesFirst ; if player used Counter and enemy didn't
-.playerDidNotUseCounter
-	ld_move_for_cp wEnemySelectedMove, wEnemySelectedMoveHi
-	cp COUNTER
-	jr z, .playerMovesFirst ; if enemy used Counter and player didn't
+	gxhook HOOK_J_PRIORITY ; Lot 13c: a = 0 the speeds decide, 1 the player moves first, 2 the enemy (QUICK ATTACK, COUNTER and the new moves' brackets)
+	dec a
+	jp z, .playerMovesFirst
+	dec a
+	jr z, .enemyMovesFirst
 .compareSpeed
 	gxhook HOOK_HELD_QUICK_CLAW ; GX: VIVE GRIFFE, a = 0 none, 1 the player first, 2 the enemy
 	dec a
@@ -428,6 +416,7 @@ HandlePoisonBurnLeechSeed:
 	pop hl
 .notLeechSeeded
 	gxhook HOOK_HELD_END_TURN ; GX: RESTES, berries (keeps hl)
+	gxhook HOOK_J_END_TURN ; Lot 13c: NIGHTMARE, CURSE, PERISH SONG, PRESCIENCE, the counts (keeps hl)
 	ld a, [hli]
 	or [hl]
 	ret nz          ; test if fainted
@@ -1413,6 +1402,8 @@ EnemySendOutFirstMon:
 	ld d, 1 ; enemy
 	callfar ShinySparkle ; GX
 	call DrawEnemyHUDAndHPBar
+	ld a, 1
+	gxhook HOOK_J_ENTRY ; Lot 13c: the new Pokemon's state, PICOTS
 	gxhook HOOK_ABILITY_ENTRY_ENEMY ; GX: the enemy's entry ability (INTIMIDATION...)
 	ld a, [wCurrentMenuItem]
 	and a
@@ -1481,6 +1472,8 @@ TryRunningFromBattle:
 	ld a, [wIsInBattle]
 	dec a
 	jp nz, .trainerBattle ; jump if it's a trainer battle
+	gxhook HOOK_J_ESCAPE ; Lot 13c: REGARD NOIR / TOILE hold the player's Pokemon (keeps hl, de)
+	jp c, .cantEscapeNoTurn
 	gxhook HOOK_HELD_ESCAPE ; GX: BOULE FUMEE always escapes (keeps hl, de)
 	jp c, .canEscape
 	gxhook HOOK_ABILITY_ESCAPE ; GX: a = 0 nothing, 1 FUITE, 2 trapped (keeps hl, de)
@@ -1767,6 +1760,8 @@ SendOutMon:
 	call PlayBattleMonCry ; GX 11.4 c: the species word (it is wCurPartySpecies: the mon just sent out)
 	ld d, 0 ; player
 	callfar ShinySparkle ; GX
+	xor a
+	gxhook HOOK_J_ENTRY ; Lot 13c: the new Pokemon's state, PICOTS
 	gxhook HOOK_ABILITY_ENTRY_PLAYER ; GX: the player's entry ability, and the enemy's at the battle start
 	call PrintEmptyString
 	jp SaveScreenTilesToBuffer1
@@ -2307,6 +2302,8 @@ UseBagItem:
 
 .returnAfterCapturingMon
 	call GBPalNormal
+	ld a, 1 ; GX Lot 15d: a caught roaming beast is no roamer any more (a = 1)
+	gxhook HOOK_J_ROAM
 	xor a
 	ld [wCapturedMonSpecies], a
 	ld [wCapturedMonSpeciesHi], a ; GX 11.4 c
@@ -2431,6 +2428,9 @@ PartyMenuOrRockOrRun:
 	call HasMonFainted
 	jp z, .partyMonDeselected ; can't switch to fainted mon
 	gxhook HOOK_ABILITY_TRAP ; GX: PIEGE SABLE, MAGNEPIEGE
+	jp c, .partyMonDeselected
+	xor a
+	gxhook HOOK_J_TRAP ; Lot 13c: REGARD NOIR / TOILE (the text is printed)
 	jp c, .partyMonDeselected
 	ld a, $1
 	ld [wActionResultOrTookBattleTurn], a
@@ -2850,10 +2850,16 @@ MirrorMoveCheck:
 	ld [wMonIsDisobedient], a
 	jp CheckIfPlayerNeedsToChargeUp ; if Mirror Move was successful go back to damage calculation for copied move
 .metronomeCheck
+	cp SLEEP_TALK_EFFECT
+	jr z, .sleepTalk
 	cp METRONOME_EFFECT
 	jr nz, .next
 	call MetronomePickMove
 	jp CheckIfPlayerNeedsToChargeUp ; Go back to damage calculation for the move picked by Metronome
+.sleepTalk
+	gxhook HOOK_J_CALL_MOVE ; Lot 13c: BLABLA DODO calls one of the user's moves; carry = it failed
+	jp c, ExecutePlayerMoveDone
+	jp CheckIfPlayerNeedsToChargeUp
 .next
 	ld a, [wPlayerMoveEffect]
 	ld hl, ResidualEffects2
@@ -2881,6 +2887,7 @@ MirrorMoveCheck:
 	ld de, 1
 	call IsInArray
 	call c, JumpMoveEffect ; not done after executing effects of AlwaysHappenSideEffects
+	gxhook HOOK_J_FAINT_BOND ; Lot 13c: a target that faints with DESTINY BOND set takes the attacker with it
 	ld hl, wEnemyMonHP
 	ld a, [hli]
 	ld b, [hl]
@@ -2892,6 +2899,7 @@ MirrorMoveCheck:
 	ld hl, wPlayerBattleStatus1
 	bit ATTACKING_MULTIPLE_TIMES, [hl]
 	jr z, .executeOtherEffects
+	gxhook HOOK_J_MULTI_HIT ; Lot 13c: TRIPLE PIED's next hit is stronger (keeps hl)
 	ld a, [wPlayerNumAttacksLeft]
 	dec a
 	ld [wPlayerNumAttacksLeft], a
@@ -2982,6 +2990,8 @@ CheckPlayerStatusConditions:
 	ld [wBattleMonStatus], a ; decrement number of turns left
 	and a
 	jr z, .WakeUp ; if the number of turns hit 0, wake up
+	gxhook HOOK_J_SLEEP_MOVE ; Lot 13c: SNORE and BLABLA DODO work asleep
+	jr c, .HeldInPlaceCheck
 ; fast asleep
 	xor a
 	ld [wAnimationType], a
@@ -3005,6 +3015,8 @@ CheckPlayerStatusConditions:
 .FrozenCheck
 	bit FRZ, [hl] ; frozen?
 	jr z, .HeldInPlaceCheck
+	gxhook HOOK_J_THAW ; Lot 13c: ROUE DE FEU, FEU SACRE melt the ice (keeps hl)
+	jr c, .HeldInPlaceCheck
 	call ModernThawCheck
 	jr nz, .HeldInPlaceCheck
 	ld hl, IsFrozenText
@@ -3385,6 +3397,8 @@ HandleSelfConfusionDamage:
 
 PrintMoveFailureText:
 	gxhook HOOK_ABILITY_MISS_TEXT ; GX: an ability already said why
+	ret c
+	gxhook HOOK_J_MISS_TEXT ; Lot 13c: PROTECT, SNORE while awake
 	ret c
 	ld de, wPlayerMoveEffect
 	ldh a, [hWhoseTurn]
@@ -4215,6 +4229,7 @@ CriticalHitTest:
 	ret z                        ; do nothing if zero
 	dec hl
 	ld c, [hl]                   ; read move id
+	gxhook HOOK_J_CRIT ; Lot 13c: a move of 256 and above is KARATE CHOP or no move here
 	call ModernRulesActive
 	jp nz, ModernCriticalHitTest
 	ld a, [de]
@@ -4282,7 +4297,10 @@ HandleCounterMove:
 	ld a, [wEnemySelectedMove]
 .next
 	cp COUNTER
-	ret nz ; return if not using Counter
+	jr z, .usingCounter
+	gxhook HOOK_J_COUNTER ; Lot 13c: VOILE MIROIR (z = it was, nz = not)
+	ret
+.usingCounter
 	ld a, [bc]
 	and a
 	ret nz ; (a move of 256 and above whose low byte is COUNTER's is not Counter)
@@ -4434,6 +4452,8 @@ ApplyDamageToEnemyPokemon:
 	jp nc, AttackSubstitute
 .noSubstitute
 	gxhook HOOK_HELD_SURVIVE_ENEMY ; GX: BANDEAU may cut wDamage to leave 1 HP (keeps hl)
+	ld a, 1 ; the defender is the enemy (13c review I3: a confused Pokemon's self-hit runs this with hWhoseTurn = itself)
+	gxhook HOOK_J_SURVIVE ; Lot 13c: ENDURE, FALSE SWIPE (keeps hl)
 ; subtract the damage from the pokemon's current HP
 ; also, save the current HP at wHPBarOldHP
 	ld a, [hld]
@@ -4557,6 +4577,8 @@ ApplyDamageToPlayerPokemon:
 	jp nc, AttackSubstitute
 .noSubstitute
 	gxhook HOOK_HELD_SURVIVE_PLAYER
+	xor a ; the defender is the player
+	gxhook HOOK_J_SURVIVE ; Lot 13c
 ; subtract the damage from the pokemon's current HP
 ; also, save the current HP at wHPBarOldHP and the new HP at wHPBarNewHP
 	ld a, [hld]
@@ -4762,6 +4784,9 @@ LoadMoveStats:
 	gxhook HOOK_LINK_GEN1_MOVE ; GX: a link battle with Red / Blue / Yellow uses pret's power, type and accuracy (de = past the entry)
 	jpfar SetHappinessMovePower ; GX: Return / Frustration take their power from the happiness
 
+; Lot 13c: for callfar callers (callfar loses a): the move's low byte is in wNamedObjectIndex, [wMoveArgHi] its high bit, de = wPlayerMoveNum / wEnemyMoveNum
+ReloadMoveDataFar:
+	ld a, [wNamedObjectIndex] ; species-lo ok (a move id)
 ; function used to reload move data for moves like Mirror Move and Metronome
 ReloadMoveData:
 ; a = the move, [wMoveArgHi] = its high bit, de = wPlayerMoveNum / wEnemyMoveNum
@@ -4920,6 +4945,7 @@ AdjustDamageForMoveType:
 	set BIT_STAB_DAMAGE, [hl]
 .skipSameTypeAttackBonus
 	gxhook HOOK_ABILITY_TYPE_CHART ; GX: QUERELLEUR hides a Ghost defender type from Normal and Fighting (d, e)
+	gxhook HOOK_J_TYPE_CHART ; Lot 13c: CLAIRVOYANCE does the same
 	gxhook HOOK_LINK_GEN1_CHART ; GX: a link battle with Red / Blue / Yellow uses pret's chart in its order: carry = done
 	jr c, .done
 	ld a, [wMoveType]
@@ -5054,6 +5080,9 @@ INCLUDE "data/types/type_matchups.asm"
 MoveHitTest:
 	gxhook HOOK_ABILITY_HIT_TEST ; GX: type immunities, SOUNDPROOF, MOITEUR, FERMETE
 	jp c, .moveMissed
+	gxhook HOOK_J_HIT_TEST ; Lot 13c: a = 0 goes on, 1 missed (PROTECT, SNORE awake)
+	dec a
+	jp z, .moveMissed
 	call FixedDamageTypeImmune ; GX (M1): MODERN rules: SUPER FANG, SEISMIC TOSS... respect the type chart
 	jp c, .moveMissed
 ; player's turn
@@ -5144,6 +5173,8 @@ MoveHitTest:
 	bit USING_X_ACCURACY, a ; is the enemy using X Accuracy?
 	ret nz ; if so, always hit regardless of accuracy/evasion
 .calcHitChance
+	gxhook HOOK_J_LOCK_ON ; Lot 13c: carry = LOCK-ON, the roll below is skipped (the tests above it all ran)
+	ret c
 	call CalcHitChance ; scale the move accuracy according to attacker's accuracy and target's evasion
 	ld a, [wPlayerMoveAccuracy]
 	ld b, a
@@ -5209,6 +5240,7 @@ CalcHitChance:
 	sub c
 	ld c, a ; c = 14 - EVASIONMOD (this "reflects" the value over 7, so that an increase in the target's evasion
 	gxhook HOOK_ABILITY_EVASION ; GX: REGARD VIF, LUMIATTIRANCE ignore it (the comment goes on below)
+	gxhook HOOK_J_EVASION ; Lot 13c: CLAIRVOYANCE too
 	       ; decreases the hit chance instead of increasing the hit chance)
 ; zero the high bytes of the multiplicand
 	xor a
@@ -5306,6 +5338,9 @@ ExecuteEnemyMove:
 	jp z, ExecuteEnemyMoveDone
 	call PrintGhostText
 	jp z, ExecuteEnemyMoveDone
+	ld a, 3 ; GX Lot 15d: Raikou and Entei run away (a = 3: carry = it ran, wEscapedFromBattle is set)
+	gxhook HOOK_J_ROAM
+	ret c
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr nz, .executeEnemyMove
@@ -5449,9 +5484,15 @@ EnemyCheckIfMirrorMoveEffect:
 	jp z, ExecuteEnemyMoveDone
 	jp CheckIfEnemyNeedsToChargeUp
 .notMirrorMoveEffect
+	cp SLEEP_TALK_EFFECT
+	jr z, .sleepTalk
 	cp METRONOME_EFFECT
 	jr nz, .notMetronomeEffect
 	call MetronomePickMove
+	jp CheckIfEnemyNeedsToChargeUp
+.sleepTalk
+	gxhook HOOK_J_CALL_MOVE ; Lot 13c
+	jp c, ExecuteEnemyMoveDone
 	jp CheckIfEnemyNeedsToChargeUp
 .notMetronomeEffect
 	ld a, [wEnemyMoveEffect]
@@ -5480,6 +5521,7 @@ EnemyCheckIfMirrorMoveEffect:
 	ld de, $1
 	call IsInArray
 	call c, JumpMoveEffect
+	gxhook HOOK_J_FAINT_BOND ; Lot 13c
 	ld hl, wBattleMonHP
 	ld a, [hli]
 	ld b, [hl]
@@ -5490,6 +5532,7 @@ EnemyCheckIfMirrorMoveEffect:
 	ld hl, wEnemyBattleStatus1
 	bit ATTACKING_MULTIPLE_TIMES, [hl] ; is mon hitting multiple times? (example: double kick)
 	jr z, .notMultiHitMove
+	gxhook HOOK_J_MULTI_HIT ; Lot 13c
 	push hl
 	ld hl, wEnemyNumAttacksLeft
 	dec [hl]
@@ -5529,6 +5572,8 @@ CheckEnemyStatusConditions:
 	ld [wEnemyMonStatus], a
 	and a
 	jr z, .wokeUp ; if the number of turns hit 0, wake up
+	gxhook HOOK_J_SLEEP_MOVE ; Lot 13c
+	jr c, .checkIfTrapped
 	ld hl, FastAsleepText
 	call PrintText
 	xor a
@@ -5550,6 +5595,8 @@ CheckEnemyStatusConditions:
 .checkIfFrozen
 	bit FRZ, [hl]
 	jr z, .checkIfTrapped
+	gxhook HOOK_J_THAW ; Lot 13c
+	jr c, .checkIfTrapped
 	call ModernThawCheck
 	jr nz, .checkIfTrapped
 	ld hl, IsFrozenText
@@ -5907,6 +5954,8 @@ LoadEnemyMonData:
 	xor a
 	inc hl
 	ld [hl], a ; init status to 0
+	xor a ; GX Lot 15d: a roaming beast comes back with the HP it left with (a = 0)
+	gxhook HOOK_J_ROAM
 	jr .copyTypes
 ; if it's a trainer mon, copy the HP and status from the enemy party data
 .copyHPAndStatusFromPartyData
@@ -6668,8 +6717,21 @@ _LoadTrainerPic:
 	ld a, [wLinkState]
 	and a
 	ld a, BANK("Trainer Pics")
-	jr z, .loadSprite
+	jr z, .gotLocal
 	ld a, BANK(RedPicFront)
+	jr .loadSprite
+.gotLocal
+	; GX 14t: the Johto classes' pictures are in two other sections (TRAINER_PIC_JOHTO_1 / _2: bit 7 set, or bit 6 clear)
+	bit 7, d
+	jr z, .notJohto1
+	res 7, d
+	ld a, BANK("Johto Trainer Pics 1")
+	jr .loadSprite
+.notJohto1
+	bit 6, d
+	jr nz, .loadSprite
+	set 6, d
+	ld a, BANK("Johto Trainer Pics 2")
 .loadSprite
 	call UncompressSpriteFromDE
 	ld de, vFrontPic

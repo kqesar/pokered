@@ -133,7 +133,7 @@ settle()
 
 # ================================================================ gifts: the fossil
 gx.w8("wFossilMonHi", 1)
-gx.w8("wFossilMon", C("RHYDON"))
+gx.w8("wFossilMon", T1 & 0xFF)
 gx.w8("wFossilItem", C("HELIX_FOSSIL"))
 gx.call("LoadFossilItemAndMonName", max_frames=300)
 check("LoadFossilItemAndMonName names the fossil's word (ESSAI1: the pair wFossilMon / wFossilMonHi), not RHYDON",
@@ -259,7 +259,7 @@ check("TROC2: no held item (only the FARFETCHD of Vermilion holds one) and the h
 settle()
 
 # the wrong Pokémon: TROC1 asks for a TEST_MON_1; a party member that has only its low byte (RHYDON) or none of it is refused
-B.make_party((C("PIKACHU"), 20), (C("RHYDON"), 30), (T2, 30))
+B.make_party((C("PIKACHU"), 20), (T1 & 0xFF, 30), (T2, 30))
 gx.w16("wCompletedInGameTradeFlags", 0)
 before = [pstruct(i) for i in range(3)]
 for slot, label in ((1, "a RHYDON (the low byte of TEST_MON_1)"), (2, "a TEST_MON_2"), (0, "a PIKACHU")):

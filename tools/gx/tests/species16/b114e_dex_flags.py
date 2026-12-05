@@ -40,8 +40,8 @@ def run(debug):
     C = gx.const
     WF, EXT, NF = C("DEX_WRAM_FLAGS"), C("DEX_EXT_FLAGS"), C("NUM_DEX_FLAGS")
     EXT_BYTES = C("DEX_EXT_BYTES")
-    check(f"[{tag}] the first range ends at {200 if not debug else 195}, 96 flags in the second, NUM_DEX_FLAGS = WF + 96",
-          WF == (195 if debug else 200) and EXT == 96 and NF == WF + 96 and EXT_BYTES == 12, (WF, EXT, NF))
+    check(f"[{tag}] the first range ends at 200 (Lot 13a: the debug ROM too, the Johto species straddle it), 96 flags in the second, NUM_DEX_FLAGS = WF + 96",
+          WF == 200 and EXT == 96 and NF == WF + 96 and EXT_BYTES == 12, (WF, EXT, NF))
     check(f"[{tag}] the Pokédex has no more entries than flags", C("NUM_DEX_SLOTS") <= NF)
     owned, seen = gx.addr("wPokedexOwned"), gx.addr("wPokedexSeen")
     arrays = {"owned": owned, "seen": seen}

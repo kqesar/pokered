@@ -388,6 +388,7 @@ MonIconPointers:
 	dw SylveonIcon
 	db BANK(AnnihilapeIcon)
 	dw AnnihilapeIcon
+INCLUDE "data/pokemon/johto/icon_pointers.asm"
 IF DEF(_DEBUG) ; the test species of the debug ROM, clones of existing rows (docs/species16.md)
 	db BANK(BulbasaurIcon) ; TEST_MON_1 (clone of BULBASAUR)
 	dw BulbasaurIcon ; TEST_MON_1 (clone of BULBASAUR)

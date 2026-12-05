@@ -42,9 +42,9 @@ def facing_name(n):
 
 # ===================================================================================================== layout
 rel_sym = (gx.src / "pokered.sym").read_text()
-s.check("layout: no events code in the release ROM", all(f" {n}" not in rel_sym for n in ("GXMapLoadedHook", "GXObjectPass", "GXCoordEvents")))
-s.check("layout: region 1 has the two debug maps after the 4 of 10.5b and the 6 T1 maps of 12.2 (New Bark Town, 6 T1, lab, 2 houses)",
-        C("GXJ_TEST_A") == 10 and C("GXJ_TEST_B") == 11 and C("NUM_R1_MAPS") == 12)
+s.check("layout: the events code is in the release ROM (Lot 16: Johto is released)", all(f" {n}" in rel_sym for n in ("GXMapLoadedHook", "GXObjectPass", "GXCoordEvents")))
+s.check("layout: region 1 has the two debug maps after the 224 converted maps (Lot 12.4)",
+        C("GXJ_TEST_A") == 224 and C("GXJ_TEST_B") == 225 and C("NUM_R1_MAPS") == 226)
 s.check("layout: the 'until map reload' events are one whole byte (319), the Johto debug events in the free bytes 308-309 (clear of Yellow's and the Johto named events)", C("EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1") == 319 * 8
         and C("EVENT_TEMPORARY_UNTIL_MAP_RELOAD_8") == 319 * 8 + 7 and C("EVENT_GXJ_0") == 308 * 8 and 308 * 8 + 15 < C("EVENT_YELLOW_TOGGLES_INIT"))
 s.check("layout: save-stable event ids: the 526 of 9.0 and 10.x keep their values (the ones the Johto renames mirror, and the last two), Yellow's 7 and the 12.3 events are appended after them",
@@ -58,12 +58,12 @@ s.check("layout: the saved sprite state's spare bytes are 1, $a, $b", (C("SPRITE
 clear_events()
 gx.set_event("EVENT_JOHTO_EVENTS_INIT", False)
 s.check("init: the marker is clear before the first Johto map", not ev("EVENT_JOHTO_EVENTS_INIT"))
-s.check("enter: through the gateway to New Bark Town (region 1)", s.enter_johto() and gx.r8("wCurRegion") == 1)
+s.check("enter: through the gateway to Route 26 (region 1)", s.enter_johto() and gx.r8("wCurRegion") == 1)
 s.check("init: Crystal's new-game events were set at the first map setup (the debug list: EVENT_GXVM_7), the marker too",
         ev("EVENT_GXVM_7") and ev("EVENT_JOHTO_EVENTS_INIT"))
 gx.set_event("EVENT_GXVM_7", False)
 
-s.check("enter: New Bark Town (v2): its teacher is object 1, hidden bit clear, type script", gx.r8("wNumSprites") == 1 and s.obj_flags(1) == 0)
+s.check("enter: Route 26 (a converted v2 map): its first object has the hidden bit clear and the type of its extension", gx.r8("wNumSprites") >= 1 and s.obj_flags(1) >> 7 == 0)
 s.goto(A, 0)
 s.check("init: not again at the next setup (the bit the player cleared stays clear)", not ev("EVENT_GXVM_7"))
 s.hold([6])

@@ -236,35 +236,41 @@ ENDM
 
 ; ---------------------------------------------------------------------------------------------- items, Pokemon, battles, warps
 
+; GX (Lot 15d): the (item, quantity) operands of the give and take commands. A machine (TM_* / HM_*, MACHINE_BASE + its number) is the pair
+; ITEM_MACHINE, number in their place, which is what GiveItem takes (b = ITEM_MACHINE, c = the number), so Crystal's lines are unchanged
+MACRO item_qty ; \1 item, \2 quantity (1 when absent)
+IF (\1) >= MACHINE_BASE
+	db ITEM_MACHINE, LOW(\1)
+ELIF _NARG > 1
+	db \1, \2
+ELSE
+	db \1, 1
+ENDC
+ENDM
+
 MACRO giveitem
 	db gxs_giveitem
-	db \1
-IF _NARG > 1
-	db \2
-ELSE
-	db 1
-ENDC
+	item_qty \#
 ENDM
 
 MACRO verbosegiveitem
 	db gxs_verbosegiveitem
-	db \1
-IF _NARG > 1
-	db \2
-ELSE
-	db 1
-ENDC
+	item_qty \#
 ENDM
 
 MACRO checkitem
 	db gxs_checkitem
+IF (\1) >= MACHINE_BASE
+	db ITEM_MACHINE, LOW(\1) ; (GXSCheckItem reads the number after the marker)
+ELSE
 	db \1
+ENDC
 ENDM
 
 ; Crystal's extra arguments (held item, trainer data) are not supported: the converter reports them
-MACRO givepoke
-	db gxs_givepoke
-	db \1
+MACRO givepoke ; Lot 14v: the species is a word (a Johto species is 256 and above), a held item or a nickname of Crystal's is not kept
+	db gxs_givepoke16
+	dw \1
 	db \2
 ENDM
 
@@ -387,12 +393,7 @@ ENDM
 
 MACRO takeitem
 	db gxs_takeitem
-	db \1
-IF _NARG > 1
-	db \2
-ELSE
-	db 1
-ENDC
+	item_qty \#
 ENDM
 
 ; 3 bytes of BCD of a decimal amount up to 999999
@@ -449,8 +450,12 @@ ENDM
 
 MACRO getitemname
 	db gxs_getitemname
+IF (\2) >= MACHINE_BASE
+	db ITEM_MACHINE, LOW(\2), \1 ; (GXSGetItemName reads the number after the marker)
+ELSE
 	db \2 ; item
 	db \1
+ENDC
 ENDM
 
 MACRO gettrainername
@@ -710,6 +715,105 @@ ENDM
 MACRO askforphonenumber
 	db gxs_askforphonenumber
 	db \1
+ENDM
+
+MACRO follow ; leader, follower (Lot 14v)
+	db gxs_follow
+	db \1
+	db \2
+ENDM
+
+MACRO stopfollow
+	db gxs_stopfollow
+ENDM
+
+MACRO loadmenu ; a menu header (menu_coords, below)
+	db gxs_loadmenu
+	dw \1
+ENDM
+
+MACRO verticalmenu
+	db gxs_verticalmenu
+ENDM
+
+MACRO closewindow
+	db gxs_closewindow
+ENDM
+
+MACRO checkpoke
+	db gxs_checkpoke
+	dw \1 ; species (a word)
+ENDM
+
+MACRO pokepic
+	db gxs_pokepic
+	dw \1 ; species (a word)
+ENDM
+
+MACRO closepokepic
+	db gxs_closepokepic
+ENDM
+
+MACRO catchtutorial
+	db gxs_catchtutorial
+	db \1
+ENDM
+
+MACRO verbosegiveitemvar
+	db gxs_verbosegiveitemvar
+	db \1
+	db \2
+ENDM
+
+MACRO giveegg
+	db gxs_giveegg
+	dw \1 ; species (a word)
+	db \2
+ENDM
+
+MACRO trade
+	db gxs_trade
+	db \1
+ENDM
+
+MACRO elevator
+	db gxs_elevator
+	dw \1 ; the table: a count, then elevfloor FLOOR, warp, map
+ENDM
+
+MACRO setspecies ; setval of a species (a word)
+	db gxs_setspecies
+	dw \1
+ENDM
+
+MACRO elevfloor ; floor (FLOOR_*), the destination warp (GX's number), the destination map
+	db \1, \2, \3
+ENDM
+
+MACRO _2dmenu
+	db gxs_2dmenu
+ENDM
+
+MACRO menu_coords ; x1, y1, x2, y2 (data of a menu header)
+	db \1, \2, \3, \4
+ENDM
+
+; Crystal's command queue (Lot 15d): `writecmdqueue .Queue` in a map's CMDQUEUE callback, `.Queue: cmdqueue CMDQUEUE_STONETABLE, .Table`, and the
+; table's rows `stonetable WARP, OBJECT, .Script` (the warp's number from 1, the object's), ended by `db -1`: when the object stands on the warp's
+; cell, the script runs once (a boulder falling through a hole)
+MACRO writecmdqueue
+	db gxs_writecmdqueue
+	dw \1
+ENDM
+
+MACRO cmdqueue
+	db \1
+	dw \2
+ENDM
+
+MACRO stonetable
+	db \1, \2
+	dw \3
 ENDM
 
 ; ---------------------------------------------------------------------------------------------- movement

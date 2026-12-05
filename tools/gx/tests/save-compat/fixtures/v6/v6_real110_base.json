@@ -1,0 +1,6 @@
+{
+ "made_by": "the REAL published 11.0 release ROM (pokered.gbc built out of tree from the 11.0 tag, SHA-1 7ef88cfe3b65db37ce111b533527523f2b327d5b) CONTINUEd the real 10.0 fixture v5_gx100_base, walked a few steps and saved through the menu: a v6 file as a player's 11.0 writes it. Made for the 12.0 final review (release-12.0-repro/rel12_saves.py, 'chain'); NOT written by the debug ROM.",
+ "version": 6,
+ "source": "v5_gx100_base",
+ "sha1": "f13578bc73754b23038c2d61bc13ade760e0bc50"
+}

@@ -2,16 +2,23 @@
 
 The pair harness of type-chart/b106c_link_pair.py (the cable replaced at the game's own exchange points, one build per Game Boy), with this
 tree's DEBUG ROM on side A: it has the test species $0101-$0103 and the 70 test moves $101-$146 (the release has none until Lot 13).
+Since Lot 13 the test species TEST_MON_1-3 of this tree's DEBUG ROM sit at $015F-$0161 (the ids $0101-$0103 above are CHIKORITA, BAYLEEF and MEGANIUM now),
+and the "11-110" pair runs 11.0's DEBUG ROM, which knows other species at $0101-$0103 (12.0 final review, M2).
 
   11-11    both sides are this tree. A trades its TEST_MON_1 for B's TEST_MON_3 (each knows a move of 256 and above): each receives a Pokemon of the
            new id space whole (byte 26, the move bits, the species list entry), its other Pokemon byte for byte as they were. Then a Colosseum battle with
            a 256+ species and 256+ moves on each side: the two views mirror each other turn by turn, nothing is refused, our own party keeps its
            species high bytes and move bits through the whole session.
+  11-110   against the real 11.0 (its debug ROM: it has the test species and moves too, so no refusal) (Lot 15d): a Kanto trade, a trade of held items
+           (below) and a Kanto Colosseum battle
   11-100   against the real 10.0 release, 11-901 the 9.0.1, 11-80 the 8.0, 11-red pret's Red: a party with a 256+ species, or a Kanto species with a
            256+ move, is refused on our side (trade: the choice is refused before anything is sent; Colosseum: no battle starts on our side), and a trade
            of a Kanto Pokemon still completes (11-100, 11-901, 11-80), and against the real 10.0 a Kanto Colosseum battle mirrors on both sides (the older pairs
            with normal parties are in type-chart/b106c_link_pair.py, whose `10` is this tree).
-usage: python b116_link_pair.py [pair ...], pairs 11-11 11-100 11-901 11-80 11-red (default: all but 11-901 and 11-80)"""
+  held items (Lot 15d, the new ids $C4-$D0 and the retired machine ids): a trade of a Pokemon holding an item the partner knows (LEFTOVERS) arrives
+           with it, one holding an item above the shared bound (BLACKBELT_I $C4: 11.0, 10.0 and 9.0.1 stop at $A1) is refused at the choice, with
+           nothing sent; an 8.0 partner refuses any held item, Red takes none (the item byte is dropped)
+usage: python b116_link_pair.py [pair ...], pairs 11-11 11-110 11-100 11-901 11-80 11-red (default: all but 11-901 and 11-80)"""
 import os
 import faulthandler
 faulthandler.dump_traceback_later(int(os.environ.get("GX_DUMP", "1700")), repeat=True)
@@ -102,7 +109,18 @@ def blob(side):
 
 
 T1, T2, T3 = 0x101, 0x102, 0x103
-M1, M2, M3, M4 = 0x101, 0x102, 0x110, 0x146  # clones of POUND, KARATE_CHOP, ..., the last of the 70
+# Real moves since Lot 13c: AEROBLAST, TRIPLE_KICK, POWDER_SNOW, BEAT_UP. Not SKETCH ($101): it overwrites the user's move slot with the foe's last move
+# for good (a game rule), which this test would read as a lost high bit.
+M1, M2, M3, M4 = 0x10c, 0x102, 0x110, 0x146
+# The three sets of moves the 11-11 pair is run with (13c review): "real" is the original one; "mag" carries MAGNITUDE and PRESENT (their draws once
+# came from the link's shared random list every time the FIGHT menu loaded the move); "bp" gives B's lead BATON PASS (the passer must tell the partner
+# which Pokemon it chose). TEST_MON_1's moves are the first of each set.
+MOVE_SETS = {"real": (0x10c, 0x102, 0x110, 0x146), "mag": (0x131, 0x102, 0x12d, 0x146), "bp": (0x10c, 0x134, 0x110, 0x146)}
+
+
+def use_moves(name):
+    global M1, M2, M3, M4
+    M1, M2, M3, M4 = MOVE_SETS[name]
 
 
 def trade_anim_log(side):
@@ -120,9 +138,12 @@ def trade_anim_log(side):
     return log
 
 
-def pair_big(ba, bb):
-    """11-11: a trade of a 256+ Pokemon each way, then a Colosseum battle with 256+ species and moves."""
-    tag = f"{ba}-{bb}"
+def pair_big(ba, bb, moves="real"):
+    """11-11: a trade of a 256+ Pokemon each way, then a Colosseum battle with 256+ species and moves (only the battle for the extra move sets)."""
+    use_moves(moves)
+    tag = f"{ba}-{bb}" + ("" if moves == "real" else f" [{moves}]")
+    if moves != "real":
+        return colosseum(ba, bb, tag)
     # --- the trade
     A, B = P.Side(f"A{ba}", ba, True), P.Side(f"B{bb}", bb, False)
     party16(A, [(T1, 30, [M1, M3, "TACKLE"], 100, 3), ("JIGGLYPUFF", 20, ["TACKLE"], 90, 5)])
@@ -162,7 +183,10 @@ def pair_big(ba, bb):
           and recv[3] == sent[3], (recv.hex(), sent.hex()))
     A.gx.close()
     B.gx.close()
+    colosseum(ba, bb, tag)
 
+
+def colosseum(ba, bb, tag):
     # --- the Colosseum
     A, B = P.Side(f"A{ba}", ba, True), P.Side(f"B{bb}", bb, False)
     party16(A, [(T1, 60, [M1, "TACKLE", M3, M4], 100, 3), ("MACHAMP", 50, ["TACKLE"], 80, 5)])
@@ -189,8 +213,15 @@ def pair_big(ba, bb):
     n = P.run(A, B, "battle", lambda: len(A.turn_views) >= turns, int(os.environ.get("GX_FRAMES", 40000)))
     P.compare = compare0
     t = f"{tag} Colosseum"
+    def agree(ha, hb):
+        # the used-move bytes are cleared at the start of a turn on each side at its own time: a meeting between the two clears sees (0, 0) on
+        # one side and the previous turn's move on the other (a race of the sampling, not of the data): compare them when both are set
+        def used(x, y):
+            return x == y or (0, 0) in (x, y)
+        return ha[0] == hb[1] and ha[1] == hb[0] and used(ha[2], hb[3]) and used(ha[3], hb[2])
+
     check(f"{t}: the high bits of the moves in play agree on the two Game Boys at every meeting (battle mon, enemy mon, last used moves)",
-          move_rows and all(ha[0] == hb[1] and ha[1] == hb[0] and ha[2] == hb[3] and ha[3] == hb[2] for ha, hb in move_rows), move_rows[:3])
+          move_rows and all(agree(ha, hb) for ha, hb in move_rows), [r for r in move_rows if not agree(*r)][:3])
     check(f"{t}: the test saw a move of 256+ in play (so the comparison is not vacuous)", any(ha[0] or ha[1] or ha[2][1] or ha[3][1] for ha, _ in move_rows), move_rows[:3])
     check(f"{t}: nothing refused, the battle started on both", A.gx.hits["PrintLinkRefusal"] == 0 and B.gx.hits["PrintLinkRefusal"] == 0
           and A.gx.hits["InitOpponent"] >= 1 and B.gx.hits["InitOpponent"] >= 1, (A.gx.hits["PrintLinkRefusal"], B.gx.hits["PrintLinkRefusal"],
@@ -263,9 +294,44 @@ def kanto_trade(ba, bb):
     B.gx.close()
 
 
+def held_items(ba, bb):
+    """Lot 15d: held items across the cable. A's lead holds LEFTOVERS, B's lead holds SOOTHE_BELL (both known to every GX build since 9.0): the trade
+    delivers them (to a partner that carries items); a lead holding BLACKBELT_I ($C4, a Lot 15d item) is refused at the choice for a partner whose bound is
+    $A1; an 8.0 partner refuses any held item, a Red partner gets none."""
+    tag = f"{ba}-{bb}"
+    LEFTOVERS, SOOTHE, NEW = 0x8E, 0xA1, 0xC4
+    take = bb in ("110", "100", "901")        # builds that carry the item byte (9.0 and later)
+    for label, item, refused in (("LEFTOVERS", LEFTOVERS, bb == "80"), ("BLACKBELT_I (above the shared bound)", NEW, take or bb == "80")):
+        A, B = P.Side(f"A{ba}", ba, True), P.Side(f"B{bb}", bb, False)
+        party16(A, [("CLEFAIRY", 30, ["BODY_SLAM"], 100, 3), ("JIGGLYPUFF", 20, ["TACKLE"], 90, 5)])
+        B.party([("MACHAMP", 30, ["SUBMISSION"], 120, 7), ("MR_MIME", 40, ["PSYCHIC_M"], 90, 9)])
+        A.gx.set_mem(A.gx.addr("wPartyMons") + 24, item)
+        if B.is_gx:
+            B.gx.set_mem(B.gx.addr("wPartyMons") + 24, SOOTHE)
+        A.gx.watch("PrintLinkRefusal")
+        A.pick, B.pick = 0, 0
+        P.run(A, B, "trade", lambda: A.gx.hits["PrintLinkRefusal"] >= 1 or (A.trade_stage == 2 and B.trade_stage == 2) or (bb == "red" and A.trade_stage == 1), 20000)
+        if refused:
+            check(f"{tag} held items: {label}: the choice is refused (the refusal text), nothing is traded",
+                  A.gx.hits["PrintLinkRefusal"] >= 1 and A.gx.hits["TradeCenter_Trade"] == 0, (A.gx.hits["PrintLinkRefusal"], A.gx.hits["TradeCenter_Trade"]))
+        else:
+            A.gx.tick(60)
+            B.gx.tick(60)
+            # (the Pokemon received is appended at the end of the party: the traded one left its slot)
+            got_a = A.gx.mem(A.gx.addr("wPartyMons") + (A.gx.r8("wPartyCount") - 1) * S + 24)
+            got_b = B.gx.mem(B.gx.addr("wPartyMons") + (B.gx.r8("wPartyCount") - 1) * S + 24) if B.is_gx else 0
+            check(f"{tag} held items: {label}: the trade completes, A receives B's lead with its item (kept when the partner carries one)",
+                  ((A.trade_stage == 2 and B.trade_stage == 2) or (bb == "red" and A.trade_stage == 1)) and got_a == (SOOTHE if take else 0),
+                  (A.trade_stage, B.trade_stage, got_a))
+            check(f"{tag} held items: {label}: B receives A's lead holding {label.split()[0]} (a GX partner), no machine id ever on the wire",
+                  (not B.is_gx) or got_b in (item, 0), got_b)
+        A.gx.close()
+        B.gx.close()
+
+
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["11-11", "11-100", "11-901", "11-80", "11-red"]
-    dirs = {"11": None, "100": L.ref100_dir(), "901": L.ref901_dir(), "80": L.ref80_dir(), "red": L.red_pret_dir()}
+    want = sys.argv[1:] or ["11-11", "11-110", "11-100", "11-901", "11-80", "11-red"]
+    dirs = {"11": None, "110": L.ref110_dir(), "100": L.ref100_dir(), "901": L.ref901_dir(), "80": L.ref80_dir(), "red": L.red_pret_dir()}
     for name in want:
         ba, bb = name.split("-")
         if dirs[bb] is None and bb != "11":
@@ -275,13 +341,19 @@ if __name__ == "__main__":
         print(f"=== {name}", flush=True)
         only = os.environ.get("GX_PAIR_ONLY")
         if bb == "11":
-            pair_big(ba, bb)
+            for moves in os.environ.get("GX_MOVE_SETS", "real,mag,bp").split(","):
+                pair_big(ba, bb, moves)
             continue
-        if only != "kanto":
+        if only == "held":
+            held_items(ba, bb)
+            continue
+        if only != "kanto" and bb != "110":      # (the 11.0 debug ROM has the test species and moves too: nothing of 256+ is refused by it)
             refusal(ba, bb)
         if bb != "red" and only != "refusal":
             kanto_trade(ba, bb)
-        if bb == "100" and only != "refusal":
-            P.pair_battle(ba, bb)  # a Kanto party against the real 10.0: the views mirror each other, as ever
+        if only in (None, "held"):
+            held_items(ba, bb)
+        if bb in ("100", "110") and only != "refusal":
+            P.pair_battle(ba, bb)  # a Kanto party against the real 10.0 / 11.0: the views mirror each other, as ever
     print("ALL OK" if P.ok else "SOME FAILED")
     sys.exit(0 if P.ok else 1)

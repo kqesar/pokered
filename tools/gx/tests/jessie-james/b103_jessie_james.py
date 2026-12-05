@@ -45,7 +45,7 @@ def read(path):
 # --------------------------------------------------------------------------------------------------- data
 sys.path.insert(0, str(REPO / "tools/gx"))
 import trainer_tools as T
-JJ = [p for p in T.parse_parties(read("data/trainers/parties.asm")) if p["cls"] == "JESSIE_JAMES"]
+JJ = [p for p in T.parse_parties(read("data/trainers/parties.asm")) if p["cls"] == "JESSIE_JAMES" and p["no"] <= 4]  # (14a adds the Johto party 5, debug ROM only)
 PARTIES = [[str(m["level"]) for m in p["mons"]][:1] + [m["species"] for m in p["mons"]] for p in JJ]
 NATURES = {p["no"]: [m["nature"] for m in p["mons"]] for p in JJ}
 ITEMS = {p["no"]: [m["item"] for m in p["mons"]] for p in JJ}

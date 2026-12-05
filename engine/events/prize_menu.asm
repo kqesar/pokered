@@ -87,18 +87,18 @@ GetPrizeMenuId:
 	ld a, [wWhichPrizeWindow]
 	cp 2 ; is TM_menu? (GX B9.6: the held items window is one too)
 	jr c, .putMonName
-	ld a, [wPrize1]
-	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
+	ld a, [wPrize1] ; species-lo ok (a machine number or an item id)
+	call SetPrizeItemName
 	call GetItemName
 	hlcoord 2, 4
 	call PlaceString
-	ld a, [wPrize2]
-	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
+	ld a, [wPrize2] ; species-lo ok (a machine number or an item id)
+	call SetPrizeItemName
 	call GetItemName
 	hlcoord 2, 6
 	call PlaceString
-	ld a, [wPrize3]
-	ld [wNamedObjectIndex], a ; species-lo ok (a prize: an item id, or a Kanto species of the prize list (wPrize1-3 are bytes), high byte 0 at rest)
+	ld a, [wPrize3] ; species-lo ok (a machine number or an item id)
+	call SetPrizeItemName
 	call GetItemName
 	hlcoord 2, 8
 	call PlaceString
@@ -136,6 +136,18 @@ GetPrizeMenuId:
 	hlcoord 13, 9
 	ld c, 2 | LEADING_ZEROES
 	jp PrintBCDNumber
+
+; a = a prize of window 2 (the TMs: a machine number) or 3 (an item id) -> wNamedObjectIndex; a machine is named as the typed form (GX Lot 15d)
+SetPrizeItemName:
+	ld [wNamedObjectIndex], a ; species-lo ok (an item id or a machine number)
+	ld a, [wWhichPrizeWindow]
+	cp 2
+	ret nz
+	ld a, [wNamedObjectIndex] ; species-lo ok (a machine number)
+	ld [wMachineNum], a
+	ld a, ITEM_MACHINE
+	ld [wNamedObjectIndex], a ; species-lo ok (the typed form)
+	ret
 
 INCLUDE "data/events/prizes.asm"
 
@@ -190,6 +202,8 @@ HandlePrizeChoice:
 	ld a, [wWhichPrizeWindow]
 	cp 2 ; is prize a TM or a held item?
 	jr c, .getMonName
+	ld a, [wNamedObjectIndex] ; species-lo ok (the prize: a machine number or an item id)
+	call SetPrizeItemName
 	call GetItemName
 	jr .givePrize
 .getMonName
@@ -211,6 +225,12 @@ HandlePrizeChoice:
 	ld b, a
 	ld a, 1
 	ld c, a
+	ld a, b
+	cp ITEM_MACHINE ; GX (Lot 15d): a machine prize (window 2) is given as the pair, its number in c
+	jr nz, .giveItem
+	ld a, [wMachineNum]
+	ld c, a
+.giveItem
 	call GiveItem
 	jr nc, .bagFull
 	jr .subtractCoins

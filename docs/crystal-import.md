@@ -14,7 +14,6 @@ A report-only run over all 388 Crystal maps writes `maps/johto/all_maps_report.j
 ```sh
 cd tools/gx && python3 -m crystal_import          # rewrites gfx/tilesets/johto/ and maps/johto/, prints the report
 GX_WORKDIR=/var/tmp/gx/x python3 tests/johto/b105a_converter.py       # tool tests, no emulator
-GX_WORKDIR=/var/tmp/gx/x GX_VIDEO=0 python3 tests/johto/b105a_johto_render.py   # the game against Crystal
 CRYSTAL_ROM_DIR=/var/tmp/gx/rom GX_WORKDIR=/var/tmp/gx/x python3 tests/johto/b105a_crystal_capture.py   # optional: real Crystal
 ```
 
@@ -75,7 +74,7 @@ in Crystal; the shapes and palette numbers are equal. This is a **palette-mappin
 (a) keep GX's indoor sets (Kanto-looking interiors, no work), or (b) a per-region palette set (a `JOHTO_INDOOR` set
 copied from Crystal's indoor rows, 2 palette rows), which makes Johto interiors match Crystal. The lab's slot 7 is
 GX's `PC_POKEBALL_PAL` (Crystal's PC palette is the text one) and the roof pair is Crystal's. The documented
-differences are pinned in `b105a_johto_render.py` (`EXPECTED_PALETTE_DIFFS`, `EXPECTED_ALL_DIFFS`).
+differences are pinned in `b105a_johto_render.py` (retired in 12.4 with the T2 maps; `EXPECTED_PALETTE_DIFFS`, `EXPECTED_ALL_DIFFS`).
 
 ## Collision
 
@@ -116,7 +115,7 @@ Not expressible by a per-tile list **and not duplicable**: none found in v0. A c
 stays unneeded until a subset overflows 96 tiles because of duplicates.
 
 **Scripted walk, go/no-go: done in 10.5b (GO).** The debug ROM loads the four subsets through the region switch and
-`tests/johto/b105b_region.py` compares, on all 608 cells of the four maps, the game's own collision test (the tile in the
+`tests/johto/b105b_region.py` (retired in 12.4: [b124_walk](johto-converter.md#tests) does it on all 224 maps) compared, on all 608 cells of the four maps, the game's own collision test (the tile in the
 passable list at the cell's bottom-left tile) with Crystal's class of the same quadrant: 0 cells differ (the 8 cells under
 the room's bed and poster are the scripted layer, not in the `.blk`). It then walks to every one of the 326 walkable cells
 connected to the arrival cell. Ledge jumping is not exercised: none of the four maps has a ledge, and the spike turns

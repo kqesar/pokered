@@ -390,8 +390,8 @@ gx.caption = "Move Tutor"
 gx.w8("wPlayerMoney", 0x02); gx.w8("wPlayerMoney", 0x00, 1); gx.w8("wPlayerMoney", 0x00, 2)     # 20000
 FIRST_TUTOR = C("FIRST_TUTOR_MOVE")
 compat = {m: [int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", row)] for m, row in
-          re.findall(r"^\tdb ((?:\$[0-9a-f]{2},? ?){25})\s*; (\w+)$", (REPO / "data/moves/tutor_moves.asm").read_text(), re.M)[::-1]
-          and [(b, a) for a, b in re.findall(r"^\tdb ((?:\$[0-9a-f]{2},? ?){25})\s*; (\w+)$",
+          re.findall(r"^\tdb ((?:\$[0-9a-f]{2},? ?){37})\s*; (\w+)$", (REPO / "data/moves/tutor_moves.asm").read_text(), re.M)[::-1]
+          and [(b, a) for a, b in re.findall(r"^\tdb ((?:\$[0-9a-f]{2},? ?){37})\s*; (\w+)$",
                                             (REPO / "data/moves/tutor_moves.asm").read_text(), re.M)]}
 
 

@@ -84,6 +84,8 @@ GEN 1 **and** MODERN rules (D3), with the formula of the rule set where they dif
 | PIECE RUNE | prize | x2 prize money if the holder was ever sent out | |
 | BOULE FUMEE | escape | the holder's side always escapes a wild battle | |
 
+Lot 14i adds Crystal's nine type boosters (x11/10 for a move of their type) and six single-status berries to the same hooks: [johto-items.md](johto-items.md#effects).
+
 The damage multipliers are applied at the end of `AdjustDamageForMoveType`, **before** `RandomizeDamage`: the 217-255
 roll comes after the item, as for the type chart. The exact factor is therefore only observable up to the roll's rounding
 (`b95_battle_items.py` allows 3 points on a base of at least 30).

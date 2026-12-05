@@ -44,35 +44,32 @@ def bottom():
 
 
 def on_case_list():
-    return gx.hits["TMCaseMenu"] and gx.r8("wListMenuID") == C("PRICEDITEMLISTMENU")
+    return gx.hits["TMCaseMenu"] and gx.r8("wListMenuID") == C("MACHINELISTMENU")
 
 
 lo, hi = gx.addr("wMainDataStart"), gx.addr("wMainDataEnd")
-check("case bits in the saved data", lo <= gx.addr("wTMCaseFlags") and gx.addr("wTMCaseFlags") + 7 <= hi)
-check("starts empty, no TM CASE", all(not gx.r8("wTMCaseFlags", i) for i in range(7))
+check("case bits in the saved data", lo <= gx.addr("wTMCaseFlags") and gx.addr("wTMCaseFlags") + 7 <= hi and gx.addr("wTMCaseFlags2") + 5 <= hi)
+check("starts empty, no TM CASE", all(not gx.r8("wTMCaseFlags", i) for i in range(7)) and all(not gx.r8("wTMCaseFlags2", i) for i in range(5))
       and C("TM_CASE") not in bag(), bag())
 
 # ---------------------------------------------------------------- receiving
 gx.caption = "Receiving machines"
 n0 = len(bag())
-r = gx.call("GiveItem", {"B": C("TM_DOUBLE_TEAM"), "C": 1})
+r = gx.game_give_machine("TM_DOUBLE_TEAM")
 check("GiveItem TM: success (carry)", r["F"] & 0x10, r["F"])
-check("TM in the case, not in the bag", gx.has_machine("TM_DOUBLE_TEAM") and C("TM_DOUBLE_TEAM") not in bag())
+check("TM in the case, not in the bag", gx.has_machine("TM_DOUBLE_TEAM") and C("ITEM_MACHINE") not in bag())
 check("TM CASE added with the first machine", bag().count(C("TM_CASE")) == 1 and len(bag()) == n0 + 1, bag())
 for item in ("HM_SURF", "TM_THUNDERBOLT", "TM_MEGA_PUNCH", "HM_CUT"):
-    gx.call("GiveItem", {"B": C(item), "C": 1})
+    gx.game_give_machine(item)
 check("more machines: still one TM CASE, bag unchanged", bag().count(C("TM_CASE")) == 1 and len(bag()) == n0 + 1)
 check("all of them in the case", all(gx.has_machine(m) for m in ("HM_SURF", "TM_THUNDERBOLT", "TM_MEGA_PUNCH", "HM_CUT")))
 
-# ---------------------------------------------------------------- older save
-gx.caption = "Older save: machines in the bag"
-gx.give_item("TM_THUNDER", 2)
-gx.give_item("HM_FLASH")
+# ---------------------------------------------------------------- (Lot 15d: an older save's machines are moved at the load, b15d_machines_v7)
+gx.give_machine("TM_THUNDER")
+gx.give_machine("HM_FLASH")
 gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
 gx.tick(20)
-check("bag opened: machines moved to the case", C("TM_THUNDER") not in bag() and C("HM_FLASH") not in bag()
-      and gx.has_machine("TM_THUNDER") and gx.has_machine("HM_FLASH"), bag())
 gx.snap("1_bag")
 gx.press("b", after=20)
 gx.settle()
@@ -81,8 +78,8 @@ gx.settle()
 gx.caption = "TM CASE: the list"
 gx.open_tm_case()
 need(on_case_list(), "case list")
-expect = [C(m) for m in ("TM_MEGA_PUNCH", "TM_THUNDERBOLT", "TM_THUNDER", "TM_DOUBLE_TEAM",
-                         "HM_CUT", "HM_SURF", "HM_FLASH")]
+expect = [gx.machine_number(m) for m in ("TM_MEGA_PUNCH", "TM_THUNDERBOLT", "TM_THUNDER", "TM_DOUBLE_TEAM",
+                                         "HM_CUT", "HM_SURF", "HM_FLASH")]
 check("TMs by number, then HMs", case_list() == expect, [hex(x) for x in case_list()])
 names = [gx.screen_text(6, r, 4) for r in (4, 6, 8, 10)]
 check("names CT01 CT24 CT25 CT32", names == ["CT01", "CT24", "CT25", "CT32"], names)
@@ -169,7 +166,7 @@ for i, (it, qty) in enumerate(kept + [(0xFF, 0)]):
 gx.w8("wNumBagItems", len(kept))
 pc_before = gx.pc_items()  # (the PC list is in SRAM since save v6)
 gx.set_pc_items(pc_before + [(C("TM_CASE"), 1)])
-gx.call("GiveItem", {"B": C("TM_REFLECT"), "C": 1})
+gx.game_give_machine("TM_REFLECT")
 gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
 gx.tick(10)
@@ -186,6 +183,8 @@ gx.set_pc_items(pc_before)
 gx.caption = "Empty TM CASE"
 for i in range(7):
     gx.w8("wTMCaseFlags", 0, i)
+for i in range(5):
+    gx.w8("wTMCaseFlags2", 0, i)
 gx.start_menu("OBJET")
 need(gx.until_called(LIST, None), "bag")
 gx.tick(10)
@@ -199,6 +198,27 @@ check("empty case: text", gx.screen_text(1, 14, 18).rstrip() == "La BOITE CT" an
       bottom()[2:5])
 gx.snap("8_empty")
 gx.press("a", after=30)
+gx.press("b", after=20)
+gx.settle()
+
+# ---------------------------------------------------------------- a full bag when the first machine comes
+gx.caption = "Full bag: the case comes later"
+clear = lambda: [gx.w8("wTMCaseFlags", 0, i) for i in range(7)] + [gx.w8("wTMCaseFlags2", 0, i) for i in range(5)]
+clear()
+gx.w8("wNumBagItems", 0)
+gx.w8("wBagItems", 0xFF, 0)
+for k in range(C("BAG_ITEM_CAPACITY")):
+    gx.give_item("POTION" if k % 2 else "ANTIDOTE", 1 + k)  # (two stacks of each, then more: 20 distinct slots)
+gx.w8("wNumBagItems", C("BAG_ITEM_CAPACITY"))
+gx.w8("wBagItems", 0xFF, 2 * C("BAG_ITEM_CAPACITY"))
+r = gx.game_give_machine("TM_THUNDER")
+check("a full bag: the machine is owned, the call succeeds, no TM CASE yet", r["F"] & 0x10 and gx.has_machine("TM_THUNDER") and gx.bag_index("TM_CASE") is None, bag())
+gx.w8("wNumBagItems", C("BAG_ITEM_CAPACITY") - 1)      # a slot is free again
+gx.w8("wBagItems", 0xFF, 2 * (C("BAG_ITEM_CAPACITY") - 1))
+gx.start_menu("OBJET")
+need(gx.until_called(LIST, None), "bag")
+gx.tick(20)
+check("the bag opened with a free slot: the TM CASE is there (once)", bag().count(C("TM_CASE")) == 1, bag())
 gx.press("b", after=20)
 gx.settle()
 

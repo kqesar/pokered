@@ -10,7 +10,9 @@ CeruleanTrashedHouse_TextPointers:
 
 CeruleanTrashedHouseFishingGuruText:
 	text_asm
-	ld b, TM_DIG
+	ld a, DIG_TMNUM
+	ld [wMachineNum], a
+	ld b, ITEM_MACHINE
 	predef GetQuantityOfItemInBag
 	and b
 	jr z, .no_dig_tm

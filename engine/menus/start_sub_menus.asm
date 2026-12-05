@@ -134,7 +134,7 @@ StartMenu_Pokemon::
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-	ld a, [wObtainedBadges]
+	ld_field_badges ; GX 12.5: Crystal's badges in region 1
 	jp hl
 .outOfBattleMovePointers
 	dw .cut
@@ -146,6 +146,32 @@ StartMenu_Pokemon::
 	dw .dig
 	dw .teleport
 	dw .softboiled
+	dw .waterfall ; GX 12.2b: names 10 to 13 of FieldMoveNames (region 1, engine/overworld/johto_field.asm)
+	dw .whirlpool
+	dw .headbutt ; GX Lot 14w: region 1's party menu entries (GetMonFieldMoves lists them in region 1 only)
+	dw .rockSmash
+.waterfall
+	ld e, JFM_WATERFALL
+	farcall JohtoFieldMoveGate
+	ld a, e
+	and a
+	jp nz, .johtoFieldRefused
+	farcall JohtoUsedWaterfall
+	ld a, [wActionResultOrTookBattleTurn]
+	and a
+	jp z, .loop
+	jp CloseTextDisplay
+.whirlpool
+	ld e, JFM_WHIRLPOOL
+	farcall JohtoFieldMoveGate
+	ld a, e
+	and a
+	jp nz, .johtoFieldRefused
+	farcall JohtoUsedWhirlpool
+	ld a, [wActionResultOrTookBattleTurn]
+	and a
+	jp z, .loop
+	jp CloseTextDisplay
 .fly
 	bit BIT_THUNDERBADGE, a
 	jp z, .newBadgeRequired
@@ -292,6 +318,40 @@ StartMenu_Pokemon::
 .goBackToMap
 	call RestoreScreenTilesAndReloadTilePatterns
 	jp CloseTextDisplay
+; HEADBUTT / ROCK SMASH (Lot 14w, engine/overworld/johto_wild.asm): the tree or the rock must be in front of the player (carry); the
+; menu closes (CloseTextDisplay cannot be called, it ends the menu's DisplayTextID), then the field move's script, armed here, runs on
+; the map at the next frame of the script tick, as if the A press had asked for it.
+.headbutt
+	farcall JohtoMenuHeadbutt
+	jr nc, .noFieldMoveTarget
+	ld de, JWHeadbuttMenuScript
+	jr .runFieldMoveScript
+.rockSmash
+	farcall JohtoMenuRockSmash
+	jr nc, .noFieldMoveTarget
+	ld de, JWRockSmashMenuScript
+.runFieldMoveScript
+	farcall GXBeginJohtoScript ; the script is armed: the overworld's script tick runs it once the menu is gone
+	call GBPalWhiteOutWithDelay3
+	jp .goBackToMap
+.noFieldMoveTarget
+	ld hl, .noFieldMoveTargetText
+	call PrintText
+	jp .loop
+.noFieldMoveTargetText
+	text "Ca ne peut pas"
+	line "servir ici."
+	prompt
+.johtoFieldRefused ; e = 1 the badge is missing, 2 the machine (HM06 / HM07) is not in the TM case
+	dec a
+	jr z, .newBadgeRequired
+	ld hl, .machineRequiredText
+	call PrintText
+	jp .loop
+.machineRequiredText
+	text "Il te faut la CS"
+	line "de cette capacité"
+	prompt
 .newBadgeRequired
 	ld hl, .newBadgeRequiredText
 	call PrintText
@@ -324,7 +384,7 @@ StartMenu_Item::
 	call PrintText
 	jr .exitMenu
 .notInCableClubRoom
-	callfar MigrateBagMachines ; GX: TMs / HMs of older saves go to the TM case
+	callfar GiveTMCaseIfAnyMachine ; GX (Lot 15d): the TM CASE comes with the first free bag slot if a machine arrived while the bag was full
 	ld bc, wNumBagItems
 	ld hl, wListPointer
 	ld a, c
@@ -402,8 +462,6 @@ StartMenu_Item::
 ; use item
 	ld [wPseudoItemID], a ; a must be 0 due to above conditional jump
 	ld a, [wCurItem]
-	cp HM01
-	jr nc, .useItem_partyMenu
 	ld hl, UsableItems_CloseMenu
 	ld de, 1
 	call IsInArray
@@ -444,9 +502,6 @@ StartMenu_Item::
 	ld a, [wIsKeyItem]
 	and a
 	jr nz, .skipAskingQuantity
-	ld a, [wCurItem]
-	call IsItemHM
-	jr c, .skipAskingQuantity
 	call DisplayChooseQuantityMenu
 	inc a
 	jr z, .tossZeroItems
@@ -476,12 +531,7 @@ StartMenu_TrainerInfo::
 	push af
 	xor a
 	ldh [hTileAnimations], a
-	call DrawTrainerInfo
-	predef DrawBadges
-	ld b, SET_PAL_TRAINER_CARD
-	call RunPaletteCommand
-	call GBPalNormal
-	call WaitForTextScrollButtonPress
+	callfar TrainerCardPages ; GX 12.5: two pages, Kanto's badges and Johto's (engine/menus/johto_trainer_card.asm)
 	call GBPalWhiteOut
 	call LoadFontTilePatterns
 	call LoadScreenTilesFromBuffer2

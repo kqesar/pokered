@@ -424,7 +424,7 @@ maps that have one).
    bytes (it said 2,003 and 178); `header_v2.py`, its test and the listings of the spec follow.
 2. **The tick waits for the header** (above): not in the spec.
 3. **`setmapscene` takes a slot**, not a map (the converter's job to translate); `jumpstd` a byte, not a word; `getmonname` / `cry` / `loadwildmon` a species
-   **word** (16 bits); the string buffers 1, 3, 5 are `wStringBuffer` and 2, 4 are `wBuffer` (GX has two free buffers; the texts say `wStringBuffer3`).
+   **word** (16 bits); the string buffers 1, 3, 5 are `wStringBuffer` and 2, 4 are `wBuffer + 1` (byte 0 is FarCopyData's bank: 12.0 review I2) (GX has two free buffers; the texts say `wStringBuffer3`).
 4. **Sprite lists and the bank-1 VRAM slots of spec §10 are not built** (they belong with the renderer, lane B, and need 12.4's lists). Variable sprites
    (`variablesprite`) rewrite the pictures of the map's objects; the defaults table of §7.9 is the converter's.
 5. **Fruit trees**: the 32 tree flags are bits 20-51 of the Johto block's daily area; clearing them with GX's daily flags is not wired (11.6 / 14.0).
@@ -447,3 +447,84 @@ maps that have one).
 item balls, trainers, coord, bg, callbacks, scenes, init: 78), `b123_sight` (a trainer sees the player: its own session, `win_battle` cannot win two
 battles in one), `b123_std` (nurse, mart, PC, shelf, with a contact sheet), `b123_world` (sound, objects, map, movement, fruit trees, warps, parked
 phone, wild battle), `b123_continue` (a real save made in the debug map and its CONTINUE: the saved NPC state, callbacks, scene cache). `b105c_script_vm` (Kanto content) and `b105b_region` pass unchanged.
+
+
+## Lot 14v: the commands that were stubs (as built)
+
+12.4's converter gave a no-op byte to every command the VM did not have (91 kinds, 242 uses). Lot 14v writes the ones the Lot 14 maps
+(New Bark to Olivine, their routes, buildings and dungeons) reach, and parks the rest on purpose. All of it is debug ROM only, like 12.3: the
+release ROM is byte-identical (SHA-1 `52afe13d...`, the base's), the new code is in the VM's section (`engine/gx/script_vm_14v.asm`, +1.6 KB:
+the section is 8.4 KB now) or under `IF DEF(_DEBUG)` in the files of the engines it reuses.
+
+### The commands (opcodes `$70` on, appended: a test pins the numbers)
+
+| Command | What it does | Reuses |
+|---|---|---|
+| `follow LEADER, FOLLOWER` / `stopfollow` | the next `applymovement` of the leader makes the other one walk behind him: he steps onto the cell the leader leaves, then repeats the leader's steps but the last (Crystal's `follow`). One of the two is the player; two NPCs (Lance's Room) do nothing: pokered has one NPC movement list | the NPC list (`MoveSprite`) and the player's simulated joypad, run together: wait kind `GXS_WAIT_BOTH` |
+| `loadmenu HEADER` / `verticalmenu` / `closewindow` / `_2dmenu` | Crystal's menu headers: `menu_coords`, flags, the data pointer, the items as strings; the var is the chosen item (1-based), 0 for B (`STATICMENU_DISABLE_B` is honoured). The grid menu moves a cursor over rows x columns | `TextBoxBorder`, `PlaceString`, `HandleMenuInput` of the vending machine |
+| `pokepic SPECIES` / `closepokepic` | the Pokemon's picture in the pop-up box at (6, 4) until the next command | the museum's and the binoculars' pop-up (`MON_SPRITE_POPUP`, `AnimateSendingOutMon`) |
+| `checkpoke SPECIES` | the var is 1 when the party holds that species word (an egg never matches) | `GetPartyMonSpecies16` |
+| `giveegg SPECIES, LEVEL` | an egg (EGG in the species list, 0 HP, the hatch counter, neither seen nor owned); the var is 0 with no room, 2 given | `GiveEggMon` = the tail of `CreateEgg` (`MakePartyMonEgg`) |
+| `trade N` | the NPC trade N (0-6, Crystal's order) with GX's dialogue, party menu and animation | `DoInGameTradeDialogue`: rows of Crystal's seven trades (`JohtoTradeMons`, the VM's bank) are copied to `wStringBuffer`, which the dialogue reads when `wWhichTrade` is `TRADE_JOHTO` or more |
+| `elevator TABLE` / `elevfloor FLOOR, WARP, MAP` | Goldenrod's elevator: the floor menu of Kanto's elevators over Crystal's table; the two exit warps of the elevator map then lead to the chosen floor | `DisplayElevatorFloorMenu` |
+| `catchtutorial` | `loadwildmon`'s Pokemon is fought as Viridian's old man's tutorial (`BATTLE_TYPE_OLD_MAN`) | the old man's battle |
+| `verbosegiveitemvar ITEM, VAR` | `verbosegiveitem` with the count from a variable (one when the variable is unknown: Kurt's Apricorn balls are parked) | |
+| `setspecies SPECIES` | `setval` of a species (a Johto species does not fit a byte): the var is the low byte, `wCurPartySpeciesHi` the high one, for the specials that read a species from the var | |
+
+`givepoke` is the word form now (`givepoke CYNDAQUIL, 5, BERRY` was Charmander: `db` truncated $0104; a held item or nickname of Crystal's is not kept).
+
+### The specials
+
+`SPECIAL_*` (Crystal's names in snake case): `FIND_PARTY_MON_THAT_SPECIES_YOUR_TRAINER_ID` (Elm's Togepi check; the OT is not looked at), `PLAY_SLOW_CRY`
+(the normal cry), `CHECK_FIRST_MON_IS_EGG`, `GET_FIRST_POKEMON_HAPPINESS` (+ the name in string buffer 3), `DAY_CARE_MAN` and `DAY_CARE_LADY` (GX's two
+Day Care keepers of `scripts/Daycare.asm`: the Gentleman and the Granny, run as their `text_asm` through the VM's text stub), `GIVE_ODD_EGG`
+(one of the seven baby species at random, an egg), `DISPLAY_COIN_CASE_BALANCE` (the prize counter's coins box). `ReloadSpritesNoPalettes`,
+`LoadUsedSpritesGFX`, `RefreshSprites`, `UpdateSprites` are `RELOAD_SPRITES`; `PlayersHousePC` the Pokemon Center PC; the clock, DST and
+decoration specials, and the trainer rankings, are `SPECIAL_NOP` (the console has the clock, a room has no decorations).
+
+**Parked** (`SPECIAL_PARKED`: nothing happens, the var is 0, the report lists each use): the Bug-Catching Contest, the Game Corner games, the Battle
+Tower, the Magnet Train, the name rater, the photo studio, the seer, the radio quiz, the Unown (the Ruins' puzzles and words), mobile and Game Boy
+checks, Mystery Gift, Celebi's shrine, roaming Pokemon, the Magikarp length, Kurt's Apricorns, the haircut brothers, Shuckle, the Move Tutor
+(Flamethrower, Thunderbolt, Ice Beam), the Move Deleter, Dratini, the rival's name (the Johto naming shares `wRivalName`: GX asks it at New Game),
+Mom's savings, the Day Care's man outside. Phone, radio, mobile and Pokegear stay parked as decided in 12.3. 74 uses of 48 kinds.
+
+### State and room
+
+- `wGXFollow` (1 B, bit 7 on, bit 6 the NPC leads, bits 0-5 the NPC), `wGXJohtoTrades` (1 B, bit n = NPC trade n done): both from the 35-byte persistent
+  reserve of the v6 block (`wGXV6PersistentReserve`: 12 -> 10 bytes; the sizes are unchanged, `b110_v6_freeze` holds). A script never lives across a
+  save, so `wGXFollow` is 0 in every file (the end of a script clears it); `wGXJohtoTrades` is saved with the main data.
+- Scratch in the unused tail of the NPC list's union (`wNPCMovementDirections + 110` and up: the movement scratch, the menu): used inside a
+  command only, never across a yield.
+- ROM0: 0 B. Release: 0 B. VM section 6,880 -> 8,460 B. Debug-only additions outside it: `GiveEggMon` (breeding), the trade row switch and
+  flag routine (`in_game_trades.asm`, bank `$1c`, pinned: the 7 trade rows live in the VM's bank because that bank has no room for them), 7 trade names.
+
+### Deviations from Crystal
+
+1. **Trades**: the dialogue sets are GX's three (COLLECTOR and NEWBIE say the casual thing, HAPPY and GIRL the happy one); Crystal's gender request
+   (Dragonair for a female), held item and OT name/id are not kept; the nicknames and species are Crystal's. The Kanto rows (0-9) and their flags are untouched.
+2. **Eggs**: the Odd Egg and Togepi's are plain eggs of the species with GX's random nature, DVs and ability (no shiny roll, no egg moves).
+3. **Day Care**: the man and the lady are the two GX keepers; Crystal's rule "the man outside holds the egg" is parked (GX's egg comes from the Route 5
+   old man, `docs/breeding.md`).
+4. **Menus**: strings are the official French ones (the converter swaps the whole header and data, so the coordinates come with them); the 2D menu
+   draws item `i` at row `i / columns`, `x1 + 1 + column * spacing`; no wrap-around.
+5. **`pokepic`** uses GX's pop-up (the picture sits where the museum's does, monochrome like it): the front sprite as GX draws it, none of Crystal's flip.
+6. **`follow`** ignores a leader's `turn_head` for the follower, and a leader who only turns does not move him.
+
+### Tests (`tools/gx/tests/johto/`, debug ROM, real converted maps, `tools/gx/b14v_session.py`)
+
+`b14v_follow` (New Bark: the teacher leads and the player follows 4 cells east; Route 32: the player leads and the cooltrainer follows onto the
+cell he left), `b14v_menus` (the Dept. Store vending machine: prices, a purchase, B; Earl's Academy: the grid, the cursor, a choice that loops, B),
+`b14v_party` (Elm's starter: the pop-up, the yes/no, a Cyndaquil at 256+; Violet: the egg; Kyle's trade, once, the Kanto flags untouched),
+`b14v_world` (the Goldenrod elevator: menu, floor, warps, the walk out; Route 29: the dude's tutorial = follow + catchtutorial + a battle),
+`b14v_daycare` (the lady, the man, the Odd Egg once), `b14v_micro` (opcode numbers, `checkpoke`, `setspecies` and its specials, `GiveOddEgg`),
+`b14v_stubs` (the stub count report below). Bugs the tests found: the `givepoke` truncation, the converter's placeholder `HAVE_LESS = 0`
+(Crystal's `checkmoney` answers 0 more, 1 exact, 2 less: every purchase failed), a far read in the 2D menu that
+reused the byte it had just read as a bank, and the Elm's-lab flow that asks a nickname after `givepoke` (a test presses B there).
+
+
+## Lot 14a: `VAR_BADGES` and the nurse
+
+- `readvar VAR_BADGES` counts the **Johto** badges (`wJohtoBadges`) only. Crystal's seven gym scripts act on the 6th and the 7th
+  (`ifequal 6` / `ifequal 7`), and a champion of Kanto carries eight more in `wObtainedBadges`; the 12.3 version added both bytes.
+- `special SET_BLACKOUT_POINT` (the nurse) calls `SetLastBlackoutMap` in region 1 too: the point is stored with its region since 12.1
+  ([johto-story-a.md](johto-story-a.md) "Respawn").

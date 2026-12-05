@@ -446,6 +446,13 @@ ToggleableObjectAppendedStates:
 	appended_toggle_object_state VERMILION_CITY,     VERMILIONCITY_FISHING_GURU, OFF, TOGGLE_VERMILION_CITY_FISHING_GURU
 	appended_toggle_object_state VERMILION_OLD_ROD_HOUSE, VERMILIONOLDRODHOUSE_FISHING_GURU, ON, TOGGLE_VERMILION_OLD_ROD_HOUSE_FISHING_GURU
 	appended_toggle_object_state INDIGO_PLATEAU,     INDIGOPLATEAU_YELLOW,    OFF, TOGGLE_INDIGO_PLATEAU_YELLOW
+	appended_toggle_object_state ROUTE_22_GATE,      ROUTE22GATE_GUARD_EAST,  ON,  TOGGLE_ROUTE_22_GATE_GUARD_EAST
+; Lot 16a: shown by default (no init event); the gym's map script hides them
+	appended_toggle_object_state VIRIDIAN_GYM,       VIRIDIANGYM_JESSIE,      ON,  TOGGLE_VIRIDIAN_GYM_JESSIE
+	appended_toggle_object_state VIRIDIAN_GYM,       VIRIDIANGYM_JAMES,       ON,  TOGGLE_VIRIDIAN_GYM_JAMES
+	appended_toggle_object_state VIRIDIAN_GYM,       VIRIDIANGYM_MEOWTH,      ON,  TOGGLE_VIRIDIAN_GYM_MEOWTH
+; Lot 16b: shown by default; the hub's script hides him once the way to Mt. Silver is open
+	appended_toggle_object_state ROUTE_22_GATE,      ROUTE22GATE_GUARD_WEST,  ON,  TOGGLE_ROUTE_22_GATE_GUARD_WEST
 
 	assert_table_length NUM_TOGGLEABLE_OBJECTS
 
