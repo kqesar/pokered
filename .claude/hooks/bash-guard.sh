@@ -25,6 +25,11 @@ if printf '%s' "$flat" | grep -Eq '(while|until)[^;]*pgrep[[:space:]]+([^;|]*[[:
     deny "pgrep -f inside a wait loop matches the loop's own command line and never ends. Wait on a PID (kill -0 <pid>) or on a sentinel file."
 fi
 
+# 2b. a Python script run by a shell: its `import` line starts ImageMagick's screen grabber, which waits for a click
+if printf '%s' "$flat" | grep -Eq "${SEP}(bash|sh|zsh)[[:space:]]+[^-;&|[:space:]][^;&|[:space:]]*\.py([[:space:];&|)]|\$)"; then
+    deny "A .py file run by bash/sh/zsh: its 'import' line runs ImageMagick's import, which waits forever for a mouse click (an agent hung 20 h on it). Run it with python3 or \$GX_PYTHON."
+fi
+
 # 3. writing to the played ROM
 played=${GX_PLAYED_ROM:-}
 if [ -n "$played" ] && printf '%s' "$flat" | grep -qF -e "$played" -e 'GX_PLAYED_ROM'; then

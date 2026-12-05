@@ -5,7 +5,7 @@
   shape       CLAUDE.md under 200 lines; every SKILL.md under 200 lines with a name and a description under 1,536
               characters; every agent has a name; every rule has `paths` (each with a worktree twin); settings.json is
               JSON and every hook command names an executable script; `bash -n` on every script
-  bash-guard  JSON fixtures: pkill -f, killall, pgrep -f in a wait loop, attribution lines, a subagent's push, GX_WORKDIR under
+  bash-guard  JSON fixtures: pkill -f, killall, pgrep -f in a wait loop, a .py run by a shell, attribution lines, a subagent's push, GX_WORKDIR under
               /tmp or inside a checkout are denied; ordinary commands (git status, make) pass
   text-width  a 19-tile line in an .asm file: exit 2 and a message; an 18-tile line: exit 0
   worker-stop a dirty agent worktree blocks; stop_hook_active, a clean worktree and an unknown agent do not
@@ -119,6 +119,10 @@ cases = [
     ("pgrep -f in a while loop denied", "while pgrep -f /var/tmp/gx/x; do sleep 5; done", None, True),
     ("pgrep -f in a multi-line until loop denied", "until ! pgrep -f foo\ndo sleep 1\ndone", None, True),
     ("pgrep outside a loop passes", "pgrep -f foo | head -1", None, False),
+    ("a .py run by bash denied", "bash tools/gx/bank_space.py 2>&1 | head -5", None, True),
+    ("a .py run by sh after cd denied", "cd x && sh run.py", None, True),
+    ("python3 on a .py passes", "python3 tools/gx/bank_space.py", None, False),
+    ("bash on a .sh with .py arguments passes", "bash tools/gx/run_tests.sh tools/gx/tests/x/a.py", None, False),
     ("Co-Authored-By in a commit denied", 'git commit -m "x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"', None, True),
     ("Claude-Session in a tag denied", 'git tag -a gx-1 -m "x Claude-Session: y"', None, True),
     ("Generated with in a PR denied", 'gh pr create --body "Generated with [Claude Code](x)"', None, True),
