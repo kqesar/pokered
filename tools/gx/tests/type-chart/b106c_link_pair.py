@@ -13,7 +13,8 @@ A side that arrives first parks on a `jr @` of the ROM until the other is there.
   - the Trade Center: each side trades one Pokemon; the one received has this build's types for its species (and, on a
     10.0, the stats of the new base data); everything else of both parties is as it was.
   - the sweep (`GX_PAIR_ONLY=sweep`, optional `GX_SWEEP=id,id,...`): a Colosseum battle of one turn per move of Red in which both sides use
-    every move once (a different one each turn) on fresh Pokemon, the two views mirroring each other every turn: the audit that
+    every move once (a different one each turn) on fresh Pokemon, the two views mirroring each other every turn, at the meeting AND after the turn itself, before the reset (post_turn_check: HP,
+    status and stat stages of a turn's real result, counted so that a check that never sees damage fails): the audit that
     nothing else in the battle engine, move effects included, differs between this build and its partner (docs/battle-rules.md).
 Needs the old builds (link_tools.ref*_dir, built from the tags outside the repo) and pret's Red (link_tools.red_pret_dir):
 a pair whose build cannot be had is skipped. usage: python b106c_link_pair.py [pair ...], pairs 10-10 10-901 10-90 10-80 10-70 10-red."""
@@ -309,6 +310,23 @@ def run(a, b, mode, until, frames):
 
 
 SWEEP = {"moves": [], "turn": 0}
+POST = {"checks": 0, "damage": 0, "bad": 0}  # the post-turn mirror checks of sweep_prepare (M4 of the 12.0 review)
+
+
+def post_turn_check(A, B):
+    """M4 of the 12.0 review. Both Game Boys are at the battle menu after a turn and sweep_prepare has not reset anything yet: the
+    turn's RESULTS (HP, status, battle status, stat stages, the move used, the RNG index) must mirror each other. The meeting compare
+    runs after the reset and so only audits order and control flow. POST counts the checks and those that saw real damage (a check
+    that never sees damage proves nothing); pair_sweep asserts both counts."""
+    va, vb = A.view(), B.view()
+    same = va["me"] == vb["foe"] and va["foe"] == vb["me"] and va["rng"] == vb["rng"]
+    POST["checks"] += 1
+    POST["bad"] += not same
+    POST["damage"] += any(v["hp"] != 999 for v in (va["me"], va["foe"]))
+    prev = next((e for e in reversed(A.log) if e[0] == "sweep"), ("sweep", 0, 0))
+    check(f"post-turn {POST['checks']} (A used {prev[1]:#x}, B used {prev[2]:#x}): the results mirror", same,
+          f"{A.label} me {va['me']['hp']} foe {va['foe']['hp']} | {B.label} me {vb['me']['hp']} foe {vb['foe']['hp']}, rng {va['rng']}/{vb['rng']}"
+          + ("" if same else f"\n      A {va}\n      B {vb}"))
 
 
 def load_battle_mon(gx, pre, party, i, unmod):
@@ -341,6 +359,8 @@ def sweep_prepare(A, B):
     Game Boys (stat stages 7) and the battle's flags and counters are cleared: each turn is a fresh battle, whatever the previous
     move did (sleep, a trap, a substitute, Bide...). The RNG index and the used moves stay as they are."""
     moves, t = SWEEP["moves"], SWEEP["turn"]
+    if t:
+        post_turn_check(A, B)  # the previous turn's results, before the reset below wipes them
     SWEEP["turn"] += 1
     ma, mb = moves[t % len(moves)], moves[(t * 13 + 5) % len(moves)]
     A.log.append(("sweep", ma, mb))
@@ -376,6 +396,7 @@ def pair_sweep(ba, bb, moves):
     (sweep_prepare). Every move of the list is used by both sides; the views must mirror each other at every turn."""
     A, B = Side(f"A{ba}", ba, True), Side(f"B{bb}", bb, False)
     SWEEP.update(moves=moves, turn=0)
+    POST.update(checks=0, damage=0, bad=0)
     # a Ghost lead on each side: Red reads GX's Ghost byte ($1B) as no type at all and its own ($08) as GHOST, GX's chart has to do the same
     mons_a = [("GENGAR", 50, ["TACKLE"], 100, 3), ("MACHAMP", 50, ["TACKLE"], 100, 3), ("PIDGEOT", 50, ["TACKLE"], 100, 3)]
     mons_b = [("GENGAR", 50, ["TACKLE"], 90, 7), ("MR_MIME", 50, ["TACKLE"], 90, 7), ("PIDGEOT", 50, ["TACKLE"], 90, 7)]
@@ -389,6 +410,10 @@ def pair_sweep(ba, bb, moves):
     check(f"{tag}: the battle started on both", A.gx.hits["InitOpponent"] >= 1 and B.gx.hits["InitOpponent"] >= 1)
     check(f"{tag}: {len(moves)} moves used by each side, every turn met and in step (the checks above)", SWEEP["turn"] > len(moves),
           f"{SWEEP['turn']} fresh turns, {len(A.turn_views)} meetings in {n} frames")
+    # one post-turn check per turn but the first; a sweep of a few moves may be all status moves, a real one is not vacuous
+    check(f"{tag}: {POST['checks']} post-turn checks, {POST['damage']} after real damage, {POST['bad']} mismatched",
+          POST["checks"] == SWEEP["turn"] - 1 and POST["bad"] == 0 and (len(moves) < 20 or POST["damage"] * 2 >= POST["checks"]),
+          f"{POST['checks']} checks for {SWEEP['turn']} turns")
     A.gx.close()
     B.gx.close()
 

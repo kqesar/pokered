@@ -230,7 +230,11 @@ A garbage step count is harmless (any value is a count: the next flip and the ne
 `GX_SAVE_VERSION` (`constants/ram_constants.asm`) is the current format: 1 for
 happiness, 2 for the French nicknames (below), 3 for the SRAM extension block of Batch 6
 ([breeding.md](breeding.md#save-v3-b63): both copies zeroed), 4 for the EVs and natures of Batch 7 ([natures.md](natures.md): the
-stat exp of every Pokémon becomes EVs, a nature is derived, and the main checksum is keyed). A new game sets it (`InitPlayerData`). `UpgradeGXSave`
+stat exp of every Pokémon becomes EVs, a nature is derived, and the main checksum is keyed), 5 for the held item, ball and ability slot
+of Batch 9 ([save-v5.md](save-v5.md)), 6 for the PC items moved to an SRAM block and the Johto badge byte (Lot 11.1,
+[save-v6-plan.md](save-v6-plan.md)), 7 for the machines that stop being item ids, the new items taking their ids and the TM case growing
+(Lot 15d, "As built in Lot 15d" of the same plan; the stamp rule is there too). The comment of `GX_SAVE_VERSION` is the one-line list to
+keep in step when a version is added. A new game sets it (`InitPlayerData`). `UpgradeGXSave`
 (`engine/pokemon/happiness.asm`) runs after every successful load
 (`TryLoadSaveFile`): a version below the current one gets its upgrade step, then the
 version is raised. A later change of format adds a step there and bumps the constant;

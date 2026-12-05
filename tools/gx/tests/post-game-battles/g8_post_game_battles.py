@@ -21,17 +21,6 @@ def check(name, cond, detail=""):
     print(f"{'OK  ' if cond else 'FAIL'} {name}: {detail}")
 
 
-def enemy_party16():
-    """enemy_party() with the species word: the debug pool holds TEST_MON_1..3 ($0101..$0103), whose low byte names
-    RHYDON / KANGASKHAN / NIDORAN_M (the low byte alone made a legitimate draw look like a species outside the pool)."""
-    out = []
-    for i, (name, level) in enumerate(gx.enemy_party()):
-        if gx.r8("wEnemyMon1Species", i * 44 + C("MON_SPECIES_HI")):
-            name = f"TEST_MON_{gx.r8('wEnemyPartySpecies', i)}"
-        out.append((name, level))
-    return out
-
-
 def challenge(cell, face, label):
     gx.caption = label
     gx.walk_to(*cell)
@@ -42,7 +31,7 @@ def challenge(cell, face, label):
     gx.press("a")                           # YES
     assert gx.a_until(gx.in_battle, 40, gap=20), "no battle"
     gx.wait_until(lambda: gx.r8("wEnemyPartyCount") > 0, 300)
-    party = enemy_party16()
+    party = gx.enemy_party()  # names the 16-bit species word (harness, 11.4)
     print(label, "class", gx.r8("wTrainerClass"), party)
     gx.battle_menu()
     gx.snap(label.lower().replace(" ", "_"))
