@@ -147,7 +147,7 @@ import re
 writers = {}
 for path in sorted(REPO.rglob("*.asm")):
     rel = path.relative_to(REPO)
-    if rel.parts[0] in ("tools", "docs", ".git"):
+    if rel.parts[0] in ("tools", "docs", ".git", ".claude"):  # .claude/worktrees holds whole agent checkouts
         continue
     for n, line in enumerate(path.read_text(errors="replace").split("\n"), 1):
         code = line.split(";", 1)[0]

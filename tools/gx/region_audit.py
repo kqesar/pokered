@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {".git", "build", "docs", "tools", "ram", "gfx", "audio", "text", "maps"}
+SKIP_DIRS = {".git", ".claude", "build", "docs", "tools", "ram", "gfx", "audio", "text", "maps"}  # .claude: agent worktrees
 READER = re.compile(r"\bwCurMap\b")
 MACRO_USE = re.compile(r"^\s*ld_kanto_map\b")
 TAG = re.compile(r"region:\s*(aware|Kanto id|Kanto-only)")
