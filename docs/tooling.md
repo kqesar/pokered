@@ -449,3 +449,20 @@ under `gfx/tilesets/johto/` and `maps/johto/`. Pipeline, format and collision ma
 `python3 -m crystal_import.header_v2` (Lot 12.0, report only) measures the Johto maps against the map header v2 layout, writes
 a map out in it (`--emit`) and checks the limits (`--check`); `tests/johto/b120_header_v2.py` pins the numbers of
 [johto-map-header-v2.md](johto-map-header-v2.md).
+
+## Battle stack depth — `tools/gx/stack_merged.py`
+
+Plays the deepest entry-ability and bounce paths (AI withdrawal into an entry ability, Magic Bounce on status moves, wild
+and trainer, both sides) in real turns with the stack `$df00-$dfff` painted, and prints the bytes used. The rule is at
+least 32 bytes free; the script exits 1 below it. Run it after any change that deepens a battle path:
+`GX_WORKDIR=<scratch> GX_VIDEO=0 $GX_PYTHON tools/gx/stack_merged.py` on a built tree (`GX_TREE` measures another
+checkout). Last measured: 195 bytes used in the deepest path (AI withdrawal into Imposter against a Defiant player).
+
+## Claude Code setup — `.claude/`
+
+`.claude/CLAUDE.md`, `rules/` (loaded by path), `skills/` (`gx-test`, `gx-brief`, `gx-integrate`, `gx-release`, `gx-map`,
+`gx-ideas`), `agents/` (`gx-worker`, `gx-reviewer`, `Explore`) and `hooks/` (session context, a bash guard for commands that
+burned the project, the text-width check after an `.asm` edit, a stop guard for dirty agent worktrees) are public: no
+private path or id. Private notes live in `CLAUDE.local.md` and `.claude/settings.local.json` (not in git).
+`tests/tooling/claude_setup.py` checks the files and replays JSON fixtures through every hook; `run_tests.sh` refuses a
+`GX_WORKDIR` inside a checkout or under `/tmp`.
