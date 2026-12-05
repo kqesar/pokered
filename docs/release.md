@@ -142,6 +142,19 @@ every other source; a fresh `git archive` build of the tag gives it too; `releas
 (Jagoomba Color v0.5 in mGBA) pass on the tag. Lots 12-16 were squashed into that one commit on top of the 11.0 docs commit before the push (pre-squash history: local ref
 `refs/archive/pre-squash-12.0`, bundle `~/Pokemon-GX/history/pre-squash-12.0.bundle`, which needs `997816fa` and `bae161fa`; the `johto-int` hashes cited in the 12.x to 16.x docs resolve through it).
 
+The tenth is **12.1** (commit `369d01b1`: the 12.0 review's item-name fixes, a bug-fix release; annotated tag `gx-12.1`; release ROM SHA1
+`f5711bd6e49d5a525cf475af7b17d0c9588671da`, 2 MiB, save version 7). Item names of 11 letters or more were cut, or ran into stale bytes, in the "found" and
+"received" boxes (`GXGiveItemData`, `GXFruitTreeItem`, `GXScriptNameToBuffer`, `getstring`: the copies now use `ITEM_NAME_LENGTH`); one box also ends in a
+full stop instead of `!`. The ROM differs from 12.0 in five data bytes (`$0F4BD3`, `$0F4C3D`, `$0F4FE7`, `$0F6173`, `$16A7D6`) and the global checksum: no RAM
+symbol, map layout, id or link code moves. Its patches: full 1 183 642 bytes; 12.0 to 12.1 55 bytes, `ok` (same format v7, both ways: a 12.1 save loads in 12.0);
+11.0 to 12.1 509 224, 10.0 to 12.1 540 754, 9.0.1 to 12.1 570 641, 9.0 to 12.1 571 119, 8.0 to 12.1 583 100, 7.0 to 12.1 586 878, 6.9 to 12.1 588 861,
+6.8 to 12.1 632 297 and 5.11 to 12.1 663 311 bytes, all `upgrade` as for 12.0. Evidence: the gate review (`~/Pokemon-GX/reviews/release-12.1-review.md`, FIX-THEN-SHIP,
+I1, M1 and M2 fixed in `2d41be3c`; M3, `claude_setup.py` out of a git checkout, deferred as tooling only) and the guarded full suite (458 scripts at 0 FAIL).
+Every patch applied to its real or rebuilt source (full patch of each earlier release on Red; 5.11 rebuilt from `ee879cef`) gives the 12.1 ROM SHA1, and a
+fresh `git archive` build of the tag gives it too; `release_bps.py` with the real Red ROM, `b17_spoilers.py` and `delivered_upgrade.py` pass. The 12.1 work is not
+squashed: the commits after the 12.0 record were already public (the project `.claude` setup, pushed before the release), and a squash would
+need a force-push, which this procedure never does. The tag sits on `369d01b1`, whose tree is the release tree; the record commit follows it.
+
 ## Release 12.0: what the notes say, and what they must not
 
 The ninth release is the first with the new region in the ROM ([johto-release.md](johto-release.md)). That region is a secret: the page, `notes-fr.md`,
