@@ -131,6 +131,17 @@ Every patch applied to its real or rebuilt source (full patch of each earlier re
 every other source. Lot 11 was squashed into that one commit on top of the 10.0 docs commit before the push (pre-squash history: local ref
 `refs/archive/pre-squash-11.0`, bundle `~/Pokemon-GX/history/pre-squash-11.0.bundle`, which needs `997816fa`; the `lot11-int` hashes cited in the 11.x docs resolve through it).
 
+The ninth is **12.0** (commit `616bbeb4`: Lots 12-16, the final review and its fixes done; annotated tag `gx-12.0`; release ROM SHA1
+`6523df2fbb27a690b8ba9fe690d83e0807a6577c`, 2 MiB, save version 7). It ships the second region and everything it needs ([johto-release.md](johto-release.md)), the
+Kanto leaders' rematches behind its League, the DelayFrame fix and save format v7. Its patches: full 1 183 642 bytes; 11.0 to 12.0 509 224 bytes,
+10.0 to 12.0 540 754, 9.0.1 to 12.0 570 641, 9.0 to 12.0 571 119, 8.0 to 12.0 583 100, 7.0 to 12.0 586 878, 6.9 to 12.0 588 861, 6.8 to 12.0 632 297 and
+5.11 to 12.0 663 311 bytes, all `upgrade` (`--save-compat upgrade`: the 6 to 7 crossing is one-way, and 11.0 and every older build report the converted file as
+destroyed, untouched). Evidence: the final review (`~/Pokemon-GX/reviews/release-12.0-review.md`) and the guarded full suite on the candidate (`8c1c8029`, 456 scripts at 0 FAIL).
+Every patch applied to its real or rebuilt source (full patch of each earlier release on Red; 5.11 rebuilt from `ee879cef`) gives the 12.0 ROM SHA1 and is refused on
+every other source; a fresh `git archive` build of the tag gives it too; `release_bps.py` with the real Red ROM, `delivered_upgrade.py` and `bez_jagoomba_mgba.py`
+(Jagoomba Color v0.5 in mGBA) pass on the tag. Lots 12-16 were squashed into that one commit on top of the 11.0 docs commit before the push (pre-squash history: local ref
+`refs/archive/pre-squash-12.0`, bundle `~/Pokemon-GX/history/pre-squash-12.0.bundle`, which needs `997816fa` and `bae161fa`; the `johto-int` hashes cited in the 12.x to 16.x docs resolve through it).
+
 ## Release 12.0: what the notes say, and what they must not
 
 The ninth release is the first with the new region in the ROM ([johto-release.md](johto-release.md)). That region is a secret: the page, `notes-fr.md`,
