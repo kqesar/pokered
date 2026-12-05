@@ -617,7 +617,7 @@ GXSGetNum:
 ; copies the name at hl (wNameBuffer, wTrainerName ...) into the buffer a
 GXScriptNameToBuffer:
 	call GXScriptBufferAddress
-	ld bc, NAME_LENGTH
+	ld bc, ITEM_NAME_LENGTH ; the longest name any caller copies is an item's (13 letters): NAME_LENGTH cut "SUPER POTION" (12.0 review M7)
 	call CopyData
 	ret
 
