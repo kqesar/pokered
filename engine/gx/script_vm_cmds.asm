@@ -678,7 +678,7 @@ GXSGetString:
 	push de
 	call GXScriptBufferAddress
 	pop hl
-	ld b, NAME_LENGTH - 1
+	ld b, ITEM_NAME_LENGTH - 1 ; 13 letters: NAME_LENGTH - 1 cut "CARTE JOHTO" to "CARTE JOHT" (12.1 review I1)
 .copy
 	call GXScriptFarRead
 	inc hl

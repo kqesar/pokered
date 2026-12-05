@@ -542,3 +542,10 @@ Fix: an item's name is `ITEM_NAME_LENGTH` (14) bytes in `GXGiveItemData` (item b
 Crystal FR (`_PlayerFoundItemText` in pokecrystal-mobile-fra: "<PLAYER> trouve" / "NAME." with a full stop, not "!"; the Johto box is as wide
 as Crystal's, so the layout is the same). Kanto's hidden items print through `wStringBuffer` (20 bytes) with pokered's own text
 ("<PLAYER> trouve:" / "NAME!") and were never cut. Test: `johto/b12p2_hidden_long_names.py` (every frame, Johto and Kanto).
+
+The 12.1 release review found two more of the same family. A name of exactly 11 letters (EAU FRAICHE, CROC DRAGON, BAIE MENTHE) lost its
+`@` under the old 11-byte copy, so whatever followed in the buffer printed after it; the 14-byte copy covers it. `getstring` stopped
+after `NAME_LENGTH - 1` (10) characters, which cut Cherrygrove's gift "CARTE JOHTO" (GX's name for Crystal FR's "CPN CARTE": there is no
+Pokégear) to "CARTE JOHT"; it now copies up to `ITEM_NAME_LENGTH - 1` (13) and its `@`. `gettrainername` reads `wTrainerName` (13 bytes)
+one byte past its end with the 14-byte copy, which is harmless. `johto/b123_data.py` checks the three cases (`getstring` of 11 letters,
+`getitemname` of 12 letters, and of 11 letters into a buffer with no `@` left over).
