@@ -30,6 +30,12 @@ if printf '%s' "$flat" | grep -Eq "${SEP}(bash|sh|zsh)[[:space:]]+[^-;&|[:space:
     deny "A .py file run by bash/sh/zsh: its 'import' line runs ImageMagick's import, which waits forever for a mouse click (an agent hung 20 h on it). Run it with python3 or \$GX_PYTHON."
 fi
 
+# 2c. an unbounded wait loop: when the line or file it waits for never comes (a run that timed out), it lives forever
+if printf '%s' "$flat" | grep -Eq '(until|while)[[:space:]].*do[[:space:]].*sleep[[:space:]]' \
+   && ! printf '%s' "$flat" | grep -Eq '(^|[^[:alnum:]_])timeout[[:space:]]+[0-9]|kill[[:space:]]+-0'; then
+    deny "A wait loop with no bound lives forever when what it waits for never comes (10 orphaned loops on 2026-12-05). Wait on a PID (while kill -0 <pid>; do sleep 5; done) or wrap the loop in timeout <seconds> bash -c '...'."
+fi
+
 # 3. writing to the played ROM
 played=${GX_PLAYED_ROM:-}
 if [ -n "$played" ] && printf '%s' "$flat" | grep -qF -e "$played" -e 'GX_PLAYED_ROM'; then

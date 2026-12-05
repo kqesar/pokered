@@ -21,8 +21,8 @@ paths:
   built out of tree.
 - Never run PyBoy on a ROM inside a checkout: copy it out (the harness copies into `GX_WORKDIR`). `GX_WORKDIR` lives
   in the scratch root, never in a git checkout and never under `/tmp` (`run_tests.sh` refuses both).
-- Kill a stray emulator by PID, never `pkill -f` / `killall`. Wait loops watch a PID or a sentinel file, never
-  `pgrep -f` on a string that also appears in the waiting command itself.
+- Kill a stray emulator by PID, never `pkill -f` / `killall`. Wait loops watch a PID, or a sentinel file under
+  `timeout`; never `pgrep -f` on a string that also appears in the waiting command itself.
 - Never edit `run_tests.sh` while it runs (bash reads scripts incrementally).
 - Harness traps (big-endian `gx.r16`, hooks only on code labels, bank-1 reads, PP carry-over...): skill `gx-test`,
   file `harness-traps.md`.
