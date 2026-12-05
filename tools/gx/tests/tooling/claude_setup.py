@@ -24,6 +24,16 @@ REPO = pathlib.Path(__file__).resolve().parents[4]
 CL = REPO / ".claude"
 ok = True
 TMPROOT = "/var/tmp" if os.path.isdir("/var/tmp") else None  # the hooks refuse /tmp (RAM tmpfs) as a work dir
+# The checkout checks (bash guard, run_tests.sh guard, session context) need a git work tree: this repo, or a throwaway
+# one when the test runs from a `git archive` copy (a release build).
+_in_git = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True)
+if _in_git.stdout.strip() == "true":
+    CHECKOUT = REPO
+else:
+    CHECKOUT = pathlib.Path(tempfile.mkdtemp(prefix="claude_setup_git_", dir=TMPROOT))
+    subprocess.run(["git", "init", "-q", str(CHECKOUT)], check=True)
+    subprocess.run(["git", "-C", str(CHECKOUT), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                    "-m", "t"], check=True)
 
 
 def check(name, cond, detail=""):
@@ -135,7 +145,7 @@ cases = [
     ("subagent git rebase denied", "git -C /x rebase main", "gx-worker", True),
     ("coordinator git push passes", "git push origin x", None, False),
     ("GX_WORKDIR=/tmp denied", "GX_WORKDIR=/tmp/w tools/gx/run_tests.sh a.py", None, True),
-    ("GX_WORKDIR inside the checkout denied", f"GX_WORKDIR={REPO}/w tools/gx/run_tests.sh a.py", None, True),
+    ("GX_WORKDIR inside the checkout denied", f"GX_WORKDIR={CHECKOUT}/w tools/gx/run_tests.sh a.py", None, True),
     ("GX_WORKDIR relative denied", "GX_WORKDIR=work tools/gx/run_tests.sh a.py", None, True),
     ("GX_WORKDIR outside any checkout passes", f"GX_WORKDIR={scratch}/w tools/gx/run_tests.sh a.py", None, False),
     ("git status passes", "git status", None, False),
@@ -207,14 +217,14 @@ try:
     check("worker-stop: an unknown agent does not block", r.returncode == 0 and not r.stdout.strip())
 
     # ------------------------------------------------------------------------------------------ session-context
-    r = run(["bash", str(CL / "hooks/session-context.sh")], "{}", {"CLAUDE_PROJECT_DIR": str(REPO)})
+    r = run(["bash", str(CL / "hooks/session-context.sh")], "{}", {"CLAUDE_PROJECT_DIR": str(CHECKOUT)})
     check("session-context: at most 6 lines, starts with GX:", r.returncode == 0 and r.stdout.startswith("GX: ") and len(r.stdout.splitlines()) <= 6, r.stdout[:120])
     r = run(["bash", str(CL / "hooks/session-context.sh")], "{}", {"CLAUDE_PROJECT_DIR": str(tmp / "nowhere")})
     check("session-context: outside a repository prints nothing", r.returncode == 0 and not r.stdout.strip())
 
     # ------------------------------------------------------------------------------------------ run_tests.sh guard
     RT = str(REPO / "tools/gx/run_tests.sh")
-    for name, wd, want in (("/tmp", "/tmp/claude_setup_wd", 2), ("a checkout", str(REPO / "claude_setup_wd"), 2), ("a scratch directory", str(tmp / "scratch"), 0)):
+    for name, wd, want in (("/tmp", "/tmp/claude_setup_wd", 2), ("a checkout", str(CHECKOUT / "claude_setup_wd"), 2), ("a scratch directory", str(tmp / "scratch"), 0)):
         r = run(["bash", RT, str(REPO / "tools/gx/tests/tooling/_none.py")], env={"GX_PYTHON": "/bin/true", "GX_WORKDIR": wd, "GX_JOBS": "1"})
         if want == 2:
             check(f"run_tests.sh refuses GX_WORKDIR in {name}", r.returncode == 2 and "GX_WORKDIR" in r.stderr, (r.returncode, r.stderr[:100]))
@@ -224,6 +234,8 @@ finally:
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.rmtree(scratch, ignore_errors=True)
     shutil.rmtree("/tmp/claude_setup_wd", ignore_errors=True)
-    shutil.rmtree(REPO / "claude_setup_wd", ignore_errors=True)
+    shutil.rmtree(CHECKOUT / "claude_setup_wd", ignore_errors=True)
+    if CHECKOUT != REPO:
+        shutil.rmtree(CHECKOUT, ignore_errors=True)
 
 sys.exit(0 if ok else 1)
