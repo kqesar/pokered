@@ -261,7 +261,7 @@ GXFruitTreeItem:
 	call GetItemName
 	ld hl, wNameBuffer
 	ld de, wStringBuffer
-	ld bc, NAME_LENGTH
+	ld bc, ITEM_NAME_LENGTH ; (12.0 review M7)
 	jp CopyData
 
 ; the var is 1 when the tree was picked already

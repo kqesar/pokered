@@ -528,3 +528,17 @@ reused the byte it had just read as a bank, and the Elm's-lab flow that asks a n
   (`ifequal 6` / `ifequal 7`), and a champion of Kanto carries eight more in `wObtainedBadges`; the 12.3 version added both bytes.
 - `special SET_BLACKOUT_POINT` (the nurse) calls `SetLastBlackoutMap` in region 1 too: the point is stored with its region since 12.1
   ([johto-story-a.md](johto-story-a.md) "Respawn").
+
+## Item names in the text buffers (12.0 review M7), as built
+
+A hidden item named SUPER POTION, HYPER POTION or MAX REPOUSSE (12 letters) showed "SUPER POTIO." for about 70 frames, then the whole
+name in the next box (an item ball said "reçoit HYPER POTIO." the same way). Cause: the name was copied into text buffer 4 (`wBuffer + 1`) with
+`NAME_LENGTH` (11) bytes, so the 12th letter never arrived and the "." landed on the stale terminator. The next box ("... met SUPER POTION dans
+le SAC.") reads `wStringBuffer`, which `GiveItem` fills with `CopyString`, so it was always whole. The border was never at fault: the tile map
+holds the same border tiles on every frame (the review's blank tile at (19, 16) does not reproduce; the test checks all of them on every frame).
+
+Fix: an item's name is `ITEM_NAME_LENGTH` (14) bytes in `GXGiveItemData` (item balls, hidden items), `GXFruitTreeItem` and
+`GXScriptNameToBuffer` (`getitemname`, `getmonname`; both buffers are 20 and 29 bytes long). No ROM0 cost (a constant). The found text follows
+Crystal FR (`_PlayerFoundItemText` in pokecrystal-mobile-fra: "<PLAYER> trouve" / "NAME." with a full stop, not "!"; the Johto box is as wide
+as Crystal's, so the layout is the same). Kanto's hidden items print through `wStringBuffer` (20 bytes) with pokered's own text
+("<PLAYER> trouve:" / "NAME!") and were never cut. Test: `johto/b12p2_hidden_long_names.py` (every frame, Johto and Kanto).

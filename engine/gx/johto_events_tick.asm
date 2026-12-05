@@ -398,7 +398,7 @@ GXGiveItemData:
 	ret z
 	ld hl, wStringBuffer
 	ld de, wBuffer + 1
-	ld bc, NAME_LENGTH
+	ld bc, ITEM_NAME_LENGTH ; not NAME_LENGTH: "SUPER POTION" has 12 letters (12.0 review M7)
 	call CopyData
 	scf
 	ret

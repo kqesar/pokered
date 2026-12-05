@@ -272,11 +272,12 @@ GXStdHiddenItem:
 	closetext
 	end
 
+; Crystal FR's _PlayerFoundItemText (pokecrystal-mobile-fra, data/text/common_1.asm), full stop included
 GXFoundItemText:
 	text "<PLAYER> trouve"
 	line "@"
 	text_ram wStringBuffer4
-	text "!"
+	text "."
 	done
 
 ; Crystal's trainer scripts (engine/events/trainer_scripts.asm): the header is wGXScriptTrainerHdr, the trainer is the last
