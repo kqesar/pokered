@@ -26,6 +26,10 @@ played ROM) follow the private file named in `CLAUDE.local.md`, and only the coo
 - One squash commit: `git commit-tree <candidate tree> -p <published record commit>` with an English message (short
   title, why). Then a record commit (docs: record release `$version`) and an annotated tag `gx-$version`.
 - No attribution lines in any message or in the tag (the bash guard denies them).
+- If the published branch already holds commits after the previous record (pushed .claude or tooling work), do not
+  squash: that needs a force-push, which is never done. Tag the candidate itself and put the record commit on top
+  (12.1 did this); say so in the record.
+- A fix-only release is numbered X.Y.Z (docs/release.md), so the page keeps the last feature release as "new".
 
 ## 3. Build and patches
 - Build the release ROM from `git archive` of the squash commit, out of tree.
