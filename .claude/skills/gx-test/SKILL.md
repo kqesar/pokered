@@ -38,6 +38,8 @@ the checkout.
 - Old release ROMs for real-save and link tests: build from their record `<X>/release.json` (releases folder named
   in `CLAUDE.local.md`) out of tree (`git archive <tag>` then `make`), keep them in the scratch root, and set
   `GX_BASE_DIR` / `GX_REF*_DIR` as the test documents.
+- Leave `GX_BASE_DIR` unset for a full-suite run: it overrides the base of every parity and data-diff test at once,
+  and each has its own default base (README); set to the 12.0 build, `b13a_data` and `b14i_data` failed for nothing.
 - Kill a runaway emulator by PID. Wait on a PID (`kill -0`), or on a sentinel file inside `timeout <s>`; never
   `pgrep -f`. The bash guard denies unbounded wait loops: one whose file never comes lives forever.
 
